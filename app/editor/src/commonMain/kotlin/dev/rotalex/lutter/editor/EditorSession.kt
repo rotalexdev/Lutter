@@ -17,6 +17,8 @@ import dev.rotalex.lutter.model.ids.IdGenerator
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.model.ids.SequentialIdGenerator
+import dev.rotalex.lutter.model.index.DocumentIndex
+import dev.rotalex.lutter.model.index.ParentRef
 import dev.rotalex.lutter.model.value.Value
 import dev.rotalex.lutter.schema.SchemaView
 import dev.rotalex.lutter.schema.action.ActionSpec
@@ -280,16 +282,28 @@ public class EditorSession(
      * commands share a transaction, which is what makes the gesture atomic — a refusal stops the
      * loop rather than leaving half the group moved.
      */
-    public fun moveBy(nodes: Set<NodeId>, dx: Float, dy: Float): CommandResult {
-        val present: List<NodeId> = nodes.filter { it in document.nodes }
+    public fun moveBy(nodes: Set<NodeId>, dx: Float, dy: Float): CommandResult =
+        moveEach(nodes.associateWith { dx to dy })
+
+    /**
+     * Each node in [deltas] moved by its own dp delta, as one undo step.
+     *
+     * Align and distribute are one edit that happens to move several nodes by different
+     * distances, so they cannot be a [moveBy] call: the group drag shares one delta, this one
+     * shares the transaction. A refusal stops the loop, which is what keeps the gesture atomic
+     * instead of half applied.
+     */
+    internal fun moveEach(deltas: Map<NodeId, Pair<Float, Float>>): CommandResult {
+        val present: List<Pair<NodeId, Pair<Float, Float>>> =
+            deltas.filterKeys { it in document.nodes }.toList()
         if (present.isEmpty()) return CommandResult.Ok(Patch(emptyList()))
 
         var outcome: CommandResult = CommandResult.Ok(Patch(emptyList()))
         controller.transaction("Move") {
-            for (id in present) {
+            for ((id, delta) in present) {
                 val placed = document.nodes[id]?.modifiers?.firstOrNull { it.type == Placement.offset }
-                val x: Float = placed?.args?.get(Placement.x).asDp() + dx
-                val y: Float = placed?.args?.get(Placement.y).asDp() + dy
+                val x: Float = placed?.args?.get(Placement.x).asDp() + delta.first
+                val y: Float = placed?.args?.get(Placement.y).asDp() + delta.second
                 outcome = dispatch(
                     Command.SetModifierArgs(
                         node = id,
@@ -305,6 +319,69 @@ public class EditorSession(
         }
         reconcile()
         return outcome
+    }
+
+    /**
+     * Escape: the primary's parent becomes the selection, or nothing does at a page root.
+     *
+     * The one gesture that answers "what am I inside", which is the question a canvas raises and
+     * never answers: a marquee selects what it crosses, a tap selects the deepest box, and
+     * nothing in the document says how to get back out. Returns whether the selection moved, so
+     * a key handler can leave an unconsumed Escape to whatever else wants it.
+     */
+    internal fun selectParent(): Boolean {
+        val current: NodeId = primaryId() ?: return false
+        val parent: NodeId? = DocumentIndex(document).parentOf(current)?.parentId
+        selectionFlow.value = if (parent == null) EditorSelection.None else EditorSelection.Node(parent)
+        return true
+    }
+
+    /**
+     * Enter: drill into the selected container by selecting its first child in slot order.
+     *
+     * "First child in slot order" and not "the child under the pointer": there is no hover seam
+     * in shared Compose code (`pointerMoveFilter` is a desktop-only API), so a hovered target
+     * would be a desktop-only behaviour pretending to be the editor's. A container's first child
+     * is the same answer on both hosts, and Tab walks from there. Returns whether anything was
+     * selected, so Enter on a leaf stays available.
+     */
+    internal fun drillIn(): Boolean {
+        val current: NodeId = primaryId() ?: return false
+        val node = document.nodes[current] ?: return false
+        val first: NodeId = node.slots.entries
+            .sortedBy { it.key.value }
+            .firstOrNull { it.value.isNotEmpty() }
+            ?.value
+            ?.first()
+            ?: return false
+        selectionFlow.value = EditorSelection.Node(first)
+        return true
+    }
+
+    /**
+     * Tab and shift-Tab: the next or previous sibling of the primary, wrapping at the ends.
+     *
+     * Wrapping rather than stopping, because Tab is how a person reads through a group: reaching
+     * the last child and being stuck is the moment they reach for the pointer again. A node with
+     * no siblings answers nothing, so Tab can still move focus out of the canvas.
+     */
+    internal fun selectSibling(forward: Boolean): Boolean {
+        val current: NodeId = primaryId() ?: return false
+        val parent: ParentRef = DocumentIndex(document).parentOf(current) ?: return false
+        val siblings: List<NodeId> = document.nodes[parent.parentId]?.slots?.get(parent.slot) ?: return false
+        if (siblings.size < 2) return false
+        val at: Int = siblings.indexOf(current)
+        if (at < 0) return false
+        val step: Int = if (forward) 1 else siblings.size - 1
+        selectionFlow.value = EditorSelection.Node(siblings[(at + step) % siblings.size])
+        return true
+    }
+
+    /** The node a single-node action falls back to: the selection's primary, if any. */
+    private fun primaryId(): NodeId? = when (val current = selectionFlow.value) {
+        is EditorSelection.Node -> current.id
+        is EditorSelection.Nodes -> current.primary
+        else -> null
     }
 
     /**
