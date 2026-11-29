@@ -54,6 +54,8 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -69,12 +71,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.rotalex.lutter.analysis.resolved.ResolvedDocument
-import dev.rotalex.lutter.editor.AlignAxis
-import dev.rotalex.lutter.editor.AlignEdge
-import dev.rotalex.lutter.editor.Aligner
-import dev.rotalex.lutter.editor.Direction
-import dev.rotalex.lutter.editor.Keyboard
-import dev.rotalex.lutter.editor.SpreadAxis
+import dev.rotalex.lutter.editor.CommandRegistry
+import dev.rotalex.lutter.editor.EditorCommand
+import dev.rotalex.lutter.editor.EditorCommandState
 import dev.rotalex.lutter.editing.policy.DropTarget
 import dev.rotalex.lutter.editor.EditorPreview
 import dev.rotalex.lutter.editor.EditorSelection
@@ -407,70 +406,30 @@ private fun EditorCanvas(
      */
     LaunchedEffect(Unit) { runCatching { keyboardFocus.requestFocus() } }
 
-    fun nudgeTargets(): Set<NodeId> = when (val current = session.selection.value) {
-        is EditorSelection.Node -> setOf(current.id)
-        is EditorSelection.Nodes -> current.ids
-        else -> emptySet()
-    }
-
-    fun measuredBoxes(): Map<NodeId, CanvasBox> = nudgeTargets()
-        .mapNotNull { id -> bounds[id]?.let { id to it.toBox() } }
-        .toMap()
-
-    fun commitDeltas(deltas: Map<NodeId, Pair<Float, Float>>): Boolean {
-        if (deltas.isEmpty()) return false
-        val dp: Map<NodeId, Pair<Float, Float>> = deltas.mapValues { (_, delta) ->
-            with(density) { delta.first.toDp().value } to with(density) { delta.second.toDp().value }
-        }
-        session.moveEach(dp)
-        return true
-    }
-
     /**
-     * Alt aligns, Alt+Shift distributes, both along the arrow's own axis: the four keys a person
-     * already reaches for to nudge are the four that say which edge they mean, so the pair costs
-     * no new vocabulary. The selection is the subject and its bounding box is the target, which
-     * is why a single node has nothing to align with and the press does nothing.
+     * One lookup and one call: the canvas no longer decides what a key means (D41).
+     *
+     * Everything the press needs is measured here — the boxes the runtime reported and the density
+     * that turns them into dp — because that is what the frame knows and the registry cannot. The
+     * press is consumed only when the command ran, so a key the editor has no use for still reaches
+     * the rest of the window.
      */
-    fun alignOrSpread(direction: Direction, spread: Boolean): Boolean {
-        val boxes: Map<NodeId, CanvasBox> = measuredBoxes()
-        if (boxes.size < 2) return false
-        val horizontal: Boolean = direction == Direction.Left || direction == Direction.Right
-        val deltas: Map<NodeId, Pair<Float, Float>> = if (spread) {
-            Aligner.spread(boxes.keys.toList(), boxes, if (horizontal) SpreadAxis.Horizontal else SpreadAxis.Vertical)
-        } else {
-            val edge: AlignEdge = when (direction) {
-                Direction.Left, Direction.Up -> AlignEdge.Start
-                Direction.Right, Direction.Down -> AlignEdge.End
-            }
-            Aligner.deltas(boxes.keys.toList(), boxes, if (horizontal) AlignAxis.Horizontal else AlignAxis.Vertical, edge)
-        }
-        return commitDeltas(deltas)
-    }
-
     fun onKey(event: KeyEvent): Boolean {
         if (event.type != KeyEventType.KeyDown) return false
-        val direction: Direction? = when (event.key) {
-            Key.DirectionLeft -> Direction.Left
-            Key.DirectionRight -> Direction.Right
-            Key.DirectionUp -> Direction.Up
-            Key.DirectionDown -> Direction.Down
-            else -> null
-        }
-        if (direction != null && event.isAltPressed) return alignOrSpread(direction, spread = event.isShiftPressed)
-        if (direction != null) {
-            val targets: Set<NodeId> = nudgeTargets()
-            if (targets.isEmpty()) return false
-            val delta: Pair<Float, Float> = Keyboard.delta(direction, coarse = event.isShiftPressed)
-            session.moveBy(targets, delta.first, delta.second)
-            return true
-        }
-        return when (event.key) {
-            Key.Escape -> session.selectParent()
-            Key.Enter -> session.drillIn()
-            Key.Tab -> session.selectSibling(forward = !event.isShiftPressed)
-            else -> false
-        }
+        val command: EditorCommand = CommandRegistry.binding(
+            key = event.key,
+            shift = event.isShiftPressed,
+            alt = event.isAltPressed,
+            ctrl = event.isCtrlPressed,
+            meta = event.isMetaPressed,
+        ) ?: return false
+        val state = EditorCommandState(
+            session = session,
+            boxes = bounds.mapValues { (_, box) -> box.toBox() },
+            pxToDp = 1f / density.density,
+        )
+        if (!command.enabled(state)) return false
+        return command.run(state)
     }
 
     Box(
