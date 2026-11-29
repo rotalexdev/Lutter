@@ -77,7 +77,10 @@ class EditorNavigationTest {
 
         session.selectNodes(setOf(ROOT))
         assertTrue(session.drillIn())
-        assertEquals(EditorSelection.Node(INNER), session.selection.value)
+
+        // The first child, whatever it is: drilling in is one step down the tree, not a search
+        // for the next container.
+        assertEquals(EditorSelection.Node(FIRST), session.selection.value)
     }
 
     @Test
@@ -143,7 +146,8 @@ class EditorNavigationTest {
         val deltas = Alignment.deltas(listOf(FIRST, LAST), boxes, AlignAxis.Horizontal, AlignEdge.Start)
         assertIs<CommandResult.Ok>(session.moveEach(deltas))
 
-        assertEquals(0f, offsetX(session, FIRST))
+        // The node already on the edge needs no offset, so the align writes none for it.
+        assertNull(offsetX(session, FIRST))
         assertEquals(-100f, offsetX(session, LAST))
         session.undo()
         assertNull(offsetX(session, LAST))
