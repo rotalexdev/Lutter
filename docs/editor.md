@@ -455,3 +455,8 @@ the bytes survive the codec, and stepping back once takes back the resize while 
 its own transaction — is still there. `CapabilityCoverageTest` holds the panes to the installed
 schema instead of to a list: every registered component has a palette entry or a recorded reason,
 and every palette entry's inspector shows exactly the properties its spec declares.
+
+The keyboard is proven the same way, and in two places: `AlignmentTest` and
+`EditorNavigationTest` prove the arithmetic, the tree walk and the batch transaction headlessly, and
+one desktop test presses a real arrow key at the focused canvas and asserts the document gained its
+`layout.offset` — the half a headless test cannot reach.
