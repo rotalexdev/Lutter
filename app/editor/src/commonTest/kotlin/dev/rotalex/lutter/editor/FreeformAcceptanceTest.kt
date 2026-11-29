@@ -98,8 +98,11 @@ class FreeformAcceptanceTest {
     private fun offsetOf(session: EditorSession, node: NodeId): ModifierEntry? =
         offsetOf(session.document, node)
 
+    private fun sizeOf(document: UiDocument, node: NodeId): ModifierEntry? =
+        document.nodes[node]?.modifiers?.firstOrNull { it.type == Placement.size }
+
     private fun sizeOf(session: EditorSession, node: NodeId): ModifierEntry? =
-        session.document.nodes[node]?.modifiers?.firstOrNull { it.type == Placement.size }
+        sizeOf(session.document, node)
 
     private fun dp(entry: ModifierEntry?, key: PropertyKey): Float? =
         (entry?.args?.get(key) as? PropertyValue.Const)?.value?.let { value ->
