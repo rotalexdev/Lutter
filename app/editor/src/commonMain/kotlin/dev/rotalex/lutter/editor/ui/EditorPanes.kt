@@ -3,6 +3,7 @@ package dev.rotalex.lutter.editor.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -46,7 +47,17 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.boundsInRoot
@@ -58,6 +69,12 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.rotalex.lutter.analysis.resolved.ResolvedDocument
+import dev.rotalex.lutter.editor.AlignAxis
+import dev.rotalex.lutter.editor.AlignEdge
+import dev.rotalex.lutter.editor.Aligner
+import dev.rotalex.lutter.editor.Direction
+import dev.rotalex.lutter.editor.Keyboard
+import dev.rotalex.lutter.editor.SpreadAxis
 import dev.rotalex.lutter.editing.policy.DropTarget
 import dev.rotalex.lutter.editor.EditorPreview
 import dev.rotalex.lutter.editor.EditorSelection
@@ -381,10 +398,88 @@ private fun EditorCanvas(
         )
     }
 
+    val keyboardFocus: FocusRequester = remember { FocusRequester() }
+
+    /**
+     * Focus on arrival, so the arrows work without a click first: the canvas is the one thing in
+     * the window a person expects to be able to move things in, and asking them to click the
+     * background before the keyboard does anything would be a bug they would report as one.
+     */
+    LaunchedEffect(Unit) { runCatching { keyboardFocus.requestFocus() } }
+
+    fun nudgeTargets(): Set<NodeId> = when (val current = session.selection.value) {
+        is EditorSelection.Node -> setOf(current.id)
+        is EditorSelection.Nodes -> current.ids
+        else -> emptySet()
+    }
+
+    fun measuredBoxes(): Map<NodeId, CanvasBox> = nudgeTargets()
+        .mapNotNull { id -> bounds[id]?.let { id to it.toBox() } }
+        .toMap()
+
+    fun commitDeltas(deltas: Map<NodeId, Pair<Float, Float>>): Boolean {
+        if (deltas.isEmpty()) return false
+        val dp: Map<NodeId, Pair<Float, Float>> = deltas.mapValues { (_, delta) ->
+            with(density) { delta.first.toDp().value } to with(density) { delta.second.toDp().value }
+        }
+        session.moveEach(dp)
+        return true
+    }
+
+    /**
+     * Alt aligns, Alt+Shift distributes, both along the arrow's own axis: the four keys a person
+     * already reaches for to nudge are the four that say which edge they mean, so the pair costs
+     * no new vocabulary. The selection is the subject and its bounding box is the target, which
+     * is why a single node has nothing to align with and the press does nothing.
+     */
+    fun alignOrSpread(direction: Direction, spread: Boolean): Boolean {
+        val boxes: Map<NodeId, CanvasBox> = measuredBoxes()
+        if (boxes.size < 2) return false
+        val horizontal: Boolean = direction == Direction.Left || direction == Direction.Right
+        val deltas: Map<NodeId, Pair<Float, Float>> = if (spread) {
+            Aligner.spread(boxes.keys.toList(), boxes, if (horizontal) SpreadAxis.Horizontal else SpreadAxis.Vertical)
+        } else {
+            val edge: AlignEdge = when (direction) {
+                Direction.Left, Direction.Up -> AlignEdge.Start
+                Direction.Right, Direction.Down -> AlignEdge.End
+            }
+            Aligner.deltas(boxes.keys.toList(), boxes, if (horizontal) AlignAxis.Horizontal else AlignAxis.Vertical, edge)
+        }
+        return commitDeltas(deltas)
+    }
+
+    fun onKey(event: KeyEvent): Boolean {
+        if (event.type != KeyEventType.KeyDown) return false
+        val direction: Direction? = when (event.key) {
+            Key.DirectionLeft -> Direction.Left
+            Key.DirectionRight -> Direction.Right
+            Key.DirectionUp -> Direction.Up
+            Key.DirectionDown -> Direction.Down
+            else -> null
+        }
+        if (direction != null && event.isAltPressed) return alignOrSpread(direction, spread = event.isShiftPressed)
+        if (direction != null) {
+            val targets: Set<NodeId> = nudgeTargets()
+            if (targets.isEmpty()) return false
+            val delta: Pair<Float, Float> = Keyboard.delta(direction, coarse = event.isShiftPressed)
+            session.moveBy(targets, delta.first, delta.second)
+            return true
+        }
+        return when (event.key) {
+            Key.Escape -> session.selectParent()
+            Key.Enter -> session.drillIn()
+            Key.Tab -> session.selectSibling(forward = !event.isShiftPressed)
+            else -> false
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .onGloballyPositioned { originInRoot = it.boundsInRoot().topLeft },
+            .onGloballyPositioned { originInRoot = it.boundsInRoot().topLeft }
+            .focusRequester(keyboardFocus)
+            .focusable()
+            .onPreviewKeyEvent { event -> onKey(event) },
     ) {
         Box(
             modifier = Modifier
@@ -509,6 +604,7 @@ private fun EditorCanvas(
                 .pointerInput(document) {
                     detectTapGestures { position ->
                         cancelMotion()
+                        runCatching { keyboardFocus.requestFocus() }
                         val hit = deepestNodeAt(document, bounds, position + originInRoot)
                         // A tap on the page's margin clears the selection, the way every layout
                         // editor does it: the alternative is a dock that keeps acting on a node
