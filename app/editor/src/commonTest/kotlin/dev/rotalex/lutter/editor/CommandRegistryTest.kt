@@ -72,7 +72,9 @@ class CommandRegistryTest {
         assertNull(CommandRegistry.binding(Key.A))
         assertNull(CommandRegistry.binding(Key.Z, ctrl = false, meta = false))
         assertNull(CommandRegistry.binding(Key.Z, shift = true, ctrl = false, meta = false))
-        assertNull(CommandRegistry.binding(Key.DirectionLeft, shift = true, alt = true))
+        // Alt+Shift+Left is distribute-horizontal, so the unbound press has to be a third
+        // combination: no command binds a control arrow.
+        assertNull(CommandRegistry.binding(Key.DirectionLeft, ctrl = true))
     }
 
     @Test
