@@ -68,6 +68,8 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import dev.rotalex.lutter.editor.Autosave
+import dev.rotalex.lutter.editor.CommandRegistry
+import dev.rotalex.lutter.editor.EditorCommandState
 import dev.rotalex.lutter.editor.EditorPreview
 import dev.rotalex.lutter.editor.EditorSelection
 import dev.rotalex.lutter.editor.EditorWindowClass
@@ -161,6 +163,10 @@ public fun EditorShell(
     // not redraw when one arrived — and at compact width nothing else in this body does touch
     // it. The symptom is a dock that keeps acting on the node before the one on screen.
     val selected: InspectorModel? = remember(selection, history.document) { session.inspector() }
+    // The chrome asks the registry instead of the session, so a button and its shortcut cannot
+    // disagree about whether a command can run (D41). The boxes are the canvas's, and the chrome
+    // offers no command that needs them, so it passes none.
+    val commandState: EditorCommandState = remember(session) { EditorCommandState(session) }
 
     // The whole of "where the app is". `rememberNavBackStack` keeps it across a configuration
     // change by serialising its keys through [EditorSavedState], which is why the routes are
@@ -244,10 +250,10 @@ public fun EditorShell(
                         EditorRoute -> EditorTopBar(
                             title = session.document.meta.name,
                             subtitle = selectionCaption(selected),
-                            canUndo = history.canUndo,
-                            canRedo = history.canRedo,
-                            onUndo = { session.undo() },
-                            onRedo = { session.redo() },
+                            canUndo = CommandRegistry.enabled(UNDO, commandState),
+                            canRedo = CommandRegistry.enabled(REDO, commandState),
+                            onUndo = { CommandRegistry.run(UNDO, commandState) },
+                            onRedo = { CommandRegistry.run(REDO, commandState) },
                             onSave = if (save != null && !preferences.autosave) {
                                 saveNowAction(session = session, saver = save.saver, scope = scope)
                             } else {
@@ -276,8 +282,8 @@ public fun EditorShell(
                                     sheetModel = selected
                                     inspectorOpen = true
                                 },
-                                onDuplicate = { session.duplicate(selected.node) },
-                                onDelete = { session.remove(selected.node) },
+                                onDuplicate = { CommandRegistry.run(DUPLICATE, commandState) },
+                                onDelete = { CommandRegistry.run(DELETE, commandState) },
                             )
                         }
                         if (save != null) {
@@ -813,3 +819,12 @@ private fun WindowClassItem(
  */
 private fun selectionCaption(selected: InspectorModel?): String =
     if (selected == null) "Nothing selected" else "${selected.type.value} selected"
+
+/** The registry ids the chrome binds, named once so a rename fails here and not in a string. */
+private const val UNDO: String = "edit.undo"
+
+private const val REDO: String = "edit.redo"
+
+private const val DELETE: String = "node.delete"
+
+private const val DUPLICATE: String = "node.duplicate"
