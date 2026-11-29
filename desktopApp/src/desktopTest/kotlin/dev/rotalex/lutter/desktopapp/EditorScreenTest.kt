@@ -1,6 +1,8 @@
 package dev.rotalex.lutter.desktopapp
 
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -8,8 +10,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.rotalex.lutter.builtins.compose.BuiltinEngine
 import dev.rotalex.lutter.editor.EditorPreview
@@ -172,6 +176,30 @@ class EditorScreenTest {
         assertEquals(PropertyValue.Const(Value.Str("Edited")), edited)
         // The canvas is still the same document, lowered: the edit resolved.
         assertTrue(preview.state.value is PreviewState.Rendered)
+    }
+
+    @Test
+    fun `the arrow keys nudge the selected node`() = runComposeUiTest {
+        val session = session()
+        val preview = preview(session)
+        val document: UiDocument = session.document
+        val node: NodeId = document.nodes.ids().first {
+            document.nodes.require(it).type.value == "m3.Text"
+        }
+        session.select(EditorSelection.Node(node))
+        setContent {
+            LutterTheme { EditorShell(session, preview, BuiltinEngine.runtime(schema), save = null) }
+        }
+        waitForIdle()
+
+        onNode(isFocused()).performKeyInput { pressKey(Key.DirectionRight) }
+        waitForIdle()
+
+        // The host's half of the keyboard: the arithmetic is proven in `:app:editor`, and what
+        // this proves is that the canvas took the key and the document changed.
+        val placed = session.document.nodes.require(node).modifiers
+            .firstOrNull { it.type.value == "layout.offset" }
+        assertTrue(placed != null, "the canvas did not take the arrow key")
     }
 
     private fun session(): EditorSession =

@@ -143,7 +143,7 @@ class EditorNavigationTest {
             LAST to CanvasBox(100f, 0f, 140f, 20f),
         )
 
-        val deltas = Alignment.deltas(listOf(FIRST, LAST), boxes, AlignAxis.Horizontal, AlignEdge.Start)
+        val deltas = Aligner.deltas(listOf(FIRST, LAST), boxes, AlignAxis.Horizontal, AlignEdge.Start)
         assertIs<CommandResult.Ok>(session.moveEach(deltas))
 
         // The node already on the edge needs no offset, so the align writes none for it.

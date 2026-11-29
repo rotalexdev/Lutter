@@ -213,6 +213,18 @@ owns the one transform and its inverse, so a hit test under zoom is arithmetic r
 implementation. The preview is transformed with `graphicsLayer`, which is why a pan redraws the
 layer and not the composition.
 
+**The keyboard.** The canvas takes focus on arrival and again on any tap, because a canvas that
+needs a click on its background before the arrows do anything reads as broken. Arrows nudge the
+selection by 1 dp and shift-arrows by 8 dp — the smallest step a document can express, and the
+distance a deliberate drag would cover — and a multi-selection moves as one group, one undo step
+per press. `Alt` plus an arrow aligns the selection to that edge of its own bounding box
+(`Alt+Left` start, `Alt+Right` end, `Alt+Up` top, `Alt+Down` bottom) and `Alt+Shift` plus an arrow
+distributes it along that axis, keeping the outer two where they are; both are one transaction,
+so one undo takes the whole arrangement back. `Escape` selects the parent and clears at the page
+root, `Enter` drills into the selected container's first child, and `Tab`/`shift-Tab` walk the
+siblings and wrap. Each of those answers whether it acted, so a press the canvas cannot use is
+left for whatever else wants it — which is what keeps `Tab` able to leave the canvas.
+
 **Motion.** `Physics` holds the two closed forms a release owes: an exponential decay for a fling
 and a critically damped spring for a zoom step, both functions of elapsed time rather than
 per-frame accumulations, so 60 and 120 Hz land in the same place. A new press cancels whichever is
@@ -401,6 +413,9 @@ what was being looked at and starts a fresh history.
 
 ## What the editor does not do yet
 
+- **No hover.** `Enter` drills into the selected container rather than into the container under
+  the pointer: `pointerMoveFilter` is a desktop-only API, so a hover target would be one host's
+  behaviour wearing the editor's name.
 - **No pane for modifiers, actions or functions.** They are authored through `Command` variants —
   `layout.offset` and `layout.size` are the two the canvas writes — and there is no list that adds
   one by hand yet; that is the command surface's phase.

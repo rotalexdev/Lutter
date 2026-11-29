@@ -30,7 +30,7 @@ internal enum class SpreadAxis { Horizontal, Vertical }
  * would mean choosing which one moves, and there is no rule that makes that choice a measurement
  * rather than a preference, so [spread] answers nothing for fewer than three.
  */
-internal object Alignment {
+internal object Aligner {
 
     /** Per-node deltas that line [ids] up on [edge] of their own bounding box. */
     fun deltas(
