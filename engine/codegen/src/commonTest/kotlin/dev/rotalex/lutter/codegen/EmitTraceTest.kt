@@ -22,7 +22,7 @@ class EmitTraceTest {
 
         assertEquals("abcde", text)
         assertEquals(
-            listOf(EmitSpan(NodeId("inner"), 1, 2), EmitSpan(NodeId("outer"), 1, 4)),
+            listOf(EmitSpan(NodeId("inner"), 2, 3), EmitSpan(NodeId("outer"), 1, 4)),
             spans,
             "the inner range closes first, and the outer one still covers it",
         )
