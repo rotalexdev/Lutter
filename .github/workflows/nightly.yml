@@ -118,7 +118,7 @@ jobs:
         run: scripts/probe-desktop-package.sh LutterEditor desktopApp editor-probe
 
       - name: Upload the installer
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: installer-${{ matrix.os }}
           path: |
@@ -129,7 +129,7 @@ jobs:
 
       - name: Upload the launch log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: launch-log-${{ matrix.os }}
           path: 'editor-probe/'
@@ -167,7 +167,7 @@ jobs:
             -PversionName=${{ needs.version.outputs.alpha }}
 
       - name: Upload the APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: apk
           path: androidApp/build/outputs/apk/debug/*.apk
@@ -180,7 +180,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
 
