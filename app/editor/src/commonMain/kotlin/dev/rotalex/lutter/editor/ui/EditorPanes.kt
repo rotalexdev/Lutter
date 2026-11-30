@@ -229,6 +229,25 @@ public fun CanvasPane(
     state: PreviewState,
     modifier: Modifier = Modifier,
 ) {
+    CanvasPane(session = session, runtime = runtime, state = state, modifier = modifier, onMeasured = {})
+}
+
+/**
+ * [CanvasPane] with the boxes it measured handed back.
+ *
+ * The shell needs them because the chrome asks the same registry the keymap does (D41), and align
+ * and distribute can only answer with the boxes on screen. The public entry point keeps its
+ * signature — a host that draws the canvas has no use for the map — so this stays internal and the
+ * module's ABI does not move for a seam the frame owns.
+ */
+@Composable
+internal fun CanvasPane(
+    session: EditorSession,
+    runtime: UiRuntime,
+    state: PreviewState,
+    modifier: Modifier,
+    onMeasured: (Map<NodeId, CanvasBox>) -> Unit,
+) {
     val theme = MaterialTheme.colorScheme
     Column(modifier.background(theme.surfaceVariant).padding(12.dp)) {
         when (state) {
@@ -267,6 +286,7 @@ public fun CanvasPane(
                             document = document,
                             environment = environment,
                             bounds = bounds.measured,
+                            onMeasured = onMeasured,
                         )
                     }
                 }
@@ -306,8 +326,14 @@ private fun EditorCanvas(
     document: UiDocument,
     environment: RuntimeEnvironment,
     bounds: Map<NodeId, Rect>,
+    onMeasured: (Map<NodeId, CanvasBox>) -> Unit,
 ) {
     val selection: EditorSelection by session.selection.collectAsState()
+    // The chrome asks the same registry the keymap does (D41), so a command run from the palette
+    // has to see the boxes the canvas measured — otherwise align and distribute would be disabled
+    // in the palette and enabled on the keys. The map is reported, never held: the canvas stays
+    // the only place that knows where a node landed.
+    LaunchedEffect(bounds) { onMeasured(bounds.mapValues { it.value.toBox() }) }
     val theme = MaterialTheme.colorScheme
     var originInRoot: Offset by remember { mutableStateOf(Offset.Zero) }
     var drag: Drag by remember(document) { mutableStateOf<Drag>(Drag.None) }
