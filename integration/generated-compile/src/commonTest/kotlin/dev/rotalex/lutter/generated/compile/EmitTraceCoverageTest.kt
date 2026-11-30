@@ -89,8 +89,11 @@ class EmitTraceCoverageTest {
                 .map { it.id }
                 .toSet()
         for (node in reachable.map { nodes.getValue(it) }) {
+            // A component instance has no spec of its own — `emitInstance` answers it from the
+            // declaration — and it is emitted as a call like any other, so "no spec" is a call and
+            // only an intrinsic is not.
             val binding: CodegenBinding? = schema.components[node.type]?.codegen
-            val isCall: Boolean = binding != null && binding !is CodegenBinding.Intrinsic
+            val isCall: Boolean = binding !is CodegenBinding.Intrinsic
             val count: Int = traced.files.sumOf { file -> file.spans.count { it.nodeId == node.id } }
             if (isCall) {
                 assertEquals(
@@ -128,8 +131,12 @@ class EmitTraceCoverageTest {
             )
             val call: String = node.type.value.substringAfterLast('.')
             val text: String = file.text.substring(span.start, span.end)
+            // Not the type's spelling: `doc.c_badge` emits `CBadge(...)`, and a library type's
+            // function can differ from its id by case alone. What must hold is that the span names
+            // the component at all — letters and digits, both lowercased, so `c_badge` and `CBadge`
+            // are the same word.
             assertTrue(
-                text.contains(call),
+                spine(text).contains(spine(call)),
                 "fixture '$id': '${file.path}' span for '${span.nodeId}' is \"${text.take(40)}\", " +
                     "which never names '$call'",
             )
@@ -161,6 +168,10 @@ class EmitTraceCoverageTest {
             )
         }
     }
+
+    /** A word reduced to the letters and digits that spell it: `c_badge` and `CBadge` agree. */
+    private fun spine(text: String): String =
+        text.lowercase().filter { it.isLetterOrDigit() }
 
     private fun descendants(node: ResolvedNode): List<ResolvedNode> =
         node.slots.values.flatten().flatMap { child -> listOf(child) + descendants(child) }
