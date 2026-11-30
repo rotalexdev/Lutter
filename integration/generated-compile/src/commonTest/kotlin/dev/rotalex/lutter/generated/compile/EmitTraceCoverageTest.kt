@@ -157,13 +157,13 @@ class EmitTraceCoverageTest {
             // not the document type's, which can differ by more than case.
             expectedCallee[span.nodeId]?.let { callee ->
                 assertTrue(
-                    text.startsWith(callee) && text.getOrNull(callee.length) == '(',
+                    opensWithCall(text, callee),
                     "fixture '$id': '${file.path}' span for '${span.nodeId}' is " +
                         "\"${text.take(40)}\", which does not open with '$callee('",
                 )
             }
             assertTrue(
-                text.firstOrNull()?.isLetter() == true && text.contains('('),
+                text.firstOrNull()?.isLetter() == true && (text.contains('(') || text.contains(" {")),
                 "fixture '$id': '${file.path}' span for '${span.nodeId}' is " +
                     "\"${text.take(40)}\", which is not a call",
             )
@@ -194,6 +194,18 @@ class EmitTraceCoverageTest {
                     "(${after.start}..${after.end}) partially overlap",
             )
         }
+    }
+
+    /**
+     * Whether [text] opens with a call to [callee].
+     *
+     * Two shapes: `Box(...)` and `Card { ... }` — a call whose only argument is its trailing
+     * content lambda prints without parentheses, which is the printer's rule and not a defect.
+     */
+    private fun opensWithCall(text: String, callee: String): Boolean {
+        if (!text.startsWith(callee)) return false
+        val rest: String = text.substring(callee.length).trimStart()
+        return rest.startsWith("(") || rest.startsWith("{")
     }
 
     private fun descendants(node: ResolvedNode): List<ResolvedNode> =
