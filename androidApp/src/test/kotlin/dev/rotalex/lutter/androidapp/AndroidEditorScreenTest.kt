@@ -1,5 +1,6 @@
 package dev.rotalex.lutter.androidapp
 
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import dev.rotalex.lutter.builtins.compose.BuiltinEngine
 import dev.rotalex.lutter.editor.EditorPreview
 import dev.rotalex.lutter.editor.EditorSelection
@@ -55,6 +57,25 @@ class AndroidEditorScreenTest {
     val compose = createComposeRule()
 
     private val schema = BuiltinEngine.schema()
+
+    @Test
+    fun the_command_palette_opens_from_the_bar_and_fills_the_phone() {
+        val session = session()
+        val preview = preview(session)
+        compose.setContent {
+            LutterTheme { EditorShell(session, preview, BuiltinEngine.runtime(schema), save = null) }
+        }
+
+        compose.onNodeWithTag("commands-open").performClick()
+        compose.waitForIdle()
+
+        // Full width of a 320dp phone: the panel's own ceiling is 560dp, so the padding is what
+        // decides the width here, and a list that overflowed the window would not be reachable.
+        compose.onNodeWithTag("command-palette").assertWidthIsEqualTo(320.dp)
+        compose.onNodeWithTag("command-palette-query").performTextInput("delete")
+        compose.waitForIdle()
+        compose.onNodeWithTag("command-palette:node.delete").fetchSemanticsNode()
+    }
 
     @Test
     fun the_canvas_fills_the_window_and_the_panes_arrive_as_sheets() {

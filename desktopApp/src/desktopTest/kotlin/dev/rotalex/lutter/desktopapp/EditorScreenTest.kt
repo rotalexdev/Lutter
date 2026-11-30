@@ -202,6 +202,66 @@ class EditorScreenTest {
         assertTrue(placed != null, "the canvas did not take the arrow key")
     }
 
+    @Test
+    fun `the command palette runs what its shortcut would have run`() = runComposeUiTest {
+        val session = session()
+        val preview = preview(session)
+        val document: UiDocument = session.document
+        val node: NodeId = document.nodes.ids().first {
+            document.nodes.require(it).type.value == "m3.Text"
+        }
+        session.select(EditorSelection.Node(node))
+        setContent {
+            LutterTheme { EditorShell(session, preview, BuiltinEngine.runtime(schema), save = null) }
+        }
+        waitForIdle()
+
+        // The modifier key is chrome, not a command: it opens the list over the canvas that holds
+        // the focus, which is why the shell watches the press in preview.
+        onNode(isFocused()).performKeyInput {
+            keyDown(Key.CtrlLeft)
+            pressKey(Key.K)
+            keyUp(Key.CtrlLeft)
+        }
+        waitForIdle()
+        onNodeWithTag("command-palette").fetchSemanticsNode()
+
+        onNodeWithTag("command-palette-query").performTextInput("nudge right")
+        waitForIdle()
+        onNodeWithTag("command-palette:nudge.right").performClick()
+        waitForIdle()
+
+        // The same document change the arrow key makes, from the same registry entry: a palette
+        // that ran a second implementation of the command would drift from the keyboard.
+        val placed = session.document.nodes.require(node).modifiers
+            .firstOrNull { it.type.value == "layout.offset" }
+        assertTrue(placed != null, "the palette did not run the command")
+        onAllNodesWithTag("command-palette").assertCountEquals(0)
+    }
+
+    @Test
+    fun `the bar opens the palette and it explains a command that cannot run`() = runComposeUiTest {
+        val session = session()
+        val preview = preview(session)
+        setContent {
+            LutterTheme { EditorShell(session, preview, BuiltinEngine.runtime(schema), save = null) }
+        }
+        waitForIdle()
+
+        // A phone has no modifier key, so the bar's button is the only way in there — and it is
+        // the way in here, which is what makes this test the button's.
+        onNodeWithTag("commands-open").performClick()
+        waitForIdle()
+        onNodeWithTag("command-palette").fetchSemanticsNode()
+
+        // Nothing has happened yet, so undo cannot run; the entry stays listed with its reason,
+        // because a list that hid it would teach nothing about the state it waits for.
+        // The row is clickable, so its semantics merge and the reason is only in the unmerged
+        // tree — the same tree a screen reader walks for the sentence it reads out.
+        onNodeWithTag("command-palette-reason:edit.undo", useUnmergedTree = true)
+            .fetchSemanticsNode()
+    }
+
     private fun session(): EditorSession =
         EditorSession.open(readDocument(DEFAULT_DOCUMENT), schema)
 

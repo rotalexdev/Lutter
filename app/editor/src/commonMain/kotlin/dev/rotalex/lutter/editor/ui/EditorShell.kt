@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -58,6 +59,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,6 +77,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import dev.rotalex.lutter.editor.Autosave
+import dev.rotalex.lutter.editor.CanvasBox
 import dev.rotalex.lutter.editor.CommandRegistry
 import dev.rotalex.lutter.editor.EditorCommandState
 import dev.rotalex.lutter.editor.EditorPreview
@@ -82,6 +92,7 @@ import dev.rotalex.lutter.editor.settings.EditorSettings
 import dev.rotalex.lutter.editor.settings.InMemorySettingsStore
 import dev.rotalex.lutter.editor.settings.SettingsStore
 import dev.rotalex.lutter.editor.ui.theme.LutterSpacing
+import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.runtime.UiRuntime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -163,10 +174,21 @@ public fun EditorShell(
     // not redraw when one arrived — and at compact width nothing else in this body does touch
     // it. The symptom is a dock that keeps acting on the node before the one on screen.
     val selected: InspectorModel? = remember(selection, history.document) { session.inspector() }
+    // The boxes the canvas last measured. The chrome's commands are the canvas's commands, so
+    // align and distribute must be offered on the same evidence the keys use; without this the
+    // palette would grey out what the keyboard would run.
+    var measured: Map<NodeId, CanvasBox> by remember(session) { mutableStateOf(emptyMap()) }
+    val density: Float = LocalDensity.current.density
     // The chrome asks the registry instead of the session, so a button and its shortcut cannot
-    // disagree about whether a command can run (D41). The boxes are the canvas's, and the chrome
-    // offers no command that needs them, so it passes none.
-    val commandState: EditorCommandState = remember(session) { EditorCommandState(session) }
+    // disagree about whether a command can run (D41).
+    val commandState: EditorCommandState =
+        remember(session, measured, density) {
+            EditorCommandState(session, measured, pxToDp = 1f / density)
+        }
+    // The command palette and what it has run lately. Recents are the session's: which command a
+    // person reached for last is not a fact about the document, and it must not enter the history.
+    var commandsOpen: Boolean by remember { mutableStateOf(false) }
+    var recents: List<String> by remember { mutableStateOf(emptyList()) }
 
     // The whole of "where the app is". `rememberNavBackStack` keeps it across a configuration
     // change by serialising its keys through [EditorSavedState], which is why the routes are
@@ -207,7 +229,23 @@ public fun EditorShell(
         }
     }
 
-    BoxWithConstraints(modifier.fillMaxSize().safeDrawingPadding()) {
+    BoxWithConstraints(
+        modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            // The modifier key is chrome, not a command: it opens the list rather than acting on
+            // the document, so it is not in the registry (D41). Preview, not bubble: the canvas
+            // holds focus and its own handler must not see the press first.
+            .onPreviewKeyEvent { event ->
+                val opens = event.key == Key.K && (event.isCtrlPressed || event.isMetaPressed)
+                if (event.type == KeyEventType.KeyDown && opens) {
+                    commandsOpen = true
+                    true
+                } else {
+                    false
+                }
+            },
+    ) {
         val windowClass: EditorWindowClass = pinnedWindowClass
             ?: EditorWindowClass.of(maxWidth.value.toInt())
         val compact: Boolean = windowClass == EditorWindowClass.Compact
@@ -260,6 +298,7 @@ public fun EditorShell(
                                 null
                             },
                             onSettings = { backStack.push(SettingsRoute) },
+                            onCommands = { commandsOpen = true },
                             windowClass = pinnedWindowClass,
                             onWindowClass = { pinnedWindowClass = it },
                         )
@@ -327,6 +366,7 @@ public fun EditorShell(
                                     preview = preview,
                                     runtime = runtime,
                                     modifier = Modifier.fillMaxSize().testTag("canvas"),
+                                    onMeasured = { measured = it },
                                 )
 
                                 EditorWindowClass.Medium -> MediumEditor(
@@ -335,6 +375,7 @@ public fun EditorShell(
                                     runtime = runtime,
                                     selection = selection,
                                     inspectorWidth = inspectorWidth,
+                                    onMeasured = { measured = it },
                                 )
 
                                 EditorWindowClass.Expanded -> ExpandedEditor(
@@ -344,6 +385,7 @@ public fun EditorShell(
                                     selection = selection,
                                     paletteWidth = paletteWidth,
                                     inspectorWidth = inspectorWidth,
+                                    onMeasured = { measured = it },
                                 )
                             }
                         }
@@ -420,6 +462,23 @@ public fun EditorShell(
                     )
                 }
             }
+        }
+
+        // Last, and above everything: a command list that a sheet could cover would be a list a
+        // person cannot read the moment the inspector is open.
+        if (commandsOpen) {
+            CommandPalette(
+                state = commandState,
+                recents = recents,
+                onRun = { command ->
+                    if (command.run(commandState)) {
+                        recents = (listOf(command.id) + recents.filterNot { it == command.id })
+                            .take(5)
+                    }
+                    commandsOpen = false
+                },
+                onDismiss = { commandsOpen = false },
+            )
         }
     }
 }
@@ -526,6 +585,7 @@ private fun EditorTopBar(
     onRedo: () -> Unit,
     onSave: (() -> Unit)?,
     onSettings: () -> Unit,
+    onCommands: () -> Unit,
     windowClass: EditorWindowClass?,
     onWindowClass: (EditorWindowClass?) -> Unit,
 ) {
@@ -554,6 +614,11 @@ private fun EditorTopBar(
             }
             IconButton(onClick = onRedo, enabled = canRedo) {
                 Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = "Redo")
+            }
+            // The list is reachable without a keyboard, because a phone has no modifier key: the
+            // same button that opens it on a desk is the only way in on Android.
+            IconButton(onClick = onCommands, modifier = Modifier.testTag("commands-open")) {
+                Icon(Icons.Filled.Search, contentDescription = "Commands")
             }
             if (onSave != null) {
                 IconButton(onClick = onSave, modifier = Modifier.testTag("save-now")) {
@@ -673,6 +738,7 @@ private fun ExpandedEditor(
     selection: EditorSelection,
     paletteWidth: Dp,
     inspectorWidth: Dp,
+    onMeasured: (Map<NodeId, CanvasBox>) -> Unit,
 ) {
     Row(Modifier.fillMaxSize()) {
         PalettePane(
@@ -689,6 +755,7 @@ private fun ExpandedEditor(
             preview = preview,
             runtime = runtime,
             modifier = Modifier.weight(1f).fillMaxHeight().testTag("canvas"),
+            onMeasured = onMeasured,
         )
         VerticalDivider()
         InspectorPane(
@@ -713,6 +780,7 @@ private fun MediumEditor(
     runtime: UiRuntime,
     selection: EditorSelection,
     inspectorWidth: Dp,
+    onMeasured: (Map<NodeId, CanvasBox>) -> Unit,
 ) {
     Row(Modifier.fillMaxSize()) {
         CanvasArea(
@@ -720,6 +788,7 @@ private fun MediumEditor(
             preview = preview,
             runtime = runtime,
             modifier = Modifier.weight(1f).fillMaxHeight().testTag("canvas"),
+            onMeasured = onMeasured,
         )
         VerticalDivider()
         InspectorPane(
@@ -742,9 +811,16 @@ private fun CanvasArea(
     preview: EditorPreview,
     runtime: UiRuntime,
     modifier: Modifier = Modifier,
+    onMeasured: (Map<NodeId, CanvasBox>) -> Unit = {},
 ) {
     val rendered: PreviewState by preview.state.collectAsState()
-    CanvasPane(session = session, runtime = runtime, state = rendered, modifier = modifier)
+    CanvasPane(
+        session = session,
+        runtime = runtime,
+        state = rendered,
+        modifier = modifier,
+        onMeasured = onMeasured,
+    )
 }
 
 /**
