@@ -199,6 +199,9 @@ public class KotlinGenerator<A : Any, T : Any>(
         val plan: GenPlan = planDocument(document, options.basePackage, options.injection)
         refuseCollisions(plan)
         val files: MutableList<GeneratedFile> = mutableListOf()
+        // Filled beside `files`, and read after the block that fills it: the traces answer for the
+        // same emission the files do, so they outlive the `if` for the same reason the files do.
+        val traced: MutableMap<String, TracedFile> = LinkedHashMap()
         if (diagnostics.none { it.severity == Severity.Error }) {
             // Three passes over one plan, because emission order is a dependency order and not a
             // presentation order. Components go first: an instantiation site has to know the
@@ -210,7 +213,6 @@ public class KotlinGenerator<A : Any, T : Any>(
             // The output order stays the plan's, so nothing downstream sees a different file list.
             val order: List<ComponentDeclId>? = componentOrder(document)
             val written: MutableMap<String, GeneratedFile> = LinkedHashMap()
-            val traced: MutableMap<String, TracedFile> = LinkedHashMap()
             val components: List<PlannedFile> = order.orEmpty()
                 .mapNotNull { id -> plan.files.firstOrNull { it.componentId == id } }
             // Components first, in the order [componentOrder] gives: `componentReceivers` is
