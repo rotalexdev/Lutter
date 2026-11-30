@@ -25,8 +25,10 @@ import kotlin.test.assertTrue
  *
  * 1. **The traced text is the ordinary text.** Markers ride on the string and are stripped at the
  *    end, so a leak would corrupt every golden; this compares the two generations byte for byte.
- * 2. **A span holds its node's call.** Its text names the component — `Text(` for `m3.Text` — so a
- *    span over the wrong region fails here rather than in a screenshot.
+ * 2. **A span holds its node's call.** It opens with the callee and its parenthesis — and for a
+ *    library component that callee is the binding's function name, so `m3.NavigationItem` must
+ *    print `NavigationBarItem(`. A span over the wrong region fails here rather than in a
+ *    screenshot.
  * 3. **A span contains its descendants.** A parent's content lambda wraps its children, so a
  *    child's span sits inside the parent's. An implementation that traced only leaves would pass
  *    (2) and fail this.
@@ -102,7 +104,14 @@ class EmitTraceCoverageTest {
             .filter { schema.components[it.type]?.codegen is CodegenBinding.Intrinsic }
             .map { it.id }
             .toSet()
-        for (file in traced.files) assertFile(id, file, nodes, intrinsic)
+        // The callee a library component must print, read from its own binding: a document type
+        // and its function are not the same word — `m3.NavigationItem` emits `NavigationBarItem` —
+        // so the expected name comes from the schema rather than from the type's spelling.
+        val expectedCallee: Map<NodeId, String> = reachable.mapNotNull { node ->
+            val binding = schema.components[node.type]?.codegen
+            if (binding is CodegenBinding.ComposeCall) node.id to binding.function.name else null
+        }.toMap()
+        for (file in traced.files) assertFile(id, file, nodes, intrinsic, expectedCallee)
         for (node in reachable) {
             val count: Int = traced.files.sumOf { file -> file.spans.count { it.nodeId == node.id } }
             if (node.id in intrinsic) {
@@ -129,6 +138,7 @@ class EmitTraceCoverageTest {
         file: TracedFile,
         nodes: Map<NodeId, ResolvedNode>,
         intrinsic: Set<NodeId>,
+        expectedCallee: Map<NodeId, String>,
     ) {
         for (span in file.spans) {
             assertTrue(span.start >= 0, "fixture '$id': '${file.path}' has a negative span start")
@@ -141,19 +151,22 @@ class EmitTraceCoverageTest {
                 nodes[span.nodeId],
                 "fixture '$id': '${file.path}' traces '${span.nodeId}', which the document never declares",
             )
-            val call: String = node.type.value.substringAfterLast('.')
             val text: String = file.text.substring(span.start, span.end)
-            // Not the type's spelling: `doc.c_badge` emits `CBadge(...)`, and a library type's
-            // function can differ from its id by case alone. What must hold is that the span names
-            // the component at all — letters and digits, both lowercased, so `c_badge` and `CBadge`
-            // are the same word.
-            if (span.nodeId !in intrinsic) {
+            // A span is the rendering of one call, so it opens with the callee and the parenthesis
+            // that follows it. For a library component the callee is the binding's function name —
+            // not the document type's, which can differ by more than case.
+            expectedCallee[span.nodeId]?.let { callee ->
                 assertTrue(
-                    spine(text).contains(spine(call)),
+                    text.startsWith(callee) && text.getOrNull(callee.length) == '(',
                     "fixture '$id': '${file.path}' span for '${span.nodeId}' is " +
-                        "\"${text.take(40)}\", which never names '$call'",
+                        "\"${text.take(40)}\", which does not open with '$callee('",
                 )
             }
+            assertTrue(
+                text.firstOrNull()?.isLetter() == true && text.contains('('),
+                "fixture '$id': '${file.path}' span for '${span.nodeId}' is " +
+                    "\"${text.take(40)}\", which is not a call",
+            )
             assertEquals(
                 span.nodeId,
                 file.nodeAt(span.start),
@@ -182,10 +195,6 @@ class EmitTraceCoverageTest {
             )
         }
     }
-
-    /** A word reduced to the letters and digits that spell it: `c_badge` and `CBadge` agree. */
-    private fun spine(text: String): String =
-        text.lowercase().filter { it.isLetterOrDigit() }
 
     private fun descendants(node: ResolvedNode): List<ResolvedNode> =
         node.slots.values.flatten().flatMap { child -> listOf(child) + descendants(child) }
