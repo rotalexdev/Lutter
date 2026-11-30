@@ -29,9 +29,11 @@ import kotlin.test.assertTrue
  * 3. **A span contains its descendants.** A parent's content lambda wraps its children, so a
  *    child's span sits inside the parent's. An implementation that traced only leaves would pass
  *    (2) and fail this.
- * 4. **Every node is traced, except the ones that are not calls.** A slot outlet draws no box of
- *    its own, so it carries no trace; every other node in a page or component carries exactly one.
- *    A silent drop is the failure this catches.
+ * 4. **Every node is traced exactly once, except an intrinsic.** A library component's binding
+ *    says how it is emitted, so a node whose binding is a Compose call must carry exactly one span.
+ *    An intrinsic writes its own shape — `core.SlotOutlet` emits `content()` — so it may carry one
+ *    or none, and its span is not required to name the type. A silent drop from a Compose call is
+ *    the failure this catches; the exemption is spelled out rather than guessed per type.
  *
  * The harness is `CodegenGoldenTest`'s, deliberately: the same fixtures, the same analyze-then-
  * generate order, the same diagnostics handed to the generator. A trace test over different input
@@ -78,36 +80,35 @@ class EmitTraceCoverageTest {
         )
 
         val nodes: Map<NodeId, ResolvedNode> = resolved.nodes
-        for (file in traced.files) assertFile(id, file, nodes)
 
         // Coverage, over the nodes a page or component actually reaches: an orphan in the index is
         // not emitted by anything, and demanding a span for it would fail on a document that is
         // right.
-        val reachable: Set<NodeId> =
+        val reachable: List<ResolvedNode> =
             (resolved.pages.values.map { it.root } + resolved.components.values)
-                .flatMap { root -> descendants(root) + root }
-                .map { it.id }
-                .toSet()
-        for (node in reachable.map { nodes.getValue(it) }) {
-            // A component instance has no spec of its own — `emitInstance` answers it from the
-            // declaration — and it is emitted as a call like any other, so "no spec" is a call and
-            // only an intrinsic is not.
-            val binding: CodegenBinding? = schema.components[node.type]?.codegen
-            val isCall: Boolean = binding !is CodegenBinding.Intrinsic
+                .flatMap { root -> listOf(root) + descendants(root) }
+                .distinctBy { it.id }
+        val intrinsic: Set<NodeId> = reachable
+            .filter { schema.components[it.type]?.codegen is CodegenBinding.Intrinsic }
+            .map { it.id }
+            .toSet()
+        for (file in traced.files) assertFile(id, file, nodes, intrinsic)
+        for (node in reachable) {
             val count: Int = traced.files.sumOf { file -> file.spans.count { it.nodeId == node.id } }
-            if (isCall) {
+            if (node.id in intrinsic) {
+                // An intrinsic writes its own shape: `content()` for a slot outlet is a call and
+                // is traced, and one that emitted a chain would not be. Both are its business.
+                assertTrue(
+                    count <= 1,
+                    "fixture '$id': intrinsic node '${node.id}' of type '${node.type.value}' is " +
+                        "traced $count times",
+                )
+            } else {
                 assertEquals(
                     1,
                     count,
                     "fixture '$id': node '${node.id}' of type '${node.type.value}' is emitted as a " +
                         "call and is traced $count times",
-                )
-            } else {
-                assertEquals(
-                    0,
-                    count,
-                    "fixture '$id': node '${node.id}' of type '${node.type.value}' is not a call and " +
-                        "must carry no span",
                 )
             }
         }
@@ -117,6 +118,7 @@ class EmitTraceCoverageTest {
         id: String,
         file: TracedFile,
         nodes: Map<NodeId, ResolvedNode>,
+        intrinsic: Set<NodeId>,
     ) {
         for (span in file.spans) {
             assertTrue(span.start >= 0, "fixture '$id': '${file.path}' has a negative span start")
@@ -135,11 +137,13 @@ class EmitTraceCoverageTest {
             // function can differ from its id by case alone. What must hold is that the span names
             // the component at all — letters and digits, both lowercased, so `c_badge` and `CBadge`
             // are the same word.
-            assertTrue(
-                spine(text).contains(spine(call)),
-                "fixture '$id': '${file.path}' span for '${span.nodeId}' is \"${text.take(40)}\", " +
-                    "which never names '$call'",
-            )
+            if (span.nodeId !in intrinsic) {
+                assertTrue(
+                    spine(text).contains(spine(call)),
+                    "fixture '$id': '${file.path}' span for '${span.nodeId}' is " +
+                        "\"${text.take(40)}\", which never names '$call'",
+                )
+            }
             assertEquals(
                 span.nodeId,
                 file.nodeAt(span.start),
