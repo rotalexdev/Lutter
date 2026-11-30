@@ -32,7 +32,18 @@ public sealed interface KtExpr {
         public val callee: KtExpr,
         public val args: List<KtArg>,
         public val trailing: Lambda? = null,
-    ) : KtExpr
+    ) : KtExpr {
+
+        /**
+         * The node this call was emitted for, when it was emitted for one.
+         *
+         * A body property and not a constructor parameter: the identity of a call's source is not
+         * part of the call, so it stays out of [equals], [hashCode] and [copy] — a printer test
+         * that compares two trees compares their code, and the coverage test reads the trace off
+         * the tree the generator built.
+         */
+        public var trace: EmitTrace? = null
+    }
 
     /**
      * A call spelled by a `FunctionEmit` template: the pattern, the arguments that fill its

@@ -15,7 +15,17 @@ public class KtPrinter(
     private val formatting: FormattingOptions = FormattingOptions(),
 ) {
     /** Full source text of [file], ending in exactly one newline. */
-    public fun print(file: KtFile): String = buildString {
+    public fun print(file: KtFile): String = printTraced(file).first
+
+    /**
+     * [file]'s text and the range each traced call occupies in it.
+     *
+     * One renderer, not two: the markers a traced call wraps itself in are stripped here, so the
+     * text this returns is byte-identical to [print]'s and a golden that pins one pins both.
+     */
+    internal fun printTraced(file: KtFile): Pair<String, List<EmitSpan>> = extractSpans(render(file))
+
+    private fun render(file: KtFile): String = buildString {
         if (file.header != null) appendLine(file.header)
         appendLine("package " + file.pkg)
         appendLine()
@@ -406,7 +416,11 @@ public class KtPrinter(
                 operand(expr.receiver, indent, aliases, KtBinding.Postfix) + access + expr.name
             }
             is KtExpr.Ref -> refOf(expr.symbol, aliases)
-            is KtExpr.Call -> renderCall(expr, indent, aliases)
+            is KtExpr.Call -> {
+                val rendered: String = renderCall(expr, indent, aliases)
+                val trace: EmitTrace? = expr.trace
+                if (trace == null) rendered else traceMarker(trace) + rendered + TraceEnd
+            }
             is KtExpr.PatternCall -> renderPatternCall(expr, indent, aliases)
             is KtExpr.Delegate -> renderExpr(expr.holder, indent, aliases)
             is KtExpr.Chain -> renderChain(expr, indent, aliases)
@@ -484,7 +498,7 @@ public class KtPrinter(
         val single: KtArg = call.args.singleOrNull() ?: return expandedCall(callee, call, indent, aliases)
         if (single.name == null && trailing == null) {
             val value: String = renderExpr(single.value, indent, aliases)
-            if (!value.contains('\n') && value.length <= formatting.shortArgWidth) {
+            if (!value.contains('\n') && visibleLength(value) <= formatting.shortArgWidth) {
                 return callee + "(" + value + ")"
             }
         }
@@ -608,7 +622,7 @@ public class KtPrinter(
     private fun renderKtCall(call: KtCall, indent: Int, aliases: Map<String, String>): String {
         val name: String = aliases[call.function.fqn()] ?: call.function.name
         val inline: String = call.args.joinToString(", ") { renderChainArg(it, indent, aliases) }
-        if (!inline.contains('\n') && inline.length <= formatting.lineWidth) {
+        if (!inline.contains('\n') && visibleLength(inline) <= formatting.lineWidth) {
             return name + "(" + inline + ")"
         }
         return buildString {

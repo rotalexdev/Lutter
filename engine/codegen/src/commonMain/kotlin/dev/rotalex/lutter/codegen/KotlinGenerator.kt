@@ -132,9 +132,30 @@ public class KotlinGenerator<A : Any, T : Any>(
     }
 
     /** Generates [document]; empty files plus errors is the refusal, never partial output. */
-    public fun generate(document: ResolvedDocument, incoming: List<Diagnostic> = emptyList()): CodegenResult {
+    public fun generate(document: ResolvedDocument, incoming: List<Diagnostic> = emptyList()): CodegenResult =
+        emit(document, incoming).first
+
+    /**
+     * [generate] plus where each file puts each node (D43).
+     *
+     * Same generation, not a second one: the files are the same objects the ordinary path returns,
+     * and the spans were discovered while printing rather than searched for afterwards. A caller
+     * that only wants source calls [generate] and never pays for the markers.
+     */
+    public fun generateTraced(
+        document: ResolvedDocument,
+        incoming: List<Diagnostic> = emptyList(),
+    ): TracedCodegen {
+        val (result, traced) = emit(document, incoming)
+        return TracedCodegen(result, traced)
+    }
+
+    private fun emit(
+        document: ResolvedDocument,
+        incoming: List<Diagnostic>,
+    ): Pair<CodegenResult, List<TracedFile>> {
         if (incoming.any { it.severity == Severity.Error }) {
-            return CodegenResult(GeneratedFiles(emptyList()), incoming)
+            return CodegenResult(GeneratedFiles(emptyList()), incoming) to emptyList()
         }
         diagnostics.clear()
         screenReceivers.clear()
@@ -189,6 +210,7 @@ public class KotlinGenerator<A : Any, T : Any>(
             // The output order stays the plan's, so nothing downstream sees a different file list.
             val order: List<ComponentDeclId>? = componentOrder(document)
             val written: MutableMap<String, GeneratedFile> = LinkedHashMap()
+            val traced: MutableMap<String, TracedFile> = LinkedHashMap()
             val components: List<PlannedFile> = order.orEmpty()
                 .mapNotNull { id -> plan.files.firstOrNull { it.componentId == id } }
             // Components first, in the order [componentOrder] gives: `componentReceivers` is
@@ -197,21 +219,35 @@ public class KotlinGenerator<A : Any, T : Any>(
             // that passes nothing for a receiver the callee declares. The comment above this
             // block said "components go first" while the loops said the other way round, and the
             // symptom is a screen missing a parameter rather than a refusal.
-            for (planned in components) emitPlanned(planned, document)?.let { written[it.path] = it }
+            for (planned in components) {
+                emitPlanned(planned, document)?.let {
+                    written[it.file.path] = it.file
+                    traced[it.file.path] = it.traced
+                }
+            }
             for (planned in plan.files) {
                 if (planned.kind == PlannedFileKind.App || planned in components) continue
-                emitPlanned(planned, document)?.let { written[it.path] = it }
+                emitPlanned(planned, document)?.let {
+                    written[it.file.path] = it.file
+                    traced[it.file.path] = it.traced
+                }
             }
             for (planned in plan.files) {
                 if (planned.kind != PlannedFileKind.App) continue
-                emitPlanned(planned, document)?.let { written[it.path] = it }
+                emitPlanned(planned, document)?.let {
+                    written[it.file.path] = it.file
+                    traced[it.file.path] = it.traced
+                }
             }
             for (planned in plan.files) written[planned.path]?.let { files += it }
         }
         if (diagnostics.any { it.severity == Severity.Error }) {
-            return CodegenResult(GeneratedFiles(emptyList()), incoming + diagnostics)
+            return CodegenResult(GeneratedFiles(emptyList()), incoming + diagnostics) to emptyList()
         }
-        return CodegenResult(GeneratedFiles(files), incoming + diagnostics)
+        // The plan's order, which is the order `files` came out in: a trace list in a different
+        // order would make the code pane's answer depend on emission order.
+        val ordered: List<TracedFile> = plan.files.mapNotNull { traced[it.path] }
+        return CodegenResult(GeneratedFiles(files), incoming + diagnostics) to ordered
     }
 
     // One function name per file: two pages called Home would emit the same screen twice.
@@ -229,7 +265,7 @@ public class KotlinGenerator<A : Any, T : Any>(
 
     // The kind decides which emitter owns the file, because the id fields alone cannot:
     // `App.kt`, `Navigation.kt`, `AppHost.kt` and `state/AppState.kt` all carry no id.
-    private fun emitPlanned(planned: PlannedFile, document: ResolvedDocument): GeneratedFile? {
+    private fun emitPlanned(planned: PlannedFile, document: ResolvedDocument): Emitted? {
         val file: KtFile? = when (planned.kind) {
             PlannedFileKind.App -> options.navigation.emitAppRoot(document, fileContext())
             PlannedFileKind.Navigation -> emitNavigation(planned, document)
@@ -256,8 +292,13 @@ public class KotlinGenerator<A : Any, T : Any>(
                 emitComponent(componentId, root, planned, document)
             }
         }
-        return file?.let { GeneratedFile(planned.path, printer.print(it)) }
+        if (file == null) return null
+        val (text, spans) = printer.printTraced(file)
+        return Emitted(GeneratedFile(planned.path, text), TracedFile(planned.path, text, spans))
     }
+
+    /** One planned file, and where it puts the nodes it emits. */
+    private data class Emitted(val file: GeneratedFile, val traced: TracedFile)
 
     /**
      * The context one emitted file is written into.
@@ -1126,7 +1167,16 @@ public class KotlinGenerator<A : Any, T : Any>(
     // `scopes` are the receivers the ancestors opened, innermost first: what the node's own
     // modifiers resolve against, and read from this walk rather than from `ResolvedNode.scopes`
     // because a set has no innermost.
-    private fun emitNode(node: ResolvedNode, isRoot: Boolean, scopes: List<ScopeId>): KtExpr? {
+    private fun emitNode(node: ResolvedNode, isRoot: Boolean, scopes: List<ScopeId>): KtExpr? =
+        emitNodeCall(node, isRoot, scopes)?.also { expr ->
+            // Provenance is attached where the node is known and read where the call is printed,
+            // so the range is a fact of emission. A node emitted as something other than a call —
+            // a slot outlet, which draws no box of its own — carries none, and the coverage test
+            // states that rather than inventing a range for it.
+            if (expr is KtExpr.Call) expr.trace = EmitTrace(node.id)
+        }
+
+    private fun emitNodeCall(node: ResolvedNode, isRoot: Boolean, scopes: List<ScopeId>): KtExpr? {
         val declared: ComponentDeclId? = documentDeclIdOf(node.type.value)
         if (declared != null) return emitInstance(node, declared, isRoot, scopes)
         val spec: ComponentSpec? = schema.components[node.type]
