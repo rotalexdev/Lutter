@@ -1,6 +1,7 @@
 package dev.rotalex.lutter.generated.compile
 
 import dev.rotalex.lutter.codegen.CodegenOptions
+import dev.rotalex.lutter.codegen.ComposeResourceStrategy
 import dev.rotalex.lutter.codegen.KotlinGenerator
 import dev.rotalex.lutter.codegen.TracedFile
 import dev.rotalex.lutter.model.diagnostic.Severity
@@ -53,7 +54,16 @@ class EmitTraceCoverageTest {
         val analysis = ConformanceHarness.analyze(schema, id, documents(id))
         assertTrue(analysis.diagnostics.isEmpty(), "fixture '$id': ${analysis.diagnostics}")
         val resolved = assertNotNull(analysis.resolved, "fixture '$id' resolved nothing")
-        val generator = KotlinGenerator(schema, CodegenOptions(GENERATED_PACKAGE + id))
+        // The resources package the fixture task passes the CLI, and the one the committed goldens
+        // were written with: a document with an image refuses to generate without it, and this test
+        // generates every fixture on disk — including the ones with no `@Test` row above.
+        val generator = KotlinGenerator(
+            schema,
+            CodegenOptions(
+                basePackage = GENERATED_PACKAGE + id,
+                resources = ComposeResourceStrategy(RESOURCES_PACKAGE),
+            ),
+        )
 
         val plain = generator.generate(resolved, analysis.diagnostics)
         assertTrue(
@@ -190,5 +200,8 @@ class EmitTraceCoverageTest {
     private companion object {
         /** The same prefix `CodegenGoldenTest` generates with, so the traces describe its files. */
         const val GENERATED_PACKAGE: String = "dev.rotalex.lutter.generated."
+
+        /** The package `generateFixtures` hands the CLI as `--resources-package`. */
+        const val RESOURCES_PACKAGE: String = "dev.rotalex.lutter.generated.resources"
     }
 }
