@@ -256,7 +256,10 @@ class EditorScreenTest {
 
         // Nothing has happened yet, so undo cannot run; the entry stays listed with its reason,
         // because a list that hid it would teach nothing about the state it waits for.
-        onNodeWithTag("command-palette-reason:edit.undo").fetchSemanticsNode()
+        // The row is clickable, so its semantics merge and the reason is only in the unmerged
+        // tree — the same tree a screen reader walks for the sentence it reads out.
+        onNodeWithTag("command-palette-reason:edit.undo", useUnmergedTree = true)
+            .fetchSemanticsNode()
     }
 
     private fun session(): EditorSession =
