@@ -4,6 +4,7 @@ import dev.rotalex.lutter.analysis.resolved.ResolvedDocument
 import dev.rotalex.lutter.codegen.CodegenOptions
 import dev.rotalex.lutter.codegen.GeneratedFile
 import dev.rotalex.lutter.codegen.KotlinGenerator
+import dev.rotalex.lutter.codegen.TracedFile
 import dev.rotalex.lutter.model.diagnostic.Diagnostic
 import dev.rotalex.lutter.schema.SchemaView
 import dev.rotalex.lutter.schema.action.ActionSpec
@@ -45,6 +46,15 @@ internal data class CodeView(
      * composition they were in the middle of.
      */
     val failure: String? = null,
+
+    /**
+     * Where each file puts each node, when the generation got far enough to say.
+     *
+     * Additive to [files] and never a second copy of the text: the panes read the same bytes and
+     * the code pane reads which of them the selection owns (D43). Empty on a refusal, because a
+     * document that produced no files traced nothing.
+     */
+    val traces: List<TracedFile> = emptyList(),
 ) {
 
     /**
@@ -73,8 +83,12 @@ internal fun generatedCode(
     packageName: String,
 ): CodeView {
     return try {
-        val result = KotlinGenerator(schema, CodegenOptions(packageName)).generate(resolved)
-        CodeView(result.files.files, result.diagnostics)
+        // The traced run answers both questions with one generation: the files the Code screen
+        // lists and the spans the code pane scrolls to. Asking twice would be two printer runs
+        // over one document, and the second one's line numbers would be a second opinion.
+        val traced = KotlinGenerator(schema, CodegenOptions(packageName)).generateTraced(resolved)
+        val result = traced.result
+        CodeView(result.files.files, result.diagnostics, traces = traced.files)
     } catch (failure: IllegalStateException) {
         // `CodegenBug` and `CodegenCoverage.check` both throw `IllegalStateException`, and both are
         // the generator's defect rather than the document's. Catching it here is the difference

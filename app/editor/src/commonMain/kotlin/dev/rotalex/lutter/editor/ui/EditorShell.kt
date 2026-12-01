@@ -198,6 +198,10 @@ public fun EditorShell(
 
     var paletteOpen: Boolean by remember { mutableStateOf(false) }
     var inspectorOpen: Boolean by remember { mutableStateOf(false) }
+    // Whether the column beside the canvas is showing the Kotlin instead of the properties. One
+    // flag for all three arrangements: a column on a desk and a sheet on a phone are the same
+    // answer to the same question (D39), so a second flag would be a second state to keep in step.
+    var codeOpen: Boolean by remember { mutableStateOf(false) }
     // Null means "whatever the window is". The toolbar can pin another class so the compact
     // sheets are reachable on a desk and a test can see an arrangement the window has no room
     // for, which is the whole reason the class is a value and not a platform answer (D39).
@@ -210,6 +214,7 @@ public fun EditorShell(
     val focus = LocalFocusManager.current
     val paletteSheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val inspectorSheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val codeSheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     // A tap on the page's margin, or a delete, can take the selection away while the inspector
     // sheet is open over the canvas. The sheet must leave the way Material says a sheet leaves —
@@ -299,6 +304,7 @@ public fun EditorShell(
                             },
                             onSettings = { backStack.push(SettingsRoute) },
                             onCommands = { commandsOpen = true },
+                            onCode = { codeOpen = !codeOpen },
                             windowClass = pinnedWindowClass,
                             onWindowClass = { pinnedWindowClass = it },
                         )
@@ -374,8 +380,11 @@ public fun EditorShell(
                                     preview = preview,
                                     runtime = runtime,
                                     selection = selection,
+                                    selected = selected?.node,
                                     inspectorWidth = inspectorWidth,
                                     onMeasured = { measured = it },
+                                    code = codeOpen,
+                                    textScale = preferences.codeTextScale,
                                 )
 
                                 EditorWindowClass.Expanded -> ExpandedEditor(
@@ -383,9 +392,12 @@ public fun EditorShell(
                                     preview = preview,
                                     runtime = runtime,
                                     selection = selection,
+                                    selected = selected?.node,
                                     paletteWidth = paletteWidth,
                                     inspectorWidth = inspectorWidth,
                                     onMeasured = { measured = it },
+                                    code = codeOpen,
+                                    textScale = preferences.codeTextScale,
                                 )
                             }
                         }
@@ -461,6 +473,25 @@ public fun EditorShell(
                         modifier = Modifier.fillMaxWidth().heightIn(max = 400.dp).testTag("inspector"),
                     )
                 }
+            }
+        }
+
+        if (codeOpen && compact) {
+            ModalBottomSheet(
+                onDismissRequest = { dismiss(codeSheet, scope) { codeOpen = false } },
+                sheetState = codeSheet,
+                dragHandle = null,
+            ) {
+                CodePane(
+                    session = session,
+                    preview = preview,
+                    selected = selected?.node,
+                    textScale = preferences.codeTextScale,
+                    // The same height the inspector sheet bounds itself with: a sheet measures
+                    // its content against the window, and an unbounded pane would take the whole
+                    // phone for a file the reader only wanted to glance at.
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
+                )
             }
         }
 
@@ -586,6 +617,7 @@ private fun EditorTopBar(
     onSave: (() -> Unit)?,
     onSettings: () -> Unit,
     onCommands: () -> Unit,
+    onCode: () -> Unit,
     windowClass: EditorWindowClass?,
     onWindowClass: (EditorWindowClass?) -> Unit,
 ) {
@@ -614,6 +646,11 @@ private fun EditorTopBar(
             }
             IconButton(onClick = onRedo, enabled = canRedo) {
                 Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = "Redo")
+            }
+            // The Kotlin beside the node is a place, not a command: it changes what the frame
+            // shows and never what the document is, so it is chrome rather than a registry entry.
+            IconButton(onClick = onCode, modifier = Modifier.testTag("code-toggle")) {
+                Icon(Icons.Filled.Code, contentDescription = "Code")
             }
             // The list is reachable without a keyboard, because a phone has no modifier key: the
             // same button that opens it on a desk is the only way in on Android.
@@ -736,9 +773,12 @@ private fun ExpandedEditor(
     preview: EditorPreview,
     runtime: UiRuntime,
     selection: EditorSelection,
+    selected: NodeId?,
     paletteWidth: Dp,
     inspectorWidth: Dp,
     onMeasured: (Map<NodeId, CanvasBox>) -> Unit,
+    code: Boolean,
+    textScale: Float,
 ) {
     Row(Modifier.fillMaxSize()) {
         PalettePane(
@@ -758,11 +798,25 @@ private fun ExpandedEditor(
             onMeasured = onMeasured,
         )
         VerticalDivider()
-        InspectorPane(
-            session = session,
-            selection = selection,
-            modifier = Modifier.width(inspectorWidth).fillMaxHeight().testTag("inspector"),
-        )
+        // One column, two answers: the pane that owns the right edge shows the properties of the
+        // selection or the Kotlin it emits, never both. A fourth column would take the canvas
+        // under the compact breakpoint at the width this arrangement is built for, which is the
+        // one thing the layout may not do.
+        if (code) {
+            CodePane(
+                session = session,
+                preview = preview,
+                selected = selected,
+                textScale = textScale,
+                modifier = Modifier.width(inspectorWidth).fillMaxHeight().testTag("code-pane-column"),
+            )
+        } else {
+            InspectorPane(
+                session = session,
+                selection = selection,
+                modifier = Modifier.width(inspectorWidth).fillMaxHeight().testTag("inspector"),
+            )
+        }
     }
 }
 
@@ -779,8 +833,11 @@ private fun MediumEditor(
     preview: EditorPreview,
     runtime: UiRuntime,
     selection: EditorSelection,
+    selected: NodeId?,
     inspectorWidth: Dp,
     onMeasured: (Map<NodeId, CanvasBox>) -> Unit,
+    code: Boolean,
+    textScale: Float,
 ) {
     Row(Modifier.fillMaxSize()) {
         CanvasArea(
@@ -791,11 +848,21 @@ private fun MediumEditor(
             onMeasured = onMeasured,
         )
         VerticalDivider()
-        InspectorPane(
-            session = session,
-            selection = selection,
-            modifier = Modifier.width(inspectorWidth).fillMaxHeight().testTag("inspector"),
-        )
+        if (code) {
+            CodePane(
+                session = session,
+                preview = preview,
+                selected = selected,
+                textScale = textScale,
+                modifier = Modifier.width(inspectorWidth).fillMaxHeight().testTag("code-pane-column"),
+            )
+        } else {
+            InspectorPane(
+                session = session,
+                selection = selection,
+                modifier = Modifier.width(inspectorWidth).fillMaxHeight().testTag("inspector"),
+            )
+        }
     }
 }
 
