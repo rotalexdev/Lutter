@@ -1,9 +1,16 @@
 package dev.rotalex.lutter.desktopapp
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -15,6 +22,7 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import dev.rotalex.lutter.builtins.compose.BuiltinEngine
 import dev.rotalex.lutter.editor.EditorPreview
 import dev.rotalex.lutter.editor.EditorSelection
@@ -23,8 +31,10 @@ import dev.rotalex.lutter.editor.PreviewState
 import dev.rotalex.lutter.editor.ui.EditorShell
 import dev.rotalex.lutter.editor.ui.theme.LutterTheme
 import dev.rotalex.lutter.model.doc.UiDocument
+import dev.rotalex.lutter.model.dsl.buildDocument
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.NodeId
+import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.model.value.Value
 import kotlin.test.Test
@@ -262,9 +272,105 @@ class EditorScreenTest {
             .fetchSemanticsNode()
     }
 
+    @Test
+    fun `the code pane shows the file that emits the selected node and follows the selection`() =
+        runComposeUiTest {
+            val session = session(longDocument())
+            val preview = preview(session)
+            session.select(EditorSelection.Node(NodeId("n_t1")))
+            setContent {
+                LutterTheme { EditorShell(session, preview, BuiltinEngine.runtime(schema), save = null) }
+            }
+            waitForIdle()
+
+            // The pane is not a fourth column: it takes the inspector's place, so the canvas keeps
+            // the width it had and the frame stays the arrangement it was.
+            onNodeWithTag("code-toggle").performClick()
+            waitForIdle()
+            onNodeWithTag("code-pane").fetchSemanticsNode()
+            onAllNodesWithTag("inspector").assertCountEquals(0)
+
+            // The first text sits near the top of the file, so its own call is on screen.
+            onNode(
+                hasText("\"Item 1\"", substring = true) and hasAnyAncestor(hasTestTag("code-pane")),
+                useUnmergedTree = true,
+            ).assertIsDisplayed()
+
+            // The last one is far down a long file: only a scroll puts its call where it is read.
+            session.select(EditorSelection.Node(NodeId("n_t60")))
+            waitForIdle()
+            onNode(
+                hasText("\"Item 60\"", substring = true) and hasAnyAncestor(hasTestTag("code-pane")),
+                useUnmergedTree = true,
+            ).assertIsDisplayed()
+            // And the proof that it moved rather than that everything fits: the file's first line
+            // is no longer in the composition.
+            onAllNodesWithTag("code-line:1", useUnmergedTree = true).assertCountEquals(0)
+        }
+
+    @Test
+    fun `the code pane re-anchors on the selection after the window narrows`() = runComposeUiTest {
+        val session = session(longDocument())
+        val preview = preview(session)
+        session.select(EditorSelection.Node(NodeId("n_t60")))
+        val width = mutableStateOf(1024.dp)
+        setContent {
+            LutterTheme {
+                Box(Modifier.width(width.value)) {
+                    EditorShell(session, preview, BuiltinEngine.runtime(schema), save = null)
+                }
+            }
+        }
+        waitForIdle()
+
+        onNodeWithTag("code-toggle").performClick()
+        waitForIdle()
+        onNode(
+            hasText("\"Item 60\"", substring = true) and hasAnyAncestor(hasTestTag("code-pane")),
+            useUnmergedTree = true,
+        ).assertIsDisplayed()
+
+        // A narrower column wraps more of every long line, which moves the rows below it; the pane
+        // re-anchors instead of leaving the reader above the call it was reading.
+        runOnIdle { width.value = 700.dp }
+        waitForIdle()
+
+        onNode(
+            hasText("\"Item 60\"", substring = true) and hasAnyAncestor(hasTestTag("code-pane")),
+            useUnmergedTree = true,
+        ).assertIsDisplayed()
+    }
+
+    /**
+     * A page of sixty texts: long enough that a node near its end is off screen in the pane.
+     *
+     * The ids are explicit so the test names a node rather than assuming the order a generator
+     * mints them in, and the texts are quoted in the assertion because the canvas draws them
+     * unquoted — the pane's own literal is what the matcher must not confuse with the preview.
+     */
+    private fun longDocument(): UiDocument = buildDocument("Long") {
+        page(name = "Home", route = "home", id = PageId("p_home")) {
+            node("core.Column", id = NodeId("n_root")) {
+                val texts = (1..TEXTS).map { index ->
+                    node("m3.Text", id = NodeId("n_t$index")) {
+                        prop("text", Value.Str("Item $index"))
+                    }
+                }
+                slot("children", texts)
+            }
+        }
+    }
+
     private fun session(): EditorSession =
         EditorSession.open(readDocument(DEFAULT_DOCUMENT), schema)
 
+    private fun session(document: UiDocument): EditorSession = EditorSession.open(document, schema)
+
     private fun preview(session: EditorSession): EditorPreview =
         EditorPreview(session, analyze = { BuiltinEngine.analyze(schema, it) })
+
+    private companion object {
+        /** Enough texts that the last one's call is well below the pane's fold. */
+        const val TEXTS: Int = 60
+    }
 }

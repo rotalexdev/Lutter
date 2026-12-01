@@ -1,7 +1,9 @@
 package dev.rotalex.lutter.androidapp
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -22,8 +24,11 @@ import dev.rotalex.lutter.editor.EditorSession
 import dev.rotalex.lutter.editor.PreviewState
 import dev.rotalex.lutter.editor.ui.EditorShell
 import dev.rotalex.lutter.editor.ui.theme.LutterTheme
+import dev.rotalex.lutter.model.doc.UiDocument
+import dev.rotalex.lutter.model.dsl.buildDocument
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.NodeId
+import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.model.value.Value
 import dev.rotalex.lutter.serialization.JsonDocumentCodec
@@ -256,10 +261,56 @@ class AndroidEditorScreenTest {
         compose.onNodeWithTag("canvas-handle-top-left").assertDoesNotExist()
     }
 
+    @Test
+    fun the_code_pane_opens_from_the_bar_and_scrolls_to_the_selection() {
+        val session = session(longDocument())
+        val editorPreview = preview(session)
+        session.select(EditorSelection.Node(NodeId("n_t60")))
+        compose.setContent {
+            LutterTheme { EditorShell(session, editorPreview, BuiltinEngine.runtime(schema), save = null) }
+        }
+        compose.waitForIdle()
+
+        // A phone has no second column, so the pane arrives the way the inspector does: a sheet
+        // over the canvas, opened by the same bar button a desk sees.
+        compose.onNodeWithTag("code-toggle").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("code-pane").assertExists()
+
+        // The selected node is the last of sixty, so this call is only on screen because the pane
+        // scrolled to it: a pane that started at the top would fail here.
+        compose.onNode(
+            hasText("\"Item 60\"", substring = true) and hasAnyAncestor(hasTestTag("code-pane")),
+            useUnmergedTree = true,
+        ).assertIsDisplayed()
+    }
+
+    /**
+     * A page of sixty texts, so the last one's call sits well below the pane's fold.
+     *
+     * Explicit ids rather than minted ones: the test names the node it selects instead of relying
+     * on the order a generator happens to number them in.
+     */
+    private fun longDocument(): UiDocument = buildDocument("Long") {
+        page(name = "Home", route = "home", id = PageId("p_home")) {
+            node("core.Column", id = NodeId("n_root")) {
+                val texts = (1..60).map { index ->
+                    node("m3.Text", id = NodeId("n_t$index")) {
+                        prop("text", Value.Str("Item $index"))
+                    }
+                }
+                slot("children", texts)
+            }
+        }
+    }
+
     private fun session(): EditorSession {
         val document = JsonDocumentCodec.decode(DOCUMENT.encodeToByteArray()).document
         return EditorSession.open(document, schema)
     }
+
+    private fun session(document: UiDocument): EditorSession =
+        EditorSession.open(document, schema)
 
     private fun preview(session: EditorSession): EditorPreview =
         EditorPreview(session, analyze = { BuiltinEngine.analyze(schema, it) })
