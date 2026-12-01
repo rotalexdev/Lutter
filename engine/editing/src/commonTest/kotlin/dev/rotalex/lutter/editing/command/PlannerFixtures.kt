@@ -12,6 +12,7 @@ import dev.rotalex.lutter.model.doc.Page
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.ActionId
+import dev.rotalex.lutter.model.ids.BranchName
 import dev.rotalex.lutter.model.ids.ComponentDeclId
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.EventKey
@@ -26,6 +27,10 @@ import dev.rotalex.lutter.model.type.TypeRef
 import dev.rotalex.lutter.model.value.Value
 import dev.rotalex.lutter.schema.Schema
 import dev.rotalex.lutter.schema.SchemaBuilder
+import dev.rotalex.lutter.schema.action.ActionEmit
+import dev.rotalex.lutter.schema.action.ActionMetadata
+import dev.rotalex.lutter.schema.action.ActionSpec
+import dev.rotalex.lutter.schema.action.BranchSpec
 import dev.rotalex.lutter.schema.component.Cardinality
 import dev.rotalex.lutter.schema.component.Category
 import dev.rotalex.lutter.schema.component.ChildFilter
@@ -279,6 +284,23 @@ internal fun <A : Any, F : Any, T : Any> SchemaBuilder<ComponentSpec, ModifierSp
             slot(SlotSpec(TOP_BAR, Cardinality.ExactlyOne, ChildFilter.Only(setOf(TEXT))))
             intrinsic()
         },
+    )
+    // The two actions the step planners are given, and only those: one with branches so a wrap has
+    // a branch to land in and a wrong one to be refused, one without so "an action with no branch"
+    // is reachable. A step naming anything else is the unknown-action refusal.
+    action(
+        ActionId("flow.if"),
+        ActionSpec(
+            id = ActionId("flow.if"),
+            metadata = ActionMetadata("If"),
+            params = listOf(prop<Nothing>("cond", TypeRef.Bool, required = true)),
+            branches = listOf(BranchSpec(BranchName("then"), required = true), BranchSpec(BranchName("else"))),
+            emit = ActionEmit.Intrinsic,
+        ),
+    )
+    action(
+        ActionId("nav.back"),
+        ActionSpec(id = ActionId("nav.back"), metadata = ActionMetadata("Back"), emit = ActionEmit.Intrinsic),
     )
 }
 
