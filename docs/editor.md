@@ -100,14 +100,21 @@ boundaries — under 600dp compact, 600 to 839dp medium, 840dp and above expande
 asks it once instead of comparing `maxWidth` wherever a decision is needed.
 
 - **Compact** is a phone held in one hand: a `NavigationBar` at the bottom edge, one pane in the
-  window, the palette behind a floating button and the inspector behind the selection's
-  `Properties` action, both as `ModalBottomSheet`s. The platform's sheet brings its own dismissal,
+  window, the palette behind a floating button, the inspector behind the selection's
+  `Properties` action and the code beside the node behind the bar's code button, all as
+  `ModalBottomSheet`s. The platform's sheet brings its own dismissal,
   drag handle, back navigation and screen-reader focus order; a hand-rolled overlay would have to
   re-earn all four.
 - **Medium** is a small tablet window: the canvas and the inspector side by side, so the node being
   edited stays visible beside its properties — which is the only reason to inspect anything — and
   the palette still arrives as a sheet, because it is used once and dismissed.
 - **Expanded** is a desk: the palette, the canvas and the inspector in one row.
+
+**The right column holds one of two panes.** The inspector and the code pane answer the same
+question from two sides — what the selected node *is* and what it *becomes* — so the bar's code
+button swaps which one the column shows instead of adding a fourth column. At the width the
+expanded arrangement is built for, a fourth column would leave the canvas under the compact
+breakpoint; the canvas keeps the width it had, which is what "fits the pane" has to mean.
 
 **The switch is for review, not for resizing.** The app bar's overflow offers *automatic*,
 *compact*, *medium* and *expanded*; pinning one shows that arrangement at the current window size.
@@ -127,6 +134,33 @@ taken back does not need a confirmation. Undo and redo go through `EditorSession
 rather than the controller, so the selection is reconciled with them: stepping back over an
 insert leaves nothing selected, instead of leaving an inspector open on a node that no longer
 exists.
+
+## One command set, three views
+
+`CommandRegistry` lists every capability the editor has as an `EditorCommand`: an `id`, a `title`,
+the `Shortcut`s that run it, an `enabled(state)` predicate and a `run(state)` that returns whether
+it acted. `Shortcut` is a key plus exact modifiers — a press with an extra modifier held does not
+match, so one entry cannot silently swallow another's press — and carries the label the palette
+prints.
+
+Three surfaces read that one list: the canvas's key handler looks a press up and runs the command
+it names; the palette (`CommandPalette`) lists the same entries, fuzzy-matches titles, keeps the
+last five run and prints the reason a disabled entry gives; and the app bar's undo/redo and the
+selection dock's duplicate/delete ask the same `enabled` predicate, so a button and its shortcut
+cannot disagree about whether the command can run. A command that cannot run stays *listed* with
+its reason rather than vanishing: an entry that explains the state it waits for is what teaches the
+state.
+
+`EditorCommandState` is what the predicates read — the session, the boxes the canvas last measured
+and the current density — because alignment and distribution need the same evidence the keys use.
+Measurement reaches it through the internal `CanvasPane` overload that hands `bounds` back; the
+public composable keeps its signature, so a seam the frame owns does not move the module's ABI.
+
+**Adding a command is one line and one test.** Append it to `CommandRegistry.all` (which is
+declared last, so the list reads top-down) and `CommandRegistryTest` fails if the entry has no
+title, no shortcut or would shadow one already bound; the palette and the keymap pick it up with
+no second edit. Chrome that changes what the frame shows — opening the palette, swapping the right
+column — is deliberately *not* in the registry: it acts on the view, never on the document.
 
 ## The three panes
 
@@ -286,6 +320,31 @@ projection of it (ADR-011), so an edit made here would be lost at the next regen
 generator refuses a document it returns no files *and* its diagnostics; the screen shows the
 reason rather than an empty list.
 
+### The code pane
+
+The same generator runs in a second mode for the frame's right column: `generateTraced` marks each
+call while the printer writes it and scans the markers off at the end, so the text is byte-identical
+to what `generate` returns and every file arrives with a half-open `EmitSpan` per node
+(`EmitTrace`). `TracedFile` answers the three questions a text pane has — `spanOf(node)`,
+`nodeAt(offset)` and `lineOf(span)` — and `codeMirror` turns them into what the composable draws:
+which file, its lines, and the range the selection owns.
+
+The ranges are filled rather than searched for. Finding "the lines this node produced" by looking
+for its label in the output breaks the moment two nodes share a label, the node's id is not emitted
+at all, or the emitter renames the declaration — the mirror would highlight the wrong function and
+the editor would lie about what it will generate. The emitter already knows which node it is
+writing for, so the range is recorded at the moment of writing (D43).
+
+The pane follows the selection and the pane's own size. A narrower column wraps a long line onto
+more rows, so re-anchoring on the measured size is what "follows a resize" means for a wrapped
+pane; no wrapping would trade the bug for clipped code. Lines are numbered, the selection's range
+is tinted, and the file's path is printed above them, because a document emits several files and
+"which one" is the visible half of the answer.
+
+Read-only, for the Code screen's reason: the document is the source and a two-way mirror would need
+a parser back into `Node`s, which this phase deliberately does not build. A document the generator
+refuses shows its diagnostics in the pane instead of an empty column.
+
 ## The session
 
 `EditorSession` holds a `DocumentController` and a selection, and nothing else (§25.1: an
@@ -418,7 +477,7 @@ what was being looked at and starts a fresh history.
   behaviour wearing the editor's name.
 - **No pane for modifiers, actions or functions.** They are authored through `Command` variants —
   `layout.offset` and `layout.size` are the two the canvas writes — and there is no list that adds
-  one by hand yet; that is the command surface's phase.
+  one by hand yet; the actions get their surface in Phase 18.7, and a modifier list is still open.
 - **No mouse drag-to-pan.** A second finger pans and the wheel zooms; `PointerButtons` has no
   common `isTertiaryPressed` in Compose 1.12, so a middle-button drag cannot live in shared code
   yet. The gap is recorded rather than hidden.
@@ -455,6 +514,17 @@ the bytes survive the codec, and stepping back once takes back the resize while 
 its own transaction — is still there. `CapabilityCoverageTest` holds the panes to the installed
 schema instead of to a list: every registered component has a palette entry or a recorded reason,
 and every palette entry's inspector shows exactly the properties its spec declares.
+
+Phase 18.6 is proven by what reads the one registry: `CommandRegistryTest` fails on a command with
+no title, no shortcut or a shortcut bound twice, and a desktop test runs a palette entry and asserts
+the same `layout.offset` the arrow key writes, so the two surfaces cannot drift. `EmitTrace` has its
+own scans (`EmitTraceTest`) and a coverage test per conformance fixture: every reachable node is
+traced exactly once, a library component's span opens with the binding's own function name, spans
+are disjoint or nested, and the traced text equals the plain text byte for byte. The pane itself is
+asserted on both hosts — a desktop test opens it from the bar, selects the first and the last of
+sixty texts and finds each one's generated call on screen (the file's first line is gone from the
+composition in between), and an Android test at 320dp opens the same pane as a sheet and finds the
+selected node's call.
 
 The keyboard is proven the same way, and in two places: `AlignmentTest` and
 `EditorNavigationTest` prove the arithmetic, the tree walk and the batch transaction headlessly, and
