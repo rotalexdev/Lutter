@@ -27,6 +27,7 @@ import dev.rotalex.lutter.editor.ui.theme.LutterTheme
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.dsl.buildDocument
 import dev.rotalex.lutter.model.expr.PropertyValue
+import dev.rotalex.lutter.model.ids.EventKey
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.PropertyKey
@@ -283,6 +284,56 @@ class AndroidEditorScreenTest {
             hasText("\"Item 60\"", substring = true) and hasAnyAncestor(hasTestTag("code-pane")),
             useUnmergedTree = true,
         ).assertIsDisplayed()
+    }
+
+
+    @Test
+    fun the_actions_sheet_opens_from_the_bar_and_edits_the_handler() {
+        val session = session(actionsDocument())
+        val editorPreview = preview(session)
+        session.select(EditorSelection.Node(NodeId("n_go")))
+        compose.setContent {
+            LutterTheme { EditorShell(session, editorPreview, BuiltinEngine.runtime(schema), save = null) }
+        }
+        compose.waitForIdle()
+
+        // A phone has no second column either, so the actions arrive the way the inspector and the
+        // code do: a sheet over the canvas, opened by the same bar button a desk sees.
+        compose.onNodeWithTag("actions-toggle").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("actions-pane").assertExists()
+        compose.onNodeWithTag("action-slot:step0").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("action-choice:nav.back").performClick()
+        compose.waitForIdle()
+
+        // The sheet stays open after the edit, showing what it did: the step's row and the new
+        // trailing insertion point are both in the document the pane reads.
+        compose.onNodeWithTag("action-step:step0").assertExists()
+        compose.onNodeWithTag("action-slot:step1").assertExists()
+        val handler = session.document.nodes[NodeId("n_go")]!!.events.getValue(EventKey("onClick"))
+        assertEquals("nav.back", handler.steps.single().action.value)
+    }
+
+    /**
+     * A button whose `onClick` is unbound, so the sheet's first row is the insertion point.
+     *
+     * `nav.back` is what the test inserts because it takes no arguments and no branches; an
+     * action the analysis would refuse for a missing argument would put a finding in the frame
+     * that the pane did not cause.
+     */
+    private fun actionsDocument(): UiDocument = buildDocument("Actions") {
+        page(name = "Home", route = "home", id = PageId("p_home")) {
+            node("core.Column", id = NodeId("n_root")) {
+                val button = node("m3.Button", id = NodeId("n_go")) {
+                    val label = node("m3.Text", id = NodeId("n_label")) {
+                        prop("text", Value.Str("Go"))
+                    }
+                    slot("content", listOf(label))
+                }
+                slot("children", listOf(button))
+            }
+        }
     }
 
     /**

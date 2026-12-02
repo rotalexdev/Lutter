@@ -126,3 +126,75 @@ private fun appendToBranch(sequence: ActionSequence, branch: String, step: Actio
             })
         },
     )
+
+class ActionRowsTest {
+
+    @Test
+    fun `a sequence reads slot, step, slot, step, slot`() {
+        val graph = actionGraph(event, ActionSequence(listOf(step("nav.back"), step("nav.back"))))
+
+        assertEquals(
+            listOf(
+                "slot:step0", "step:step0",
+                "slot:step1", "step:step1",
+                "slot:step2",
+            ),
+            graph.rows().map { row ->
+                when (row) {
+                    is ActionRow.Slot -> "slot:${row.slot.address}"
+                    is ActionRow.Step -> "step:${row.node.address}"
+                    is ActionRow.Branch -> "branch:${row.name.value}"
+                }
+            },
+        )
+    }
+
+    @Test
+    fun `a branch heading comes before the steps it owns and only once`() {
+        val graph = actionGraph(event, conditional())
+
+        assertEquals(
+            listOf(
+                "slot:step0",
+                "step:step0",
+                "branch:then", "slot:step0.then.step0", "step:step0.then.step0", "slot:step0.then.step1",
+                "branch:else", "slot:step0.else.step0", "step:step0.else.step0", "slot:step0.else.step1",
+                "slot:step1",
+            ),
+            graph.rows().map { row ->
+                when (row) {
+                    is ActionRow.Slot -> "slot:${row.slot.address}"
+                    is ActionRow.Step -> "step:${row.node.address}"
+                    is ActionRow.Branch -> "branch:${row.name.value}"
+                }
+            },
+        )
+    }
+
+    @Test
+    fun `an empty handler is one insertion point at the top`() {
+        val rows = actionGraph(event, ActionSequence(emptyList())).rows()
+
+        assertEquals(1, rows.size)
+        assertEquals(0, (rows.single() as ActionRow.Slot).depth)
+    }
+
+    @Test
+    fun `a branch's rows are one indent deeper than the step that owns them`() {
+        val rows = actionGraph(event, conditional()).rows()
+
+        assertEquals(0, (rows.first() as ActionRow.Slot).depth)
+        assertEquals(1, rows.filterIsInstance<ActionRow.Branch>().first().depth)
+        assertEquals(1, rows.filterIsInstance<ActionRow.Slot>().first { it.slot.parent != null }.depth)
+    }
+
+    @Test
+    fun `the wrap branch prefers then and falls back to the first declared branch`() {
+        val choice = ActionChoice(ActionId("flow.if"), "If", listOf(BranchName("then"), BranchName("else")))
+
+        assertEquals(BranchName("then"), choice.wrapBranch)
+        val onlyElse = ActionChoice(ActionId("nav.back"), "Back", listOf(BranchName("else")))
+        assertEquals(BranchName("else"), onlyElse.wrapBranch)
+        assertNull(ActionChoice(ActionId("nav.back"), "Back", emptyList()).wrapBranch)
+    }
+}
