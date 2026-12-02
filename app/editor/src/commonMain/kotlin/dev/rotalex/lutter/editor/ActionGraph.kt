@@ -196,11 +196,11 @@ internal fun ActionGraph.rows(): List<ActionRow> {
     val out = mutableListOf<ActionRow>()
     fun emit(parent: String?, depth: Int) {
         for (slot in slots.filter { it.parent == parent }.sortedBy { it.index }) {
-            val step = node(slot.address)
-            if (step == null) {
-                out += ActionRow.Slot(slot, depth)
-                continue
-            }
+            // Every slot is drawn, including the one a step already occupies: the `+` between two
+            // steps is the insertion point at that index, and a sequence of `n` steps has `n + 1`
+            // of them. Skipping the occupied ones would leave the pane with append-only.
+            out += ActionRow.Slot(slot, depth)
+            val step = node(slot.address) ?: continue
             out += ActionRow.Step(step)
             for (branch in step.branches) {
                 out += ActionRow.Branch(branch, step.address, depth + 1)

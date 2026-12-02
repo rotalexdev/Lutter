@@ -193,7 +193,8 @@ class ActionRowsTest {
         val choice = ActionChoice(ActionId("flow.if"), "If", listOf(BranchName("then"), BranchName("else")))
 
         assertEquals(BranchName("then"), choice.wrapBranch)
-        assertEquals(BranchName("else"), ActionChoice(ActionId("x"), "X", listOf(BranchName("else"))).wrapBranch)
-        assertNull(ActionChoice(ActionId("x"), "X", emptyList()).wrapBranch)
+        val onlyElse = ActionChoice(ActionId("nav.back"), "Back", listOf(BranchName("else")))
+        assertEquals(BranchName("else"), onlyElse.wrapBranch)
+        assertNull(ActionChoice(ActionId("nav.back"), "Back", emptyList()).wrapBranch)
     }
 }

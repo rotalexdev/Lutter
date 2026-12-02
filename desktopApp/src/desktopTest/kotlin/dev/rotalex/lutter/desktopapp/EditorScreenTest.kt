@@ -379,10 +379,13 @@ class EditorScreenTest {
 
         // The document changed through the same command path as every other edit, so the row is
         // drawn from the document rather than from a pane-local copy of what was clicked.
-        onNodeWithTag("action-step:step0").fetchSemanticsNode()
-        onNodeWithTag("action-slot:step1").fetchSemanticsNode()
         val handler = session.document.nodes[NodeId("n_go")]!!.events.getValue(EventKey("onClick"))
         assertEquals("nav.back", handler.steps.single().action.value)
+
+        val refusals = onAllNodesWithTag("action-error", useUnmergedTree = true).fetchSemanticsNodes()
+        assertTrue(refusals.isEmpty(), "the pane refused the insert: $refusals")
+        onNodeWithTag("action-step:step0").fetchSemanticsNode()
+        onNodeWithTag("action-slot:step1").fetchSemanticsNode()
     }
 
     @Test
