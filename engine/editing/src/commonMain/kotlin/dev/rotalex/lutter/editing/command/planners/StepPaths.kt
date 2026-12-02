@@ -2,7 +2,9 @@ package dev.rotalex.lutter.editing.command.planners
 
 import dev.rotalex.lutter.model.action.ActionSequence
 import dev.rotalex.lutter.model.action.ActionStep
+import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.BranchName
+import dev.rotalex.lutter.model.ids.PropertyKey
 
 // The arithmetic the step planners and the graph share: an `ActionSequence` walked by the path
 // spelling `ActionPass` already uses.
@@ -93,6 +95,30 @@ internal fun ActionSequence.moveStep(from: List<String>, to: List<String>): Acti
     val size = next.sequenceAt(parent)?.steps?.size ?: return null
     if (target > size) return null
     return next.insertStep(parent, target, moved)
+}
+
+/**
+ * This sequence with one argument of the step at [path] written, or removed when [value] is null.
+ *
+ * The step keeps everything else it holds — its branches, its other arguments — because the
+ * rewrite is a `copy` of that one step rather than a rebuild of the list. `null` removes the key
+ * instead of writing a null value: an absent argument and a cleared one are the same document.
+ */
+internal fun ActionSequence.setStepArg(
+    path: List<String>,
+    key: PropertyKey,
+    value: PropertyValue?,
+): ActionSequence? {
+    val position = stepPosition(path.lastOrNull() ?: return null) ?: return null
+    return rewrite(path.dropLast(1)) { sequence ->
+        val step = sequence.steps.getOrNull(position) ?: return@rewrite null
+        val args = if (value == null) step.args - key else step.args + (key to value)
+        ActionSequence(
+            sequence.steps.mapIndexed { index, row ->
+                if (index == position) row.copy(args = args) else row
+            },
+        )
+    }
 }
 
 /**

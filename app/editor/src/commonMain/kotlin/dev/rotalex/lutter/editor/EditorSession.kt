@@ -13,6 +13,7 @@ import dev.rotalex.lutter.model.diagnostic.Diagnostic
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.ComponentType
+import dev.rotalex.lutter.model.ids.EventKey
 import dev.rotalex.lutter.model.ids.IdGenerator
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.PropertyKey
@@ -451,6 +452,49 @@ public class EditorSession(
             is CommandResult.Rejected -> PropertyWrite.Refused(result.reasons)
         }
     }
+
+    /**
+     * The argument editor's commit: parse one step argument's text, then dispatch.
+     *
+     * The parse is [PropertyText.apply], the same one a property field uses, because an argument
+     * is written in the same language a property value is: a literal, or an expression. `state.set`
+     * is the case that makes the identity worth stating — its `value` is a value and its `target`
+     * is a reference, and both are spelled the way the expression editor already spells them.
+     *
+     * Blank text is [PropertyWrite.Unparseable] rather than a removal, for the reason a blank
+     * property is: clearing an argument is [clearStepArg], a different edit with a different
+     * meaning, and a field that turned empty into "absent" would delete a value nobody deleted.
+     */
+    public fun setStepArg(
+        node: NodeId,
+        event: EventKey,
+        at: List<String>,
+        key: PropertyKey,
+        text: String,
+    ): PropertyWrite {
+        val parsed = PropertyText.apply(text)
+        if (parsed is PropertyEdit.Unparseable) {
+            return PropertyWrite.Unparseable(parsed.message)
+        }
+        val value = (parsed as PropertyEdit.Value).value
+        return when (val result = dispatch(Command.SetStepArg(node, event, at, key, value))) {
+            is CommandResult.Ok -> PropertyWrite.Applied(result.patch)
+            is CommandResult.Rejected -> PropertyWrite.Refused(result.reasons)
+        }
+    }
+
+    /**
+     * One argument removed from one step.
+     *
+     * A separate entry point because "remove this argument" is not text: the pane offers it as a
+     * button on the field, and routing it through [setStepArg] would mean inventing a string that
+     * means absence — the very ambiguity [PropertyText.apply] refuses.
+     */
+    public fun clearStepArg(node: NodeId, event: EventKey, at: List<String>, key: PropertyKey): PropertyWrite =
+        when (val result = dispatch(Command.SetStepArg(node, event, at, key, null))) {
+            is CommandResult.Ok -> PropertyWrite.Applied(result.patch)
+            is CommandResult.Rejected -> PropertyWrite.Refused(result.reasons)
+        }
 
     public companion object {
 

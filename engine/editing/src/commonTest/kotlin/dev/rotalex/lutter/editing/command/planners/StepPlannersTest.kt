@@ -164,6 +164,46 @@ class StepPlannersTest {
     }
 
     @Test
+    fun `an argument is written into the step the path names and the step keeps the rest`() {
+        val after = handlerOf(Command.SetStepArg(ALPHA, ON_CLICK, listOf("step0"), COND, TRUE))
+
+        val step = after.steps.single()
+        assertEquals(TRUE, step.args[COND])
+        assertEquals(mapOf(TAG to PropertyValue.Const(Value.Str("branchy")), COND to TRUE), step.args)
+        assertEquals(listOf("first"), tagsIn(branchOf(step, "then")))
+        assertEquals(listOf("second"), tagsIn(branchOf(step, "else")))
+    }
+
+    @Test
+    fun `a second write replaces the first rather than appending`() {
+        val once = handlerOf(Command.SetStepArg(ALPHA, ON_CLICK, listOf("step0"), COND, TRUE))
+        val twice = handlerOf(Command.SetStepArg(ALPHA, ON_CLICK, listOf("step0"), COND, FALSE), documentWith(once))
+
+        assertEquals(FALSE, twice.steps.single().args[COND])
+    }
+
+    @Test
+    fun `a null value clears the argument instead of writing one`() {
+        val once = handlerOf(Command.SetStepArg(ALPHA, ON_CLICK, listOf("step0"), COND, TRUE))
+        val cleared = handlerOf(Command.SetStepArg(ALPHA, ON_CLICK, listOf("step0"), COND, null), documentWith(once))
+
+        assertNull(cleared.steps.single().args[COND])
+        assertEquals(mapOf(TAG to PropertyValue.Const(Value.Str("branchy"))), cleared.steps.single().args)
+    }
+
+    @Test
+    fun `an argument declared by a rule is as writable as a typed parameter`() {
+        val document = documentWith(sequence(ActionStep(action = ActionId("state.set"))))
+
+        val after = handlerOf(
+            Command.SetStepArg(ALPHA, ON_CLICK, listOf("step0"), PropertyKey("value"), PropertyValue.Const(Value.Int32(3))),
+            document,
+        )
+
+        assertEquals(PropertyValue.Const(Value.Int32(3)), after.steps.single().args[PropertyKey("value")])
+    }
+
+    @Test
     fun `a missing handler is no old value at all, not an empty sequence`() {
         val planned = planned(Command.InsertStep(GAMMA, ON_CLICK, emptyList(), 0, tag("nav.back", "only")))
 
@@ -185,6 +225,9 @@ private fun branchy(): ActionStep = ActionStep(
 private fun conditional(): ActionSequence = sequence(branchy())
 
 private val TAG: PropertyKey = PropertyKey("tag")
+private val COND: PropertyKey = PropertyKey("cond")
+private val TRUE: PropertyValue = PropertyValue.Const(Value.Bool(true))
+private val FALSE: PropertyValue = PropertyValue.Const(Value.Bool(false))
 
 private fun documentWith(handler: ActionSequence): UiDocument = plannerDocument(
     rows = baseRows() - alphaNode() + alphaNode(events = mapOf(ON_CLICK to handler)),

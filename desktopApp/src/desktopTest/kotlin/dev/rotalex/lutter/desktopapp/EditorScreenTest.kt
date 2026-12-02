@@ -30,9 +30,12 @@ import dev.rotalex.lutter.editor.EditorSession
 import dev.rotalex.lutter.editor.PreviewState
 import dev.rotalex.lutter.editor.ui.EditorShell
 import dev.rotalex.lutter.editor.ui.theme.LutterTheme
+import dev.rotalex.lutter.model.doc.StateDecl
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.dsl.buildDocument
+import dev.rotalex.lutter.model.expr.Expr
 import dev.rotalex.lutter.model.expr.PropertyValue
+import dev.rotalex.lutter.model.expr.RefTarget
 import dev.rotalex.lutter.model.action.ActionSequence
 import dev.rotalex.lutter.model.action.ActionStep
 import dev.rotalex.lutter.model.ids.ActionId
@@ -41,6 +44,8 @@ import dev.rotalex.lutter.model.ids.EventKey
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.PropertyKey
+import dev.rotalex.lutter.model.ids.StateId
+import dev.rotalex.lutter.model.type.TypeRef
 import dev.rotalex.lutter.model.value.Value
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -418,6 +423,78 @@ class EditorScreenTest {
         val wrapped = session.document.nodes[NodeId("n_go")]!!.events.getValue(EventKey("onClick"))
         val branch = wrapped.steps.single().branches.getValue(BranchName("then"))
         assertTrue(branch.steps.isEmpty())
+    }
+
+    /**
+     * The argument editor, against a step whose action takes both of its arguments as rules.
+     *
+     * `state.set` is the case that makes the three controls distinct: `target` is a state
+     * reference and cannot be typed, `value` is a value typed by that reference's declaration,
+     * and neither is a `params` entry — so a pane that only read `params` would show nothing at
+     * all for the one action every stateful handler needs.
+     */
+    @Test
+    fun `the actions pane writes a step's arguments from the page's own declarations`() = runComposeUiTest {
+        val session = session(argumentDocument())
+        val preview = preview(session)
+        session.select(EditorSelection.Node(NodeId("n_go")))
+        setContent {
+            LutterTheme { EditorShell(session, preview, BuiltinEngine.runtime(schema), save = null) }
+        }
+        waitForIdle()
+
+        onNodeWithTag("actions-toggle").performClick()
+        waitForIdle()
+        // The fields belong to the *selected* step, so the row is what reveals them.
+        onNodeWithTag("action-step-select:step0").performClick()
+        waitForIdle()
+
+        onNodeWithTag("action-arg:step0:target").performClick()
+        waitForIdle()
+        onNodeWithTag("action-arg:step0:target:state:s_count").performClick()
+        waitForIdle()
+
+        onNodeWithTag("action-arg:step0:value").performTextInput("3")
+        onNodeWithTag("action-arg:step0:value").performImeAction()
+        waitForIdle()
+
+        val step = session.document.nodes[NodeId("n_go")]!!
+            .events.getValue(EventKey("onClick")).steps.single()
+        assertEquals(
+            PropertyValue.Computed(Expr.Ref(RefTarget.State(StateId("s_count")))),
+            step.args[PropertyKey("target")],
+        )
+        assertEquals(PropertyValue.Const(Value.Int32(3)), step.args[PropertyKey("value")])
+        val refusals = onAllNodesWithTag("action-error", useUnmergedTree = true).fetchSemanticsNodes()
+        assertTrue(refusals.isEmpty(), "the pane refused the argument edit: $refusals")
+    }
+
+    /**
+     * A button whose `onClick` writes one page state, and the state it writes.
+     *
+     * The step starts with no arguments at all, which is the state an insert leaves it in: the
+     * test fills them through the pane rather than reading values it wrote itself.
+     */
+    private fun argumentDocument(): UiDocument = buildDocument("Arguments") {
+        page(
+            name = "Home",
+            route = "home",
+            id = PageId("p_home"),
+            state = listOf(
+                StateDecl(id = StateId("s_count"), name = "count", type = TypeRef.Int32, initial = Value.Int32(0)),
+            ),
+        ) {
+            node("core.Column", id = NodeId("n_root")) {
+                val button = node("m3.Button", id = NodeId("n_go")) {
+                    event("onClick", ActionSequence(listOf(ActionStep(ActionId("state.set")))))
+                    val label = node("m3.Text", id = NodeId("n_label")) {
+                        prop("text", Value.Str("Go"))
+                    }
+                    slot("content", listOf(label))
+                }
+                slot("children", listOf(button))
+            }
+        }
     }
 
     private fun longDocument(): UiDocument = buildDocument("Long") {

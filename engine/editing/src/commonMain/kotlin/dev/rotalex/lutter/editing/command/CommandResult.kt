@@ -192,6 +192,16 @@ public object EditCodes {
     public val UndeclaredBranch: DiagnosticCode = DiagnosticCode("edit.branch_undeclared")
 
     /**
+     * An argument the step's action does not declare.
+     *
+     * Distinct from pass 6's `action.arg_invalid`, which judges a value that is there: this is
+     * about a *key* that could never be right, so no analysis of the value would help. The
+     * argument editor builds its fields from the spec and cannot produce it by hand; a plugin
+     * action removed from the registry while a document kept its steps is the way in.
+     */
+    public val UnknownArgument: DiagnosticCode = DiagnosticCode("edit.arg_unknown")
+
+    /**
      * An `ExtractComponent` whose body names a `core.SlotOutlet` with a computed string. The
      * declaration's slots are the body's outlets, and a name the renderer computes at render
      * time is a name the declaration cannot carry statically.
