@@ -6,6 +6,10 @@ import dev.rotalex.lutter.model.ids.ActionId
 import dev.rotalex.lutter.model.ids.BranchName
 import dev.rotalex.lutter.model.ids.EventKey
 import dev.rotalex.lutter.model.ids.PropertyKey
+import dev.rotalex.lutter.schema.SchemaView
+import dev.rotalex.lutter.schema.action.ActionSpec
+import dev.rotalex.lutter.schema.component.ComponentSpec
+import dev.rotalex.lutter.schema.modifier.ModifierSpec
 
 /**
  * A handler flattened into rows a screen can draw, with an address for each of them.
@@ -160,3 +164,84 @@ private fun walk(
     }
     slots += ActionSlot((path + "step${sequence.steps.size}").joinToString("."), path, parent, sequence.steps.size)
 }
+
+/**
+ * One line of the canvas: a step, a branch heading, or a place to insert.
+ *
+ * The pane draws this list and nothing else — no recursion, no index arithmetic, no lookups by
+ * address — because the order is the part that can be wrong, and [ActionGraph.rows] is where it is
+ * decided and tested. A branch heading is its own row so the canvas can say `then` before the steps
+ * it owns without a second indent rule.
+ */
+internal sealed interface ActionRow {
+
+    /** A step, with everything the row draws and every command it offers. */
+    data class Step(val node: ActionNode) : ActionRow
+
+    /** One place a step can be inserted; [depth] is the sequence's own indent. */
+    data class Slot(val slot: ActionSlot, val depth: Int) : ActionRow
+
+    /** A branch heading above the steps it owns. */
+    data class Branch(val name: BranchName, val parent: String, val depth: Int) : ActionRow
+}
+
+/**
+ * The canvas rows in reading order: each sequence's slots and steps, with a branch's rows under
+ * the step that owns them.
+ *
+ * Slots are interleaved by index, so the `+` between two steps sits between their rows and the
+ * `+` after the last step closes the sequence. A sequence with no steps is one slot.
+ */
+internal fun ActionGraph.rows(): List<ActionRow> {
+    val out = mutableListOf<ActionRow>()
+    fun emit(parent: String?, depth: Int) {
+        for (slot in slots.filter { it.parent == parent }.sortedBy { it.index }) {
+            val step = node(slot.address)
+            if (step == null) {
+                out += ActionRow.Slot(slot, depth)
+                continue
+            }
+            out += ActionRow.Step(step)
+            for (branch in step.branches) {
+                out += ActionRow.Branch(branch, step.address, depth + 1)
+                emit(step.address + "." + branch.value, depth + 1)
+            }
+        }
+    }
+    emit(null, 0)
+    return out
+}
+
+/** One action the picker offers: what it is called, and which branches it accepts. */
+internal data class ActionChoice(
+    val id: ActionId,
+    val title: String,
+    val branches: List<BranchName>,
+) {
+
+    /**
+     * The branch a wrap should land in: `then` when the action names it, its first branch
+     * otherwise, and none for an action with no branches — which cannot wrap anything.
+     */
+    val wrapBranch: BranchName?
+        get() = branches.firstOrNull { it.value == "then" } ?: branches.firstOrNull()
+}
+
+/**
+ * Every action the installed schema declares, by id.
+ *
+ * By id rather than by registration order so the picker reads the same on every run and in every
+ * test; the registry's own order is the order the schema builder happened to call `action`, which
+ * is a fact about the wiring rather than about the actions.
+ */
+internal fun <F : Any, T : Any> actionChoices(
+    schema: SchemaView<ComponentSpec, ModifierSpec, ActionSpec, F, T>,
+): List<ActionChoice> = schema.actions.all()
+    .sortedBy { it.id.value }
+    .map { spec ->
+        ActionChoice(
+            id = spec.id,
+            title = spec.metadata.displayName,
+            branches = spec.branches.map { it.name },
+        )
+    }

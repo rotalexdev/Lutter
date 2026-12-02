@@ -33,6 +33,11 @@ import dev.rotalex.lutter.editor.ui.theme.LutterTheme
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.dsl.buildDocument
 import dev.rotalex.lutter.model.expr.PropertyValue
+import dev.rotalex.lutter.model.action.ActionSequence
+import dev.rotalex.lutter.model.action.ActionStep
+import dev.rotalex.lutter.model.ids.ActionId
+import dev.rotalex.lutter.model.ids.BranchName
+import dev.rotalex.lutter.model.ids.EventKey
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.PropertyKey
@@ -348,6 +353,67 @@ class EditorScreenTest {
      * mints them in, and the texts are quoted in the assertion because the canvas draws them
      * unquoted — the pane's own literal is what the matcher must not confuse with the preview.
      */
+
+    @Test
+    fun `the actions pane inserts a step into the selected node's handler`() = runComposeUiTest {
+        val session = session(actionsDocument())
+        val preview = preview(session)
+        session.select(EditorSelection.Node(NodeId("n_go")))
+        setContent {
+            LutterTheme { EditorShell(session, preview, BuiltinEngine.runtime(schema), save = null) }
+        }
+        waitForIdle()
+
+        // The pane takes the inspector's place, exactly as the code pane does: the canvas keeps
+        // the width it had and the frame stays the arrangement it was.
+        onNodeWithTag("actions-toggle").performClick()
+        waitForIdle()
+        onNodeWithTag("actions-pane-column").fetchSemanticsNode()
+        onAllNodesWithTag("inspector").assertCountEquals(0)
+
+        // An unbound handler is not an empty pane: it is one insertion point, at the top.
+        onNodeWithTag("action-slot:step0").performClick()
+        waitForIdle()
+        onNodeWithTag("action-choice:nav.back").performClick()
+        waitForIdle()
+
+        // The document changed through the same command path as every other edit, so the row is
+        // drawn from the document rather than from a pane-local copy of what was clicked.
+        onNodeWithTag("action-step:step0").fetchSemanticsNode()
+        onNodeWithTag("action-slot:step1").fetchSemanticsNode()
+        val handler = session.document.nodes[NodeId("n_go")]!!.events.getValue(EventKey("onClick"))
+        assertEquals("nav.back", handler.steps.single().action.value)
+    }
+
+    @Test
+    fun `the actions pane wraps a step in a branch and removes it again`() = runComposeUiTest {
+        val session = session(actionsDocument(bound = true))
+        val preview = preview(session)
+        session.select(EditorSelection.Node(NodeId("n_go")))
+        setContent {
+            LutterTheme { EditorShell(session, preview, BuiltinEngine.runtime(schema), save = null) }
+        }
+        waitForIdle()
+
+        onNodeWithTag("actions-toggle").performClick()
+        waitForIdle()
+        onNodeWithTag("action-step:step0").fetchSemanticsNode()
+
+        // Wrapping is one command, and the branch's own insertion point is a new address under
+        // the step that owns it — which is the proof that the rows follow the rewritten sequence.
+        onNodeWithTag("action-wrap:step0").performClick()
+        waitForIdle()
+        onNodeWithTag("action-slot:step0.then.step0").fetchSemanticsNode()
+        onNodeWithTag("action-slot:step0.else.step0").fetchSemanticsNode()
+
+        onNodeWithTag("action-remove:step0.then.step0").performClick()
+        waitForIdle()
+        onNodeWithTag("action-slot:step0.then.step0").fetchSemanticsNode()
+        val wrapped = session.document.nodes[NodeId("n_go")]!!.events.getValue(EventKey("onClick"))
+        val branch = wrapped.steps.single().branches.getValue(BranchName("then"))
+        assertTrue(branch.steps.isEmpty())
+    }
+
     private fun longDocument(): UiDocument = buildDocument("Long") {
         page(name = "Home", route = "home", id = PageId("p_home")) {
             node("core.Column", id = NodeId("n_root")) {
@@ -357,6 +423,30 @@ class EditorScreenTest {
                     }
                 }
                 slot("children", texts)
+            }
+        }
+    }
+
+    /**
+     * A button whose `onClick` is either unbound or one `nav.back` step.
+     *
+     * `nav.back` because it takes no arguments and no branches: the pane's insertion and its row
+     * are what this test is about, and an action that the analysis would refuse for a missing
+     * argument would put a finding in the frame that the pane did not cause.
+     */
+    private fun actionsDocument(bound: Boolean = false): UiDocument = buildDocument("Actions") {
+        page(name = "Home", route = "home", id = PageId("p_home")) {
+            node("core.Column", id = NodeId("n_root")) {
+                val button = node("m3.Button", id = NodeId("n_go")) {
+                    if (bound) {
+                        event("onClick", ActionSequence(listOf(ActionStep(ActionId("nav.back")))))
+                    }
+                    val label = node("m3.Text", id = NodeId("n_label")) {
+                        prop("text", Value.Str("Go"))
+                    }
+                    slot("content", listOf(label))
+                }
+                slot("children", listOf(button))
             }
         }
     }
