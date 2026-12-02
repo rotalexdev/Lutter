@@ -84,7 +84,8 @@ internal fun ActionPane(
     // pane a value it never re-reads after a command, so the row it just inserted would not appear
     // until something else recomposed the frame. Subscribing here is what makes the pane show the
     // document it edited — the same subscription the canvas and the code pane make.
-    val document: UiDocument by session.controller.state.collectAsState()
+    val state by session.controller.state.collectAsState()
+    val document: UiDocument = state.document
     val node: Node? = selected?.let { document.nodes[it] }
     if (node == null) {
         Text(
