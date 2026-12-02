@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +44,7 @@ import dev.rotalex.lutter.editing.command.Command
 import dev.rotalex.lutter.editing.command.CommandResult
 import dev.rotalex.lutter.model.action.ActionSequence
 import dev.rotalex.lutter.model.action.ActionStep
+import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.doc.Node
 import dev.rotalex.lutter.model.ids.EventKey
 import dev.rotalex.lutter.model.ids.NodeId
@@ -78,7 +80,12 @@ internal fun ActionPane(
     modifier: Modifier = Modifier,
 ) {
     val theme = MaterialTheme.colorScheme
-    val node: Node? = selected?.let { session.document.nodes[it] }
+    // The document is a `StateFlow`, not a Compose state: reading `session.document` would give the
+    // pane a value it never re-reads after a command, so the row it just inserted would not appear
+    // until something else recomposed the frame. Subscribing here is what makes the pane show the
+    // document it edited — the same subscription the canvas and the code pane make.
+    val document: UiDocument by session.controller.state.collectAsState()
+    val node: Node? = selected?.let { document.nodes[it] }
     if (node == null) {
         Text(
             text = "Select a node to give it actions.",
@@ -107,7 +114,7 @@ internal fun ActionPane(
     // the step it names is removed — `withSelection` decides both, and the pane only holds the
     // address it last clicked.
     var picked by remember(node.id, event) { mutableStateOf<String?>(null) }
-    val graph: ActionGraph = remember(node.id, event, session.document) {
+    val graph: ActionGraph = remember(node.id, event, document) {
         actionGraph(event, node.events[event] ?: ActionSequence(emptyList()))
     }.withSelection(picked)
     val choices: List<ActionChoice> = remember(session.schema) { actionChoices(session.schema) }
