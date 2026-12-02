@@ -23,11 +23,11 @@ import dev.rotalex.lutter.model.ids.SlotName
  * fields, in the plan's order. Fourteen node and record variants: [ExtractComponent] arrived
  * last of those, in wave 2 where §25.3's own line deferred it, and the story of the four
  * decisions that had to wait for that wave is on the variant's KDoc. [InsertStep], [RemoveStep],
- * [MoveStep] and [WrapInBranch] joined in Phase 18.7, when the editor grew a surface for
+ * [MoveStep], [WrapInBranch] and [SetStepArg] joined in Phase 18.7, when the editor grew a surface for
  * handlers: a step is edited through [SetEventHandler]'s op like any other field of a node, so
  * they are commands without being a second mutation path.
  *
- * Every one of the eighteen now plans. [AddPage] did not until D30 added the op that made it
+ * Every one of the nineteen now plans. [AddPage] did not until D30 added the op that made it
  * expressible, and the refusal that stood in its place carried a code — `edit.unrepresentable`
  * — that no longer exists, because there is nothing left for it to be true of.
  *
@@ -49,12 +49,12 @@ import dev.rotalex.lutter.model.ids.SlotName
  * to a collaborating editor or replayed in a test. This interface is not, and does not need
  * to be. §26.3's own rule is that history is *"editor session state; it is not persisted in
  * the document"* — so a command is the same kind of thing. A wire format for commands is a
- * decision for whoever wants one, and adding `@Serializable` to a closed set of eighteen is
+ * decision for whoever wants one, and adding `@Serializable` to a closed set of nineteen is
  * cheaper to do later than to take back.
  *
  * ### What the closed set buys
  *
- * [CommandPlanner]'s dispatch is a `when` over this interface with no `else`, so a nineteenth
+ * [CommandPlanner]'s dispatch is a `when` over this interface with no `else`, so a twentieth
  * command does not compile until it has been given a planner — which is a far stronger prompt
  * than a reviewer noticing. It is the same argument [PatchApplier.applyOne] makes for the op
  * set, and the reason both sets are closed is the same one: every addition is paid for twice,
@@ -385,6 +385,40 @@ public sealed interface Command {
 
         /** The branch of that action the run moves into. */
         public val branch: BranchName,
+    ) : Command
+
+    /**
+     * One argument of one step written, replaced or cleared.
+     *
+     * ### Why a step's argument is a command of its own
+     *
+     * A step is a value inside a handler, and the handler is written whole by `SetHandler`; without
+     * this command the only way to change one argument would be to rebuild the entire sequence at
+     * the call site, which is the ordering rule the four step commands exist to keep in one place.
+     * The planner emits the same `SetHandler` op, so undo needs no knowledge of arguments — the
+     * entry carries the handler before and after, exactly as an insert does.
+     *
+     * [value] is the argument as written, and `null` removes it: an optional argument that is
+     * absent and one that was cleared are the same document, so "clear" is not a third case.
+     * Whether the value fits the action's declared type is pass 6's question, not this command's —
+     * what is refused here is a key the action does not declare, because no analysis can make that
+     * one meaningful.
+     */
+    public data class SetStepArg(
+        /** The node whose handler is edited. */
+        public val node: NodeId,
+
+        /** Which handler. */
+        public val event: EventKey,
+
+        /** The step, as an analysis path. */
+        public val at: List<String>,
+
+        /** Which argument of that step. */
+        public val key: PropertyKey,
+
+        /** The value to write, or `null` to remove the argument. */
+        public val value: PropertyValue?,
     ) : Command
 
     /**

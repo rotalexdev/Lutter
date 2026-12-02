@@ -161,7 +161,7 @@ class CommandLegalityTest {
         val named: Set<KClass<out Command>> = REFUSED_COMMANDS + CommandPlannerRoundTripTest.PLANNED_COMMANDS
 
         assertEquals(COMMAND_VARIANTS.toSet(), named, "the two tables name ${named.size} commands")
-        assertEquals(18, COMMAND_VARIANTS.size, "the closed set has eighteen variants; this list is the count check")
+        assertEquals(19, COMMAND_VARIANTS.size, "the closed set has nineteen variants; this list is the count check")
     }
 
     companion object {
@@ -211,12 +211,14 @@ private val ALL_CODES: List<DiagnosticCode> = listOf(
     EditCodes.UnknownHandler,
     EditCodes.StepPath,
     EditCodes.UndeclaredBranch,
+    EditCodes.UnknownArgument,
 )
 
 /**
  * §25.3's closed set, complete — `ExtractComponent` arrived in wave 2 and the story of its
  * four deferred decisions is on the variant's KDoc; the four step commands arrived in Phase
- * 18.7. Eighteen, asserted below.
+ * 18.7, and [Command.SetStepArg] joined them there for the argument editor. Nineteen, asserted
+ * below.
  */
 private val COMMAND_VARIANTS: Set<KClass<out Command>> = setOf(
     Command.InsertNode::class,
@@ -237,6 +239,7 @@ private val COMMAND_VARIANTS: Set<KClass<out Command>> = setOf(
     Command.RemoveStep::class,
     Command.MoveStep::class,
     Command.WrapInBranch::class,
+    Command.SetStepArg::class,
 )
 
 private val LEGALITY_SCHEMA = plannerSchema()
@@ -752,6 +755,22 @@ private val REFUSALS: List<RejectionCase> = listOf(
         name = "remove a step no address names",
         document = plannerDocument(),
         command = Command.RemoveStep(ALPHA, ON_CLICK, listOf("step7")),
+        ids = ::freshIds,
+        expected = EditCodes.StepPath,
+        only = true,
+    ),
+    RejectionCase(
+        name = "write an argument the step's action does not declare",
+        document = plannerDocument(),
+        command = Command.SetStepArg(ALPHA, ON_CLICK, listOf("step0"), PropertyKey("nope"), PropertyValue.Const(Value.Bool(true))),
+        ids = ::freshIds,
+        expected = EditCodes.UnknownArgument,
+        only = true,
+    ),
+    RejectionCase(
+        name = "write an argument into a step no address names",
+        document = plannerDocument(),
+        command = Command.SetStepArg(ALPHA, ON_CLICK, listOf("step4"), PropertyKey("cond"), PropertyValue.Const(Value.Bool(true))),
         ids = ::freshIds,
         expected = EditCodes.StepPath,
         only = true,

@@ -30,6 +30,8 @@ import dev.rotalex.lutter.schema.SchemaBuilder
 import dev.rotalex.lutter.schema.action.ActionEmit
 import dev.rotalex.lutter.schema.action.ActionMetadata
 import dev.rotalex.lutter.schema.action.ActionSpec
+import dev.rotalex.lutter.schema.action.ArgRule
+import dev.rotalex.lutter.schema.action.ArgShape
 import dev.rotalex.lutter.schema.action.BranchSpec
 import dev.rotalex.lutter.schema.component.Cardinality
 import dev.rotalex.lutter.schema.component.Category
@@ -242,10 +244,12 @@ internal fun plannerSchema(): Schema<ComponentSpec, ModifierSpec, ActionSpec, St
     }
 
 /**
- * The two actions a step command is given, and only those.
+ * The three actions a step command is given, and only those.
  *
  * `flow.if` has branches, so a wrap has a branch to land in and a wrong one to be refused;
- * `nav.back` has none, so "an action with no branch" is reachable. A step naming anything else is
+ * `nav.back` has none, so "an action with no branch" is reachable; `state.set` declares its
+ * arguments as rules rather than as parameters, so the argument editor's two lookups are both
+ * exercised. A step naming anything else is
  * the unknown-action refusal. They are registered here rather than in [plannerVocabulary] because
  * the action slot's type is the schema's `A` and the step planners need it to be [ActionSpec] —
  * while the node planners never read it, which is why the vocabulary above stays generic.
@@ -267,6 +271,23 @@ internal fun SchemaBuilder<ComponentSpec, ModifierSpec, ActionSpec, String, Stri
             id = ActionId("nav.back"),
             metadata = ActionMetadata("Back"),
             params = emptyList(),
+            emit = ActionEmit.Intrinsic,
+        ),
+    )
+    // An action whose arguments come from `argRules` rather than from `params`, because the two
+    // ways of declaring an argument are two different lookups and the argument planner has to
+    // accept both. `state.set` is the shape the real builtin uses: a state named by reference,
+    // and a value typed by the declaration that reference resolves to.
+    action(
+        ActionId("state.set"),
+        ActionSpec(
+            id = ActionId("state.set"),
+            metadata = ActionMetadata("Set state"),
+            params = emptyList(),
+            argRules = listOf(
+                ArgRule(PropertyKey("target"), ArgShape.StateRef, required = true),
+                ArgRule(PropertyKey("value"), ArgShape.TargetValue),
+            ),
             emit = ActionEmit.Intrinsic,
         ),
     )

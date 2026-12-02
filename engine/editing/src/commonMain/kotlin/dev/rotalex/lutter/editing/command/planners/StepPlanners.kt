@@ -11,12 +11,13 @@ import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.ids.ActionId
 import dev.rotalex.lutter.model.ids.EventKey
 import dev.rotalex.lutter.model.ids.NodeId
+import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.schema.SchemaView
 import dev.rotalex.lutter.schema.action.ActionSpec
 import dev.rotalex.lutter.schema.component.ComponentSpec
 import dev.rotalex.lutter.schema.modifier.ModifierSpec
 
-// The four step planners: insert, remove, move, wrap.
+// The five step planners: insert, remove, move, wrap, argument.
 //
 // They are planners rather than a new mutation path because a step lives inside a `Node.events`
 // entry, and `PatchOp.SetHandler` is the one op that writes that field — it carries the handler
@@ -179,6 +180,74 @@ internal fun <A : Any, F : Any, T : Any> planWrapInBranch(
     }
 
     return reasons.result(listOf(PatchOp.SetHandler(command.node, command.event, old, next)))
+}
+
+/**
+ * Writes, replaces or clears one argument of one step.
+ *
+ * The key is checked against the action's declaration because that is the only thing a command
+ * can know without analysing the value: a document carrying an argument no spec declares is
+ * refused by pass 6 as well, but planning it would mean the editor could produce it by a click,
+ * and the editor's job is to make the invalid states unreachable where it can. What the value
+ * *is* — a literal, a reference, a positional list — is left to `ActionPass`, which is where the
+ * shape rules live and where a plugin action gets them for free.
+ */
+internal fun <A : Any, F : Any, T : Any> planSetStepArg(
+    command: Command.SetStepArg,
+    document: UiDocument,
+    schema: SchemaView<ComponentSpec, ModifierSpec, A, F, T>,
+): CommandResult {
+    val reasons = Rejections()
+    val node: Node = document.nodes[command.node] ?: return unknownNode(reasons, command.node, command.event)
+    val old: ActionSequence = node.events[command.event]
+        ?: return noHandler(reasons, command.node, command.event)
+    val step: ActionStep = old.stepAt(command.at)
+        ?: return stepPath(reasons, command)
+    val spec: ActionSpec = actionSpec(schema, step.action)
+        ?: return unknownAction(reasons, command, step.action)
+
+    if (!declaresArg(spec, command.key)) {
+        reasons.add(
+            EditCodes.UnknownArgument,
+            command.node,
+            "action '${step.action}' declares no argument '${command.key.value}'",
+            mapOf("action" to step.action.value, "property" to command.key.value),
+        )
+        return reasons.result(emptyList())
+    }
+
+    val next = old.setStepArg(command.at, command.key, command.value) ?: return stepPath(reasons, command)
+    return reasons.result(listOf(PatchOp.SetHandler(command.node, command.event, old, next)))
+}
+
+/** Whether [spec] declares [key], as a typed parameter or as an argument rule. */
+private fun declaresArg(spec: ActionSpec, key: PropertyKey): Boolean =
+    spec.params.any { it.key == key } || spec.argRules.any { it.key == key }
+
+/** A step edit whose path names nothing in the handler. */
+private fun stepPath(reasons: Rejections, command: Command.SetStepArg): CommandResult {
+    reasons.add(
+        EditCodes.StepPath,
+        command.node,
+        "no step '${command.at.joinToString(".")}' in the '${command.event}' handler",
+        mapOf("path" to command.at.joinToString(".")),
+    )
+    return reasons.result(emptyList())
+}
+
+/** A step whose action the schema does not declare — only reachable from a hand-written document. */
+private fun unknownAction(
+    reasons: Rejections,
+    command: Command.SetStepArg,
+    action: ActionId,
+): CommandResult {
+    reasons.add(
+        EditCodes.UnknownAction,
+        command.node,
+        "action '$action' is not declared by the schema",
+        mapOf("action" to action.value),
+    )
+    return reasons.result(emptyList())
 }
 
 /**
