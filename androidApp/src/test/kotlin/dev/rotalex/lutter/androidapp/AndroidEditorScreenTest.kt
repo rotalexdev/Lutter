@@ -340,7 +340,7 @@ class AndroidEditorScreenTest {
 
         compose.onNodeWithTag("actions-toggle").performClick()
         compose.waitForIdle()
-        compose.onNodeWithTag("action-step:step0").performClick()
+        compose.onNodeWithTag("action-step-select:step0").performClick()
         compose.waitForIdle()
 
         compose.onNodeWithTag("actions-pane").performScrollToNode(hasTestTag("action-arg:step0:target"))

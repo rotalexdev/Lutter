@@ -636,10 +636,15 @@ private fun StepRow(
             .padding(start = (12 * row.node.depth).dp)
             .testTag("action-step:${row.node.address}"),
     ) {
+        // The label is the selection target as well as the name: at a phone's width the row is
+        // crowded by its four buttons, and a tap meant for the step landed on one of them.
         Text(
             text = row.node.action.value,
             style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .clickable(onClick = onSelect)
+                .testTag("action-step-select:${row.node.address}"),
         )
         IconButton(
             onClick = { up?.let(onMove) },

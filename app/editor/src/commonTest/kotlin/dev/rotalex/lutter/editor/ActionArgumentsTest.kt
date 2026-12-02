@@ -90,7 +90,7 @@ class ActionArgumentsTest {
 
         assertEquals(COUNTER, stateTarget(spec, args))
         assertEquals(COUNTER, stateNamed(args[TARGET]))
-        assertNull(stateNamed(PropertyValue.Const(ALPHA)))
+        assertNull(stateNamed(ALPHA))
     }
 
     @Test
@@ -100,7 +100,7 @@ class ActionArgumentsTest {
         val value = positionalValue(items)
 
         assertEquals(items, positionalItems(value))
-        assertNull(positionalItems(PropertyValue.Const(ALPHA)))
+        assertNull(positionalItems(ALPHA))
         assertEquals("1", valueText(items[0]))
         assertEquals(Value.Int32(1), literalValue("1"))
         assertNull(literalValue("count + 1"))

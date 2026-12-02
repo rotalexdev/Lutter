@@ -446,7 +446,7 @@ class EditorScreenTest {
         onNodeWithTag("actions-toggle").performClick()
         waitForIdle()
         // The fields belong to the *selected* step, so the row is what reveals them.
-        onNodeWithTag("action-step:step0").performClick()
+        onNodeWithTag("action-step-select:step0").performClick()
         waitForIdle()
 
         onNodeWithTag("action-arg:step0:target").performClick()
