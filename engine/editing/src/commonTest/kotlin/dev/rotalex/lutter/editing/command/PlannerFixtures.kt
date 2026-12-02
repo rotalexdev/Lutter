@@ -235,8 +235,42 @@ internal fun plannerDocument(
  * A schema with real specs, so every legality question goes through the registry and none is
  * answered by a branch on a component type — which §7.4 forbids anywhere in the engine.
  */
-internal fun plannerSchema(): Schema<ComponentSpec, ModifierSpec, String, String, String> =
-    Schema.build<ComponentSpec, ModifierSpec, String, String, String> { plannerVocabulary() }
+internal fun plannerSchema(): Schema<ComponentSpec, ModifierSpec, ActionSpec, String, String> =
+    Schema.build<ComponentSpec, ModifierSpec, ActionSpec, String, String> {
+        plannerVocabulary()
+        stepActions()
+    }
+
+/**
+ * The two actions a step command is given, and only those.
+ *
+ * `flow.if` has branches, so a wrap has a branch to land in and a wrong one to be refused;
+ * `nav.back` has none, so "an action with no branch" is reachable. A step naming anything else is
+ * the unknown-action refusal. They are registered here rather than in [plannerVocabulary] because
+ * the action slot's type is the schema's `A` and the step planners need it to be [ActionSpec] —
+ * while the node planners never read it, which is why the vocabulary above stays generic.
+ */
+internal fun SchemaBuilder<ComponentSpec, ModifierSpec, ActionSpec, String, String>.stepActions(): Unit {
+    action(
+        ActionId("flow.if"),
+        ActionSpec(
+            id = ActionId("flow.if"),
+            metadata = ActionMetadata("If"),
+            params = listOf(prop<Nothing>("cond", TypeRef.Bool, required = true)),
+            branches = listOf(BranchSpec(BranchName("then"), required = true), BranchSpec(BranchName("else"))),
+            emit = ActionEmit.Intrinsic,
+        ),
+    )
+    action(
+        ActionId("nav.back"),
+        ActionSpec(
+            id = ActionId("nav.back"),
+            metadata = ActionMetadata("Back"),
+            params = emptyList(),
+            emit = ActionEmit.Intrinsic,
+        ),
+    )
+}
 
 /**
  * Declared once and generic in the three registries the planners never read.
@@ -284,23 +318,6 @@ internal fun <A : Any, F : Any, T : Any> SchemaBuilder<ComponentSpec, ModifierSp
             slot(SlotSpec(TOP_BAR, Cardinality.ExactlyOne, ChildFilter.Only(setOf(TEXT))))
             intrinsic()
         },
-    )
-    // The two actions the step planners are given, and only those: one with branches so a wrap has
-    // a branch to land in and a wrong one to be refused, one without so "an action with no branch"
-    // is reachable. A step naming anything else is the unknown-action refusal.
-    action(
-        ActionId("flow.if"),
-        ActionSpec(
-            id = ActionId("flow.if"),
-            metadata = ActionMetadata("If"),
-            params = listOf(prop<Nothing>("cond", TypeRef.Bool, required = true)),
-            branches = listOf(BranchSpec(BranchName("then"), required = true), BranchSpec(BranchName("else"))),
-            emit = ActionEmit.Intrinsic,
-        ),
-    )
-    action(
-        ActionId("nav.back"),
-        ActionSpec(id = ActionId("nav.back"), metadata = ActionMetadata("Back"), emit = ActionEmit.Intrinsic),
     )
 }
 
