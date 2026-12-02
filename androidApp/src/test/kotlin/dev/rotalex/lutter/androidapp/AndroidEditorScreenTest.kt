@@ -24,13 +24,19 @@ import dev.rotalex.lutter.editor.EditorSession
 import dev.rotalex.lutter.editor.PreviewState
 import dev.rotalex.lutter.editor.ui.EditorShell
 import dev.rotalex.lutter.editor.ui.theme.LutterTheme
+import dev.rotalex.lutter.model.action.ActionSequence
+import dev.rotalex.lutter.model.action.ActionStep
+import dev.rotalex.lutter.model.doc.StateDecl
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.dsl.buildDocument
 import dev.rotalex.lutter.model.expr.PropertyValue
+import dev.rotalex.lutter.model.ids.ActionId
 import dev.rotalex.lutter.model.ids.EventKey
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.PropertyKey
+import dev.rotalex.lutter.model.ids.StateId
+import dev.rotalex.lutter.model.type.TypeRef
 import dev.rotalex.lutter.model.value.Value
 import dev.rotalex.lutter.serialization.JsonDocumentCodec
 import org.junit.Rule
@@ -313,6 +319,61 @@ class AndroidEditorScreenTest {
         compose.onNodeWithTag("action-slot:step1").assertExists()
         val handler = session.document.nodes[NodeId("n_go")]!!.events.getValue(EventKey("onClick"))
         assertEquals("nav.back", handler.steps.single().action.value)
+    }
+
+    /**
+     * A selected step's arguments are on the sheet, and they are the document's own.
+     *
+     * The assertion is the *fields* rather than a write: the desktop case covers the write, and
+     * what a phone adds is that the pane's new section is reachable inside the sheet — scrolled to,
+     * because the sheet is a fixed-height column and a field past the fold is not composed.
+     */
+    @Test
+    fun the_actions_sheet_shows_a_selected_steps_arguments() {
+        val session = session(argumentDocument())
+        val editorPreview = preview(session)
+        session.select(EditorSelection.Node(NodeId("n_go")))
+        compose.setContent {
+            LutterTheme { EditorShell(session, editorPreview, BuiltinEngine.runtime(schema), save = null) }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("actions-toggle").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("action-step:step0").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("actions-pane").performScrollToNode(hasTestTag("action-arg:step0:target"))
+        compose.onNodeWithTag("action-arg:step0:target").assertExists()
+        compose.onNodeWithTag("action-arg:step0:value").assertExists()
+    }
+
+    /**
+     * A button whose `onClick` writes one page state, with the state it writes.
+     *
+     * `state.set` because its two arguments are rules rather than parameters: a sheet that only
+     * read `params` would show nothing for it, and this test would pass over an empty pane.
+     */
+    private fun argumentDocument(): UiDocument = buildDocument("Arguments") {
+        page(
+            name = "Home",
+            route = "home",
+            id = PageId("p_home"),
+            state = listOf(
+                StateDecl(id = StateId("s_count"), name = "count", type = TypeRef.Int32, initial = Value.Int32(0)),
+            ),
+        ) {
+            node("core.Column", id = NodeId("n_root")) {
+                val button = node("m3.Button", id = NodeId("n_go")) {
+                    event("onClick", ActionSequence(listOf(ActionStep(ActionId("state.set")))))
+                    val label = node("m3.Text", id = NodeId("n_label")) {
+                        prop("text", Value.Str("Go"))
+                    }
+                    slot("content", listOf(label))
+                }
+                slot("children", listOf(button))
+            }
+        }
     }
 
     /**

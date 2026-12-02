@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -16,6 +18,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.Icons
@@ -24,6 +27,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,23 +35,45 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import dev.rotalex.lutter.editor.ActionChoice
 import dev.rotalex.lutter.editor.ActionGraph
+import dev.rotalex.lutter.editor.ActionNode
 import dev.rotalex.lutter.editor.ActionRow
+import dev.rotalex.lutter.editor.ArgField
+import dev.rotalex.lutter.editor.ArgKind
 import dev.rotalex.lutter.editor.EditorSession
+import dev.rotalex.lutter.editor.PropertyWrite
 import dev.rotalex.lutter.editor.actionChoices
 import dev.rotalex.lutter.editor.actionGraph
+import dev.rotalex.lutter.editor.argFields
+import dev.rotalex.lutter.editor.stateNamed
+import dev.rotalex.lutter.editor.calleeName
+import dev.rotalex.lutter.editor.literalValue
+import dev.rotalex.lutter.editor.positionalItems
+import dev.rotalex.lutter.editor.positionalValue
 import dev.rotalex.lutter.editor.rows
+import dev.rotalex.lutter.editor.stateReference
+import dev.rotalex.lutter.editor.valueText
 import dev.rotalex.lutter.editing.command.Command
 import dev.rotalex.lutter.editing.command.CommandResult
 import dev.rotalex.lutter.model.action.ActionSequence
 import dev.rotalex.lutter.model.action.ActionStep
-import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.doc.Node
+import dev.rotalex.lutter.model.doc.StateDecl
+import dev.rotalex.lutter.model.doc.UiDocument
+import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.EventKey
 import dev.rotalex.lutter.model.ids.NodeId
+import dev.rotalex.lutter.model.ids.PropertyKey
+import dev.rotalex.lutter.model.ids.StateId
+import dev.rotalex.lutter.model.index.DocumentIndex
+import dev.rotalex.lutter.model.index.NodeOwner
+import dev.rotalex.lutter.model.value.Value
+import dev.rotalex.lutter.schema.action.ActionSpec
 
 /**
  * The selected node's handlers, one step per row, with a `+` wherever a step may go.
@@ -193,6 +219,22 @@ internal fun ActionPane(
             }
         }
 
+        graph.selected()?.let { step ->
+            val spec = session.schema.actions[step.action] as? ActionSpec
+            if (spec != null) {
+                ArgumentSection(
+                    session = session,
+                    document = document,
+                    node = node,
+                    event = event,
+                    step = step,
+                    spec = spec,
+                    states = statesInScope(document, node.id),
+                    onFailure = { failure = it },
+                )
+            }
+        }
+
         failure?.let { message ->
             Text(
                 text = message,
@@ -202,6 +244,322 @@ internal fun ActionPane(
             )
         }
     }
+}
+
+/**
+ * The selected step's arguments, one field per argument its action declares.
+ *
+ * ### Driven by the spec, never by a list of known actions
+ *
+ * `argFields` reads `ActionSpec.params` and `ActionSpec.argRules`, so a plugin action registered in
+ * the schema gets its fields with no editor change — which is the test the registry-driven case in
+ * `ActionArgumentsTest` asserts. What the spec cannot say is *which* declaration types a value, so
+ * this composable supplies the document: the states in scope for the picker, the declaration a
+ * `TargetValue` is typed by, and the callee signature a positional list is filled from.
+ *
+ * ### Why the fields commit on focus loss
+ *
+ * The same rule the inspector's property fields follow: an argument is an expression, and parsing
+ * on every keystroke would report half of one as a refusal. A commit that changes nothing is
+ * skipped, so leaving a field alone writes no undo entry.
+ */
+@Composable
+private fun ArgumentSection(
+    session: EditorSession,
+    document: UiDocument,
+    node: Node,
+    event: EventKey,
+    step: ActionNode,
+    spec: ActionSpec,
+    states: List<StateDecl>,
+    onFailure: (String) -> Unit,
+) {
+    val theme = MaterialTheme.colorScheme
+    val fields: List<ArgField> = remember(spec, step.args) { argFields(spec, step.args) }
+    Text(
+        text = "Arguments",
+        style = MaterialTheme.typography.labelLarge,
+        color = theme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 8.dp),
+    )
+    if (fields.isEmpty()) {
+        Text(
+            text = "${spec.metadata.displayName} takes no arguments.",
+            style = MaterialTheme.typography.bodySmall,
+            color = theme.onSurfaceVariant,
+        )
+        return
+    }
+
+    fields.forEach { field ->
+        val address = step.address
+        val tag = "action-arg:$address:${field.key.value}"
+        when (field.kind) {
+            ArgKind.Literal -> LiteralArg(
+                tag = tag,
+                label = field.label(),
+                value = field.value,
+                clearable = !field.required && field.value != null,
+                onClear = {
+                    dispatch(session, Command.SetStepArg(node.id, event, step.path, field.key, null), "Clear argument") {
+                        onFailure(it)
+                    }
+                },
+                onCommit = { text -> commit(session, node.id, event, step.path, field.key, text, onFailure) },
+            )
+
+            ArgKind.State -> StateArg(
+                tag = tag,
+                label = field.label(),
+                states = states,
+                current = stateNamed(field.value),
+                onPick = { id ->
+                    dispatch(
+                        session,
+                        Command.SetStepArg(node.id, event, step.path, field.key, stateReference(id)),
+                        "Set ${field.key.value}",
+                    ) { onFailure(it) }
+                },
+            )
+
+            ArgKind.Positional -> PositionalArgs(
+                session = session,
+                node = node,
+                event = event,
+                step = step,
+                field = field,
+                callee = field.callee?.let { calleeName(step.args, it) },
+                document = document,
+                onFailure = onFailure,
+            )
+        }
+    }
+}
+
+/** A field's label: its key, and a star when the step is invalid without it. */
+private fun ArgField.label(): String = key.value + if (required) " *" else ""
+
+/** One literal argument: a text field, and a clear button when the argument is optional. */
+@Composable
+private fun LiteralArg(
+    tag: String,
+    label: String,
+    value: PropertyValue?,
+    clearable: Boolean,
+    onClear: () -> Unit,
+    onCommit: (String) -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        ArgTextField(
+            tag = tag,
+            label = label,
+            initial = value?.let { valueText(it) }.orEmpty(),
+            modifier = Modifier.weight(1f),
+            onCommit = onCommit,
+        )
+        if (clearable) {
+            IconButton(onClick = onClear, modifier = Modifier.size(28.dp).testTag("$tag:clear")) {
+                Icon(Icons.Filled.Close, contentDescription = "Clear $label", tint = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+}
+
+/**
+ * One argument that names a state: a picker, because a state reference is not text.
+ *
+ * The value written is `Computed(Expr.Ref(RefTarget.State(id)))` — a reference, never the state's
+ * value, which is the difference `ArgShape.StateRef`'s KDoc is about. Writing the reference by hand
+ * would be legal and unreadable, so the picker is the only way this pane offers.
+ */
+@Composable
+private fun StateArg(
+    tag: String,
+    label: String,
+    states: List<StateDecl>,
+    current: StateId?,
+    onPick: (StateId) -> Unit,
+) {
+    val theme = MaterialTheme.colorScheme
+    var open by remember(tag) { mutableStateOf(false) }
+    val chosen = states.firstOrNull { it.id == current }
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        TextButton(
+            onClick = { open = true },
+            modifier = Modifier.weight(1f).testTag(tag),
+        ) {
+            Text(
+                text = "$label: ${chosen?.name ?: "choose a state"}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (chosen == null) theme.error else theme.onSurface,
+            )
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (states.isEmpty()) {
+                DropdownMenuItem(text = { Text("This page declares no state") }, onClick = { open = false })
+            }
+            states.forEach { state ->
+                DropdownMenuItem(
+                    text = { Text(state.name) },
+                    onClick = {
+                        open = false
+                        onPick(state.id)
+                    },
+                    modifier = Modifier.testTag("$tag:state:${state.id.value}"),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * A positional argument: one field per parameter of the callee the step names.
+ *
+ * The signature is the document's, not the schema's: `host.call` names a `HostFunctionDecl`, and
+ * its parameter list is what types each position. A callee the document does not declare gets no
+ * fields — the analysis reports the dangling name, and inventing positions here would type them
+ * against a declaration that does not exist.
+ */
+@Composable
+private fun PositionalArgs(
+    session: EditorSession,
+    node: Node,
+    event: EventKey,
+    step: ActionNode,
+    field: ArgField,
+    callee: String?,
+    document: UiDocument,
+    onFailure: (String) -> Unit,
+) {
+    val theme = MaterialTheme.colorScheme
+    val declaration = callee?.let { name -> document.hostFunctions.firstOrNull { it.name == name } }
+    if (declaration == null) {
+        Text(
+            text = "${field.key.value}: ${callee?.let { "'$it' is not declared by this document" } ?: "no callee named"}",
+            style = MaterialTheme.typography.bodySmall,
+            color = theme.error,
+        )
+        return
+    }
+    // An absent argument is an empty list — the state an insert leaves it in — while a list
+    // written as an expression has items only at run time, so the pane shows neither fields nor
+    // an invitation to rewrite it.
+    val items: List<Value>? = if (field.value == null) emptyList() else positionalItems(field.value)
+    if (items == null) {
+        Text(
+            text = "${field.key.value} is written as an expression; clear it to fill its arguments one by one.",
+            style = MaterialTheme.typography.bodySmall,
+            color = theme.onSurfaceVariant,
+        )
+        return
+    }
+
+    declaration.params.forEachIndexed { index, param ->
+        ArgTextField(
+            tag = "action-arg:${step.address}:${field.key.value}:$index",
+            label = "${field.key.value}.${param.name.value}",
+            initial = items.getOrNull(index)?.let { valueText(it) }.orEmpty(),
+            modifier = Modifier.fillMaxWidth(),
+            onCommit = { text ->
+                val written = literalValue(text)
+                if (written == null) {
+                    onFailure("'${param.name.value}' takes a literal value")
+                } else if (items.size < index) {
+                    onFailure("fill '${declaration.params[index - 1].name.value}' before '${param.name.value}'")
+                } else {
+                    // The list is written up to the position just filled and no further: an item
+                    // past the end of what was filled would have to be invented, and the analysis
+                    // reports the arity until the remaining fields are filled in order.
+                    val next = (0..index).map { position ->
+                        if (position == index) written else items[position]
+                    }
+                    dispatch(
+                        session,
+                        Command.SetStepArg(node.id, event, step.path, field.key, positionalValue(next)),
+                        "Set ${field.key.value}",
+                    ) { onFailure(it) }
+                }
+            },
+        )
+    }
+}
+
+/**
+ * One argument's text field: a local draft, committed when it loses focus or the keyboard says done.
+ *
+ * The draft is the field's, the document is the truth. [LaunchedEffect] adopts a value something
+ * else wrote — an undo, a different step's edit — but never while the author is typing, because
+ * adopting mid-keystroke would delete what they wrote.
+ */
+@Composable
+private fun ArgTextField(
+    tag: String,
+    label: String,
+    initial: String,
+    modifier: Modifier = Modifier,
+    onCommit: (String) -> Unit,
+) {
+    val focus = remember(tag) { mutableStateOf(false) }
+    var text by remember(tag) { mutableStateOf(initial) }
+    var sent by remember(tag) { mutableStateOf(initial) }
+
+    LaunchedEffect(tag, initial) {
+        if (!focus.value) {
+            text = initial
+            sent = initial
+        }
+    }
+
+    fun commit() {
+        if (!isNewEdit(sent, text)) return
+        onCommit(text)
+        sent = text
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = { text = it },
+            label = { Text(label) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { commit() }),
+            modifier = modifier
+                .onFocusChanged {
+                    focus.value = it.isFocused
+                    if (!it.isFocused) commit()
+                }
+                .testTag(tag),
+        )
+    }
+}
+
+/** Parses one argument's text and dispatches the write, reporting a refusal as a message. */
+private fun commit(
+    session: EditorSession,
+    node: NodeId,
+    event: EventKey,
+    at: List<String>,
+    key: PropertyKey,
+    text: String,
+    onFailure: (String) -> Unit,
+) {
+    when (val write = session.setStepArg(node, event, at, key, text)) {
+        is PropertyWrite.Unparseable -> onFailure(write.message)
+        is PropertyWrite.Refused -> onFailure(write.reasons.joinToString("; ") { it.message })
+        is PropertyWrite.Applied -> Unit
+    }
+}
+
+/** The states a step in [node] may name: its page's own, then the app's. */
+private fun statesInScope(document: UiDocument, node: NodeId): List<StateDecl> {
+    val owner = DocumentIndex(document).ownerOf(node)
+    val local: List<StateDecl> = when (owner) {
+        is NodeOwner.Page -> document.pages[owner.id]?.state.orEmpty()
+        is NodeOwner.Component -> document.components[owner.id]?.state.orEmpty()
+        null -> emptyList()
+    }
+    return local + document.appState
 }
 
 /** One insertion point: the `+`, and the picker it opens. */
