@@ -46,6 +46,7 @@ import dev.rotalex.lutter.editor.ActionRow
 import dev.rotalex.lutter.editor.ArgField
 import dev.rotalex.lutter.editor.ArgKind
 import dev.rotalex.lutter.editor.EditorSession
+import dev.rotalex.lutter.editor.PropertyText
 import dev.rotalex.lutter.editor.PropertyWrite
 import dev.rotalex.lutter.editor.actionChoices
 import dev.rotalex.lutter.editor.actionGraph
@@ -353,7 +354,7 @@ private fun LiteralArg(
         ArgTextField(
             tag = tag,
             label = label,
-            initial = value?.let { valueText(it) }.orEmpty(),
+            initial = value?.let { PropertyText.of(it) }.orEmpty(),
             modifier = Modifier.weight(1f),
             onCommit = onCommit,
         )
