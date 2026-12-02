@@ -38,6 +38,7 @@ import dev.rotalex.lutter.editor.ActionRow
 import dev.rotalex.lutter.editor.EditorSession
 import dev.rotalex.lutter.editor.actionChoices
 import dev.rotalex.lutter.editor.actionGraph
+import dev.rotalex.lutter.editor.rows
 import dev.rotalex.lutter.editing.command.Command
 import dev.rotalex.lutter.editing.command.CommandResult
 import dev.rotalex.lutter.model.action.ActionSequence
