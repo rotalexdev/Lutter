@@ -407,7 +407,10 @@ class EditorScreenTest {
         onNodeWithTag("action-wrap:step0").performClick()
         waitForIdle()
         onNodeWithTag("action-slot:step0.then.step0").fetchSemanticsNode()
-        onNodeWithTag("action-slot:step0.else.step0").fetchSemanticsNode()
+        // The wrapper fills the branch the person picked and nothing else: `else` is declared by
+        // the action's spec but absent from the document, and a branch the document does not have
+        // has no rows to draw. Materializing it is the argument editor's job, not the canvas's.
+        onAllNodesWithTag("action-slot:step0.else.step0").assertCountEquals(0)
 
         onNodeWithTag("action-remove:step0.then.step0").performClick()
         waitForIdle()
