@@ -741,6 +741,14 @@ private val REFUSALS: List<RejectionCase> = listOf(
         only = true,
     ),
     RejectionCase(
+        name = "move a step no address names",
+        document = plannerDocument(),
+        command = Command.MoveStep(ALPHA, ON_CLICK, listOf("step9"), listOf("step0")),
+        ids = ::freshIds,
+        expected = EditCodes.StepPath,
+        only = true,
+    ),
+    RejectionCase(
         name = "remove a step no address names",
         document = plannerDocument(),
         command = Command.RemoveStep(ALPHA, ON_CLICK, listOf("step7")),

@@ -40,11 +40,11 @@ class StepPlannersTest {
 
     @Test
     fun `insert appends and carries the whole step`() {
-        val branchy = tagged("flow.if", "inserted", then = sequence(tag("nav.back", "inner")))
+        val inserted = tagged("flow.if", "inserted", then = sequence(tag("nav.back", "inner")))
 
-        val after = handlerOf(Command.InsertStep(ALPHA, ON_CLICK, emptyList(), 1, branchy))
+        val after = handlerOf(Command.InsertStep(ALPHA, ON_CLICK, emptyList(), 1, inserted))
 
-        assertEquals(listOf(tag("nav.back", "first"), branchy), after.steps)
+        assertEquals(listOf(branchy(), inserted), after.steps)
     }
 
     @Test
@@ -172,17 +172,17 @@ class StepPlannersTest {
     }
 }
 
-/** The fixture handler: one `flow.if` whose arms hold one tagged step each. */
-private fun conditional(): ActionSequence = sequence(
-    ActionStep(
-        action = ActionId("flow.if"),
-        args = mapOf(TAG to PropertyValue.Const(Value.Str("branchy"))),
-        branches = mapOf(
-            BranchName("then") to sequence(tag("nav.back", "first")),
-            BranchName("else") to sequence(tag("nav.back", "second")),
-        ),
+/** The fixture handler's one step: a `flow.if` whose arms hold one tagged step each. */
+private fun branchy(): ActionStep = ActionStep(
+    action = ActionId("flow.if"),
+    args = mapOf(TAG to PropertyValue.Const(Value.Str("branchy"))),
+    branches = mapOf(
+        BranchName("then") to sequence(tag("nav.back", "first")),
+        BranchName("else") to sequence(tag("nav.back", "second")),
     ),
 )
+
+private fun conditional(): ActionSequence = sequence(branchy())
 
 private val TAG: PropertyKey = PropertyKey("tag")
 
