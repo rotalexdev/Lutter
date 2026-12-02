@@ -22,13 +22,15 @@ import kotlin.test.fail
  * what a `Column` is without either of them noticing.
  *
  * The type arguments are spelled rather than left to inference because this line is read dozens
- * of times and the inference is not obvious: `plannerSchema` binds its three registries the
- * planners never read to [String], so that is what the controller's own three come out as.
+ * of times and the inference is not obvious: `plannerSchema` binds its action registry to
+ * [dev.rotalex.lutter.schema.action.ActionSpec] — the step planners read specs — and its two
+ * other registries to [String], which is what the controller's own three come out as.
  */
 internal fun controller(
     initial: UiDocument = plannerDocument(),
     history: History = History(),
-): DocumentController<String, String, String> = DocumentController(initial, plannerSchema(), freshIds(), history)
+): DocumentController<dev.rotalex.lutter.schema.action.ActionSpec, String, String> =
+    DocumentController(initial, plannerSchema(), freshIds(), history)
 
 /**
  * The label of [id] in [document].

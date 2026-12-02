@@ -170,7 +170,7 @@ class ScriptedEditingSessionTest {
      * the paste would silently become two gestures — the kind of arrangement that makes a test
      * pass for the wrong reason.
      */
-    private fun script(controller: DocumentController<String, String, String>) {
+    private fun script(controller: DocumentController<dev.rotalex.lutter.schema.action.ActionSpec, String, String>) {
         controller.dispatch(Command.RenameNode(ALPHA, "Header"), label = "Rename")
 
         // Three keystrokes inside one window: one undo step, three applied patches.
