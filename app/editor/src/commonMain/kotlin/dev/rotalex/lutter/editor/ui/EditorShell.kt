@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Search
@@ -198,6 +199,10 @@ public fun EditorShell(
 
     var paletteOpen: Boolean by remember { mutableStateOf(false) }
     var inspectorOpen: Boolean by remember { mutableStateOf(false) }
+    // What the column beside the canvas is showing: the properties, the Kotlin, or the actions. One
+    // value for all three arrangements: a column on a desk and a sheet on a phone are the same
+    // answer to the same question (D39), so a second flag would be a second state to keep in step.
+    var column: RightColumn by remember { mutableStateOf(RightColumn.Inspector) }
     // Null means "whatever the window is". The toolbar can pin another class so the compact
     // sheets are reachable on a desk and a test can see an arrangement the window has no room
     // for, which is the whole reason the class is a value and not a platform answer (D39).
@@ -210,6 +215,8 @@ public fun EditorShell(
     val focus = LocalFocusManager.current
     val paletteSheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val inspectorSheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val codeSheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val actionsSheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     // A tap on the page's margin, or a delete, can take the selection away while the inspector
     // sheet is open over the canvas. The sheet must leave the way Material says a sheet leaves —
@@ -299,6 +306,13 @@ public fun EditorShell(
                             },
                             onSettings = { backStack.push(SettingsRoute) },
                             onCommands = { commandsOpen = true },
+                            onCode = {
+                                column = if (column == RightColumn.Code) RightColumn.Inspector else RightColumn.Code
+                            },
+                            onActions = {
+                                column =
+                                    if (column == RightColumn.Actions) RightColumn.Inspector else RightColumn.Actions
+                            },
                             windowClass = pinnedWindowClass,
                             onWindowClass = { pinnedWindowClass = it },
                         )
@@ -374,8 +388,11 @@ public fun EditorShell(
                                     preview = preview,
                                     runtime = runtime,
                                     selection = selection,
+                                    selected = selected?.node,
                                     inspectorWidth = inspectorWidth,
                                     onMeasured = { measured = it },
+                                    column = column,
+                                    textScale = preferences.codeTextScale,
                                 )
 
                                 EditorWindowClass.Expanded -> ExpandedEditor(
@@ -383,9 +400,12 @@ public fun EditorShell(
                                     preview = preview,
                                     runtime = runtime,
                                     selection = selection,
+                                    selected = selected?.node,
                                     paletteWidth = paletteWidth,
                                     inspectorWidth = inspectorWidth,
                                     onMeasured = { measured = it },
+                                    column = column,
+                                    textScale = preferences.codeTextScale,
                                 )
                             }
                         }
@@ -461,6 +481,39 @@ public fun EditorShell(
                         modifier = Modifier.fillMaxWidth().heightIn(max = 400.dp).testTag("inspector"),
                     )
                 }
+            }
+        }
+
+        if (column == RightColumn.Actions && compact) {
+            ModalBottomSheet(
+                onDismissRequest = { dismiss(actionsSheet, scope) { column = RightColumn.Inspector } },
+                sheetState = actionsSheet,
+                dragHandle = null,
+            ) {
+                ActionPane(
+                    session = session,
+                    selected = selected?.node,
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 460.dp).testTag("actions-pane"),
+                )
+            }
+        }
+
+        if (column == RightColumn.Code && compact) {
+            ModalBottomSheet(
+                onDismissRequest = { dismiss(codeSheet, scope) { column = RightColumn.Inspector } },
+                sheetState = codeSheet,
+                dragHandle = null,
+            ) {
+                CodePane(
+                    session = session,
+                    preview = preview,
+                    selected = selected?.node,
+                    textScale = preferences.codeTextScale,
+                    // The same height the inspector sheet bounds itself with: a sheet measures
+                    // its content against the window, and an unbounded pane would take the whole
+                    // phone for a file the reader only wanted to glance at.
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
+                )
             }
         }
 
@@ -573,6 +626,9 @@ private fun saveNowAction(
     scope.launch { saver.save(document, where) }
 }
 
+/** Which pane owns the right edge: the properties, the Kotlin, or the actions. */
+private enum class RightColumn { Inspector, Code, Actions }
+
 /** The editor's bar: what is open, the history, the deferred write and the menu. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -586,6 +642,8 @@ private fun EditorTopBar(
     onSave: (() -> Unit)?,
     onSettings: () -> Unit,
     onCommands: () -> Unit,
+    onCode: () -> Unit,
+    onActions: () -> Unit,
     windowClass: EditorWindowClass?,
     onWindowClass: (EditorWindowClass?) -> Unit,
 ) {
@@ -614,6 +672,14 @@ private fun EditorTopBar(
             }
             IconButton(onClick = onRedo, enabled = canRedo) {
                 Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = "Redo")
+            }
+            // The Kotlin beside the node is a place, not a command: it changes what the frame
+            // shows and never what the document is, so it is chrome rather than a registry entry.
+            IconButton(onClick = onCode, modifier = Modifier.testTag("code-toggle")) {
+                Icon(Icons.Filled.Code, contentDescription = "Code")
+            }
+            IconButton(onClick = onActions, modifier = Modifier.testTag("actions-toggle")) {
+                Icon(Icons.Filled.Edit, contentDescription = "Actions")
             }
             // The list is reachable without a keyboard, because a phone has no modifier key: the
             // same button that opens it on a desk is the only way in on Android.
@@ -736,9 +802,12 @@ private fun ExpandedEditor(
     preview: EditorPreview,
     runtime: UiRuntime,
     selection: EditorSelection,
+    selected: NodeId?,
     paletteWidth: Dp,
     inspectorWidth: Dp,
     onMeasured: (Map<NodeId, CanvasBox>) -> Unit,
+    column: RightColumn,
+    textScale: Float,
 ) {
     Row(Modifier.fillMaxSize()) {
         PalettePane(
@@ -758,10 +827,52 @@ private fun ExpandedEditor(
             onMeasured = onMeasured,
         )
         VerticalDivider()
-        InspectorPane(
+        // One column, three answers: the pane that owns the right edge shows the properties of the
+        // selection, the Kotlin it emits, or the actions it runs, never two of them. A fourth
+        // column would take the canvas under the compact breakpoint at the width this arrangement
+        // is built for, which is the one thing the layout may not do.
+        RightPane(
+            column = column,
+            session = session,
+            preview = preview,
+            selection = selection,
+            selected = selected,
+            textScale = textScale,
+            modifier = Modifier.width(inspectorWidth).fillMaxHeight(),
+        )
+    }
+}
+
+/** The right column's three answers, drawn the same in both arrangements that have a column. */
+@Composable
+private fun RightPane(
+    column: RightColumn,
+    session: EditorSession,
+    preview: EditorPreview,
+    selection: EditorSelection,
+    selected: NodeId?,
+    textScale: Float,
+    modifier: Modifier = Modifier,
+) {
+    when (column) {
+        RightColumn.Code -> CodePane(
+            session = session,
+            preview = preview,
+            selected = selected,
+            textScale = textScale,
+            modifier = modifier.testTag("code-pane-column"),
+        )
+
+        RightColumn.Actions -> ActionPane(
+            session = session,
+            selected = selected,
+            modifier = modifier.testTag("actions-pane-column"),
+        )
+
+        RightColumn.Inspector -> InspectorPane(
             session = session,
             selection = selection,
-            modifier = Modifier.width(inspectorWidth).fillMaxHeight().testTag("inspector"),
+            modifier = modifier.testTag("inspector"),
         )
     }
 }
@@ -779,8 +890,11 @@ private fun MediumEditor(
     preview: EditorPreview,
     runtime: UiRuntime,
     selection: EditorSelection,
+    selected: NodeId?,
     inspectorWidth: Dp,
     onMeasured: (Map<NodeId, CanvasBox>) -> Unit,
+    column: RightColumn,
+    textScale: Float,
 ) {
     Row(Modifier.fillMaxSize()) {
         CanvasArea(
@@ -791,10 +905,14 @@ private fun MediumEditor(
             onMeasured = onMeasured,
         )
         VerticalDivider()
-        InspectorPane(
+        RightPane(
+            column = column,
             session = session,
+            preview = preview,
             selection = selection,
-            modifier = Modifier.width(inspectorWidth).fillMaxHeight().testTag("inspector"),
+            selected = selected,
+            textScale = textScale,
+            modifier = Modifier.width(inspectorWidth).fillMaxHeight(),
         )
     }
 }

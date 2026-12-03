@@ -1,9 +1,16 @@
 package dev.rotalex.lutter.desktopapp
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -15,6 +22,7 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import dev.rotalex.lutter.builtins.compose.BuiltinEngine
 import dev.rotalex.lutter.editor.EditorPreview
 import dev.rotalex.lutter.editor.EditorSelection
@@ -22,10 +30,22 @@ import dev.rotalex.lutter.editor.EditorSession
 import dev.rotalex.lutter.editor.PreviewState
 import dev.rotalex.lutter.editor.ui.EditorShell
 import dev.rotalex.lutter.editor.ui.theme.LutterTheme
+import dev.rotalex.lutter.model.doc.StateDecl
 import dev.rotalex.lutter.model.doc.UiDocument
+import dev.rotalex.lutter.model.dsl.buildDocument
+import dev.rotalex.lutter.model.expr.Expr
 import dev.rotalex.lutter.model.expr.PropertyValue
+import dev.rotalex.lutter.model.expr.RefTarget
+import dev.rotalex.lutter.model.action.ActionSequence
+import dev.rotalex.lutter.model.action.ActionStep
+import dev.rotalex.lutter.model.ids.ActionId
+import dev.rotalex.lutter.model.ids.BranchName
+import dev.rotalex.lutter.model.ids.EventKey
 import dev.rotalex.lutter.model.ids.NodeId
+import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.PropertyKey
+import dev.rotalex.lutter.model.ids.StateId
+import dev.rotalex.lutter.model.type.TypeRef
 import dev.rotalex.lutter.model.value.Value
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -262,9 +282,268 @@ class EditorScreenTest {
             .fetchSemanticsNode()
     }
 
+    @Test
+    fun `the code pane shows the file that emits the selected node and follows the selection`() =
+        runComposeUiTest {
+            val session = session(longDocument())
+            val preview = preview(session)
+            session.select(EditorSelection.Node(NodeId("n_t1")))
+            setContent {
+                LutterTheme { EditorShell(session, preview, BuiltinEngine.runtime(schema), save = null) }
+            }
+            waitForIdle()
+
+            // The pane is not a fourth column: it takes the inspector's place, so the canvas keeps
+            // the width it had and the frame stays the arrangement it was.
+            onNodeWithTag("code-toggle").performClick()
+            waitForIdle()
+            onNodeWithTag("code-pane").fetchSemanticsNode()
+            onAllNodesWithTag("inspector").assertCountEquals(0)
+
+            // The first text sits near the top of the file, so its own call is on screen.
+            onNode(
+                hasText("\"Item 1\"", substring = true) and hasAnyAncestor(hasTestTag("code-pane")),
+                useUnmergedTree = true,
+            ).assertIsDisplayed()
+
+            // The last one is far down a long file: only a scroll puts its call where it is read.
+            session.select(EditorSelection.Node(NodeId("n_t60")))
+            waitForIdle()
+            onNode(
+                hasText("\"Item 60\"", substring = true) and hasAnyAncestor(hasTestTag("code-pane")),
+                useUnmergedTree = true,
+            ).assertIsDisplayed()
+            // And the proof that it moved rather than that everything fits: the file's first line
+            // is no longer in the composition.
+            onAllNodesWithTag("code-line:1", useUnmergedTree = true).assertCountEquals(0)
+        }
+
+    @Test
+    fun `the code pane re-anchors on the selection after the window narrows`() = runComposeUiTest {
+        val session = session(longDocument())
+        val preview = preview(session)
+        session.select(EditorSelection.Node(NodeId("n_t60")))
+        val width = mutableStateOf(1024.dp)
+        setContent {
+            LutterTheme {
+                Box(Modifier.width(width.value)) {
+                    EditorShell(session, preview, BuiltinEngine.runtime(schema), save = null)
+                }
+            }
+        }
+        waitForIdle()
+
+        onNodeWithTag("code-toggle").performClick()
+        waitForIdle()
+        onNode(
+            hasText("\"Item 60\"", substring = true) and hasAnyAncestor(hasTestTag("code-pane")),
+            useUnmergedTree = true,
+        ).assertIsDisplayed()
+
+        // A narrower column wraps more of every long line, which moves the rows below it; the pane
+        // re-anchors instead of leaving the reader above the call it was reading.
+        runOnIdle { width.value = 700.dp }
+        waitForIdle()
+
+        onNode(
+            hasText("\"Item 60\"", substring = true) and hasAnyAncestor(hasTestTag("code-pane")),
+            useUnmergedTree = true,
+        ).assertIsDisplayed()
+    }
+
+    /**
+     * A page of sixty texts: long enough that a node near its end is off screen in the pane.
+     *
+     * The ids are explicit so the test names a node rather than assuming the order a generator
+     * mints them in, and the texts are quoted in the assertion because the canvas draws them
+     * unquoted — the pane's own literal is what the matcher must not confuse with the preview.
+     */
+
+    @Test
+    fun `the actions pane inserts a step into the selected node's handler`() = runComposeUiTest {
+        val session = session(actionsDocument())
+        val preview = preview(session)
+        session.select(EditorSelection.Node(NodeId("n_go")))
+        setContent {
+            LutterTheme { EditorShell(session, preview, BuiltinEngine.runtime(schema), save = null) }
+        }
+        waitForIdle()
+
+        // The pane takes the inspector's place, exactly as the code pane does: the canvas keeps
+        // the width it had and the frame stays the arrangement it was.
+        onNodeWithTag("actions-toggle").performClick()
+        waitForIdle()
+        onNodeWithTag("actions-pane-column").fetchSemanticsNode()
+        onAllNodesWithTag("inspector").assertCountEquals(0)
+
+        // An unbound handler is not an empty pane: it is one insertion point, at the top.
+        onNodeWithTag("action-slot:step0").performClick()
+        waitForIdle()
+        onNodeWithTag("action-choice:nav.back").performClick()
+        waitForIdle()
+
+        // The document changed through the same command path as every other edit, so the row is
+        // drawn from the document rather than from a pane-local copy of what was clicked.
+        val handler = session.document.nodes[NodeId("n_go")]!!.events.getValue(EventKey("onClick"))
+        assertEquals("nav.back", handler.steps.single().action.value)
+
+        val refusals = onAllNodesWithTag("action-error", useUnmergedTree = true).fetchSemanticsNodes()
+        assertTrue(refusals.isEmpty(), "the pane refused the insert: $refusals")
+        onNodeWithTag("action-step:step0").fetchSemanticsNode()
+        onNodeWithTag("action-slot:step1").fetchSemanticsNode()
+    }
+
+    @Test
+    fun `the actions pane wraps a step in a branch and removes it again`() = runComposeUiTest {
+        val session = session(actionsDocument(bound = true))
+        val preview = preview(session)
+        session.select(EditorSelection.Node(NodeId("n_go")))
+        setContent {
+            LutterTheme { EditorShell(session, preview, BuiltinEngine.runtime(schema), save = null) }
+        }
+        waitForIdle()
+
+        onNodeWithTag("actions-toggle").performClick()
+        waitForIdle()
+        onNodeWithTag("action-step:step0").fetchSemanticsNode()
+
+        // Wrapping is one command, and the branch's own insertion point is a new address under
+        // the step that owns it — which is the proof that the rows follow the rewritten sequence.
+        onNodeWithTag("action-wrap:step0").performClick()
+        waitForIdle()
+        onNodeWithTag("action-slot:step0.then.step0").fetchSemanticsNode()
+        // The wrapper fills the branch the person picked and nothing else: `else` is declared by
+        // the action's spec but absent from the document, and a branch the document does not have
+        // has no rows to draw. Materializing it is the argument editor's job, not the canvas's.
+        onAllNodesWithTag("action-slot:step0.else.step0").assertCountEquals(0)
+
+        onNodeWithTag("action-remove:step0.then.step0").performClick()
+        waitForIdle()
+        onNodeWithTag("action-slot:step0.then.step0").fetchSemanticsNode()
+        val wrapped = session.document.nodes[NodeId("n_go")]!!.events.getValue(EventKey("onClick"))
+        val branch = wrapped.steps.single().branches.getValue(BranchName("then"))
+        assertTrue(branch.steps.isEmpty())
+    }
+
+    /**
+     * The argument editor, against a step whose action takes both of its arguments as rules.
+     *
+     * `state.set` is the case that makes the three controls distinct: `target` is a state
+     * reference and cannot be typed, `value` is a value typed by that reference's declaration,
+     * and neither is a `params` entry — so a pane that only read `params` would show nothing at
+     * all for the one action every stateful handler needs.
+     */
+    @Test
+    fun `the actions pane writes a step's arguments from the page's own declarations`() = runComposeUiTest {
+        val session = session(argumentDocument())
+        val preview = preview(session)
+        session.select(EditorSelection.Node(NodeId("n_go")))
+        setContent {
+            LutterTheme { EditorShell(session, preview, BuiltinEngine.runtime(schema), save = null) }
+        }
+        waitForIdle()
+
+        onNodeWithTag("actions-toggle").performClick()
+        waitForIdle()
+        // The fields belong to the *selected* step, so the row is what reveals them.
+        onNodeWithTag("action-step-select:step0").performClick()
+        waitForIdle()
+
+        onNodeWithTag("action-arg:step0:target").performClick()
+        waitForIdle()
+        onNodeWithTag("action-arg:step0:target:state:s_count").performClick()
+        waitForIdle()
+
+        onNodeWithTag("action-arg:step0:value").performTextInput("3")
+        onNodeWithTag("action-arg:step0:value").performImeAction()
+        waitForIdle()
+
+        val step = session.document.nodes[NodeId("n_go")]!!
+            .events.getValue(EventKey("onClick")).steps.single()
+        assertEquals(
+            PropertyValue.Computed(Expr.Ref(RefTarget.State(StateId("s_count")))),
+            step.args[PropertyKey("target")],
+        )
+        assertEquals(PropertyValue.Const(Value.Int32(3)), step.args[PropertyKey("value")])
+        val refusals = onAllNodesWithTag("action-error", useUnmergedTree = true).fetchSemanticsNodes()
+        assertTrue(refusals.isEmpty(), "the pane refused the argument edit: $refusals")
+    }
+
+    /**
+     * A button whose `onClick` writes one page state, and the state it writes.
+     *
+     * The step starts with no arguments at all, which is the state an insert leaves it in: the
+     * test fills them through the pane rather than reading values it wrote itself.
+     */
+    private fun argumentDocument(): UiDocument = buildDocument("Arguments") {
+        page(
+            name = "Home",
+            route = "home",
+            id = PageId("p_home"),
+            state = listOf(
+                StateDecl(id = StateId("s_count"), name = "count", type = TypeRef.Int32, initial = Value.Int32(0)),
+            ),
+        ) {
+            node("core.Column", id = NodeId("n_root")) {
+                val button = node("m3.Button", id = NodeId("n_go")) {
+                    event("onClick", ActionSequence(listOf(ActionStep(ActionId("state.set")))))
+                    val label = node("m3.Text", id = NodeId("n_label")) {
+                        prop("text", Value.Str("Go"))
+                    }
+                    slot("content", listOf(label))
+                }
+                slot("children", listOf(button))
+            }
+        }
+    }
+
+    private fun longDocument(): UiDocument = buildDocument("Long") {
+        page(name = "Home", route = "home", id = PageId("p_home")) {
+            node("core.Column", id = NodeId("n_root")) {
+                val texts = (1..TEXTS).map { index ->
+                    node("m3.Text", id = NodeId("n_t$index")) {
+                        prop("text", Value.Str("Item $index"))
+                    }
+                }
+                slot("children", texts)
+            }
+        }
+    }
+
+    /**
+     * A button whose `onClick` is either unbound or one `nav.back` step.
+     *
+     * `nav.back` because it takes no arguments and no branches: the pane's insertion and its row
+     * are what this test is about, and an action that the analysis would refuse for a missing
+     * argument would put a finding in the frame that the pane did not cause.
+     */
+    private fun actionsDocument(bound: Boolean = false): UiDocument = buildDocument("Actions") {
+        page(name = "Home", route = "home", id = PageId("p_home")) {
+            node("core.Column", id = NodeId("n_root")) {
+                val button = node("m3.Button", id = NodeId("n_go")) {
+                    if (bound) {
+                        event("onClick", ActionSequence(listOf(ActionStep(ActionId("nav.back")))))
+                    }
+                    val label = node("m3.Text", id = NodeId("n_label")) {
+                        prop("text", Value.Str("Go"))
+                    }
+                    slot("content", listOf(label))
+                }
+                slot("children", listOf(button))
+            }
+        }
+    }
+
     private fun session(): EditorSession =
         EditorSession.open(readDocument(DEFAULT_DOCUMENT), schema)
 
+    private fun session(document: UiDocument): EditorSession = EditorSession.open(document, schema)
+
     private fun preview(session: EditorSession): EditorPreview =
         EditorPreview(session, analyze = { BuiltinEngine.analyze(schema, it) })
+
+    private companion object {
+        /** Enough texts that the last one's call is well below the pane's fold. */
+        const val TEXTS: Int = 60
+    }
 }

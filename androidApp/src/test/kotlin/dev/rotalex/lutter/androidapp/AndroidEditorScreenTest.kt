@@ -1,7 +1,9 @@
 package dev.rotalex.lutter.androidapp
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -22,9 +24,19 @@ import dev.rotalex.lutter.editor.EditorSession
 import dev.rotalex.lutter.editor.PreviewState
 import dev.rotalex.lutter.editor.ui.EditorShell
 import dev.rotalex.lutter.editor.ui.theme.LutterTheme
+import dev.rotalex.lutter.model.action.ActionSequence
+import dev.rotalex.lutter.model.action.ActionStep
+import dev.rotalex.lutter.model.doc.StateDecl
+import dev.rotalex.lutter.model.doc.UiDocument
+import dev.rotalex.lutter.model.dsl.buildDocument
 import dev.rotalex.lutter.model.expr.PropertyValue
+import dev.rotalex.lutter.model.ids.ActionId
+import dev.rotalex.lutter.model.ids.EventKey
 import dev.rotalex.lutter.model.ids.NodeId
+import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.PropertyKey
+import dev.rotalex.lutter.model.ids.StateId
+import dev.rotalex.lutter.model.type.TypeRef
 import dev.rotalex.lutter.model.value.Value
 import dev.rotalex.lutter.serialization.JsonDocumentCodec
 import org.junit.Rule
@@ -256,10 +268,161 @@ class AndroidEditorScreenTest {
         compose.onNodeWithTag("canvas-handle-top-left").assertDoesNotExist()
     }
 
+    @Test
+    fun the_code_pane_opens_from_the_bar_and_scrolls_to_the_selection() {
+        val session = session(longDocument())
+        val editorPreview = preview(session)
+        session.select(EditorSelection.Node(NodeId("n_t60")))
+        compose.setContent {
+            LutterTheme { EditorShell(session, editorPreview, BuiltinEngine.runtime(schema), save = null) }
+        }
+        compose.waitForIdle()
+
+        // A phone has no second column, so the pane arrives the way the inspector does: a sheet
+        // over the canvas, opened by the same bar button a desk sees.
+        compose.onNodeWithTag("code-toggle").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("code-pane").assertExists()
+
+        // The selected node is the last of sixty, so this call is only on screen because the pane
+        // scrolled to it: a pane that started at the top would fail here.
+        compose.onNode(
+            hasText("\"Item 60\"", substring = true) and hasAnyAncestor(hasTestTag("code-pane")),
+            useUnmergedTree = true,
+        ).assertIsDisplayed()
+    }
+
+
+    @Test
+    fun the_actions_sheet_opens_from_the_bar_and_edits_the_handler() {
+        val session = session(actionsDocument())
+        val editorPreview = preview(session)
+        session.select(EditorSelection.Node(NodeId("n_go")))
+        compose.setContent {
+            LutterTheme { EditorShell(session, editorPreview, BuiltinEngine.runtime(schema), save = null) }
+        }
+        compose.waitForIdle()
+
+        // A phone has no second column either, so the actions arrive the way the inspector and the
+        // code do: a sheet over the canvas, opened by the same bar button a desk sees.
+        compose.onNodeWithTag("actions-toggle").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("actions-pane").assertExists()
+        compose.onNodeWithTag("action-slot:step0").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("action-choice:nav.back").performClick()
+        compose.waitForIdle()
+
+        // The sheet stays open after the edit, showing what it did: the step's row and the new
+        // trailing insertion point are both in the document the pane reads.
+        compose.onNodeWithTag("action-step:step0").assertExists()
+        compose.onNodeWithTag("action-slot:step1").assertExists()
+        val handler = session.document.nodes[NodeId("n_go")]!!.events.getValue(EventKey("onClick"))
+        assertEquals("nav.back", handler.steps.single().action.value)
+    }
+
+    /**
+     * A selected step's arguments are on the sheet, and they are the document's own.
+     *
+     * The assertion is the *fields* rather than a write: the desktop case covers the write, and
+     * what a phone adds is that the pane's new section is reachable inside the sheet — scrolled to,
+     * because the sheet is a fixed-height column and a field past the fold is not composed.
+     */
+    @Test
+    fun the_actions_sheet_shows_a_selected_steps_arguments() {
+        val session = session(argumentDocument())
+        val editorPreview = preview(session)
+        session.select(EditorSelection.Node(NodeId("n_go")))
+        compose.setContent {
+            LutterTheme { EditorShell(session, editorPreview, BuiltinEngine.runtime(schema), save = null) }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("actions-toggle").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("action-step-select:step0").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("actions-pane").performScrollToNode(hasTestTag("action-arg:step0:target"))
+        compose.onNodeWithTag("action-arg:step0:target").assertExists()
+        compose.onNodeWithTag("action-arg:step0:value").assertExists()
+    }
+
+    /**
+     * A button whose `onClick` writes one page state, with the state it writes.
+     *
+     * `state.set` because its two arguments are rules rather than parameters: a sheet that only
+     * read `params` would show nothing for it, and this test would pass over an empty pane.
+     */
+    private fun argumentDocument(): UiDocument = buildDocument("Arguments") {
+        page(
+            name = "Home",
+            route = "home",
+            id = PageId("p_home"),
+            state = listOf(
+                StateDecl(id = StateId("s_count"), name = "count", type = TypeRef.Int32, initial = Value.Int32(0)),
+            ),
+        ) {
+            node("core.Column", id = NodeId("n_root")) {
+                val button = node("m3.Button", id = NodeId("n_go")) {
+                    event("onClick", ActionSequence(listOf(ActionStep(ActionId("state.set")))))
+                    val label = node("m3.Text", id = NodeId("n_label")) {
+                        prop("text", Value.Str("Go"))
+                    }
+                    slot("content", listOf(label))
+                }
+                slot("children", listOf(button))
+            }
+        }
+    }
+
+    /**
+     * A button whose `onClick` is unbound, so the sheet's first row is the insertion point.
+     *
+     * `nav.back` is what the test inserts because it takes no arguments and no branches; an
+     * action the analysis would refuse for a missing argument would put a finding in the frame
+     * that the pane did not cause.
+     */
+    private fun actionsDocument(): UiDocument = buildDocument("Actions") {
+        page(name = "Home", route = "home", id = PageId("p_home")) {
+            node("core.Column", id = NodeId("n_root")) {
+                val button = node("m3.Button", id = NodeId("n_go")) {
+                    val label = node("m3.Text", id = NodeId("n_label")) {
+                        prop("text", Value.Str("Go"))
+                    }
+                    slot("content", listOf(label))
+                }
+                slot("children", listOf(button))
+            }
+        }
+    }
+
+    /**
+     * A page of sixty texts, so the last one's call sits well below the pane's fold.
+     *
+     * Explicit ids rather than minted ones: the test names the node it selects instead of relying
+     * on the order a generator happens to number them in.
+     */
+    private fun longDocument(): UiDocument = buildDocument("Long") {
+        page(name = "Home", route = "home", id = PageId("p_home")) {
+            node("core.Column", id = NodeId("n_root")) {
+                val texts = (1..60).map { index ->
+                    node("m3.Text", id = NodeId("n_t$index")) {
+                        prop("text", Value.Str("Item $index"))
+                    }
+                }
+                slot("children", texts)
+            }
+        }
+    }
+
     private fun session(): EditorSession {
         val document = JsonDocumentCodec.decode(DOCUMENT.encodeToByteArray()).document
         return EditorSession.open(document, schema)
     }
+
+    private fun session(document: UiDocument): EditorSession =
+        EditorSession.open(document, schema)
 
     private fun preview(session: EditorSession): EditorPreview =
         EditorPreview(session, analyze = { BuiltinEngine.analyze(schema, it) })

@@ -3,9 +3,12 @@ package dev.rotalex.lutter.editing.command
 import dev.rotalex.lutter.editing.patch.Patch
 import dev.rotalex.lutter.editing.template.NodeTemplate
 import dev.rotalex.lutter.model.action.ActionSequence
+import dev.rotalex.lutter.model.action.ActionStep
 import dev.rotalex.lutter.model.doc.ModifierEntry
 import dev.rotalex.lutter.model.doc.Page
 import dev.rotalex.lutter.model.expr.PropertyValue
+import dev.rotalex.lutter.model.ids.ActionId
+import dev.rotalex.lutter.model.ids.BranchName
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.EventKey
 import dev.rotalex.lutter.model.ids.ModifierType
@@ -17,11 +20,14 @@ import dev.rotalex.lutter.model.ids.SlotName
  * What the user asked for, before the engine has worked out how to do it.
  *
  * PLAN §25.3 declares a closed set and this is that set with the plan's names and the plan's
- * fields, in the plan's order. Thirteen variants: [ExtractComponent] arrived last, in wave 2
- * where §25.3's own line deferred it, and the story of the four decisions that had to wait
- * for that wave is on the variant's KDoc.
+ * fields, in the plan's order. Fourteen node and record variants: [ExtractComponent] arrived
+ * last of those, in wave 2 where §25.3's own line deferred it, and the story of the four
+ * decisions that had to wait for that wave is on the variant's KDoc. [InsertStep], [RemoveStep],
+ * [MoveStep], [WrapInBranch] and [SetStepArg] joined in Phase 18.7, when the editor grew a surface for
+ * handlers: a step is edited through [SetEventHandler]'s op like any other field of a node, so
+ * they are commands without being a second mutation path.
  *
- * Every one of the fourteen now plans. [AddPage] did not until D30 added the op that made it
+ * Every one of the nineteen now plans. [AddPage] did not until D30 added the op that made it
  * expressible, and the refusal that stood in its place carried a code — `edit.unrepresentable`
  * — that no longer exists, because there is nothing left for it to be true of.
  *
@@ -43,12 +49,12 @@ import dev.rotalex.lutter.model.ids.SlotName
  * to a collaborating editor or replayed in a test. This interface is not, and does not need
  * to be. §26.3's own rule is that history is *"editor session state; it is not persisted in
  * the document"* — so a command is the same kind of thing. A wire format for commands is a
- * decision for whoever wants one, and adding `@Serializable` to a closed set of fourteen is
+ * decision for whoever wants one, and adding `@Serializable` to a closed set of nineteen is
  * cheaper to do later than to take back.
  *
  * ### What the closed set buys
  *
- * [CommandPlanner]'s dispatch is a `when` over this interface with no `else`, so a fourteenth
+ * [CommandPlanner]'s dispatch is a `when` over this interface with no `else`, so a twentieth
  * command does not compile until it has been given a planner — which is a far stronger prompt
  * than a reviewer noticing. It is the same argument [PatchApplier.applyOne] makes for the op
  * set, and the reason both sets are closed is the same one: every addition is paid for twice,
@@ -257,6 +263,162 @@ public sealed interface Command {
 
         /** The sequence to write, or `null` to remove the handler. */
         public val actions: ActionSequence?,
+    ) : Command
+
+    /**
+     * A step inserted into one handler, at one insertion point.
+     *
+     * ### Why a path, and not a step address of its own
+     *
+     * [into] is the analysis path of the *sequence* the step joins — empty at the handler's top
+     * level, and otherwise [ActionPass]'s own spelling: `step0`, `then`, `step1` for a step inside
+     * a `then` arm. Using the path the analysis already computes is what lets the graph, the
+     * finding highlight and this command agree about where a step is without a mapping table
+     * (D43's argument, applied to steps). [index] is the position inside that sequence, so
+     * `index == size` appends and there is no separate "add at the end" command.
+     *
+     * ### Why the whole step, and not just its action
+     *
+     * A step is an action plus its arguments plus its branches, and the three are written by
+     * different surfaces (the graph adds the step, the argument editor fills it, a later insert
+     * nests it). Carrying the whole [ActionStep] means the insert can also be the reverse of a
+     * remove — an undo re-inserts the same step rather than an empty one — and it keeps this
+     * command free of a second "then set the arguments" round trip that would put two entries in
+     * the undo stack for one user action (D40's rule about gestures, applied to steps).
+     *
+     * A handler that did not exist is created by an insert at the top level, which is the
+     * ordinary "make this button do something" path: [PatchOp.SetHandler] carries the absent
+     * `old`, so undoing it removes the handler again rather than leaving an empty one.
+     */
+    public data class InsertStep(
+        /** The node whose handler gains a step. */
+        public val node: NodeId,
+
+        /** Which handler. */
+        public val event: EventKey,
+
+        /** The sequence the step joins, as an analysis path; empty for the handler itself. */
+        public val into: List<String>,
+
+        /** The position inside [into] the step takes; `size` appends. */
+        public val index: Int,
+
+        /** The step to insert, with its arguments and branches. */
+        public val step: ActionStep,
+    ) : Command
+
+    /**
+     * One step removed from a handler, and everything under it.
+     *
+     * A step owns branches, and a branch is a sequence, so removing a step removes the whole
+     * subtree below it — which is why this is one command and not a "clear then remove" pair.
+     * Removing the last step leaves an empty sequence rather than an absent handler: "this button
+     * runs nothing" and "this button has no handler" are different facts about the node, and
+     * clearing the second is [SetEventHandler] with `null`.
+     */
+    public data class RemoveStep(
+        /** The node whose handler loses a step. */
+        public val node: NodeId,
+
+        /** Which handler. */
+        public val event: EventKey,
+
+        /** The step to remove, as an analysis path such as `step0.then.step1`. */
+        public val at: List<String>,
+    ) : Command
+
+    /**
+     * One step moved to another insertion point, possibly in another branch.
+     *
+     * [to] is the address the moved step will own *after* the move, so moving the first step of
+     * three to the end is `["step2"]`, and moving it into the `then` arm of the step now at index
+     * one is `["step0", "then", "step0"]`. Naming a position is what keeps the caller from having
+     * to reason about the removal shifting the list; the graph knows every index and does that
+     * translation when a drop lands on a slot. The step keeps its arguments and its branches: a
+     * move re-parents, it never rewrites.
+     *
+     * A move into the moved step's own subtree is refused as [EditCodes.Cycle], because inserting
+     * a step into a branch it carries is the same unbounded recursion the node planners refuse.
+     */
+    public data class MoveStep(
+        /** The node whose handler is edited. */
+        public val node: NodeId,
+
+        /** Which handler. */
+        public val event: EventKey,
+
+        /** The step being moved, as an analysis path. */
+        public val from: List<String>,
+
+        /** The address the step will own after the move, branch segments included. */
+        public val to: List<String>,
+    ) : Command
+
+    /**
+     * A run of consecutive steps wrapped in a branch of a new step.
+     *
+     * The run is `[from]` and the [count] steps after it in the same sequence, and the wrapper is
+     * one step of [action] whose [branch] holds the run. `flow.if`'s `then` is the ordinary case —
+     * "make these two things happen only when …" — but the action and the branch are parameters so
+     * a plugin action with its own branch names is wrappable without a second command.
+     *
+     * [action] must be declared by the schema and must declare [branch]; both are checked here
+     * rather than left to pass 6, because a wrapper that names a branch its action does not have
+     * is a step analysis would reject immediately, and a command that knowingly plans an invalid
+     * document is what §25.3 exists to prevent.
+     */
+    public data class WrapInBranch(
+        /** The node whose handler is edited. */
+        public val node: NodeId,
+
+        /** Which handler. */
+        public val event: EventKey,
+
+        /** The first step of the run, as an analysis path. */
+        public val from: List<String>,
+
+        /** How many consecutive steps the run holds; at least one. */
+        public val count: Int,
+
+        /** The action of the wrapper step. */
+        public val action: ActionId,
+
+        /** The branch of that action the run moves into. */
+        public val branch: BranchName,
+    ) : Command
+
+    /**
+     * One argument of one step written, replaced or cleared.
+     *
+     * ### Why a step's argument is a command of its own
+     *
+     * A step is a value inside a handler, and the handler is written whole by `SetHandler`; without
+     * this command the only way to change one argument would be to rebuild the entire sequence at
+     * the call site, which is the ordering rule the four step commands exist to keep in one place.
+     * The planner emits the same `SetHandler` op, so undo needs no knowledge of arguments — the
+     * entry carries the handler before and after, exactly as an insert does.
+     *
+     * [value] is the argument as written, and `null` removes it: an optional argument that is
+     * absent and one that was cleared are the same document, so "clear" is not a third case.
+     * Whether the value fits the action's declared type is pass 6's question, not this command's —
+     * what is refused here is a key the action does not declare, because no analysis can make that
+     * one meaningful.
+     */
+    public data class SetStepArg(
+        /** The node whose handler is edited. */
+        public val node: NodeId,
+
+        /** Which handler. */
+        public val event: EventKey,
+
+        /** The step, as an analysis path. */
+        public val at: List<String>,
+
+        /** Which argument of that step. */
+        public val key: PropertyKey,
+
+        /** The value to write, or `null` to remove the argument. */
+        public val value: PropertyValue?,
     ) : Command
 
     /**

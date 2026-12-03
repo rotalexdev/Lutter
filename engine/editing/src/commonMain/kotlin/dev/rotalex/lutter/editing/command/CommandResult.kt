@@ -167,6 +167,41 @@ public object EditCodes {
     public val InComponentBody: DiagnosticCode = DiagnosticCode("edit.in_component_body")
 
     /**
+     * A step whose action the schema does not declare.
+     *
+     * Not pass 6's `action.unknown`: that one says the *document* names an action nothing
+     * implements, and this says the *edit* would write one. An editor offering an action it cannot
+     * read the spec of is offering a step it cannot argue is valid, so the insert is refused before
+     * it lands and the person picks from the registry instead.
+     */
+    public val UnknownAction: DiagnosticCode = DiagnosticCode("edit.action_unknown")
+
+    /** A step edit on an event the node has no handler for. */
+    public val UnknownHandler: DiagnosticCode = DiagnosticCode("edit.no_handler")
+
+    /**
+     * A step address that names nothing.
+     *
+     * The address is `ActionPass`'s own path spelling — `step0.then.step1` — so a refusal here is
+     * about the path the caller built rather than about the document: the graph and the planner
+     * share this arithmetic, and a miss means one of them counted differently.
+     */
+    public val StepPath: DiagnosticCode = DiagnosticCode("edit.step_path")
+
+    /** A wrap into a branch the wrapper's action does not declare. */
+    public val UndeclaredBranch: DiagnosticCode = DiagnosticCode("edit.branch_undeclared")
+
+    /**
+     * An argument the step's action does not declare.
+     *
+     * Distinct from pass 6's `action.arg_invalid`, which judges a value that is there: this is
+     * about a *key* that could never be right, so no analysis of the value would help. The
+     * argument editor builds its fields from the spec and cannot produce it by hand; a plugin
+     * action removed from the registry while a document kept its steps is the way in.
+     */
+    public val UnknownArgument: DiagnosticCode = DiagnosticCode("edit.arg_unknown")
+
+    /**
      * An `ExtractComponent` whose body names a `core.SlotOutlet` with a computed string. The
      * declaration's slots are the body's outlets, and a name the renderer computes at render
      * time is a name the declaration cannot carry statically.
