@@ -783,7 +783,7 @@ private val REFUSALS: List<RejectionCase> = listOf(
     RejectionCase(
         name = "declare state on a page the document does not hold",
         document = plannerDocument(),
-        command = Command.PutState(NEW, COUNT_DECL),
+        command = Command.PutState(NEW, countDecl()),
         ids = ::freshIds,
         expected = EditCodes.UnknownPage,
         only = true,
@@ -791,7 +791,7 @@ private val REFUSALS: List<RejectionCase> = listOf(
     RejectionCase(
         name = "declare state whose name is not an identifier",
         document = plannerDocument(),
-        command = Command.PutState(HOME, COUNT_DECL.copy(name = "not an identifier")),
+        command = Command.PutState(HOME, countDecl(name = "not an identifier")),
         ids = ::freshIds,
         expected = EditCodes.StateName,
         only = true,
