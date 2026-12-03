@@ -534,6 +534,12 @@ class EditorScreenTest {
         // `LaunchedEffect` got its turn.
         val resolved = preview.refresh()
         assertTrue(resolved is PreviewState.Refused, "the fixture must not resolve: $resolved")
+        val named = (resolved as PreviewState.Refused).diagnostics
+            .filter { it.location.nodeId == NodeId("n_go") }
+        assertTrue(
+            named.any { it.location.path == listOf("step0") },
+            "the refusal must name the step: ${resolved.diagnostics.map { it.code.value to it.location }}",
+        )
         setContent {
             LutterTheme { EditorShell(session, preview, BuiltinEngine.runtime(schema), save = null) }
         }
