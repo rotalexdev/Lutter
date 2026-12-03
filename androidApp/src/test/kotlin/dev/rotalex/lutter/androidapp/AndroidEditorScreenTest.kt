@@ -349,11 +349,57 @@ class AndroidEditorScreenTest {
     }
 
     /**
+     * The state sheet shows the page's declaration and the form that makes another.
+     *
+     * Asserted by existence rather than by a write for the desktop case's reason: the write is
+     * covered there, and what only a phone can say is that the fourth answer fits a 320dp sheet —
+     * the row, its opening-value field and the add form are all inside a fixed-height column, so
+     * each is scrolled to before it is asserted.
+     */
+    @Test
+    fun the_state_sheet_shows_the_pages_declaration_and_the_add_form() {
+        val session = session(stateDocument())
+        val editorPreview = preview(session)
+        session.select(EditorSelection.Node(NodeId("n_root")))
+        compose.setContent {
+            LutterTheme { EditorShell(session, editorPreview, BuiltinEngine.runtime(schema), save = null) }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("states-toggle").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("states-pane").performScrollToNode(hasTestTag("state-row:s_count"))
+        compose.onNodeWithTag("state-row:s_count").assertExists()
+        compose.onNodeWithTag("state-initial:s_count").assertExists()
+        compose.onNodeWithTag("state-new-name").assertExists()
+    }
+
+    /**
      * A button whose `onClick` writes one page state, with the state it writes.
      *
      * `state.set` because its two arguments are rules rather than parameters: a sheet that only
      * read `params` would show nothing for it, and this test would pass over an empty pane.
      */
+    /** A page declaring one held `Int32`, which is the row the sheet has to show. */
+    private fun stateDocument(): UiDocument = buildDocument("State") {
+        page(
+            name = "Home",
+            route = "home",
+            id = PageId("p_home"),
+            state = listOf(
+                StateDecl(id = StateId("s_count"), name = "count", type = TypeRef.Int32, initial = Value.Int32(0)),
+            ),
+        ) {
+            node("core.Column", id = NodeId("n_root")) {
+                val label = node("m3.Text", id = NodeId("n_label")) {
+                    prop("text", Value.Str("Hello"))
+                }
+                slot("children", listOf(label))
+            }
+        }
+    }
+
     private fun argumentDocument(): UiDocument = buildDocument("Arguments") {
         page(
             name = "Home",

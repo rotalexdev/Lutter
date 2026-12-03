@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -18,7 +16,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.Icons
@@ -27,17 +24,13 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import dev.rotalex.lutter.editor.ActionChoice
 import dev.rotalex.lutter.editor.ActionGraph
@@ -351,7 +344,7 @@ private fun LiteralArg(
     onCommit: (String) -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        ArgTextField(
+        CommitField(
             tag = tag,
             label = label,
             initial = value?.let { PropertyText.of(it) }.orEmpty(),
@@ -456,7 +449,7 @@ private fun PositionalArgs(
     }
 
     declaration.params.forEachIndexed { index, param ->
-        ArgTextField(
+        CommitField(
             tag = "action-arg:${step.address}:${field.key.value}:$index",
             label = "${field.key.value}.${param.name.value}",
             initial = items.getOrNull(index)?.let { valueText(it) }.orEmpty(),
@@ -481,56 +474,6 @@ private fun PositionalArgs(
                     ) { onFailure(it) }
                 }
             },
-        )
-    }
-}
-
-/**
- * One argument's text field: a local draft, committed when it loses focus or the keyboard says done.
- *
- * The draft is the field's, the document is the truth. [LaunchedEffect] adopts a value something
- * else wrote — an undo, a different step's edit — but never while the author is typing, because
- * adopting mid-keystroke would delete what they wrote.
- */
-@Composable
-private fun ArgTextField(
-    tag: String,
-    label: String,
-    initial: String,
-    modifier: Modifier = Modifier,
-    onCommit: (String) -> Unit,
-) {
-    val focus = remember(tag) { mutableStateOf(false) }
-    var text by remember(tag) { mutableStateOf(initial) }
-    var sent by remember(tag) { mutableStateOf(initial) }
-
-    LaunchedEffect(tag, initial) {
-        if (!focus.value) {
-            text = initial
-            sent = initial
-        }
-    }
-
-    fun commit() {
-        if (!isNewEdit(sent, text)) return
-        onCommit(text)
-        sent = text
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        OutlinedTextField(
-            value = text,
-            onValueChange = { text = it },
-            label = { Text(label) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { commit() }),
-            modifier = modifier
-                .onFocusChanged {
-                    focus.value = it.isFocused
-                    if (!it.isFocused) commit()
-                }
-                .testTag(tag),
         )
     }
 }

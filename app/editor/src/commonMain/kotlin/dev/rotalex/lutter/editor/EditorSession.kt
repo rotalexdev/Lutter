@@ -10,14 +10,17 @@ import dev.rotalex.lutter.editing.policy.DropTargets
 import dev.rotalex.lutter.editing.template.IdRemapper
 import dev.rotalex.lutter.editing.template.NodeTemplate
 import dev.rotalex.lutter.model.diagnostic.Diagnostic
+import dev.rotalex.lutter.model.doc.StateDecl
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.EventKey
 import dev.rotalex.lutter.model.ids.IdGenerator
 import dev.rotalex.lutter.model.ids.NodeId
+import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.model.ids.SequentialIdGenerator
+import dev.rotalex.lutter.model.ids.StateId
 import dev.rotalex.lutter.model.index.DocumentIndex
 import dev.rotalex.lutter.model.index.ParentRef
 import dev.rotalex.lutter.model.value.Value
@@ -492,6 +495,28 @@ public class EditorSession(
      */
     public fun clearStepArg(node: NodeId, event: EventKey, at: List<String>, key: PropertyKey): PropertyWrite =
         when (val result = dispatch(Command.SetStepArg(node, event, at, key, null))) {
+            is CommandResult.Ok -> PropertyWrite.Applied(result.patch)
+            is CommandResult.Rejected -> PropertyWrite.Refused(result.reasons)
+        }
+
+    /**
+     * One state declaration written into [page]'s list, replacing the one with its id.
+     *
+     * The declaration is the whole record rather than a field, because §12.1's three surfaces
+     * — add, change the opening value, change the type — are the same edit to the engine: a
+     * caller copies the declaration it read and passes it back. That is also why this takes no
+     * text: the field's spelling is the panel's question, and `initialEdit` is where it is
+     * answered, so a refusal to parse never reaches a command.
+     */
+    public fun putState(page: PageId, state: StateDecl): PropertyWrite =
+        when (val result = dispatch(Command.PutState(page, state))) {
+            is CommandResult.Ok -> PropertyWrite.Applied(result.patch)
+            is CommandResult.Rejected -> PropertyWrite.Refused(result.reasons)
+        }
+
+    /** One state declaration removed from [page]'s list. */
+    public fun removeState(page: PageId, id: StateId): PropertyWrite =
+        when (val result = dispatch(Command.RemoveState(page, id))) {
             is CommandResult.Ok -> PropertyWrite.Applied(result.patch)
             is CommandResult.Rejected -> PropertyWrite.Refused(result.reasons)
         }

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.DataObject
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
@@ -199,9 +200,10 @@ public fun EditorShell(
 
     var paletteOpen: Boolean by remember { mutableStateOf(false) }
     var inspectorOpen: Boolean by remember { mutableStateOf(false) }
-    // What the column beside the canvas is showing: the properties, the Kotlin, or the actions. One
-    // value for all three arrangements: a column on a desk and a sheet on a phone are the same
-    // answer to the same question (D39), so a second flag would be a second state to keep in step.
+    // What the column beside the canvas is showing: the properties, the Kotlin, the actions, or the
+    // state. One value for all four arrangements: a column on a desk and a sheet on a phone are the
+    // same answer to the same question (D39), so a second flag would be a second state to keep in
+    // step.
     var column: RightColumn by remember { mutableStateOf(RightColumn.Inspector) }
     // Null means "whatever the window is". The toolbar can pin another class so the compact
     // sheets are reachable on a desk and a test can see an arrangement the window has no room
@@ -217,6 +219,7 @@ public fun EditorShell(
     val inspectorSheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val codeSheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val actionsSheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val statesSheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     // A tap on the page's margin, or a delete, can take the selection away while the inspector
     // sheet is open over the canvas. The sheet must leave the way Material says a sheet leaves —
@@ -312,6 +315,10 @@ public fun EditorShell(
                             onActions = {
                                 column =
                                     if (column == RightColumn.Actions) RightColumn.Inspector else RightColumn.Actions
+                            },
+                            onStates = {
+                                column =
+                                    if (column == RightColumn.States) RightColumn.Inspector else RightColumn.States
                             },
                             windowClass = pinnedWindowClass,
                             onWindowClass = { pinnedWindowClass = it },
@@ -498,6 +505,20 @@ public fun EditorShell(
             }
         }
 
+        if (column == RightColumn.States && compact) {
+            ModalBottomSheet(
+                onDismissRequest = { dismiss(statesSheet, scope) { column = RightColumn.Inspector } },
+                sheetState = statesSheet,
+                dragHandle = null,
+            ) {
+                StatePane(
+                    session = session,
+                    selected = selected?.node,
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 460.dp).testTag("states-pane"),
+                )
+            }
+        }
+
         if (column == RightColumn.Code && compact) {
             ModalBottomSheet(
                 onDismissRequest = { dismiss(codeSheet, scope) { column = RightColumn.Inspector } },
@@ -626,8 +647,8 @@ private fun saveNowAction(
     scope.launch { saver.save(document, where) }
 }
 
-/** Which pane owns the right edge: the properties, the Kotlin, or the actions. */
-private enum class RightColumn { Inspector, Code, Actions }
+/** Which pane owns the right edge: the properties, the Kotlin, the actions, or the state. */
+private enum class RightColumn { Inspector, Code, Actions, States }
 
 /** The editor's bar: what is open, the history, the deferred write and the menu. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -644,6 +665,7 @@ private fun EditorTopBar(
     onCommands: () -> Unit,
     onCode: () -> Unit,
     onActions: () -> Unit,
+    onStates: () -> Unit,
     windowClass: EditorWindowClass?,
     onWindowClass: (EditorWindowClass?) -> Unit,
 ) {
@@ -680,6 +702,9 @@ private fun EditorTopBar(
             }
             IconButton(onClick = onActions, modifier = Modifier.testTag("actions-toggle")) {
                 Icon(Icons.Filled.Edit, contentDescription = "Actions")
+            }
+            IconButton(onClick = onStates, modifier = Modifier.testTag("states-toggle")) {
+                Icon(Icons.Filled.DataObject, contentDescription = "State")
             }
             // The list is reachable without a keyboard, because a phone has no modifier key: the
             // same button that opens it on a desk is the only way in on Android.
@@ -827,10 +852,10 @@ private fun ExpandedEditor(
             onMeasured = onMeasured,
         )
         VerticalDivider()
-        // One column, three answers: the pane that owns the right edge shows the properties of the
-        // selection, the Kotlin it emits, or the actions it runs, never two of them. A fourth
-        // column would take the canvas under the compact breakpoint at the width this arrangement
-        // is built for, which is the one thing the layout may not do.
+        // One column, four answers: the pane that owns the right edge shows the properties of the
+        // selection, the Kotlin it emits, the actions it runs, or the state it declares, never two
+        // of them. A second *column* would take the canvas under the compact breakpoint at the
+        // width this arrangement is built for, which is the one thing the layout may not do.
         RightPane(
             column = column,
             session = session,
@@ -843,7 +868,7 @@ private fun ExpandedEditor(
     }
 }
 
-/** The right column's three answers, drawn the same in both arrangements that have a column. */
+/** The right column's four answers, drawn the same in both arrangements that have a column. */
 @Composable
 private fun RightPane(
     column: RightColumn,
@@ -867,6 +892,12 @@ private fun RightPane(
             session = session,
             selected = selected,
             modifier = modifier.testTag("actions-pane-column"),
+        )
+
+        RightColumn.States -> StatePane(
+            session = session,
+            selected = selected,
+            modifier = modifier.testTag("states-pane-column"),
         )
 
         RightColumn.Inspector -> InspectorPane(
