@@ -73,19 +73,21 @@ class ActionGraphFindingsTest {
     }
 
     @Test
-    fun `a path that names no step of this handler is dropped rather than guessed`() {
+    fun `a path with no step of this handler is dropped, and one inside a step belongs to it`() {
         val graph = actionGraph(handler, conditional())
 
-        val found = graph.findings(
-            listOf(
-                finding(listOf("step9")),
-                finding(listOf("step0", "then", "step7")),
-                finding(emptyList()),
-            ),
+        val outside = graph.findings(
+            listOf(finding(listOf("step9")), finding(emptyList())),
             handlerNode,
         )
+        // `step0.then.step7` names no step — there is no seventh step in the `then` arm — but it
+        // is inside `step0`'s subtree, and a finding about a subtree is the owning step's until
+        // something deeper names one. Guessing the *first* step would be the failure; the deepest
+        // enclosing one is the address the reader is looking at.
+        val inside = graph.findings(listOf(finding(listOf("step0", "then", "step7"))), handlerNode)
 
-        assertTrue(found.isEmpty(), "a finding with no address would otherwise land on the first step by accident")
+        assertTrue(outside.isEmpty(), "a finding with no address would otherwise land on the first step by accident")
+        assertEquals(listOf("step0"), inside.keys.toList())
     }
 
     @Test

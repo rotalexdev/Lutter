@@ -529,6 +529,11 @@ class EditorScreenTest {
         val session = session(findingDocument())
         val preview = preview(session)
         session.select(EditorSelection.Node(NodeId("n_go")))
+        // Resolve before the shell is composed: the pane reads the state the preview publishes,
+        // and asking for it here keeps the assertion about the drawing rather than about when a
+        // `LaunchedEffect` got its turn.
+        val resolved = preview.refresh()
+        assertTrue(resolved is PreviewState.Refused, "the fixture must not resolve: $resolved")
         setContent {
             LutterTheme { EditorShell(session, preview, BuiltinEngine.runtime(schema), save = null) }
         }
