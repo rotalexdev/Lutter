@@ -15,6 +15,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,12 +40,14 @@ import dev.rotalex.lutter.editor.ActionNode
 import dev.rotalex.lutter.editor.ActionRow
 import dev.rotalex.lutter.editor.ArgField
 import dev.rotalex.lutter.editor.ArgKind
+import dev.rotalex.lutter.editor.EditorPreview
 import dev.rotalex.lutter.editor.EditorSession
 import dev.rotalex.lutter.editor.PropertyText
 import dev.rotalex.lutter.editor.PropertyWrite
 import dev.rotalex.lutter.editor.actionChoices
 import dev.rotalex.lutter.editor.actionGraph
 import dev.rotalex.lutter.editor.argFields
+import dev.rotalex.lutter.editor.findings
 import dev.rotalex.lutter.editor.stateNamed
 import dev.rotalex.lutter.editor.calleeName
 import dev.rotalex.lutter.editor.literalValue
@@ -57,6 +60,8 @@ import dev.rotalex.lutter.editing.command.Command
 import dev.rotalex.lutter.editing.command.CommandResult
 import dev.rotalex.lutter.model.action.ActionSequence
 import dev.rotalex.lutter.model.action.ActionStep
+import dev.rotalex.lutter.model.diagnostic.Diagnostic
+import dev.rotalex.lutter.model.diagnostic.Severity
 import dev.rotalex.lutter.model.doc.Node
 import dev.rotalex.lutter.model.doc.StateDecl
 import dev.rotalex.lutter.model.doc.UiDocument
@@ -97,6 +102,7 @@ import dev.rotalex.lutter.schema.action.ActionSpec
 @Composable
 internal fun ActionPane(
     session: EditorSession,
+    preview: EditorPreview,
     selected: NodeId?,
     modifier: Modifier = Modifier,
 ) {
@@ -106,6 +112,9 @@ internal fun ActionPane(
     // until something else recomposed the frame. Subscribing here is what makes the pane show the
     // document it edited — the same subscription the canvas and the code pane make.
     val state by session.controller.state.collectAsState()
+    // Collected here rather than by the shell, for the reason `CanvasArea` collects it here: a
+    // preview state changes on every keystroke, and only this pane can see the change.
+    val previewState by preview.state.collectAsState()
     val document: UiDocument = state.document
     val node: Node? = selected?.let { document.nodes[it] }
     if (node == null) {
@@ -139,6 +148,9 @@ internal fun ActionPane(
     val graph: ActionGraph = remember(node.id, event, document) {
         actionGraph(event, node.events[event] ?: ActionSequence(emptyList()))
     }.withSelection(picked)
+    // A finding carries an analysis path, which *is* an address here — so the step a pass-6
+    // finding names is the one it draws on, with no second scheme to keep in step (T6).
+    val findings: Map<String, List<Diagnostic>> = graph.findings(previewState.findings(), node.id)
     val choices: List<ActionChoice> = remember(session.schema) { actionChoices(session.schema) }
     var failure by remember(node.id, event) { mutableStateOf<String?>(null) }
 
@@ -188,6 +200,7 @@ internal fun ActionPane(
                     row = row,
                     graph = graph,
                     choices = choices,
+                    findings = findings[row.node.address].orEmpty(),
                     selected = graph.selection == row.node.address,
                     onSelect = { picked = if (picked == row.node.address) null else row.node.address },
                     onMove = { target ->
@@ -555,6 +568,7 @@ private fun StepRow(
     row: ActionRow.Step,
     graph: ActionGraph,
     choices: List<ActionChoice>,
+    findings: List<Diagnostic>,
     selected: Boolean,
     onSelect: () -> Unit,
     onMove: (String) -> Unit,
@@ -571,52 +585,76 @@ private fun StepRow(
     }?.takeIf { graph.node(it) != null }
     val wrapChoice: ActionChoice? = choices.firstOrNull { it.wrapBranch != null }
 
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    val failed = findings.any { it.severity == Severity.Error }
+
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(if (selected) theme.secondaryContainer else theme.surface)
-            .clickable(onClick = onSelect)
-            .padding(start = (12 * row.node.depth).dp)
-            .testTag("action-step:${row.node.address}"),
+            .background(if (selected) theme.secondaryContainer else theme.surface),
     ) {
-        // The label is the selection target as well as the name: at a phone's width the row is
-        // crowded by its four buttons, and a tap meant for the step landed on one of them.
-        Text(
-            text = row.node.action.value,
-            style = MaterialTheme.typography.bodyMedium,
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
-                .weight(1f)
+                .fillMaxWidth()
                 .clickable(onClick = onSelect)
-                .testTag("action-step-select:${row.node.address}"),
-        )
-        IconButton(
-            onClick = { up?.let(onMove) },
-            enabled = up != null,
-            modifier = Modifier.size(28.dp),
+                .padding(start = (12 * row.node.depth).dp)
+                .testTag("action-step:${row.node.address}"),
         ) {
-            Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Move up")
-        }
-        IconButton(
-            onClick = { down?.let(onMove) },
-            enabled = down != null,
-            modifier = Modifier.size(28.dp),
-        ) {
-            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Move down")
-        }
-        if (wrapChoice != null) {
-            TextButton(
-                onClick = { onWrap(wrapChoice) },
-                modifier = Modifier.testTag("action-wrap:${row.node.address}"),
+            // The label is the selection target as well as the name: at a phone's width the row is
+            // crowded by its four buttons, and a tap meant for the step landed on one of them.
+            Text(
+                text = row.node.action.value,
+                style = MaterialTheme.typography.bodyMedium,
+                color = when {
+                    failed -> theme.error
+                    findings.isNotEmpty() -> theme.tertiary
+                    else -> LocalContentColor.current
+                },
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable(onClick = onSelect)
+                    .testTag("action-step-select:${row.node.address}"),
+            )
+            IconButton(
+                onClick = { up?.let(onMove) },
+                enabled = up != null,
+                modifier = Modifier.size(28.dp),
             ) {
-                Text(wrapChoice.title, style = MaterialTheme.typography.labelMedium)
+                Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Move up")
+            }
+            IconButton(
+                onClick = { down?.let(onMove) },
+                enabled = down != null,
+                modifier = Modifier.size(28.dp),
+            ) {
+                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Move down")
+            }
+            if (wrapChoice != null) {
+                TextButton(
+                    onClick = { onWrap(wrapChoice) },
+                    modifier = Modifier.testTag("action-wrap:${row.node.address}"),
+                ) {
+                    Text(wrapChoice.title, style = MaterialTheme.typography.labelMedium)
+                }
+            }
+            IconButton(
+                onClick = onRemove,
+                modifier = Modifier.size(28.dp).testTag("action-remove:${row.node.address}"),
+            ) {
+                Icon(Icons.Filled.Close, contentDescription = "Remove step", tint = theme.error)
             }
         }
-        IconButton(
-            onClick = onRemove,
-            modifier = Modifier.size(28.dp).testTag("action-remove:${row.node.address}"),
-        ) {
-            Icon(Icons.Filled.Close, contentDescription = "Remove step", tint = theme.error)
+        // One line per step, not one per finding: two messages on the same step are one sentence a
+        // reader can act on, and a test that looks for the step finds exactly one node.
+        if (findings.isNotEmpty()) {
+            Text(
+                text = findings.joinToString("; ") { it.message },
+                color = if (failed) theme.error else theme.tertiary,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier
+                    .padding(start = (12 * row.node.depth + 12).dp, bottom = 4.dp)
+                    .testTag("action-step-finding:${row.node.address}"),
+            )
         }
     }
 }

@@ -1,10 +1,12 @@
 package dev.rotalex.lutter.editor
 
 import dev.rotalex.lutter.model.action.ActionSequence
+import dev.rotalex.lutter.model.diagnostic.Diagnostic
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.ActionId
 import dev.rotalex.lutter.model.ids.BranchName
 import dev.rotalex.lutter.model.ids.EventKey
+import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.schema.SchemaView
 import dev.rotalex.lutter.schema.action.ActionSpec
@@ -103,6 +105,44 @@ internal data class ActionNode(
     /** The branch names this step declares, in document order. */
     val branches: List<BranchName>,
 )
+
+/**
+ * Every finding in [diagnostics] that names a step of this handler, keyed by address.
+ *
+ * ### Why no mapping table
+ *
+ * An address is the analysis path joined with `.`, and a pass-6 finding carries the same path in
+ * `DiagnosticLocation.path` — so the join *is* the lookup. A finding that names a step exactly
+ * (`[step0, then, step1]`) highlights that step; one that names a branch's existence
+ * (`[step0, then]`, "the `else` branch is missing") highlights the step that owns the branch, by
+ * the longest prefix that is an address. That is the whole rule, and it is why the graph does not
+ * need to know what a finding *means* to draw it.
+ *
+ * [node] and the graph's own [ActionGraph.event] filter the rest: diagnostics are document-wide,
+ * and a finding on another node's handler would otherwise land on this one at the same position.
+ */
+internal fun ActionGraph.findings(
+    diagnostics: List<Diagnostic>,
+    node: NodeId,
+): Map<String, List<Diagnostic>> {
+    val found = linkedMapOf<String, MutableList<Diagnostic>>()
+    for (diagnostic in diagnostics) {
+        val location = diagnostic.location
+        if (location.nodeId != node || location.event != event) continue
+        val address = addressOf(location.path) ?: continue
+        found.getOrPut(address) { mutableListOf() } += diagnostic
+    }
+    return found
+}
+
+/** The deepest node whose analysis path is a prefix of [path], as an address, or null. */
+private fun ActionGraph.addressOf(path: List<String>): String? {
+    for (length in path.size downTo 1) {
+        val candidate = path.subList(0, length).joinToString(".")
+        if (nodes.any { it.address == candidate }) return candidate
+    }
+    return null
+}
 
 /**
  * A place a step can be inserted, and the address the inserted step will own.

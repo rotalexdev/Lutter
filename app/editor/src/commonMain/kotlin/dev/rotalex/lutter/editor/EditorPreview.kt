@@ -28,13 +28,21 @@ public sealed interface PreviewState {
     /** Nothing has been resolved yet. */
     public data object Empty : PreviewState
 
-    /** [document] as it was read, and the form analysis lowered from it. */
+    /**
+     * [document] as it was read, and the form analysis lowered from it.
+     *
+     * [diagnostics] are the findings that did not stop the document from resolving — warnings,
+     * and any error a later wave decides is not fatal. They are kept rather than dropped because
+     * a screen that resolved is still a screen a pane may have something to say about, and the
+     * actions pane draws them on the steps they name (T6).
+     */
     public data class Rendered(
         public val document: UiDocument,
         public val resolved: ResolvedDocument,
         public val origin: PreviewOrigin,
         /** The controller revision, or null when [origin] is [PreviewOrigin.External]. */
         public val revision: Long? = null,
+        public val diagnostics: List<Diagnostic> = emptyList(),
     ) : PreviewState
 
     /**
@@ -48,6 +56,19 @@ public sealed interface PreviewState {
         /** What failed before there was a document to analyze — a decode or a read. */
         public val reason: String? = null,
     ) : PreviewState
+}
+
+/**
+ * The findings that belong to what the panes draw.
+ *
+ * A render built from watched bytes says something about *that* file, not about the session's
+ * document the panes are editing, so its diagnostics are not offered: an address is positional,
+ * and a finding from another document would highlight a step of this one.
+ */
+internal fun PreviewState.findings(): List<Diagnostic> = when (this) {
+    PreviewState.Empty -> emptyList()
+    is PreviewState.Rendered -> if (origin == PreviewOrigin.Session) diagnostics else emptyList()
+    is PreviewState.Refused -> if (origin == PreviewOrigin.Session) diagnostics else emptyList()
 }
 
 /** Where the document on screen came from. */
@@ -263,6 +284,7 @@ public class EditorPreview(
                 resolved = resolved,
                 origin = PreviewOrigin.Session,
                 revision = revision,
+                diagnostics = result.diagnostics,
             )
         }
         stateFlow.value = next

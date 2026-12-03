@@ -51,6 +51,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 
 /**
  * What the window shows and what its panes do, asserted on a headless runner.
@@ -515,6 +517,34 @@ class EditorScreenTest {
     }
 
     /**
+     * A step analysis refuses, drawn under the row it names.
+     *
+     * The fixture's `flow.if` declares neither the `cond` its spec requires nor the `then` branch,
+     * so pass 6 reports two findings at the first step's own path, the document does not resolve,
+     * and the pane draws them where the address says. The sibling branch is asserted absent
+     * because a position-only bug would paint every row.
+     */
+    @Test
+    fun `a pass-6 finding is drawn on the step its path names`() = runComposeUiTest {
+        val session = session(findingDocument())
+        val preview = preview(session)
+        session.select(EditorSelection.Node(NodeId("n_go")))
+        setContent {
+            LutterTheme { EditorShell(session, preview, BuiltinEngine.runtime(schema), save = null) }
+        }
+        waitForIdle()
+
+        onNodeWithTag("actions-toggle").performClick()
+        waitForIdle()
+        onNodeWithTag("action-step:step0").fetchSemanticsNode()
+
+        val finding = onNodeWithTag("action-step-finding:step0").fetchSemanticsNode()
+        val shown = finding.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+        assertTrue(shown.any { it.isNotBlank() }, "the finding line must carry the analysis message")
+        onNodeWithTag("action-step-finding:step0.then.step0").assertDoesNotExist()
+    }
+
+    /**
      * A button whose `onClick` writes one page state, and the state it writes.
      *
      * The step starts with no arguments at all, which is the state an insert leaves it in: the
@@ -532,6 +562,22 @@ class EditorScreenTest {
             node("core.Column", id = NodeId("n_root")) {
                 val button = node("m3.Button", id = NodeId("n_go")) {
                     event("onClick", ActionSequence(listOf(ActionStep(ActionId("state.set")))))
+                    val label = node("m3.Text", id = NodeId("n_label")) {
+                        prop("text", Value.Str("Go"))
+                    }
+                    slot("content", listOf(label))
+                }
+                slot("children", listOf(button))
+            }
+        }
+    }
+
+    /** A handler pass 6 refuses: `flow.if` with neither its argument nor its required branch. */
+    private fun findingDocument(): UiDocument = buildDocument("Finding") {
+        page(name = "Home", route = "home", id = PageId("p_home")) {
+            node("core.Column", id = NodeId("n_root")) {
+                val button = node("m3.Button", id = NodeId("n_go")) {
+                    event("onClick", ActionSequence(listOf(ActionStep(ActionId("flow.if")))))
                     val label = node("m3.Text", id = NodeId("n_label")) {
                         prop("text", Value.Str("Go"))
                     }
