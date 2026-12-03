@@ -161,7 +161,7 @@ class CommandLegalityTest {
         val named: Set<KClass<out Command>> = REFUSED_COMMANDS + CommandPlannerRoundTripTest.PLANNED_COMMANDS
 
         assertEquals(COMMAND_VARIANTS.toSet(), named, "the two tables name ${named.size} commands")
-        assertEquals(19, COMMAND_VARIANTS.size, "the closed set has nineteen variants; this list is the count check")
+        assertEquals(21, COMMAND_VARIANTS.size, "the closed set has twenty-one variants; this list is the count check")
     }
 
     companion object {
@@ -183,7 +183,7 @@ private class RejectionCase(
 /**
  * Every code the catalogue declares, written out so that a new one fails the coverage test.
  *
- * The same twenty-two members as [EditCodes], and deliberately written out rather than reflected:
+ * The same twenty-five members as [EditCodes], and deliberately written out rather than reflected:
  * `EditCodes` is an `object`, and enumerating an object's properties needs `kotlin-reflect`,
  * which this module does not carry. So the two lists are compared by hand and this one is the
  * one that fails when they drift.
@@ -212,13 +212,16 @@ private val ALL_CODES: List<DiagnosticCode> = listOf(
     EditCodes.StepPath,
     EditCodes.UndeclaredBranch,
     EditCodes.UnknownArgument,
+    EditCodes.UnknownPage,
+    EditCodes.UnknownState,
+    EditCodes.StateName,
 )
 
 /**
  * §25.3's closed set, complete — `ExtractComponent` arrived in wave 2 and the story of its
  * four deferred decisions is on the variant's KDoc; the four step commands arrived in Phase
- * 18.7, and [Command.SetStepArg] joined them there for the argument editor. Nineteen, asserted
- * below.
+ * 18.7, and [Command.SetStepArg] joined them there for the argument editor. [Command.PutState]
+ * and [Command.RemoveState] arrived with the state panel. Twenty-one, asserted below.
  */
 private val COMMAND_VARIANTS: Set<KClass<out Command>> = setOf(
     Command.InsertNode::class,
@@ -240,6 +243,8 @@ private val COMMAND_VARIANTS: Set<KClass<out Command>> = setOf(
     Command.MoveStep::class,
     Command.WrapInBranch::class,
     Command.SetStepArg::class,
+    Command.PutState::class,
+    Command.RemoveState::class,
 )
 
 private val LEGALITY_SCHEMA = plannerSchema()
@@ -773,6 +778,30 @@ private val REFUSALS: List<RejectionCase> = listOf(
         command = Command.SetStepArg(ALPHA, ON_CLICK, listOf("step4"), PropertyKey("cond"), PropertyValue.Const(Value.Bool(true))),
         ids = ::freshIds,
         expected = EditCodes.StepPath,
+        only = true,
+    ),
+    RejectionCase(
+        name = "declare state on a page the document does not hold",
+        document = plannerDocument(),
+        command = Command.PutState(NEW, COUNT_DECL),
+        ids = ::freshIds,
+        expected = EditCodes.UnknownPage,
+        only = true,
+    ),
+    RejectionCase(
+        name = "declare state whose name is not an identifier",
+        document = plannerDocument(),
+        command = Command.PutState(HOME, COUNT_DECL.copy(name = "not an identifier")),
+        ids = ::freshIds,
+        expected = EditCodes.StateName,
+        only = true,
+    ),
+    RejectionCase(
+        name = "remove state a page does not declare",
+        document = plannerDocument(),
+        command = Command.RemoveState(HOME, COUNT_ID),
+        ids = ::freshIds,
+        expected = EditCodes.UnknownState,
         only = true,
     ),
     RejectionCase(

@@ -202,6 +202,33 @@ public object EditCodes {
     public val UnknownArgument: DiagnosticCode = DiagnosticCode("edit.arg_unknown")
 
     /**
+     * A page id the document does not hold.
+     *
+     * `AddPage` had no need of it — a page that is being added is not there yet by definition —
+     * and a page-scoped edit has no other honest answer: a `PutState` against a missing page
+     * would have to invent one, and the declaration would land somewhere the author never saw.
+     */
+    public val UnknownPage: DiagnosticCode = DiagnosticCode("edit.unknown_page")
+
+    /**
+     * A state declaration the page's list does not hold.
+     *
+     * Distinct from [UnknownPage] because the two name different facts and a caller reads the
+     * message to learn which: the page exists and the declaration does not, or neither does.
+     */
+    public val UnknownState: DiagnosticCode = DiagnosticCode("edit.state_unknown")
+
+    /**
+     * A state declaration whose name is not a Kotlin identifier, or that a sibling already uses.
+     *
+     * §12.1 emits `name` unchanged as the generated property's identifier, so a name that is not
+     * an identifier cannot be generated and two siblings with one name cannot both be — and no
+     * analysis can make either meaningful, which is the test for a planner refusal rather than
+     * a document finding.
+     */
+    public val StateName: DiagnosticCode = DiagnosticCode("edit.state_name")
+
+    /**
      * An `ExtractComponent` whose body names a `core.SlotOutlet` with a computed string. The
      * declaration's slots are the body's outlets, and a name the renderer computes at render
      * time is a name the declaration cannot carry statically.

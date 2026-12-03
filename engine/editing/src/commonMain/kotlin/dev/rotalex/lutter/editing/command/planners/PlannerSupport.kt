@@ -217,3 +217,13 @@ private fun childNotAllowed(
         "child" to childType.value,
     ),
 )
+
+/**
+ * The shape a name must already have when the generator emits it as a Kotlin identifier.
+ *
+ * Two commands read it — `ExtractComponent`, whose name becomes a composable, and `PutState`,
+ * whose name becomes a property — and one regex is the reason the two cannot drift apart. It is
+ * deliberately stricter than the id syntax next door in `:engine:model`: an id is data, a name
+ * is source.
+ */
+internal val KOTLIN_IDENTIFIER: Regex = Regex("[A-Za-z][A-Za-z0-9_]*")

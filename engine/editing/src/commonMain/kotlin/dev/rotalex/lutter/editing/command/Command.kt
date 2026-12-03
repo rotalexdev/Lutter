@@ -6,6 +6,7 @@ import dev.rotalex.lutter.model.action.ActionSequence
 import dev.rotalex.lutter.model.action.ActionStep
 import dev.rotalex.lutter.model.doc.ModifierEntry
 import dev.rotalex.lutter.model.doc.Page
+import dev.rotalex.lutter.model.doc.StateDecl
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.ActionId
 import dev.rotalex.lutter.model.ids.BranchName
@@ -13,8 +14,10 @@ import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.EventKey
 import dev.rotalex.lutter.model.ids.ModifierType
 import dev.rotalex.lutter.model.ids.NodeId
+import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.model.ids.SlotName
+import dev.rotalex.lutter.model.ids.StateId
 
 /**
  * What the user asked for, before the engine has worked out how to do it.
@@ -25,9 +28,11 @@ import dev.rotalex.lutter.model.ids.SlotName
  * decisions that had to wait for that wave is on the variant's KDoc. [InsertStep], [RemoveStep],
  * [MoveStep], [WrapInBranch] and [SetStepArg] joined in Phase 18.7, when the editor grew a surface for
  * handlers: a step is edited through [SetEventHandler]'s op like any other field of a node, so
- * they are commands without being a second mutation path.
+ * they are commands without being a second mutation path. [PutState] and [RemoveState] followed
+ * when the state panel arrived, and they are the first pair whose container is a page's *own*
+ * list rather than a map of its own — [PutState]'s KDoc says what that costs.
  *
- * Every one of the nineteen now plans. [AddPage] did not until D30 added the op that made it
+ * Every one of the twenty-one now plans. [AddPage] did not until D30 added the op that made it
  * expressible, and the refusal that stood in its place carried a code — `edit.unrepresentable`
  * — that no longer exists, because there is nothing left for it to be true of.
  *
@@ -49,12 +54,12 @@ import dev.rotalex.lutter.model.ids.SlotName
  * to a collaborating editor or replayed in a test. This interface is not, and does not need
  * to be. §26.3's own rule is that history is *"editor session state; it is not persisted in
  * the document"* — so a command is the same kind of thing. A wire format for commands is a
- * decision for whoever wants one, and adding `@Serializable` to a closed set of nineteen is
+ * decision for whoever wants one, and adding `@Serializable` to a closed set of twenty-one is
  * cheaper to do later than to take back.
  *
  * ### What the closed set buys
  *
- * [CommandPlanner]'s dispatch is a `when` over this interface with no `else`, so a twentieth
+ * [CommandPlanner]'s dispatch is a `when` over this interface with no `else`, so a twenty-second
  * command does not compile until it has been given a planner — which is a far stronger prompt
  * than a reviewer noticing. It is the same argument [PatchApplier.applyOne] makes for the op
  * set, and the reason both sets are closed is the same one: every addition is paid for twice,
@@ -419,6 +424,65 @@ public sealed interface Command {
 
         /** The value to write, or `null` to remove the argument. */
         public val value: PropertyValue?,
+    ) : Command
+
+    /**
+     * One state declaration written into a page's list, or the one it replaces.
+     *
+     * ### Why a page's list is a `PutRecord` of the page
+     *
+     * §12.1 puts state at three scopes and only `appState` is a container of its own; a page's
+     * declarations live *inside* the `Page` record, so there is no reference that addresses one
+     * — `RecordRef.State` names `appState` and nothing else, and its KDoc says so. Writing the
+     * declaration is therefore writing the page, and the op carries both versions of it.
+     *
+     * **An id the page already holds replaces that entry where it stands**, which is what makes
+     * one command cover "add", "change the initial value" and "change the type": the editor
+     * holds the declaration it read, copies the field it edited, and writes it back. An id the
+     * page does not hold is appended, the way `SetProperty` treats a key the node has not
+     * spelled.
+     *
+     * ### What is refused, and what is left to analysis
+     *
+     * A page the document does not hold (`edit.unknown_page`), a [StateDecl.name] that is not a
+     * Kotlin identifier or that a sibling already uses (`edit.state_name`), and an id that
+     * `appState` already holds (`edit.duplicate_id`) — the third because `statesOf` in the
+     * analysis pass resolves app state first and page state second, so a page declaration
+     * reusing an app id would *shadow* it rather than fail, and a shadowed value is exactly the
+     * kind of silent wrong answer a planner exists to refuse.
+     *
+     * Nothing here judges `initial`'s type or whether a `derived` expression parses: that is
+     * pass 6's `state.type_mismatch` and pass 5's expression typing, and a planner that
+     * duplicated either would own a second copy of a rule the engine already states.
+     */
+    public data class PutState(
+        /** The page whose list the declaration belongs to. */
+        public val page: PageId,
+
+        /** The declaration to write. An id the page holds replaces that entry in place. */
+        public val state: StateDecl,
+    ) : Command
+
+    /**
+     * One state declaration removed from a page's list.
+     *
+     * A separate command rather than a `PutState` with a null, for the reason
+     * [Command.SetProperty]'s KDoc gives about `null` values: "write this declaration" and
+     * "there is no declaration here" are two facts, and a command that carried both would make
+     * the planner guess which one a caller meant. A `null` declaration is also not a
+     * [StateDecl], so the alternative would be a nullable field whose absence means removal —
+     * one field with two meanings and no way to tell a mistake from an intention.
+     *
+     * A declaration the page does not hold is refused (`edit.state_unknown`), because removing
+     * one that is not there would either be a no-op reported as success or an index arithmetic
+     * accident; a caller that names it is wrong and should hear so.
+     */
+    public data class RemoveState(
+        /** The page whose list the declaration belongs to. */
+        public val page: PageId,
+
+        /** The declaration to remove. */
+        public val id: StateId,
     ) : Command
 
     /**
