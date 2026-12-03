@@ -49,9 +49,8 @@ class StateEditorTest {
     fun `a computed opening value is refused rather than written as a literal`() {
         // `initial` is a `Value`, so a `Computed` has nowhere to go; the honest answer is the
         // declaration's `derived` field, which this panel does not edit.
-        val parsed = initialEdit("state.count")
+        val parsed = assertIs<InitialEdit.Unparseable>(initialEdit("state.count"))
 
-        assertIs<InitialEdit.Unparseable>(parsed)
         assertTrue(parsed.message.contains("derived"), parsed.message)
     }
 
