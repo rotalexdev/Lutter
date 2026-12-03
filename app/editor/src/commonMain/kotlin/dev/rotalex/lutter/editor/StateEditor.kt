@@ -30,7 +30,7 @@ import dev.rotalex.lutter.model.value.Value
  * answer — a document has at least one, and an empty panel would be a state list nobody can
  * reach.
  */
-public object StateEditor {
+internal object StateEditor {
 
     /**
      * The types a new declaration may have.
@@ -44,7 +44,7 @@ public object StateEditor {
      * rather than a picker. A type outside this list is still editable: the panel renders the
      * one the document holds, it just cannot create one.
      */
-    public val types: List<TypeRef> = listOf(
+    val types: List<TypeRef> = listOf(
         TypeRef.Bool,
         TypeRef.Int32,
         TypeRef.Int64,
@@ -55,17 +55,17 @@ public object StateEditor {
     )
 
     /** What one declaration looks like as a row. */
-    public data class Row(
+    data class Row(
         /** The declaration itself, which the panel copies a field out of and writes back. */
-        public val decl: StateDecl,
+        val decl: StateDecl,
         /** The type's document spelling (`serialTag`), which is the word the DSL uses too. */
-        public val typeLabel: String,
+        val typeLabel: String,
         /** The opening value as the field shows it; empty when the declaration has none. */
-        public val initialText: String,
+        val initialText: String,
     )
 
     /** [states] as rows, in declaration order — the order the generated properties keep. */
-    public fun rows(states: List<StateDecl>): List<Row> = states.map { decl ->
+    fun rows(states: List<StateDecl>): List<Row> = states.map { decl ->
         Row(
             decl = decl,
             typeLabel = decl.type.serialTag,
@@ -74,7 +74,7 @@ public object StateEditor {
     }
 
     /** The literal [value] prints as, through the same printer every property field uses. */
-    public fun text(value: Value): String = PropertyText.of(PropertyValue.Const(value))
+    fun text(value: Value): String = PropertyText.of(PropertyValue.Const(value))
 
     /**
      * The page whose state the panel edits, or `null` for a document with no pages at all.
@@ -83,7 +83,7 @@ public object StateEditor {
      * lets the panel say which of the two it is showing so a declaration is never edited under
      * a heading that names the wrong screen.
      */
-    public fun page(document: UiDocument, selected: NodeId?): Page? {
+    fun page(document: UiDocument, selected: NodeId?): Page? {
         val resolved: Page? = selected
             ?.let { DocumentIndex(document).ownerOf(it) }
             ?.let { owner ->
@@ -96,7 +96,7 @@ public object StateEditor {
     }
 
     /** Whether [page] is the selection's own page rather than the fallback. */
-    public fun ownsSelection(document: UiDocument, selected: NodeId?, page: Page): Boolean =
+    fun ownsSelection(document: UiDocument, selected: NodeId?, page: Page): Boolean =
         selected
             ?.let { DocumentIndex(document).ownerOf(it) }
             ?.let { it is NodeOwner.Page && it.id == page.id }
@@ -111,7 +111,7 @@ public object StateEditor {
      * because a second `PutState` under an id the page holds would replace the wrong
      * declaration rather than add one, so a collision is suffixed rather than trusted.
      */
-    public fun freshId(name: String, taken: Collection<StateId>): StateId {
+    fun freshId(name: String, taken: Collection<StateId>): StateId {
         val stem: String = "s_" + name.filter { it.isLetterOrDigit() || it == '_' }.ifEmpty { "state" }
         var candidate = stem
         var suffix = 2
@@ -132,16 +132,16 @@ public object StateEditor {
  * is a `derived` declaration, which is a different field with different semantics, so the
  * panel refuses it here rather than writing something `PropertyValue.Const` cannot hold.
  */
-public sealed interface InitialEdit {
+internal sealed interface InitialEdit {
 
     /** A literal to write into `initial`. */
-    public data class Literal(public val value: Value) : InitialEdit
+    data class Literal(val value: Value) : InitialEdit
 
     /** The field is blank: the declaration keeps no opening value. */
-    public data object Absent : InitialEdit
+    data object Absent : InitialEdit
 
     /** The text is not a literal, with the reason to show in the field. */
-    public data class Unparseable(public val message: String) : InitialEdit
+    data class Unparseable(val message: String) : InitialEdit
 }
 
 /**
@@ -150,7 +150,7 @@ public sealed interface InitialEdit {
  * The literal path is `PropertyText`'s, so the state panel and the inspector accept exactly the
  * same spelling of `true`, `8` and `"Alpha"` — one parser, not two that agree today.
  */
-public fun initialEdit(text: String): InitialEdit {
+internal fun initialEdit(text: String): InitialEdit {
     if (text.isBlank()) return InitialEdit.Absent
     return when (val parsed = PropertyText.apply(text)) {
         is PropertyEdit.Unparseable -> InitialEdit.Unparseable(parsed.message)
