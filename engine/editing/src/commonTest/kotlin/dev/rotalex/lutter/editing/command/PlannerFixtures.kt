@@ -9,6 +9,7 @@ import dev.rotalex.lutter.model.doc.ModifierEntry
 import dev.rotalex.lutter.model.doc.Node
 import dev.rotalex.lutter.model.doc.NodeTable
 import dev.rotalex.lutter.model.doc.Page
+import dev.rotalex.lutter.model.doc.StateDecl
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.ActionId
@@ -23,6 +24,7 @@ import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.model.ids.SequentialIdGenerator
 import dev.rotalex.lutter.model.ids.SlotName
+import dev.rotalex.lutter.model.ids.StateId
 import dev.rotalex.lutter.model.type.TypeRef
 import dev.rotalex.lutter.model.value.Value
 import dev.rotalex.lutter.schema.Schema
@@ -172,6 +174,19 @@ internal fun limaNode(): Node = Node(id = LIMA, type = COLUMN)
 internal fun newPage(): Page = Page(id = NEW, name = "NewScreen", route = "/new", root = MINTED_ONE)
 
 internal fun homePage(): Page = Page(id = HOME, name = "HomeScreen", route = "/home", root = ROOT)
+
+/** The one state the state-command rows declare, and the id they address it by. */
+internal val COUNT_ID: StateId = StateId("s_count")
+
+/**
+ * A held `Int32`, the simplest declaration a state command can write.
+ *
+ * [initial] is a parameter because the same declaration answers both the "declare" and the
+ * "change the opening value" rows: the second is [countDecl] with a different number, which is
+ * exactly what the editor writes back.
+ */
+internal fun countDecl(initial: Value? = Value.Int32(0), name: String = "count"): StateDecl =
+    StateDecl(id = COUNT_ID, name = name, type = TypeRef.Int32, initial = initial)
 
 /** A single row under an id the base document does not hold. */
 internal fun freeText(): Node = Node(id = MINTED_ONE, type = TEXT)

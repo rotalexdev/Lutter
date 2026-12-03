@@ -166,6 +166,19 @@ public final class dev/rotalex/lutter/editing/command/Command$MoveStep : dev/rot
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/rotalex/lutter/editing/command/Command$PutState : dev/rotalex/lutter/editing/command/Command {
+	public synthetic fun <init> (Ljava/lang/String;Ldev/rotalex/lutter/model/doc/StateDecl;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-rrQF154 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/rotalex/lutter/model/doc/StateDecl;
+	public final fun copy-yjKakfk (Ljava/lang/String;Ldev/rotalex/lutter/model/doc/StateDecl;)Ldev/rotalex/lutter/editing/command/Command$PutState;
+	public static synthetic fun copy-yjKakfk$default (Ldev/rotalex/lutter/editing/command/Command$PutState;Ljava/lang/String;Ldev/rotalex/lutter/model/doc/StateDecl;ILjava/lang/Object;)Ldev/rotalex/lutter/editing/command/Command$PutState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPage-rrQF154 ()Ljava/lang/String;
+	public final fun getState ()Ldev/rotalex/lutter/model/doc/StateDecl;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/rotalex/lutter/editing/command/Command$RemoveNode : dev/rotalex/lutter/editing/command/Command {
 	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-qw1I0Vk ()Ljava/lang/String;
@@ -173,6 +186,19 @@ public final class dev/rotalex/lutter/editing/command/Command$RemoveNode : dev/r
 	public static synthetic fun copy-D9n_bC4$default (Ldev/rotalex/lutter/editing/command/Command$RemoveNode;Ljava/lang/String;ILjava/lang/Object;)Ldev/rotalex/lutter/editing/command/Command$RemoveNode;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getId-qw1I0Vk ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/rotalex/lutter/editing/command/Command$RemoveState : dev/rotalex/lutter/editing/command/Command {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-rrQF154 ()Ljava/lang/String;
+	public final fun component2-mPR_jfw ()Ljava/lang/String;
+	public final fun copy-sEQ9uKs (Ljava/lang/String;Ljava/lang/String;)Ldev/rotalex/lutter/editing/command/Command$RemoveState;
+	public static synthetic fun copy-sEQ9uKs$default (Ldev/rotalex/lutter/editing/command/Command$RemoveState;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/rotalex/lutter/editing/command/Command$RemoveState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId-mPR_jfw ()Ljava/lang/String;
+	public final fun getPage-rrQF154 ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -377,6 +403,7 @@ public final class dev/rotalex/lutter/editing/command/EditCodes {
 	public final fun getRootMismatch-a0Ipk4o ()Ljava/lang/String;
 	public final fun getSlotCardinality-a0Ipk4o ()Ljava/lang/String;
 	public final fun getSlotChildNotAllowed-a0Ipk4o ()Ljava/lang/String;
+	public final fun getStateName-a0Ipk4o ()Ljava/lang/String;
 	public final fun getStepPath-a0Ipk4o ()Ljava/lang/String;
 	public final fun getUndeclaredBranch-a0Ipk4o ()Ljava/lang/String;
 	public final fun getUndeclaredSlot-a0Ipk4o ()Ljava/lang/String;
@@ -385,6 +412,8 @@ public final class dev/rotalex/lutter/editing/command/EditCodes {
 	public final fun getUnknownComponent-a0Ipk4o ()Ljava/lang/String;
 	public final fun getUnknownHandler-a0Ipk4o ()Ljava/lang/String;
 	public final fun getUnknownNode-a0Ipk4o ()Ljava/lang/String;
+	public final fun getUnknownPage-a0Ipk4o ()Ljava/lang/String;
+	public final fun getUnknownState-a0Ipk4o ()Ljava/lang/String;
 }
 
 public final class dev/rotalex/lutter/editing/diff/DocumentDiff {

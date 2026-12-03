@@ -470,6 +470,51 @@ class EditorScreenTest {
     }
 
     /**
+     * The state panel, from an empty page to a declaration the canvas could now read.
+     *
+     * Three edits in one test because they are one surface and one undo entry each: the panel is
+     * the only place a declaration is made, the opening value is edited by the inspector's own
+     * literal editor (so it commits on focus loss or the keyboard's done, not on a button), and
+     * removing the declaration is one command. A fixture that started with a declaration would
+     * hide the case that matters most — a page with no state at all is the state every new
+     * document is in.
+     */
+    @Test
+    fun `the state pane declares state and rewrites its opening value`() = runComposeUiTest {
+        val session = session(stateDocument())
+        val preview = preview(session)
+        session.select(EditorSelection.Node(NodeId("n_root")))
+        setContent {
+            LutterTheme { EditorShell(session, preview, BuiltinEngine.runtime(schema), save = null) }
+        }
+        waitForIdle()
+
+        onNodeWithTag("states-toggle").performClick()
+        waitForIdle()
+        onNodeWithTag("state-new-name").performTextInput("count")
+        onNodeWithTag("state-new-initial").performTextInput("3")
+        onNodeWithTag("state-add").performClick()
+        waitForIdle()
+
+        val declared = session.document.pages.getValue(PageId("p_home")).state.single()
+        assertEquals("count", declared.name)
+        assertEquals(Value.Int32(3), declared.initial)
+
+        // The declaration's id is minted from the name, so the field is addressed by the id the
+        // command wrote rather than by an index the row's position would have to agree with.
+        onNodeWithTag("state-initial:${declared.id}").performTextClearance()
+        onNodeWithTag("state-initial:${declared.id}").performTextInput("7")
+        onNodeWithTag("state-initial:${declared.id}").performImeAction()
+        waitForIdle()
+
+        assertEquals(Value.Int32(7), session.document.pages.getValue(PageId("p_home")).state.single().initial)
+
+        onNodeWithTag("state-remove:${declared.id}").performClick()
+        waitForIdle()
+        assertTrue(session.document.pages.getValue(PageId("p_home")).state.isEmpty())
+    }
+
+    /**
      * A button whose `onClick` writes one page state, and the state it writes.
      *
      * The step starts with no arguments at all, which is the state an insert leaves it in: the
@@ -493,6 +538,18 @@ class EditorScreenTest {
                     slot("content", listOf(label))
                 }
                 slot("children", listOf(button))
+            }
+        }
+    }
+
+    /** A page with no state at all, which is what a new document looks like. */
+    private fun stateDocument(): UiDocument = buildDocument("State") {
+        page(name = "Home", route = "home", id = PageId("p_home")) {
+            node("core.Column", id = NodeId("n_root")) {
+                val label = node("m3.Text", id = NodeId("n_label")) {
+                    prop("text", Value.Str("Hello"))
+                }
+                slot("children", listOf(label))
             }
         }
     }

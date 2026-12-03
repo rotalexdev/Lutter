@@ -8,8 +8,10 @@ import dev.rotalex.lutter.editing.command.planners.planInsertNode
 import dev.rotalex.lutter.editing.command.planners.planInsertStep
 import dev.rotalex.lutter.editing.command.planners.planMoveNode
 import dev.rotalex.lutter.editing.command.planners.planMoveStep
+import dev.rotalex.lutter.editing.command.planners.planPutState
 import dev.rotalex.lutter.editing.command.planners.planRemoveNode
 import dev.rotalex.lutter.editing.command.planners.planRemoveStep
+import dev.rotalex.lutter.editing.command.planners.planRemoveState
 import dev.rotalex.lutter.editing.command.planners.planRenameNode
 import dev.rotalex.lutter.editing.command.planners.planSetEventHandler
 import dev.rotalex.lutter.editing.command.planners.planSetModifierArgs
@@ -128,6 +130,8 @@ public object CommandPlanner {
             is Command.MoveStep -> planMoveStep(command, document)
             is Command.WrapInBranch -> planWrapInBranch(command, document, schema)
             is Command.SetStepArg -> planSetStepArg(command, document, schema)
+            is Command.PutState -> planPutState(command, document, components, ids)
+            is Command.RemoveState -> planRemoveState(command, document, components, ids)
             is Command.RenameNode -> planRenameNode(command, document, components, ids)
             is Command.AddPage -> planAddPage(command, document, components, ids)
             is Command.ExtractComponent -> planExtractComponent(command, document, components, ids, indexOf)
