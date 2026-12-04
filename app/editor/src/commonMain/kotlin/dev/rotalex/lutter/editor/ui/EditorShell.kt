@@ -499,6 +499,7 @@ public fun EditorShell(
             ) {
                 ActionPane(
                     session = session,
+                    preview = preview,
                     selected = selected?.node,
                     modifier = Modifier.fillMaxWidth().heightIn(max = 460.dp).testTag("actions-pane"),
                 )
@@ -890,6 +891,7 @@ private fun RightPane(
 
         RightColumn.Actions -> ActionPane(
             session = session,
+            preview = preview,
             selected = selected,
             modifier = modifier.testTag("actions-pane-column"),
         )

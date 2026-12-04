@@ -101,7 +101,7 @@ private class Walk(
     fun handler(sequence: ActionSequence, event: EventKey, path: List<String>) {
         val scope = base.copy(eventArgs = eventArgs(event))
         for ((position, step) in sequence.steps.withIndex()) {
-            visit(step, event, scope, path + "step" + position.toString())
+            visit(step, event, scope, path + ("step" + position.toString()))
             for ((branch, nested) in step.branches) handler(nested, event, path + branch.value)
         }
     }

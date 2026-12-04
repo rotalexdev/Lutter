@@ -120,7 +120,7 @@ public class ActionEmitter(
         val statements: MutableList<KtStmt> = mutableListOf()
         var suspends: Boolean = false
         for ((position, step) in sequence.steps.withIndex()) {
-            val here: DiagnosticLocation = at.copy(path = at.path + "step" + position.toString())
+            val here: DiagnosticLocation = at.copy(path = at.path + ("step" + position.toString()))
             val emitted: Emitted = stepOf(step, here) ?: return null
             statements += emitted.statement
             suspends = suspends || emitted.suspends

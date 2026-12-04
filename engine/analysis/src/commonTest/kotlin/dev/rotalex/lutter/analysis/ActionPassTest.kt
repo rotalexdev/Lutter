@@ -65,6 +65,17 @@ class ActionPassTest {
         assertEquals(ChangeEvent, findings.single().location.event)
     }
 
+    @Test
+    fun `a finding in a handler carries the step address in one segment`() {
+        // The address is what the editor draws a finding on, and it is the same grammar the step
+        // commands take: `step0` names the first step, `step0.then.step1` the second of its arm.
+        // Appending `"step"` and the position separately would make `[step, 0]` — two segments
+        // nothing else in the pipeline speaks, so the pane would find no step to highlight.
+        val finding = analyzer.analyze(field { handler(step("vendor.track")) }).diagnostics.single()
+
+        assertEquals(listOf("step0"), finding.location.path)
+    }
+
     // ---------------------------------------------------------------------------------
     // §12.3's element rule, against a declared model
     // ---------------------------------------------------------------------------------

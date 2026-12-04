@@ -369,15 +369,17 @@ public final class dev/rotalex/lutter/editor/PreviewState$Refused : dev/rotalex/
 
 public final class dev/rotalex/lutter/editor/PreviewState$Rendered : dev/rotalex/lutter/editor/PreviewState {
 	public static final field $stable I
-	public fun <init> (Ldev/rotalex/lutter/model/doc/UiDocument;Ldev/rotalex/lutter/analysis/resolved/ResolvedDocument;Ldev/rotalex/lutter/editor/PreviewOrigin;Ljava/lang/Long;)V
-	public synthetic fun <init> (Ldev/rotalex/lutter/model/doc/UiDocument;Ldev/rotalex/lutter/analysis/resolved/ResolvedDocument;Ldev/rotalex/lutter/editor/PreviewOrigin;Ljava/lang/Long;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ldev/rotalex/lutter/model/doc/UiDocument;Ldev/rotalex/lutter/analysis/resolved/ResolvedDocument;Ldev/rotalex/lutter/editor/PreviewOrigin;Ljava/lang/Long;Ljava/util/List;)V
+	public synthetic fun <init> (Ldev/rotalex/lutter/model/doc/UiDocument;Ldev/rotalex/lutter/analysis/resolved/ResolvedDocument;Ldev/rotalex/lutter/editor/PreviewOrigin;Ljava/lang/Long;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ldev/rotalex/lutter/model/doc/UiDocument;
 	public final fun component2 ()Ldev/rotalex/lutter/analysis/resolved/ResolvedDocument;
 	public final fun component3 ()Ldev/rotalex/lutter/editor/PreviewOrigin;
 	public final fun component4 ()Ljava/lang/Long;
-	public final fun copy (Ldev/rotalex/lutter/model/doc/UiDocument;Ldev/rotalex/lutter/analysis/resolved/ResolvedDocument;Ldev/rotalex/lutter/editor/PreviewOrigin;Ljava/lang/Long;)Ldev/rotalex/lutter/editor/PreviewState$Rendered;
-	public static synthetic fun copy$default (Ldev/rotalex/lutter/editor/PreviewState$Rendered;Ldev/rotalex/lutter/model/doc/UiDocument;Ldev/rotalex/lutter/analysis/resolved/ResolvedDocument;Ldev/rotalex/lutter/editor/PreviewOrigin;Ljava/lang/Long;ILjava/lang/Object;)Ldev/rotalex/lutter/editor/PreviewState$Rendered;
+	public final fun component5 ()Ljava/util/List;
+	public final fun copy (Ldev/rotalex/lutter/model/doc/UiDocument;Ldev/rotalex/lutter/analysis/resolved/ResolvedDocument;Ldev/rotalex/lutter/editor/PreviewOrigin;Ljava/lang/Long;Ljava/util/List;)Ldev/rotalex/lutter/editor/PreviewState$Rendered;
+	public static synthetic fun copy$default (Ldev/rotalex/lutter/editor/PreviewState$Rendered;Ldev/rotalex/lutter/model/doc/UiDocument;Ldev/rotalex/lutter/analysis/resolved/ResolvedDocument;Ldev/rotalex/lutter/editor/PreviewOrigin;Ljava/lang/Long;Ljava/util/List;ILjava/lang/Object;)Ldev/rotalex/lutter/editor/PreviewState$Rendered;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDiagnostics ()Ljava/util/List;
 	public final fun getDocument ()Ldev/rotalex/lutter/model/doc/UiDocument;
 	public final fun getOrigin ()Ldev/rotalex/lutter/editor/PreviewOrigin;
 	public final fun getResolved ()Ldev/rotalex/lutter/analysis/resolved/ResolvedDocument;
@@ -584,9 +586,9 @@ public final class dev/rotalex/lutter/editor/ui/ComposableSingletons$ActionPaneK
 	public static final field INSTANCE Ldev/rotalex/lutter/editor/ui/ComposableSingletons$ActionPaneKt;
 	public fun <init> ()V
 	public final fun getLambda$-1114232827$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$-1443697068$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-165236761$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$335683179$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$1576431631$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$260213830$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
 }
 
 public final class dev/rotalex/lutter/editor/ui/ComposableSingletons$CommandPaletteKt {
