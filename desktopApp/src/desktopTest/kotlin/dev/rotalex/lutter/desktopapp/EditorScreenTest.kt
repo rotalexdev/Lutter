@@ -594,7 +594,7 @@ class EditorScreenTest {
         onNodeWithTag("action-arg:step0:cond").performImeAction()
         waitForIdle()
 
-        val wrapper = session.document.nodes.getValue(NodeId("n_go"))
+        val wrapper = session.document.nodes.require(NodeId("n_go"))
             .events.getValue(EventKey("onClick")).steps.single()
         assertEquals(ActionId("flow.if"), wrapper.action)
         assertEquals(PropertyValue.Const(Value.Bool(true)), wrapper.args.getValue(PropertyKey("cond")))

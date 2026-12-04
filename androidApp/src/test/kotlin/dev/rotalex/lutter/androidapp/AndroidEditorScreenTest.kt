@@ -412,7 +412,7 @@ class AndroidEditorScreenTest {
         compose.onNodeWithTag("action-arg:step0:cond").performImeAction()
         compose.waitForIdle()
 
-        val wrapper = session.document.nodes.getValue(NodeId("n_go"))
+        val wrapper = session.document.nodes.require(NodeId("n_go"))
             .events.getValue(EventKey("onClick")).steps.single()
         assertEquals("flow.if", wrapper.action.value)
         assertEquals(PropertyValue.Const(Value.Bool(true)), wrapper.args.getValue(PropertyKey("cond")))

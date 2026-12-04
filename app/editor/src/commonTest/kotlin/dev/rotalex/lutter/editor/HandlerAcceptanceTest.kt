@@ -85,7 +85,7 @@ class HandlerAcceptanceTest {
         val result = Analyzer(schema).analyze(authored)
 
         assertFalse(result.hasErrors, "the authored handler must resolve: ${result.diagnostics}")
-        val step = authored.nodes.getValue(button).events.getValue(press).steps.single()
+        val step = authored.nodes.require(button).events.getValue(press).steps.single()
         assertEquals(ActionId("flow.if"), step.action)
         assertEquals(PropertyValue.Const(Value.Bool(true)), step.args.getValue(COND))
         assertEquals(
