@@ -556,6 +556,70 @@ class EditorScreenTest {
     }
 
     /**
+     * S4's acceptance on the wide arrangement: a conditional handler is built by clicking, and the
+     * code pane shows the Kotlin the document now emits.
+     *
+     * The order is the one the panes force rather than a convenient one. A branch the document
+     * does not have has no rows, so an arm cannot be filled directly: the step is written first and
+     * then wrapped into the arm it will live in. The condition is the step's own argument, typed
+     * into the field the spec declares, and the `else` arm stays absent because the wrap names one
+     * arm and the emitter answers a missing alternative with an empty one.
+     *
+     * The assertion is the *generated file*, read through the pane a person reads, because that is
+     * what the phase promises: the graph produces what a hand-written sequence would. The headless
+     * half of the same claim — the authored document generates the same files as the written
+     * sequence — is `HandlerAcceptanceTest` in `:app:editor`.
+     */
+    @Test
+    fun `a conditional handler built in the pane generates its Kotlin`() = runComposeUiTest {
+        val session = session(actionsDocument())
+        val preview = preview(session)
+        session.select(EditorSelection.Node(NodeId("n_go")))
+        setContent {
+            LutterTheme { EditorShell(session, preview, BuiltinEngine.runtime(schema), save = null) }
+        }
+        waitForIdle()
+
+        onNodeWithTag("actions-toggle").performClick()
+        waitForIdle()
+        onNodeWithTag("action-slot:step0").performClick()
+        waitForIdle()
+        onNodeWithTag("action-choice:nav.back").performClick()
+        waitForIdle()
+        onNodeWithTag("action-wrap:step0").performClick()
+        waitForIdle()
+        onNodeWithTag("action-step-select:step0").performClick()
+        waitForIdle()
+        onNodeWithTag("action-arg:step0:cond").performTextInput("true")
+        onNodeWithTag("action-arg:step0:cond").performImeAction()
+        waitForIdle()
+
+        val wrapper = session.document.nodes.getValue(NodeId("n_go"))
+            .events.getValue(EventKey("onClick")).steps.single()
+        assertEquals(ActionId("flow.if"), wrapper.action)
+        assertEquals(PropertyValue.Const(Value.Bool(true)), wrapper.args.getValue(PropertyKey("cond")))
+        assertEquals(
+            listOf("nav.back"),
+            wrapper.branches.getValue(BranchName("then")).steps.map { it.action.value },
+        )
+        val refusals = onAllNodesWithTag("action-error", useUnmergedTree = true).fetchSemanticsNodes()
+        assertTrue(refusals.isEmpty(), "the pane refused an edit: $refusals")
+
+        // The pane reads the generator's own output: a conditional that never reached the document
+        // would leave the call with no handler, and this line would not exist.
+        onNodeWithTag("code-toggle").performClick()
+        waitForIdle()
+        onNode(
+            hasText("if (true)", substring = true) and hasAnyAncestor(hasTestTag("code-pane")),
+            useUnmergedTree = true,
+        ).assertExists()
+        onNode(
+            hasText("navigator.back()", substring = true) and hasAnyAncestor(hasTestTag("code-pane")),
+            useUnmergedTree = true,
+        ).assertExists()
+    }
+
+    /**
      * A button whose `onClick` writes one page state, and the state it writes.
      *
      * The step starts with no arguments at all, which is the state an insert leaves it in: the

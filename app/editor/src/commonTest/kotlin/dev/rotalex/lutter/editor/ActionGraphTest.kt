@@ -6,7 +6,6 @@ import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.ActionId
 import dev.rotalex.lutter.model.ids.BranchName
 import dev.rotalex.lutter.model.ids.EventKey
-import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.model.value.Value
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -41,7 +40,7 @@ class ActionGraphTest {
 
         assertEquals(ActionId("flow.if"), first.action)
         assertEquals(listOf(BranchName("then"), BranchName("else")), first.branches)
-        assertEquals(PropertyValue.Const(Value.Int32(1)), first.args[PropertyKey("cond")])
+        assertEquals(PropertyValue.Const(Value.Bool(true)), first.args[COND])
     }
 
     @Test
@@ -98,25 +97,7 @@ class ActionGraphTest {
 
 private val event = EventKey("onClick")
 
-private fun step(action: String, branches: Map<BranchName, ActionSequence> = emptyMap()): ActionStep = ActionStep(
-    action = ActionId(action),
-    args = if (action == "flow.if") mapOf(PropertyKey("cond") to PropertyValue.Const(Value.Int32(1))) else emptyMap(),
-    branches = branches,
-)
-
-private fun conditional(): ActionSequence = ActionSequence(
-    listOf(
-        step(
-            "flow.if",
-            branches = mapOf(
-                BranchName("then") to ActionSequence(listOf(step("nav.back"))),
-                BranchName("else") to ActionSequence(listOf(step("ui.showSnackbar"))),
-            ),
-        ),
-    ),
-)
-
-private fun navBack(): ActionStep = step("nav.back")
+private fun navBack(): ActionStep = ActionStep(ActionId("nav.back"))
 
 private fun appendToBranch(sequence: ActionSequence, branch: String, step: ActionStep): ActionSequence =
     ActionSequence(
@@ -131,7 +112,7 @@ class ActionRowsTest {
 
     @Test
     fun `a sequence reads slot, step, slot, step, slot`() {
-        val graph = actionGraph(event, ActionSequence(listOf(step("nav.back"), step("nav.back"))))
+        val graph = actionGraph(event, sequence { step("nav.back"); step("nav.back") })
 
         assertEquals(
             listOf(

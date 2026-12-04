@@ -1,18 +1,12 @@
 package dev.rotalex.lutter.editor
 
 import dev.rotalex.lutter.model.action.ActionSequence
-import dev.rotalex.lutter.model.action.ActionStep
 import dev.rotalex.lutter.model.diagnostic.Diagnostic
 import dev.rotalex.lutter.model.diagnostic.DiagnosticCode
 import dev.rotalex.lutter.model.diagnostic.DiagnosticLocation
 import dev.rotalex.lutter.model.diagnostic.Severity
-import dev.rotalex.lutter.model.expr.PropertyValue
-import dev.rotalex.lutter.model.ids.ActionId
-import dev.rotalex.lutter.model.ids.BranchName
 import dev.rotalex.lutter.model.ids.EventKey
 import dev.rotalex.lutter.model.ids.NodeId
-import dev.rotalex.lutter.model.ids.PropertyKey
-import dev.rotalex.lutter.model.value.Value
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -112,26 +106,4 @@ private fun finding(
     code = DiagnosticCode("test.finding"),
     location = DiagnosticLocation(nodeId = node, event = event, path = path),
     message = message,
-)
-
-private fun step(action: String, branches: Map<BranchName, ActionSequence> = emptyMap()): ActionStep = ActionStep(
-    action = ActionId(action),
-    args = if (action == "flow.if") {
-        mapOf(PropertyKey("cond") to PropertyValue.Const(Value.Bool(true)))
-    } else {
-        emptyMap()
-    },
-    branches = branches,
-)
-
-private fun conditional(): ActionSequence = ActionSequence(
-    listOf(
-        step(
-            "flow.if",
-            branches = mapOf(
-                BranchName("then") to ActionSequence(listOf(step("nav.back"))),
-                BranchName("else") to ActionSequence(listOf(step("ui.showSnackbar"))),
-            ),
-        ),
-    ),
 )
