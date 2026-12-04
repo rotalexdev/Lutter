@@ -31,6 +31,7 @@ import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.dsl.buildDocument
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.ActionId
+import dev.rotalex.lutter.model.ids.BranchName
 import dev.rotalex.lutter.model.ids.EventKey
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.PageId
@@ -373,6 +374,64 @@ class AndroidEditorScreenTest {
         compose.onNodeWithTag("state-row:s_count").assertExists()
         compose.onNodeWithTag("state-initial:s_count").assertExists()
         compose.onNodeWithTag("state-new-name").assertExists()
+    }
+
+    /**
+     * S4's acceptance on the phone: the same conditional, built in the sheet, generates its Kotlin.
+     *
+     * The edits are the desktop case's, in the same order — a step, wrapped into the arm it will
+     * live in, then its condition typed — because what a phone adds is not a different workflow but
+     * that the workflow fits a 320dp sheet. The code sheet is opened afterwards, the way a person
+     * checks what they just built, and it shows the generator's own output rather than a summary.
+     */
+    @Test
+    fun the_actions_sheet_builds_a_conditional_that_generates_its_kotlin() {
+        val session = session(actionsDocument())
+        val editorPreview = preview(session)
+        session.select(EditorSelection.Node(NodeId("n_go")))
+        compose.setContent {
+            LutterTheme { EditorShell(session, editorPreview, BuiltinEngine.runtime(schema), save = null) }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("actions-toggle").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("action-slot:step0").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("action-choice:nav.back").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("action-wrap:step0").performClick()
+        compose.waitForIdle()
+
+        // The condition is below the arm's rows inside a fixed-height sheet, so the field is
+        // scrolled to before it is typed into.
+        compose.onNodeWithTag("action-step-select:step0").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("actions-pane").performScrollToNode(hasTestTag("action-arg:step0:cond"))
+        compose.onNodeWithTag("action-arg:step0:cond").performTextInput("true")
+        compose.onNodeWithTag("action-arg:step0:cond").performImeAction()
+        compose.waitForIdle()
+
+        val wrapper = session.document.nodes.require(NodeId("n_go"))
+            .events.getValue(EventKey("onClick")).steps.single()
+        assertEquals("flow.if", wrapper.action.value)
+        assertEquals(PropertyValue.Const(Value.Bool(true)), wrapper.args.getValue(PropertyKey("cond")))
+        assertEquals(
+            listOf("nav.back"),
+            wrapper.branches.getValue(BranchName("then")).steps.map { it.action.value },
+        )
+
+        compose.onNodeWithTag("code-toggle").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("code-pane").assertExists()
+        compose.onNode(
+            hasText("if (true)", substring = true) and hasAnyAncestor(hasTestTag("code-pane")),
+            useUnmergedTree = true,
+        ).assertExists()
+        compose.onNode(
+            hasText("navigator.back()", substring = true) and hasAnyAncestor(hasTestTag("code-pane")),
+            useUnmergedTree = true,
+        ).assertExists()
     }
 
     /**

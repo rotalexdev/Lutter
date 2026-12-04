@@ -296,6 +296,75 @@ gets no inspector rows rather than an empty panel. The canvas is where that diag
 already visible, so the panel says nothing instead of claiming the component has no
 properties.
 
+### Actions
+
+`actionGraph(event, sequence)` flattens a handler into addressable nodes: `step0` is its first
+step, `step0.then.step1` the second step of that step's `then` arm. The address **is** the analysis
+path joined with `.` — the same strings pass 6 puts in a `DiagnosticLocation` — so there is no
+mapping table between what the analysis names and what the pane draws, and a finding lands on its
+step by construction.
+
+The pane is rows, not a node-and-wire graph. A handler is an ordered sequence with named arms and
+the interpreter runs it in that order; a free graph would draw edges the interpreter does not have
+and would need an execution model invented to justify them. So the picture is the sequence: rows
+top to bottom, an arm's rows indented under the step that owns them, and a `+` in every gap — the
+top of the handler, between steps, and inside each arm the document declares. Clicking a row
+selects it, and the selected step is the one whose arguments are shown.
+
+Every edit is one of the engine's four step commands — `InsertStep`, `MoveStep`, `RemoveStep`,
+`WrapInBranch` — dispatched through `EditorSession.dispatch` like every other edit. The pane adds
+no mutation path: the undo entry, the patch and the refusal message are the ones the rest of the
+editor produces. **Wrapping is how an arm is made.** A branch the document does not have has no
+rows, so it cannot be filled directly; a run of steps is wrapped into `then` (or the action's first
+declared branch), and the rows that appear are the arm's. The optional `else` of `flow.if` cannot
+be materialised from the canvas yet — a declared-but-absent arm needs an `AddBranch` command the
+engine does not have, and until it exists the emitter answers a missing alternative with an empty
+one.
+
+The event chips are the union of what the component's spec declares and what the document already
+binds, so a handler for an event the schema does not list stays editable instead of hidden.
+
+**Arguments are read off the spec, not written per action.** `argFields(spec, step.args)` turns
+`ActionSpec.params` (typed by a `TypeRef`) and `ActionSpec.argRules` (`StateRef`, `TargetValue`,
+`ElementValue`, `Positional`) into the controls that can write them: a literal field, a picker over
+the page's own state declarations, or a list of positional values. Committing parses with
+`PropertyText` — the inspector's own grammar — and dispatches `SetStepArg`; blank is refused rather
+than read as absence, because clearing an argument is `clearStepArg`, a different edit. A test
+walks the installed schema, so an action added to the builtins fails the day it is added if the
+pane would show it with no fields.
+
+**Findings are drawn where they point.** A pass-6 diagnostic whose `DiagnosticLocation` names a
+`nodeId`, an `event` and a `path` is drawn under that step, one line per step joined with `; ` and
+tinted by the worst severity it carries. Only the editing session's own diagnostics are offered: a
+render built from watched bytes describes *that* file, and an address is positional, so its
+findings would highlight a step of the document being edited. A finding deeper than a step but
+inside its subtree belongs to the deepest enclosing step; one that names no step of this handler is
+dropped rather than guessed onto the first row.
+
+### State
+
+`StateEditor` is the panel's arithmetic: the rows (`name`, declared type, opening value as
+canonical text), the ids it mints, and the page it edits. The page is not a separate selection — it
+is the page that owns the selected node, because that is the screen the author is looking at; with
+nothing selected the first page is the answer. A declaration belongs to exactly one page, and a
+page's state is not writable through `RecordRef.State`, which addresses `appState` only: the
+planner writes it as a `PutRecord` of `RecordRef.Page`, which is why the panel and a `state.set`
+step agree about which declaration they are changing.
+
+**The type picker is a bound, not the whole type system.** A declaration the panel creates needs an
+opening value `PropertyText` can spell, so `StateEditor.types` is `Bool`, `Int32`, `Int64`,
+`Float64`, `Str`, `Color` and `Dp`; the composite arms are declarations the DSL spells rather than
+a picker. A type outside that list is still *editable* — the panel renders the one the document
+holds, it just cannot create one.
+
+The name becomes an id once, when the declaration is added (`s_` plus the name's letters, digits
+and underscores, made unique against the page's existing ids), because an id is what a `state.set`
+step refers to and renaming it silently would break every handler that read it. The opening value
+uses the inspector's literal editor, so it commits on focus loss or the keyboard's **Done** and
+refuses text that does not parse rather than storing an empty value. Removing a declaration is one
+command, and it is the row's own button rather than a delete key, because a declaration is shared
+by every handler on the page.
+
 ## The Code screen
 
 `generatedCode(schema, resolved, packageName)` calls the same `KotlinGenerator` the CLI and the
@@ -475,18 +544,22 @@ what was being looked at and starts a fresh history.
 - **No hover.** `Enter` drills into the selected container rather than into the container under
   the pointer: `pointerMoveFilter` is a desktop-only API, so a hover target would be one host's
   behaviour wearing the editor's name.
-- **No pane for modifiers, actions or functions.** They are authored through `Command` variants —
-  `layout.offset` and `layout.size` are the two the canvas writes — and there is no list that adds
-  one by hand yet; the actions get their surface in Phase 18.7, and a modifier list is still open.
+- **No pane for modifiers or functions.** `layout.offset` and `layout.size` are authored by the
+  canvas's own gestures and there is no list that adds a modifier by hand yet; actions have their
+  pane, functions do not.
 - **No mouse drag-to-pan.** A second finger pans and the wheel zooms; `PointerButtons` has no
   common `isTertiaryPressed` in Compose 1.12, so a middle-button drag cannot live in shared code
   yet. The gap is recorded rather than hidden.
 - **The marquee gesture is reviewed, not tested.** Its model, the group move and the rings are
   covered headlessly; the drag-to-rectangle binding depends on where a fixture's boxes land, and a
   swipe from a guessed margin would assert on the guess.
-- **No page or state authoring.** The session edits nodes and their properties; creating a
-  page, declaring state or editing actions is not in this phase. A document that needs a second
-  page is authored as JSON for now.
+- **No page authoring.** The session edits nodes, their properties, their handlers and the page's
+  state; creating a page is not in this phase, so a document that needs a second one is authored as
+  JSON for now.
+- **No declared-but-absent arm.** The actions pane can wrap a run of steps into an arm, but it
+  cannot materialise an arm the document does not have, so `flow.if`'s optional `else` is reachable
+  only by authoring the JSON. The missing piece is a `Command.AddBranch`; the emitter already
+  answers a missing alternative with an empty one.
 - **No plugin-driven palette without a host.** The palette reads `schema`, so a plugin's
   components appear when the host installs it — the hosts build the builtin engine only.
 - **No dex payload.** A plugin container's `android-only` and `full` builds are declared and
@@ -530,3 +603,14 @@ The keyboard is proven the same way, and in two places: `AlignmentTest` and
 `EditorNavigationTest` prove the arithmetic, the tree walk and the batch transaction headlessly, and
 one desktop test presses a real arrow key at the focused canvas and asserts the document gained its
 `layout.offset` — the half a headless test cannot reach.
+
+Phase 18.7 splits the same way. `ActionGraphTest` and `ActionGraphFindingsTest` prove the walk, the
+addresses and the finding-to-step mapping headlessly; `StateEditorTest` proves the panel's rows,
+ids and opening values; `ActionArgumentsTest` walks the installed schema so an action with no
+editor fails where it is added. `HandlerAcceptanceTest` is the phase's acceptance in the place
+generation can be compared: it builds a conditional through the same three commands the pane
+dispatches — insert, wrap, type the condition — and asserts the generated files equal the ones a
+hand-written sequence produces, including the emitted `if (true) { navigator.back() }`. Both hosts
+then prove a person can reach it: a desktop test builds the same handler by clicking and reads the
+conditional out of the code pane, and the Android test builds it inside a 320dp sheet and does the
+same.
