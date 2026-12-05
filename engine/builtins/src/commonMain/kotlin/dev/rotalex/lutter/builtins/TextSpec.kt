@@ -1,5 +1,6 @@
 package dev.rotalex.lutter.builtins
 
+import dev.rotalex.lutter.model.doc.ResourceKind
 import dev.rotalex.lutter.model.doc.TokenName
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.type.TokenKind
@@ -19,8 +20,18 @@ import dev.rotalex.lutter.schema.component.prop
  * Handles stay on the object so the spec and its renderer read the same keys.
  */
 public object TextSpec {
-    /** The literal. Required, so a Text always says something. */
-    public val text: PropertySpec<String> = prop("text", TypeRef.Str, required = true)
+    /**
+     * The text, as a literal or as a reference to a `String` resource.
+     *
+     * A literal is the common spelling and the one the palette fills. The other is
+     * `Value.Ref(kind = Resource, id)`: naming [ResourceKind.String] here is what makes
+     * analysis accept a resource reference where the type says `Str`, the same declaration
+     * `m3.Image`'s `source` carries for [ResourceKind.Image]. The runtime answers it through
+     * `ResourceProvider.stringFor` for the environment's locale, which is that member's
+     * first production caller. Required, so a Text always says something.
+     */
+    public val text: PropertySpec<String> =
+        prop("text", TypeRef.Str, required = true, resourceKind = ResourceKind.String)
 
     /** A literal colour override; tokens stay on [style]. */
     public val color: PropertySpec<ColorArgb?> = prop("color", TypeRef.Nullable(TypeRef.Color))

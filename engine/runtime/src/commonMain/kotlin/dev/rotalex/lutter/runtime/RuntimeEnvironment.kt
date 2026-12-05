@@ -96,4 +96,15 @@ public class RuntimeEnvironment(
      * start from what it holds.
      */
     public val persistent: PersistentStore? = null,
+    /**
+     * The host's BCP-47 locale, or `en` when it does not say.
+     *
+     * It is here because a text property that references a `String` resource is resolved at
+     * render time and `stringFor` needs a tag. `en` rather than a platform lookup keeps the
+     * runtime deterministic across hosts and keeps `commonMain` free of platform calls: a host
+     * that knows better passes its own tag. The member stays an argument of [ResourceProvider.stringFor]
+     * rather than becoming the only source, because a language picker renders two locales on
+     * one screen.
+     */
+    public val locale: String = "en",
 )
