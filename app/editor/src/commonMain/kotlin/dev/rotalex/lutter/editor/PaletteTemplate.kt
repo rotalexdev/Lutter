@@ -2,6 +2,7 @@ package dev.rotalex.lutter.editor
 
 import dev.rotalex.lutter.editing.template.NodeTemplate
 import dev.rotalex.lutter.model.doc.Node
+import dev.rotalex.lutter.model.doc.ResourceKind
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.NodeId
@@ -106,6 +107,11 @@ internal fun paletteSubtree(
  * is the Code tab's problem rather than the palette's. So it is refused here, before any node
  * exists — `m3.Image` ships as a palette row the day this editor carries resources.
  *
+ * A `String`-kind resource is the exception, and not a loophole: a string reference and a
+ * literal are two spellings of the same `Str` value, so the label is a legal fill and a `Text`
+ * stays placeable. Only a kind whose value is not a string — an image's bytes, a font's file —
+ * has no literal that could stand in.
+ *
  * A spec's own `default` wins over all of this: an author who wrote down what the value should be
  * outranks a rule about what an empty one could be.
  */
@@ -118,7 +124,7 @@ internal fun templateProps(
     val props = mutableMapOf<PropertyKey, PropertyValue>()
     for (property: PropertySpec<*> in spec.properties) {
         if (!property.required) continue
-        if (property.resourceKind != null) return null
+        if (unfillableResource(property)) return null
         val value: Value = property.default
             // A visible: false dialog is a node the author cannot see, select, or delete without
             // undo — which is not a component in a palette, it is a landmine.
@@ -127,6 +133,16 @@ internal fun templateProps(
     }
     return props
 }
+
+/**
+ * Whether [property] names a resource kind no literal can stand in for.
+ *
+ * [ResourceKind.String] is fillable: a string resource reference and a literal are two
+ * spellings of one `Str` value. Every other kind is not — there is no literal that means an
+ * image or a font.
+ */
+private fun unfillableResource(property: PropertySpec<*>): Boolean =
+    property.resourceKind != null && property.resourceKind != ResourceKind.String
 
 /** The smallest value [type] admits, or `null` when nothing smaller than the author's choice exists. */
 private fun fill(type: TypeRef, label: String): Value? = when (type) {
@@ -159,7 +175,7 @@ private fun iconProps(
     val props = mutableMapOf<PropertyKey, PropertyValue>()
     for (property: PropertySpec<*> in spec.properties) {
         if (!property.required) continue
-        if (property.resourceKind != null) return null
+        if (unfillableResource(property)) return null
         val value: Value = when (property.key) {
             ICON_SET -> Value.Str(set.name)
             ICON_NAME -> Value.Str(name)
