@@ -15,6 +15,13 @@ public final class dev/rotalex/lutter/builtins/compose/BuiltinRenderersKt {
 	public static final fun registerBuiltinRenderers (Ldev/rotalex/lutter/runtime/RendererRegistryBuilder;)V
 }
 
+public final class dev/rotalex/lutter/builtins/compose/DocumentResources : dev/rotalex/lutter/runtime/ResourceProvider {
+	public static final field $stable I
+	public fun <init> (Ljava/util/Map;)V
+	public fun load-Lifgo-E (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun stringFor-zJRNY5A (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class dev/rotalex/lutter/builtins/compose/ImageRendererKt {
 	public static final field ImageLoadingTag Ljava/lang/String;
 }
