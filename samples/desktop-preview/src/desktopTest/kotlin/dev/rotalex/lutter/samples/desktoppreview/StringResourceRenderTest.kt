@@ -80,7 +80,7 @@ class StringResourceRenderTest {
 
         // The provider answers off the composition's dispatcher, so the string arrives after
         // the first frame — the same reason ImageRenderer's conformance waits on its tag.
-        waitUntil(5_000) {
+        waitUntil(timeoutMillis = 5_000L) {
             onAllNodes(hasText(expected)).fetchSemanticsNodes().isNotEmpty()
         }
     }
