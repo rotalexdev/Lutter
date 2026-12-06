@@ -15,9 +15,26 @@ public final class dev/rotalex/lutter/builtins/compose/BuiltinRenderersKt {
 	public static final fun registerBuiltinRenderers (Ldev/rotalex/lutter/runtime/RendererRegistryBuilder;)V
 }
 
+public abstract interface class dev/rotalex/lutter/builtins/compose/BundleRoot {
+	public abstract fun bytes (Ljava/lang/String;)[B
+}
+
+public final class dev/rotalex/lutter/builtins/compose/ClasspathBundleRoot : dev/rotalex/lutter/builtins/compose/BundleRoot {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/ClassLoader;)V
+	public fun bytes (Ljava/lang/String;)[B
+}
+
+public final class dev/rotalex/lutter/builtins/compose/DirectoryBundleRoot : dev/rotalex/lutter/builtins/compose/BundleRoot {
+	public static final field $stable I
+	public fun <init> (Ljava/io/File;)V
+	public fun bytes (Ljava/lang/String;)[B
+}
+
 public final class dev/rotalex/lutter/builtins/compose/DocumentResources : dev/rotalex/lutter/runtime/ResourceProvider {
 	public static final field $stable I
-	public fun <init> (Ljava/util/Map;)V
+	public fun <init> (Ljava/util/Map;Ldev/rotalex/lutter/builtins/compose/BundleRoot;)V
+	public synthetic fun <init> (Ljava/util/Map;Ldev/rotalex/lutter/builtins/compose/BundleRoot;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun load-Lifgo-E (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun stringFor-zJRNY5A (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
