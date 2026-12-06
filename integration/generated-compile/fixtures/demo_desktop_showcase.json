@@ -1750,9 +1750,9 @@
     "pages": {
       "p_home": {
         "id": "p_home",
-        "name": "Showcase",
+        "name": "Home",
         "root": "n_root",
-        "route": "showcase"
+        "route": "home"
       }
     },
     "resources": {
