@@ -1461,6 +1461,16 @@ public class KotlinGenerator<A : Any, T : Any>(
             val prop: ResolvedProp = checkNotNull(node.props[key]) {
                 "Present property '${key.value}' left the node"
             }
+            // A property the schema declares a `resourceKind` for may hold a reference instead of
+            // a literal — §20's text path is the one that does — and analysis accepts exactly that
+            // swap (`SchemaPass.checkValue`), so the generator spells what the document wrote
+            // rather than handing the reference to a value kind that has no spelling for it.
+            val resourceKind: ResourceKind? = spec.properties
+                .firstOrNull { it.key == key }
+                ?.resourceKind
+            val ref: Value.Ref? = ((prop.value as? PropertyValue.Const)?.value as? Value.Ref)
+                ?.takeIf { it.kind == RefKind.Resource && resourceKind != null }
+            if (ref != null) return resourceValue(binding, node, ref)
             return valueOf(prop, spec.properties, node)
         }
         if (emit is ValueEmit.Cases) {
@@ -1498,20 +1508,9 @@ public class KotlinGenerator<A : Any, T : Any>(
             return KtExpr.Snippet(emit.text, emptyList())
         }
         if (emit is ValueEmit.Resource) {
-            // §20:1598's row: the reference resolves through the document's declarations, and
-            // the vocabulary the kind names is compose-resources' own — drawable for images,
-            // string for strings. The Res package is the scaffold's (§33), carried by the
-            // strategy; without one the generator refuses rather than spell against nothing.
-            val resPackage = options.resources.resPackage
-            if (resPackage == null) {
-                refuse(
-                    DiagnosticCodes.CodegenStrategyUnsupported,
-                    node,
-                    "Param '" + binding.param + "' emits a resource reference and no resources " +
-                        "package is configured",
-                )
-                return null
-            }
+            // §20:1598's row: a param that can only ever hold a reference. The text path reaches
+            // the same spelling through `ValueEmit.Direct`, because there a literal and a
+            // reference are both legal and the document says which one it wrote.
             if (kept.present.size > 1) {
                 refuse(
                     DiagnosticCodes.CodegenStrategyUnsupported,
@@ -1535,64 +1534,93 @@ public class KotlinGenerator<A : Any, T : Any>(
                 )
                 return null
             }
-            val decl = resources[ResourceId(ref.id)]
-            if (decl == null) {
-                // `ReferencePass` reports the unknown id; a resolve here would be a second
-                // answer to the same fact, so the generator refuses quietly instead.
-                refuse(
-                    DiagnosticCodes.CodegenStrategyUnsupported,
-                    node,
-                    "Param '" + binding.param + "' references resource '" + ref.id + "', which the " +
-                        "document does not declare",
-                )
-                return null
-            }
-            val name = decl.name
-            if (!name.matches(Regex("[A-Za-z][A-Za-z0-9_]*"))) {
-                refuse(
-                    DiagnosticCodes.CodegenStrategyUnsupported,
-                    node,
-                    "Resource '" + ref.id + "' has a name that is not a Kotlin identifier: '" + name + "'",
-                )
-                return null
-            }
-            // Two imports are load-bearing: the plugin's accessors are TOP-LEVEL extensions
-            // on the empty Res.drawable / Res.string objects, and an extension resolves only
-            // through a package import of its own name — `import …Res` alone leaves
-            // `Res.drawable.<name>` unresolved. The printer forbids the wildcard that would
-            // cover every accessor at once, so each spelling imports the one name it uses.
-            if (resources.values.count { it.name == name } > 1) {
-                refuse(
-                    DiagnosticCodes.CodegenStrategyUnsupported,
-                    node,
-                    "Resource name '" + name + "' is declared by more than one resource, so the " +
-                        "accessor import would be ambiguous",
-                )
-                return null
-            }
-            val res = KotlinSymbol(resPackage, "Res")
-            val accessor = KotlinSymbol(resPackage, name)
-            return when (decl.kind) {
-                ResourceKind.Image -> KtExpr.Snippet(
-                    "painterResource(Res.drawable." + name + ")",
-                    listOf(res, accessor, KotlinSymbol("org.jetbrains.compose.resources", "painterResource")),
-                )
-                ResourceKind.String -> KtExpr.Snippet(
-                    "stringResource(Res.string." + name + ")",
-                    listOf(res, accessor, KotlinSymbol("androidx.compose.ui.res", "stringResource")),
-                )
-                else -> {
-                    refuse(
-                        DiagnosticCodes.CodegenStrategyUnsupported,
-                        node,
-                        "Resource '" + ref.id + "' is a " + decl.kind.name + " resource, which has no " +
-                            "property-position spelling",
-                    )
-                    null
-                }
-            }
+            return resourceValue(binding, node, ref)
         }
         throw CodegenBug("Unknown ValueEmit: " + emit)
+    }
+
+    /**
+     * A resource reference as the compose-resources call its kind names (§20:1598).
+     *
+     * Two emissions reach this: a param bound with [ValueEmit.Resource], where a reference is the
+     * only value it can hold, and a param bound with [ValueEmit.Direct] on a property the schema
+     * declares a `resourceKind` for. Sharing the body is the point — the package check, the
+     * unknown-id refusal, the identifier check and the ambiguity check cannot drift between the
+     * two arms that spell the same call.
+     */
+    private fun resourceValue(binding: ParamBinding, node: ResolvedNode, ref: Value.Ref): KtExpr? {
+        // The Res package is the scaffold's (§33), carried by the strategy; without one the
+        // generator refuses rather than spell against nothing.
+        val resPackage = options.resources.resPackage
+        if (resPackage == null) {
+            refuse(
+                DiagnosticCodes.CodegenStrategyUnsupported,
+                node,
+                "Param '" + binding.param + "' emits a resource reference and no resources " +
+                    "package is configured",
+            )
+            return null
+        }
+        val decl = resources[ResourceId(ref.id)]
+        if (decl == null) {
+            // `ReferencePass` reports the unknown id; a resolve here would be a second
+            // answer to the same fact, so the generator refuses quietly instead.
+            refuse(
+                DiagnosticCodes.CodegenStrategyUnsupported,
+                node,
+                "Param '" + binding.param + "' references resource '" + ref.id + "', which the " +
+                    "document does not declare",
+            )
+            return null
+        }
+        val name = decl.name
+        if (!name.matches(Regex("[A-Za-z][A-Za-z0-9_]*"))) {
+            refuse(
+                DiagnosticCodes.CodegenStrategyUnsupported,
+                node,
+                "Resource '" + ref.id + "' has a name that is not a Kotlin identifier: '" + name + "'",
+            )
+            return null
+        }
+        // Two imports are load-bearing: the plugin's accessors are TOP-LEVEL extensions
+        // on the empty Res.drawable / Res.string objects, and an extension resolves only
+        // through a package import of its own name — `import …Res` alone leaves
+        // `Res.drawable.<name>` unresolved. The printer forbids the wildcard that would
+        // cover every accessor at once, so each spelling imports the one name it uses.
+        if (resources.values.count { it.name == name } > 1) {
+            refuse(
+                DiagnosticCodes.CodegenStrategyUnsupported,
+                node,
+                "Resource name '" + name + "' is declared by more than one resource, so the " +
+                    "accessor import would be ambiguous",
+            )
+            return null
+        }
+        val res = KotlinSymbol(resPackage, "Res")
+        val accessor = KotlinSymbol(resPackage, name)
+        return when (decl.kind) {
+            ResourceKind.Image -> KtExpr.Snippet(
+                "painterResource(Res.drawable." + name + ")",
+                listOf(res, accessor, KotlinSymbol("org.jetbrains.compose.resources", "painterResource")),
+            )
+            ResourceKind.String -> KtExpr.Snippet(
+                "stringResource(Res.string." + name + ")",
+                // The compose-resources one, not `androidx.compose.ui.res.stringResource`: the
+                // latter takes an Android `R.string` int and does not exist in `commonMain`,
+                // which is where the generated screens live. Only the CMP symbol accepts a
+                // `StringResource`, so this import is the one the call resolves through.
+                listOf(res, accessor, KotlinSymbol("org.jetbrains.compose.resources", "stringResource")),
+            )
+            else -> {
+                refuse(
+                    DiagnosticCodes.CodegenStrategyUnsupported,
+                    node,
+                    "Resource '" + ref.id + "' is a " + decl.kind.name + " resource, which has no " +
+                        "property-position spelling",
+                )
+                null
+            }
+        }
     }
 
     // The icon emission's resolver: the (set, name) the node carries becomes the symbol the
