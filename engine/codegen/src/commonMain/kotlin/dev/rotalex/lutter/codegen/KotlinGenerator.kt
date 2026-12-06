@@ -1605,7 +1605,11 @@ public class KotlinGenerator<A : Any, T : Any>(
             )
             ResourceKind.String -> KtExpr.Snippet(
                 "stringResource(Res.string." + name + ")",
-                listOf(res, accessor, KotlinSymbol("androidx.compose.ui.res", "stringResource")),
+                // The compose-resources one, not `androidx.compose.ui.res.stringResource`: the
+                // latter takes an Android `R.string` int and does not exist in `commonMain`,
+                // which is where the generated screens live. Only the CMP symbol accepts a
+                // `StringResource`, so this import is the one the call resolves through.
+                listOf(res, accessor, KotlinSymbol("org.jetbrains.compose.resources", "stringResource")),
             )
             else -> {
                 refuse(

@@ -93,7 +93,7 @@ class StringResourceCodegenTest {
         // name itself is load-bearing; `import …Res` alone leaves the call unresolved.
         assertTrue("import com.example.app.resources.Res" in screen, screen)
         assertTrue("import com.example.app.resources.Greeting" in screen, screen)
-        assertTrue("import androidx.compose.ui.res.stringResource" in screen, screen)
+        assertTrue("import org.jetbrains.compose.resources.stringResource" in screen, screen)
         assertTrue(result.diagnostics.isEmpty(), "${result.diagnostics}")
     }
 
