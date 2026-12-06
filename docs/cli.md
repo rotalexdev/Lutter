@@ -1,7 +1,7 @@
 # The forge CLI
 
 `forge` is the command-line front door of the engine. It validates UI documents and turns
-them into Kotlin source files. The tool is deliberately small: exactly two commands, no
+them into Kotlin source files. The tool is deliberately small: three commands, no
 configuration file, no state between runs.
 
 This page describes the CLI as it exists in the code — command surface, flags, output, and
@@ -18,7 +18,7 @@ The install script lands at `tools/cli/build/install/cli/bin/<launcher-name>` (t
 shares the module's application name). Re-run the task after code changes — it is cheap and
 the scripts do not hot-reload.
 
-## The two commands
+## The commands
 
 ### `forge generate`
 
@@ -40,6 +40,7 @@ Generates Kotlin source from a valid document.
 | `--navigation` | Which navigation the emitted code runs (see below) | `simple` |
 | `--state` | Which state model the emitted code uses (see below) | `snapshot` |
 | `--injection` | Who builds a screen's state holder (see below) | `none` |
+| `--resources-package` | The package the compose-resources `Res` class generates into. The same value `forge scaffold` writes; absent, a resource reference is refused with a finding | none |
 | `--plugin` | A plugin container to install before analysis and generation. Repeatable; see [Loading plugins](#loading-plugins) | none |
 
 Success output, on stdout, is one line that tells you exactly where everything went:
@@ -160,6 +161,40 @@ Error component.unknown at nodes[3]: unknown component type 'TextCreativity'
 Each finding line names its severity, machine-readable code, source location, and message —
 the same catalog of codes the engine produces, [documented in the format specification](format-spec.md).
 
+### `forge scaffold`
+
+```
+forge scaffold <app-name> [--package <pkg>] [--out <dir>] [--platforms android,desktop]
+                [--document <file.json>] [--navigation <simple|navigation-compose|navigation3>]
+                [--state <snapshot|viewmodel>] [--injection <none|koin|metro|hilt>]
+                [--resources-package <pkg>]
+```
+
+Writes a Gradle project — `shared/`, `androidApp/`, `desktopApp/` — for a generated app. With
+`--document`, it runs the same decode, validate and generate pipeline `forge generate` runs and
+places the resulting Kotlin under `shared/src/commonMain/kotlin/`; a rejected document writes
+nothing at all, because half a project is worse than none.
+
+| Flag | Meaning | Default |
+|---|---|---|
+| `--package` | Root package of the generated sources, and the app modules' `namespace` | `com.example.<slug of the app name>` |
+| `--out` | Directory the project is written to | `scaffolded` |
+| `--platforms` | The app modules to emit; only `android` and `desktop` can be built | `android,desktop` |
+| `--document` | The document whose UI the project hosts, generated into `shared/` | none: an empty `shared` module |
+| `--navigation`, `--state`, `--injection` | The same strategies `forge generate` takes. They also decide the project's catalog and `shared` dependencies, so a `navigation3` project resolves `navigation3-ui` without anyone editing a build file | the strategy defaults |
+| `--resources-package` | The package the compose-resources `Res` class generates into | `<basePackage>.resources` when the document declares resources; otherwise nothing is wired |
+
+A strategy's library is the scaffold's to declare: the project's `gradle/libs.versions.toml` is
+emitted from the versions this repository builds against, so a generated app never pins a version
+the engine was not tested with.
+
+`forge scaffold` is also where a resource declaration becomes a file. Each `string` resource
+whose unqualified variant holds `text` becomes a `<string>` entry in
+`shared/src/commonMain/composeResources/values/strings.xml`, with XML metacharacters escaped and
+the `compose { resources { packageOfResClass } }` block generating `Res` into the package the
+generated screens import. Localized directories (`values-es`, …) are not emitted yet, so a string
+with no unqualified text is refused by name rather than written under the wrong locale.
+
 ## Loading plugins
 
 A document can name the plugins it was authored against in `meta.plugins`, and a component a
@@ -228,6 +263,6 @@ rules, all verified in tests:
 
 Everything the CLI does is also available programmatically: `tools/cli` is a thin shell over
 the engine modules (`model`, `schema`, `serialization`, `analysis`, `codegen`, `builtins`),
-and its command implementations (see `GenerateCommand.kt` and `CheckCommand.kt` next to
-`Main.kt`) are about forty lines each. If you need check/generate semantics inside a Gradle
+and its command implementations (see `GenerateCommand.kt`, `CheckCommand.kt` and
+`ScaffoldCommand.kt` next to `Main.kt`) are about forty lines each. If you need check/generate semantics inside a Gradle
 task or an editor extension, those two files are the reference for composing the same calls.

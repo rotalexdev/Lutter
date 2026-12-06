@@ -138,6 +138,48 @@ class ScaffoldCliTest {
         assertFalse(output().exists(), "a rejected document must not create the output directory")
     }
 
+    /**
+     * A document that declares a string resource wires the project and defaults the package.
+     *
+     * The whole chain in one assertion set: the generated screen imports `Res` from the package
+     * the build generates it into, and the `values` file carries the entry the accessor reads.
+     * Each is checked because any one alone leaves a project that does not compile.
+     */
+    @Test
+    fun `a document's resources wire the project and default the package`() {
+        val document = write(RESOURCE_DOCUMENT, "resource.json")
+
+        assertEquals(
+            ExitCode.Ok,
+            forge("scaffold", "Sample App", "--out", output().path, "--document", document.path),
+        )
+
+        val shared = File(output(), "shared/build.gradle.kts").readText()
+        assertTrue(shared.contains("packageOfResClass = \"com.example.sampleapp.resources\""), shared)
+        assertTrue(shared.contains("implementation(compose.components.resources)"), shared)
+
+        val xml = File(output(), "shared/src/commonMain/composeResources/values/strings.xml").readText()
+        assertTrue(xml.contains("<string name=\"greeting\">Hello</string>"), xml)
+
+        val kotlin = File(output(), "shared/src/commonMain/kotlin").walkTopDown()
+            .filter { it.isFile }
+            .joinToString("\n") { it.readText() }
+        assertTrue(kotlin.contains("stringResource(Res.string.greeting)"), kotlin)
+        assertTrue(kotlin.contains("import com.example.sampleapp.resources.Res"), kotlin)
+    }
+
+    /** `--resources-package` overrides the scaffold's own choice, and reaches the build file. */
+    @Test
+    fun `--resources-package is the package the project wires`() {
+        assertEquals(
+            ExitCode.Ok,
+            forge("scaffold", "Sample App", "--resources-package", "org.acme.resources", "--out", output().path),
+        )
+
+        val shared = File(output(), "shared/build.gradle.kts").readText()
+        assertTrue(shared.contains("packageOfResClass = \"org.acme.resources\""), shared)
+    }
+
     // -------------------------------------------------------------------------------------
     // The strategies
     // -------------------------------------------------------------------------------------
@@ -297,5 +339,57 @@ class ScaffoldCliTest {
 
         /** [VALID] with a component nobody registered, which `SchemaPass` rejects. */
         val UNKNOWN_COMPONENT: String = VALID.replace("core.Column", "acme.Nope")
+
+        /**
+         * [VALID] with one string resource and a `m3.Text` that references it.
+         *
+         * The literal is replaced by a `Value.Ref`, which is what makes this document exercise
+         * the resource path end to end: analysis accepts it (`TextSpec.text` declares a `String`
+         * resource kind), codegen spells `stringResource(Res.string.greeting)`, and the scaffold
+         * has to write both the entry and the package that accessor resolves through.
+         */
+        val RESOURCE_DOCUMENT: String = """
+            {
+              "format": "forge.ui-document",
+              "formatVersion": 1,
+              "schemaVersion": 1,
+              "payload": {
+                "app": {"packageName": "com.example.cli", "startPage": "p_home"},
+                "components": {},
+                "meta": {"name": "ScaffoldResource"},
+                "nodes": {
+                  "n_greeting": {
+                    "id": "n_greeting",
+                    "type": "m3.Text",
+                    "props": {
+                      "text": {
+                        "type": "const",
+                        "value": {"type": "ref", "kind": "resource", "id": "r_greeting"}
+                      }
+                    }
+                  },
+                  "n_root": {
+                    "id": "n_root",
+                    "type": "core.Column",
+                    "props": {"spacing": {"type": "const", "value": {"type": "dp", "v": 8}}},
+                    "slots": {"children": ["n_greeting"]}
+                  }
+                },
+                "pages": {
+                  "p_home": {"id": "p_home", "name": "Home", "route": "home", "root": "n_root"}
+                },
+                "resources": {
+                  "r_greeting": {
+                    "id": "r_greeting",
+                    "name": "greeting",
+                    "kind": "string",
+                    "variants": [
+                      {"qualifiers": [], "source": {"type": "text", "value": "Hello"}}
+                    ]
+                  }
+                }
+              }
+            }
+        """.trimIndent()
     }
 }
