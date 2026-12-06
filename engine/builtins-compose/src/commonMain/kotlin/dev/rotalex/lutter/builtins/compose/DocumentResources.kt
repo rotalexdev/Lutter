@@ -4,13 +4,14 @@ import dev.rotalex.lutter.model.doc.Qualifier
 import dev.rotalex.lutter.model.doc.ResourceDecl
 import dev.rotalex.lutter.model.doc.ResourceKind
 import dev.rotalex.lutter.model.doc.ResourceSource
+import dev.rotalex.lutter.model.doc.ResourceVariant
 import dev.rotalex.lutter.model.ids.ResourceId
 import dev.rotalex.lutter.runtime.LoadedResource
 import dev.rotalex.lutter.runtime.ResourceProvider
 import dev.rotalex.lutter.runtime.ResourceSelector
 
 /**
- * The provider both hosts ship: strings answered from the document's own declarations.
+ * The provider both hosts ship: resources answered from the document's own declarations.
  *
  * ### Why this is in `commonMain`
  *
@@ -19,16 +20,21 @@ import dev.rotalex.lutter.runtime.ResourceSelector
  * string is *in the document*, and reading it needs no platform at all. Answering that case
  * once, here, is what makes "a document with a `String` resource renders its text on Android
  * and Desktop" true by construction rather than by two implementations that can disagree.
- * The platform providers beside this one add the sources that do need a host — an asset, a
- * directory — and delegate the selection rule to [ResourceSelector] like this class does.
+ *
+ * A `Bundled` source adds exactly one platform-shaped question — where the bytes are — and
+ * [root] is the answer, so the *selection* rule stays here: which variant answers a locale,
+ * and what each kind does with the bytes it finds. The platform adapters beside this class
+ * are only [BundleRoot] implementations, and they delegate the rule to [ResourceSelector] by
+ * going through this class.
  *
  * ### What a miss means
  *
  * `null` is "this provider cannot answer", not an error. The declaration may be absent, may
- * be another kind, may have no variant that answers [stringFor]'s locale, or may hold a
- * source only a platform provider can read. The renderer and the analysis decide what a miss
- * looks like — a dangling id is analysis's `resource.unknown`, and a declared fallback is the
- * document's own `{}` variant, which answers every locale because its qualifier set is empty.
+ * be another kind, may have no variant that answers [stringFor]'s locale, may hold a source
+ * only another provider can read, or may name a path [root] does not carry. The renderer and
+ * the analysis decide what a miss looks like — a dangling id is analysis's `resource.unknown`,
+ * and a declared fallback is the document's own `{}` variant, which answers every locale
+ * because its qualifier set is empty.
  *
  * ### Locale matching is exact, deliberately
  *
@@ -37,32 +43,69 @@ import dev.rotalex.lutter.runtime.ResourceSelector
  * a second rule here would be one more thing to keep in step with the platform's own
  * resolution. The document's unqualified variant is the fallback, and it is the document's
  * to write.
+ *
+ * ### What each kind answers
+ *
+ * A `String` answers [stringFor], from a `Text` source or from a bundled file decoded as
+ * UTF-8. A `File` answers [load] with its raw bytes. `Image` and `Font` are
+ * [LoadedResource.Missing] even when the bytes exist, because decoding them is Phase 20's
+ * job — handing raw bytes to an arm that promises a decoded bitmap would be a lie the
+ * renderer would draw.
  */
 public class DocumentResources(
     private val declarations: Map<ResourceId, ResourceDecl>,
+    private val root: BundleRoot? = null,
 ) : ResourceProvider {
 
     /**
-     * No bytes. `load` is the image, font and file path, and every one of those needs a
-     * platform decoder this class deliberately does not have; a `Text` source is a string and
-     * is answered by [stringFor] instead.
+     * The bytes of a `File` resource, when a [root] can supply them.
+     *
+     * Every other kind is [LoadedResource.Missing]: a `Text` source is a string and is
+     * answered by [stringFor] instead, and the two decodable kinds wait for Phase 20.
      */
-    override suspend fun load(id: ResourceId): LoadedResource = LoadedResource.Missing
+    override suspend fun load(id: ResourceId): LoadedResource = loadOrMissing(id)
 
     override suspend fun stringFor(id: ResourceId, locale: String): String? = stringOrNull(id, locale)
 
     /**
      * The lookup itself, without the suspension.
      *
+     * [load] receives no locale, density or theme — its contract is one id — so only a
+     * variant with no qualifiers can answer here. That is the contract's limit, not this
+     * class's choice: a provider that wanted the environment would have to be constructed
+     * with it, and the MVP's `File` resources carry none.
+     */
+    internal fun loadOrMissing(id: ResourceId): LoadedResource {
+        val declaration: ResourceDecl = declarations[id] ?: return LoadedResource.Missing
+        if (declaration.kind != ResourceKind.File) return LoadedResource.Missing
+        val bytes = bundledBytes(declaration, emptySet()) ?: return LoadedResource.Missing
+        return LoadedResource.File(bytes)
+    }
+
+    /**
+     * The lookup itself, without the suspension.
+     *
      * [stringFor] is `suspend` because a real provider reads an asset or a URL; this class
-     * reads a map, so the whole rule is here and the override is the one line that wraps it.
-     * Separated so the rule is tested directly instead of through a coroutine that would only
-     * be ceremony around a pure function.
+     * reads a map and, at most, one file through [root], so the whole rule is here and the
+     * override is the one line that wraps it. Separated so the rule is tested directly
+     * instead of through a coroutine that would only be ceremony around a pure function.
      */
     internal fun stringOrNull(id: ResourceId, locale: String): String? {
         val declaration: ResourceDecl = declarations[id] ?: return null
         if (declaration.kind != ResourceKind.String) return null
         val variant = ResourceSelector.select(declaration, setOf(Qualifier.Locale(locale))) ?: return null
-        return (variant.source as? ResourceSource.Text)?.value
+        return when (val source = variant.source) {
+            is ResourceSource.Text -> source.value
+            is ResourceSource.Bundled -> root?.bytes(source.path)?.decodeToString()
+            is ResourceSource.Remote -> null
+            is ResourceSource.Embedded -> null
+        }
+    }
+
+    /** The bytes the declaration's answering variant names, when it is `Bundled` and readable. */
+    private fun bundledBytes(declaration: ResourceDecl, qualifiers: Set<Qualifier>): ByteArray? {
+        val variant: ResourceVariant = ResourceSelector.select(declaration, qualifiers) ?: return null
+        val source = variant.source as? ResourceSource.Bundled ?: return null
+        return root?.bytes(source.path)
     }
 }
