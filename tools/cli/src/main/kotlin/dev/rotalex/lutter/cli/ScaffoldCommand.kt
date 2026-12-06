@@ -14,6 +14,7 @@ import dev.rotalex.lutter.model.ids.ResourceId
 import dev.rotalex.lutter.scaffold.ProjectSpec
 import dev.rotalex.lutter.scaffold.ScaffoldGenerator
 import dev.rotalex.lutter.schema.component.PlatformTag
+import dev.rotalex.lutter.serialization.JsonDocumentCodec
 import java.io.File
 
 /**
@@ -100,6 +101,7 @@ internal object ScaffoldCommand {
         val decoded: UiDocument? =
             line.option("--document")?.let { Engine.readDocument(File(it), spec.name) }
         val resources: Map<ResourceId, ResourceDecl> = decoded?.resources.orEmpty()
+        val documentJson: String? = decoded?.let { JsonDocumentCodec.encode(it).decodeToString() }
         val resourceStrategy: ResourceStrategy =
             line.option("--resources-package")?.let(::ComposeResourceStrategy)
                 ?: if (resources.isNotEmpty()) {
@@ -125,7 +127,7 @@ internal object ScaffoldCommand {
             resources = resourceStrategy,
         )
         val project = try {
-            ScaffoldGenerator.generate(projectSpec, codegen, resources)
+            ScaffoldGenerator.generate(projectSpec, codegen, resources, documentJson)
         } catch (refusal: IllegalArgumentException) {
             // `ScaffoldGenerator` validates what Gradle and Kotlin will accept, and it refuses
             // in the language of the value rather than of the flag. The flag is what a caller

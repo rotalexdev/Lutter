@@ -195,6 +195,19 @@ the `compose { resources { packageOfResClass } }` block generating `Res` into th
 generated screens import. Localized directories (`values-es`, …) are not emitted yet, so a string
 with no unqualified text is refused by name rather than written under the wrong locale.
 
+With `--document`, the entry points host the generated UI: `MainActivity` calls
+`setContent { GeneratedAppRoot() }` and the desktop `main` opens a window over the same
+composable. `GeneratedAppRoot` is written into `shared/` beside the codegen it calls, so the
+navigator is built once, under whichever navigation strategy was chosen, and the app modules
+stay platform-only. The document itself is written to `androidApp/src/main/assets/document.json`
+and `desktopApp/src/main/resources/document.json`. Without `--document` there is no generated
+UI to host, and the entry points say so instead of pretending otherwise.
+
+The generated screens are compiled Compose: they need no engine runtime to run, so the project
+resolves only Maven artifacts (Compose, the strategy libraries, `Res`). A document whose screens
+demand host, snackbar or dialog receivers is refused by name, because the scaffolded host does
+not supply them yet.
+
 ## Loading plugins
 
 A document can name the plugins it was authored against in `meta.plugins`, and a component a

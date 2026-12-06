@@ -4,6 +4,7 @@ import dev.rotalex.lutter.codegen.GeneratedFile
 import dev.rotalex.lutter.codegen.GeneratedFiles
 import dev.rotalex.lutter.codegen.GeneratedLibrary
 import dev.rotalex.lutter.codegen.GeneratedPlugin
+import dev.rotalex.lutter.codegen.NavigationCompose
 import dev.rotalex.lutter.model.doc.ResourceDecl
 import dev.rotalex.lutter.model.doc.ResourceKind
 import dev.rotalex.lutter.model.doc.ResourceSource
@@ -74,11 +75,18 @@ public object ScaffoldGenerator {
      *   `shared/src/commonMain/composeResources/` when the spec's [ProjectSpec.resources] names a
      *   package. Absent, a project with a resources strategy still gets an empty `values` file, so
      *   the generated `Res` class exists for the Kotlin that imports it.
+     * @param documentJson the document's canonical JSON, present exactly when this project hosts
+     *   the generated UI: it is written to `androidApp/src/main/assets/document.json` and
+     *   `desktopApp/src/main/resources/document.json`, and its presence is what turns the entry
+     *   points from placeholders that prove the module builds into hosts of the generated
+     *   `AppRoot`. Absent (no `--document`), the project is today's: an empty `shared` module
+     *   behind entry points that show the app name and nothing else.
      */
     public fun generate(
         spec: ProjectSpec,
         codegen: GeneratedFiles = GeneratedFiles(emptyList()),
         resources: Map<ResourceId, ResourceDecl> = emptyMap(),
+        documentJson: String? = null,
     ): GeneratedFiles {
         requireAppName(spec.appName)
         requirePackage(spec.basePackage)
@@ -87,6 +95,8 @@ public object ScaffoldGenerator {
         spec.injection.scaffoldRefusal?.let { reason ->
             throw IllegalArgumentException(reason)
         }
+        val hosting: Boolean = documentJson != null
+        if (hosting) requireHostable(codegen)
 
         val android: Boolean = PlatformTag.Android in spec.targetPlatforms
         val desktop: Boolean = PlatformTag.Desktop in spec.targetPlatforms
@@ -102,6 +112,21 @@ public object ScaffoldGenerator {
         val plugins: List<GeneratedPluginEntry> =
             spec.injection.plugins.map(::plugin).sortedBy { it.alias }
 
+        val hostingDependencies: List<GeneratedDependency> =
+            if (hosting && android) {
+                listOf(
+                    GeneratedDependency(
+                        alias = "activity-compose",
+                        versionKey = "activity-compose",
+                        version = ScaffoldVersions.ACTIVITY_COMPOSE,
+                        coordinates = "androidx.activity:activity-compose",
+                        accessor = "libs.activity.compose",
+                    ),
+                )
+            } else {
+                emptyList()
+            }
+
         val files = mutableListOf<GeneratedFile>()
         files += GeneratedFile("settings.gradle.kts", settings(spec, android, desktop))
         files += GeneratedFile("build.gradle.kts", rootBuild(android, desktop, plugins))
@@ -112,7 +137,7 @@ public object ScaffoldGenerator {
         // how the first CI build of a scaffolded project failed.
         files += GeneratedFile(
                 "gradle/libs.versions.toml",
-                catalog(android, desktop, dependencies, plugins),
+                catalog(android, desktop, dependencies + hostingDependencies, plugins),
             )
         files += GeneratedFile(
             "$SHARED_MODULE/build.gradle.kts",
@@ -124,22 +149,34 @@ public object ScaffoldGenerator {
                 stringsXml(resources),
             )
         }
-
-        if (android) {
-            files += GeneratedFile("$ANDROID_APP_MODULE/build.gradle.kts", androidAppBuild(spec))
-            files += GeneratedFile("$ANDROID_APP_MODULE/src/main/AndroidManifest.xml", manifest(spec))
+        if (hosting) {
             files += GeneratedFile(
-                "$ANDROID_APP_MODULE/src/main/kotlin/$packageDirectory/androidapp/MainActivity.kt",
-                mainActivity(spec),
+                "$SHARED_MODULE/src/commonMain/kotlin/GeneratedApp.kt",
+                generatedApp(spec),
             )
         }
 
+        if (android) {
+            files += GeneratedFile("$ANDROID_APP_MODULE/build.gradle.kts", androidAppBuild(spec, hosting))
+            files += GeneratedFile("$ANDROID_APP_MODULE/src/main/AndroidManifest.xml", manifest(spec))
+            files += GeneratedFile(
+                "$ANDROID_APP_MODULE/src/main/kotlin/$packageDirectory/androidapp/MainActivity.kt",
+                mainActivity(spec, hosting),
+            )
+            if (documentJson != null) {
+                files += GeneratedFile("$ANDROID_APP_MODULE/src/main/assets/document.json", documentJson)
+            }
+        }
+
         if (desktop) {
-            files += GeneratedFile("$DESKTOP_APP_MODULE/build.gradle.kts", desktopAppBuild(spec))
+            files += GeneratedFile("$DESKTOP_APP_MODULE/build.gradle.kts", desktopAppBuild(spec, hosting))
             files += GeneratedFile(
                 "$DESKTOP_APP_MODULE/src/main/kotlin/$packageDirectory/desktopapp/Main.kt",
-                desktopMain(spec),
+                desktopMain(spec, hosting),
             )
+            if (documentJson != null) {
+                files += GeneratedFile("$DESKTOP_APP_MODULE/src/main/resources/document.json", documentJson)
+            }
         }
 
         codegen.files.forEach { file ->
@@ -507,7 +544,7 @@ android.useAndroidX=true
         }
     }
 
-    private fun androidAppBuild(spec: ProjectSpec): String = buildString {
+    private fun androidAppBuild(spec: ProjectSpec, hosting: Boolean): String = buildString {
         appendLine("// Generated by Lutter. No `org.jetbrains.kotlin.android`: AGP 9 compiles Kotlin itself,")
         appendLine("// and applying the old plugin beside it is a build failure rather than a warning.")
         appendLine("// No `kotlin { compilerOptions { jvmTarget } }` either: built-in Kotlin takes it from")
@@ -515,6 +552,10 @@ android.useAndroidX=true
         appendLine()
         appendLine("plugins {")
         appendLine("    alias(libs.plugins.androidApplication)")
+        if (hosting) {
+            appendLine("    alias(libs.plugins.composeMultiplatform)")
+            appendLine("    alias(libs.plugins.composeCompiler)")
+        }
         appendLine("}")
         appendLine()
         appendLine("android {")
@@ -533,10 +574,19 @@ android.useAndroidX=true
         appendLine("        sourceCompatibility = JavaVersion.toVersion(libs.versions.jvmTarget.get())")
         appendLine("        targetCompatibility = JavaVersion.toVersion(libs.versions.jvmTarget.get())")
         appendLine("    }")
+        if (hosting) {
+            appendLine()
+            appendLine("    buildFeatures {")
+            appendLine("        compose = true")
+            appendLine("    }")
+        }
         appendLine("}")
         appendLine()
         appendLine("dependencies {")
         appendLine("    implementation(project(\":$SHARED_MODULE\"))")
+        if (hosting) {
+            appendLine("    implementation(libs.activity.compose)")
+        }
         appendLine("}")
     }
 
@@ -560,18 +610,36 @@ android.useAndroidX=true
         appendLine("</manifest>")
     }
 
-    private fun mainActivity(spec: ProjectSpec): String = """package ${spec.basePackage}.androidapp
+    private fun mainActivity(spec: ProjectSpec, hosting: Boolean): String =
+        if (hosting) {
+            """package ${spec.basePackage}.androidapp
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import ${spec.basePackage}.generated.GeneratedAppRoot
+
+/**
+ * The Android entry point: hosts the generated UI from `shared/`.
+ */
+class MainActivity : ComponentActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent { GeneratedAppRoot() }
+    }
+}
+"""
+        } else {
+            """package ${spec.basePackage}.androidapp
 
 import android.app.Activity
 import android.os.Bundle
 import android.widget.TextView
 
 /**
- * The entry point, and deliberately nothing more.
- *
- * The UI a document means is codegen's `AppRoot`; wiring it here is where the two halves of
- * generation meet, and that is a renderer's job rather than a scaffold's. What this proves is
- * the project itself: the manifest, the module dependency and the Kotlin source set all agree.
+ * The Android entry point. No document was scaffolded with this project, so there is
+ * no generated UI to host: scaffold with `--document` to host it here.
  */
 class MainActivity : Activity() {
 
@@ -581,15 +649,25 @@ class MainActivity : Activity() {
     }
 }
 """
+        }
 
-    private fun desktopAppBuild(spec: ProjectSpec): String = buildString {
-        appendLine("// Generated by Lutter. A plain JVM application: the window it will show comes from")
-        appendLine("// the shared module once the generated UI is wired into `main`.")
+    private fun desktopAppBuild(spec: ProjectSpec, hosting: Boolean): String = buildString {
+        if (hosting) {
+            appendLine("// Generated by Lutter. A plain JVM application hosting the generated UI from the")
+            appendLine("// shared module.")
+        } else {
+            appendLine("// Generated by Lutter. A plain JVM application. No document was scaffolded with")
+            appendLine("// this project, so its `main` only prints the app name.")
+        }
         appendLine()
         appendLine("import org.jetbrains.kotlin.gradle.dsl.JvmTarget")
         appendLine()
         appendLine("plugins {")
         appendLine("    alias(libs.plugins.kotlinJvm)")
+        if (hosting) {
+            appendLine("    alias(libs.plugins.composeMultiplatform)")
+            appendLine("    alias(libs.plugins.composeCompiler)")
+        }
         appendLine("    application")
         appendLine("}")
         appendLine()
@@ -614,16 +692,114 @@ class MainActivity : Activity() {
         appendLine()
         appendLine("dependencies {")
         appendLine("    implementation(project(\":$SHARED_MODULE\"))")
+        if (hosting) {
+            appendLine("    implementation(compose.desktop.currentOs)")
+        }
         appendLine("}")
     }
 
-    private fun desktopMain(spec: ProjectSpec): String = """package ${spec.basePackage}.desktopapp
+    private fun desktopMain(spec: ProjectSpec, hosting: Boolean): String =
+        if (hosting) {
+            """package ${spec.basePackage}.desktopapp
+
+import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.application
+import ${spec.basePackage}.generated.GeneratedAppRoot
+
+/**
+ * The desktop entry point: a window over the generated UI from `shared/`.
+ */
+fun main() = application {
+    Window(onCloseRequest = ::exitApplication, title = "${spec.appName}") {
+        GeneratedAppRoot()
+    }
+}
+"""
+        } else {
+            """package ${spec.basePackage}.desktopapp
 
 fun main() {
-    // The generated UI is in the shared module; a window over it is the renderer's job.
+    // No document was scaffolded with this project, so there is no generated UI to show yet.
     println("${spec.appName} - generated by Lutter. The shared module carries the UI.")
 }
 """
+        }
+
+    /**
+     * The entry host in `shared/`: builds the navigator where the strategy is known once,
+     * so each app module's entry point stays platform-only.
+     */
+    private fun generatedApp(spec: ProjectSpec): String =
+        if (spec.navigation is NavigationCompose) {
+            """package ${spec.basePackage}.generated
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.navigation.compose.rememberNavController
+import ${spec.basePackage}.AppRoot
+
+/**
+ * Hosts the generated [AppRoot] in a [MaterialTheme].
+ */
+@Composable
+fun GeneratedAppRoot() {
+    val navigator = rememberNavController()
+    MaterialTheme {
+        AppRoot(navigator = navigator)
+    }
+}
+"""
+        } else {
+            """package ${spec.basePackage}.generated
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import ${spec.basePackage}.AppNavigator
+import ${spec.basePackage}.AppRoot
+
+/**
+ * Hosts the generated [AppRoot] in a [MaterialTheme].
+ */
+@Composable
+fun GeneratedAppRoot() {
+    val navigator = remember { AppNavigator() }
+    MaterialTheme {
+        AppRoot(navigator = navigator)
+    }
+}
+"""
+        }
+
+    /**
+     * Refuses a document whose `AppRoot` demands params the scaffolded host does not supply.
+     * The params are read from the emitted `App.kt`, since codegen owns that shape.
+     */
+    private fun requireHostable(codegen: GeneratedFiles) {
+        val app: String = codegen.files.firstOrNull { it.path == "App.kt" }?.content ?: return
+        val unsupported: List<String> =
+            appRootParameters(app).orEmpty().filter { it !in HOSTABLE_PARAMETERS }
+        require(unsupported.isEmpty()) {
+            "the generated AppRoot demands parameter(s) ${unsupported.joinToString(", ")}, which " +
+                "the scaffolded entry points do not supply yet: host, snackbar and dialog " +
+                "receivers are not wired by the scaffold"
+        }
+    }
+
+    /** The parameter names of the `AppRoot` declaration in [app], or null when there is none. */
+    private fun appRootParameters(app: String): List<String>? {
+        val start: Int = app.indexOf("fun AppRoot(")
+        if (start < 0) return null
+        val open: Int = app.indexOf('(', start)
+        val close: Int = app.indexOf(')', open)
+        if (open < 0 || close < 0) return null
+        return app.substring(open + 1, close)
+            .split(',')
+            .map { it.substringBefore('=').substringBefore(':').trim() }
+            .filter { it.isNotEmpty() }
+    }
+
+    private val HOSTABLE_PARAMETERS: Set<String> = setOf("navigator", "modifier")
 
     /**
      * The base `values/strings.xml` for [resources]' string declarations.
