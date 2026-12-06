@@ -33,7 +33,8 @@ internal object GenerateCommand {
         name = "generate",
         signature = "generate <document.json> [--out <dir>] [--package <pkg>] " +
             "[--platforms android,desktop] [--navigation <simple|navigation-compose|navigation3>] " +
-            "[--state <snapshot|viewmodel>] [--injection <none|koin|metro|hilt>]",
+            "[--state <snapshot|viewmodel>] [--injection <none|koin|metro|hilt>] " +
+            "[--resources-package <pkg>]",
         summary = "decode, validate and emit Kotlin/Compose",
         positionals = listOf("document.json"),
         flags = mapOf(

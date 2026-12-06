@@ -328,6 +328,17 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      # The generated-compile smoke test paints the string-resource fixture's first page to a
+      # PNG, so a reviewer can see what the generated `AppRoot` actually draws.
+      - name: Upload the smoke screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-screenshot
+          path: 'integration/generated-compile/build/screenshots/*.png'
+          if-no-files-found: ignore
+          retention-days: 14
+
       # A `.lutterplugin` is a file format, and a format is easier to trust when it can be
       # opened. `:integration:fixture-plugin` writes one as a side effect of its own tests
       # (`lutterPluginContainer` is a `dependsOn` of that module's `Test`), so this repository

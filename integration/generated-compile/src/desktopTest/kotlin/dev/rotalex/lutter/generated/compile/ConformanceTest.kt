@@ -72,7 +72,7 @@ class ConformanceTest {
         for (id in FixtureDocuments.ids) {
             val resolved = resolve(id)
             setContent {
-                UiScreen(ConformanceHarness.runtime(ConformanceHarness.schema()), resolved, HOME, ConformanceHarness.environment())
+                UiScreen(ConformanceHarness.runtime(ConformanceHarness.schema()), resolved, HOME, ConformanceHarness.environment(resolved.resources))
             }
             awaitSettled(resolved)
             val runtimeDump = dumpSemantics()
@@ -87,7 +87,7 @@ class ConformanceTest {
         for (id in FixtureDocuments.ids) {
             val resolved = resolve(id)
             setContent {
-                UiScreen(ConformanceHarness.runtime(ConformanceHarness.schema()), resolved, HOME, ConformanceHarness.environment())
+                UiScreen(ConformanceHarness.runtime(ConformanceHarness.schema()), resolved, HOME, ConformanceHarness.environment(resolved.resources))
             }
             awaitSettled(resolved)
             val runtimePixels = pixelBytes()
@@ -97,6 +97,24 @@ class ConformanceTest {
             assertEquals(runtimePixels.first, generatedPixels.first, "fixture '$id'")
             assertContentEquals(runtimePixels.second, generatedPixels.second, "fixture '$id'")
         }
+    }
+
+    @Test
+    fun `a text from a string resource dumps equal to its literal twin`() = runComposeUiTest {
+        val resolved = resolve("text_string_resource")
+        setContent {
+            UiScreen(
+                ConformanceHarness.runtime(ConformanceHarness.schema()),
+                resolved,
+                HOME,
+                ConformanceHarness.environment(resolved.resources),
+            )
+        }
+        awaitSettled(resolved)
+        assertEquals(listOf("Hello", "Hello"), texts(), "runtime")
+
+        setContent { GeneratedFixtures.all.getValue("text_string_resource")(Modifier) }
+        assertEquals(listOf("Hello", "Hello"), texts(), "generated")
     }
 
     @Test
@@ -395,6 +413,14 @@ class ConformanceTest {
         // prints tags; when no node carries it, every load has landed and the tree is the
         // settled one. No frame-timing guess can mistake a placeholder for the result.
         waitUntil { !dumpSemantics().contains(ImageLoadingTag) }
+        // String resources also land off the frame clock; a stable dump means they landed.
+        var previous: String? = null
+        waitUntil(timeoutMillis = 5_000L) {
+            val current = dumpSemantics()
+            val stable = current == previous
+            previous = current
+            stable
+        }
         waitForIdle()
     }
 

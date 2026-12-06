@@ -27,6 +27,7 @@ forge generate <document.json> [--out <dir>] [--package <package>]
                 [--platforms <android,desktop>]
                 [--navigation <simple|navigation-compose|navigation3>]
                 [--state <snapshot|viewmodel>] [--injection <none|koin|metro|hilt>]
+                [--resources-package <package>]
                 [--plugin <file.lutterplugin>]...
 ```
 

@@ -1,6 +1,7 @@
 package dev.rotalex.lutter.generated.compile
 
 import dev.rotalex.lutter.codegen.CodegenOptions
+import dev.rotalex.lutter.codegen.ComposeResourceStrategy
 import dev.rotalex.lutter.codegen.GeneratedFile
 import dev.rotalex.lutter.codegen.KotlinGenerator
 import dev.rotalex.lutter.model.diagnostic.Severity
@@ -253,6 +254,11 @@ class CodegenGoldenTest {
         fixture("navigation_rail_basic")
     }
 
+    @Test
+    fun `text_string_resource generates the committed golden`() {
+        fixture("text_string_resource")
+    }
+
     /**
      * The harness covers what is on disk, and says the count when it does not.
      *
@@ -376,7 +382,13 @@ class CodegenGoldenTest {
         assertTrue(result.diagnostics.isEmpty(), "fixture '$id': ${result.diagnostics}")
         val resolved = assertNotNull(result.resolved, "fixture '$id' resolved nothing")
 
-        val generated = KotlinGenerator(schema, CodegenOptions(GENERATED_PACKAGE + id))
+        val generated = KotlinGenerator(
+            schema,
+            CodegenOptions(
+                GENERATED_PACKAGE + id,
+                resources = ComposeResourceStrategy("dev.rotalex.lutter.generated.resources"),
+            ),
+        )
             .generate(resolved, result.diagnostics)
         assertTrue(
             generated.diagnostics.none { it.severity == Severity.Error },
@@ -510,6 +522,7 @@ class CodegenGoldenTest {
             "navigation_drawer_basic",
             "navigation_rail_basic",
             "record_binding",
+            "text_string_resource",
         )
     }
 }

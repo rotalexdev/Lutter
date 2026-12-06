@@ -4,8 +4,10 @@ import dev.rotalex.lutter.generated.resources.Res
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import dev.rotalex.lutter.analysis.AnalysisResult
 import dev.rotalex.lutter.builtins.compose.BuiltinEngine
+import dev.rotalex.lutter.builtins.compose.DocumentResources
 import dev.rotalex.lutter.interpreter.env.Destination
 import dev.rotalex.lutter.interpreter.env.Navigator
+import dev.rotalex.lutter.model.doc.ResourceDecl
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.ParamName
@@ -42,12 +44,29 @@ internal object ConformanceHarness {
         schema: Schema<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec>,
     ): UiRuntime = BuiltinEngine.runtime(schema)
 
-    /** A host that records nothing: the fixtures navigate nowhere and hold no state. */
-    fun environment(): RuntimeEnvironment = RuntimeEnvironment(
+    /**
+     * A host that records nothing: the fixtures navigate nowhere and hold no state.
+     * [resources] answer string-kind texts; image loads keep the stub's decoded bitmap.
+     */
+    fun environment(
+        resources: Map<ResourceId, ResourceDecl> = emptyMap(),
+    ): RuntimeEnvironment = RuntimeEnvironment(
         navigator = TestNavigator,
         diagnostics = {},
-        resources = StubResources,
+        resources = FixtureResources(resources),
     )
+
+    /** Stub loads for images, document-backed answers for strings. */
+    private class FixtureResources(
+        resources: Map<ResourceId, ResourceDecl>,
+    ) : ResourceProvider {
+        private val strings: DocumentResources = DocumentResources(resources)
+
+        override suspend fun load(id: ResourceId): LoadedResource = StubResources.load(id)
+
+        override suspend fun stringFor(id: ResourceId, locale: String): String? =
+            strings.stringFor(id, locale)
+    }
 
     /**
      * The interpreter path's resource provider: any image-kind load answers a small decoded
