@@ -82,6 +82,7 @@ val scaffoldVersions: Map<String, String> = mapOf(
         "METRO" to gapVersion("metro"),
     "HILT" to gapVersion("hilt"),
     "HILT_NAVIGATION_COMPOSE" to gapVersion("hiltNavigationCompose"),
+    "ACTIVITY_COMPOSE" to gapVersion("activity-compose"),
 )
 
 /**

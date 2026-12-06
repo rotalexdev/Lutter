@@ -168,6 +168,38 @@ class ScaffoldCliTest {
         assertTrue(kotlin.contains("import com.example.sampleapp.resources.Res"), kotlin)
     }
 
+    /** With a document, both entry points host the generated UI and carry the document. */
+    @Test
+    fun `a document's entry points host the generated app root`() {
+        val document = write(RESOURCE_DOCUMENT, "resource.json")
+
+        assertEquals(
+            ExitCode.Ok,
+            forge("scaffold", "Sample App", "--out", output().path, "--document", document.path),
+        )
+
+        val activity = File(
+            output(),
+            "androidApp/src/main/kotlin/com/example/sampleapp/androidapp/MainActivity.kt",
+        ).readText()
+        assertTrue(activity.contains("setContent { GeneratedAppRoot() }"), activity)
+
+        val main = File(
+            output(),
+            "desktopApp/src/main/kotlin/com/example/sampleapp/desktopapp/Main.kt",
+        ).readText()
+        assertTrue(main.contains("Window(onCloseRequest = ::exitApplication"), main)
+
+        val host = File(output(), "shared/src/commonMain/kotlin/GeneratedApp.kt").readText()
+        assertTrue(host.contains("AppRoot(navigator = navigator)"), host)
+        assertTrue(host.contains("remember { AppNavigator() }"), host)
+
+        val androidJson = File(output(), "androidApp/src/main/assets/document.json").readText()
+        val desktopJson = File(output(), "desktopApp/src/main/resources/document.json").readText()
+        assertEquals(androidJson, desktopJson)
+        assertTrue(androidJson.contains("ScaffoldResource"), androidJson)
+    }
+
     /** `--resources-package` overrides the scaffold's own choice, and reaches the build file. */
     @Test
     fun `--resources-package is the package the project wires`() {
