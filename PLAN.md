@@ -2532,6 +2532,15 @@ The table above is the index; the sections below expand each row into the phase 
 - **Acceptance:** a document with a `String` resource renders its text on Android and Desktop, a dangling id fails analysis instead of the frame, and a scaffolded document app opens on the document it was generated for.
 - **Depends on:** P14 (the scaffold), P10 (the render host).
 
+### Phase 19.5 — Demo showcase: one realistic desktop document, rendered (S)
+- **Objective:** prove the platform on one serious surface instead of one-word fixtures: a full-window desktop document built only from components that already render through both paths, with a smoke test and a CI screenshot a reviewer can open.
+- **APIs:** none new. The demo consumes what Phases 5, 10, 14 and 19 shipped: layout containers with weights and padding, cards, buttons, checkboxes, radios, switches, slider, progress indicator, divider, icon, image resources and string resources.
+- **Tasks:** T1 the demo fixture (`demo_desktop_showcase`) in `:integration:generated-compile`, enrolled in the conformance loops (runtime and generated dumps and pixels equal) with its codegen golden. T2 the desktop smoke test: build the generated `AppRoot`, assert the first page's semantics, and paint a PNG that CI uploads as an artifact.
+- **Tests:** universal conformance loops over the new fixture on desktop; both paths rendered under Robolectric on Android; the smoke test's semantics assertions and screenshot file.
+- **Acceptance:** the demo page renders identically interpreted and compiled, on desktop and under Robolectric, and its screenshot is downloadable from the gate run.
+- **Depends on:** P19 (resources and the scaffolded/hosted generated app).
+- **Not in scope, with reasons:** functional navigation between pages (the demo is one page; navigation is proven since Phase 10); new components or props (each one would be its own phase); pixel-perfect styling (tokens and themes are Phase 22's).
+
 ### Phase 20 — Resources II: images, fonts, files, icons, embedded payloads (L)
 - **Objective:** the other four kinds. `Image` is the only one with a runtime seam (`ImageRenderer.kt:48-51`) and it has no shipped provider either; `Font`, `File` and `Icon` have no codegen arm at all, which is why `KotlinGenerator` refuses an unknown kind instead of emitting one; `ResourceSource.Embedded` is modeled (`ResourceDecl.kt:28-49`) and implemented nowhere.
 - **APIs:** one emitter arm per kind behind the existing `ResourceStrategy`; `Embedded` decided in its own ADR before code — the byte encoding, whether the payload rides in the envelope or a sidecar, and how the hash is verified at load; qualifier selection for density and theme end to end through `ResourceSelector`.

@@ -13,6 +13,8 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.v2.runComposeUiTest
+import dev.rotalex.lutter.generated.demo_desktop_showcase.AppNavigator as DemoAppNavigator
+import dev.rotalex.lutter.generated.demo_desktop_showcase.AppRoot as DemoAppRoot
 import dev.rotalex.lutter.generated.text_string_resource.AppNavigator
 import dev.rotalex.lutter.generated.text_string_resource.AppRoot
 import java.io.File
@@ -47,6 +49,28 @@ class AppRootSmokeTest {
 
         write(image, output.resolve("text-string-resource.png"))
         assertTrue(image.width > 0 && image.height > 0, "the first page rendered empty")
+    }
+
+    @Test
+    fun `the demo page shows its header and primary action`() = runComposeUiTest {
+        setContent { DemoAppRoot(navigator = DemoAppNavigator()) }
+
+        waitUntil(timeoutMillis = 5_000L) {
+            onAllNodes(hasText("Good morning, Ada")).fetchSemanticsNodes().isNotEmpty()
+        }
+        onAllNodes(hasText("New task")).assertCountEquals(1)
+        onAllNodes(hasText("OPEN TASKS")).assertCountEquals(1)
+    }
+
+    @Test
+    fun `the demo page paints to a screenshot`() {
+        val output = File(OUTPUT_DIR).apply { mkdirs() }
+        val image = renderComposeScene(width = 1600, height = 1000) {
+            surface { DemoAppRoot(navigator = DemoAppNavigator()) }
+        }
+
+        write(image, output.resolve("demo-desktop-showcase.png"))
+        assertTrue(image.width > 0 && image.height > 0, "the demo page rendered empty")
     }
 
     @Composable

@@ -259,6 +259,20 @@ class CodegenGoldenTest {
         fixture("text_string_resource")
     }
 
+    @Test
+    fun `demo_desktop_showcase generates the committed golden`() {
+        fixture("demo_desktop_showcase")
+    }
+
+    @Test
+    fun `mint the demo_desktop_showcase golden`() {
+        Golden.assertEquals(
+            GOLDEN_DIRECTORY + "demo_desktop_showcase.golden",
+            render(generate("demo_desktop_showcase")),
+            classpathGoldenSource(),
+        )
+    }
+
     /**
      * The harness covers what is on disk, and says the count when it does not.
      *
@@ -523,6 +537,7 @@ class CodegenGoldenTest {
             "navigation_rail_basic",
             "record_binding",
             "text_string_resource",
+            "demo_desktop_showcase",
         )
     }
 }
