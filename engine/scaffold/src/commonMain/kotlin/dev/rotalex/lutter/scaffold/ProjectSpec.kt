@@ -4,6 +4,7 @@ import dev.rotalex.lutter.codegen.ComposeSnapshotState
 import dev.rotalex.lutter.codegen.InjectionStrategy
 import dev.rotalex.lutter.codegen.NavigationStrategy
 import dev.rotalex.lutter.codegen.NoInjection
+import dev.rotalex.lutter.codegen.ResourceStrategy
 import dev.rotalex.lutter.codegen.SimpleBackStack
 import dev.rotalex.lutter.codegen.StateStrategy
 import dev.rotalex.lutter.schema.component.PlatformTag
@@ -61,4 +62,14 @@ public data class ProjectSpec(
      * generator's, because they are Kotlin and this module writes Gradle.
      */
     public val injection: InjectionStrategy = NoInjection,
+
+    /**
+     * How a resource reference spells in the generated Kotlin — §20:1598's other seam.
+     *
+     * A [ResourceStrategy.ComposeResourceStrategy] makes this project wire compose-resources: the
+     * `Res` class its package names, the resource directory the scaffold fills, and the artifact
+     * the generated screens import. [ResourceStrategy.None] wires nothing, which is the right
+     * default for a project whose document declares no resources.
+     */
+    public val resources: ResourceStrategy = ResourceStrategy.None,
 )
