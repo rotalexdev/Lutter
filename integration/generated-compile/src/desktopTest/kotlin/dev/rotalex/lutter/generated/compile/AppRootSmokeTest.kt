@@ -9,9 +9,9 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.renderComposeScene
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onAllNodes
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.rotalex.lutter.generated.text_string_resource.AppNavigator
 import dev.rotalex.lutter.generated.text_string_resource.AppRoot
@@ -25,7 +25,7 @@ import org.jetbrains.skia.Image
  * Phase 19's desktop smoke test: the generated `AppRoot` for the string-resource fixture
  * builds from a fixed document, shows its first page, and paints it to a PNG CI uploads.
  */
-@OptIn(ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class, ExperimentalTestApi::class)
 class AppRootSmokeTest {
 
     @Test
