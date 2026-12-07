@@ -10,6 +10,8 @@ import dev.rotalex.lutter.runtime.LoadedResource
 import dev.rotalex.lutter.runtime.ResourceProvider
 import dev.rotalex.lutter.runtime.ResourceSelector
 import androidx.compose.ui.text.font.FontFamily
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 import org.jetbrains.compose.resources.decodeToImageBitmap
 
 /**
@@ -54,7 +56,8 @@ import org.jetbrains.compose.resources.decodeToImageBitmap
  * to an arm that promises a decoded bitmap. A `Font` answers [load] with its bundled bytes
  * decoded to a family by the platform actual; undecodable bytes are a miss there too. An
  * `Icon` answers [stringFor] with its alias text, which the icon renderer resolves through
- * its registry.
+ * its registry. An `Embedded` source answers from its verified payload on every kind (D44);
+ * a payload that fails verification is a miss.
  */
 public class DocumentResources(
     private val declarations: Map<ResourceId, ResourceDecl>,
@@ -80,7 +83,7 @@ public class DocumentResources(
      */
     internal fun loadOrMissing(id: ResourceId): LoadedResource {
         val declaration: ResourceDecl = declarations[id] ?: return LoadedResource.Missing
-        val bytes = bundledBytes(declaration, emptySet()) ?: return LoadedResource.Missing
+        val bytes = sourceBytes(declaration, emptySet()) ?: return LoadedResource.Missing
         return when (declaration.kind) {
             ResourceKind.File -> LoadedResource.File(bytes)
             ResourceKind.Image -> decodeImage(bytes)
@@ -120,14 +123,29 @@ public class DocumentResources(
             is ResourceSource.Text -> source.value
             is ResourceSource.Bundled -> root?.bytes(source.path)?.decodeToString()
             is ResourceSource.Remote -> null
-            is ResourceSource.Embedded -> null
+            is ResourceSource.Embedded -> decodeEmbedded(source)?.decodeToString()
         }
     }
 
-    /** The bytes the declaration's answering variant names, when it is `Bundled` and readable. */
-    private fun bundledBytes(declaration: ResourceDecl, qualifiers: Set<Qualifier>): ByteArray? {
+    /** The bytes the declaration's answering variant names, when `Bundled`, or its verified `Embedded` payload. */
+    private fun sourceBytes(declaration: ResourceDecl, qualifiers: Set<Qualifier>): ByteArray? {
         val variant: ResourceVariant = ResourceSelector.select(declaration, qualifiers) ?: return null
-        val source = variant.source as? ResourceSource.Bundled ?: return null
-        return root?.bytes(source.path)
+        return when (val source = variant.source) {
+            is ResourceSource.Bundled -> root?.bytes(source.path)
+            is ResourceSource.Embedded -> decodeEmbedded(source)
+            else -> null
+        }
+    }
+
+    /** The payload [source] carries when it decodes Base64 and hashes to its declared hash. */
+    @OptIn(ExperimentalEncodingApi::class)
+    private fun decodeEmbedded(source: ResourceSource.Embedded): ByteArray? {
+        if (source.data.isEmpty()) return null
+        val bytes: ByteArray = try {
+            Base64.decode(source.data)
+        } catch (failure: IllegalArgumentException) {
+            return null
+        }
+        return if (bytes.sha256Hex() == source.hash.lowercase()) bytes else null
     }
 }

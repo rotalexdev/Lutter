@@ -1,0 +1,86 @@
+{
+  "format": "forge.ui-document",
+  "formatVersion": 1,
+  "schemaVersion": 1,
+  "payload": {
+    "app": {
+      "packageName": "com.example.conformance",
+      "startPage": "p_home"
+    },
+    "components": {},
+    "meta": {
+      "name": "ImageEmbedded"
+    },
+    "nodes": {
+      "n_label": {
+        "id": "n_label",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Hero"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_image": {
+        "id": "n_image",
+        "props": {
+          "source": {
+            "type": "const",
+            "value": {
+              "type": "ref",
+              "kind": "resource",
+              "id": "r_hero_emb"
+            }
+          },
+          "contentDescription": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Hero image"
+            }
+          }
+        },
+        "type": "m3.Image"
+      },
+      "n_root": {
+        "id": "n_root",
+        "slots": {
+          "children": [
+            "n_label",
+            "n_image"
+          ]
+        },
+        "type": "core.Column"
+      }
+    },
+    "pages": {
+      "p_home": {
+        "id": "p_home",
+        "name": "Home",
+        "root": "n_root",
+        "route": "home"
+      }
+    },
+    "resources": {
+      "r_hero_emb": {
+        "id": "r_hero_emb",
+        "name": "hero",
+        "kind": "image",
+        "variants": [
+          {
+            "qualifiers": [],
+            "source": {
+              "type": "embedded",
+              "hash": "0b7bce392a4e2e28658499d51fe0531d6e876b7feb6bad444c0b9f594c572517",
+              "data": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAALklEQVR4nO3OIQEAAAgDsCchM41PDMzE/DLbfoqAgICAgICAgICAgICAgMB34AD4h7CX//jNvgAAAABJRU5ErkJggg=="
+            }
+          }
+        ]
+      }
+    }
+  }
+}

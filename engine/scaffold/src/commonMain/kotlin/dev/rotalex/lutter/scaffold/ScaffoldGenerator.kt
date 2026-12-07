@@ -896,6 +896,7 @@ fun GeneratedAppRoot() {
                     "resource '${decl.id}' is a ${decl.kind.name.lowercase()} variant (${variant.qualifiers}) the scaffold has no bytes for",
                 )
                 val extension: String = asset.extension.lowercase()
+                    .ifEmpty { sniffExtension(decl, asset.bytes) }
                 val extensions: Set<String> =
                     if (decl.kind == ResourceKind.Image) IMAGE_EXTENSIONS else FONT_EXTENSIONS
                 require(extension in extensions) {
@@ -935,6 +936,27 @@ fun GeneratedAppRoot() {
                 "writes only unqualified font variants"
         }
         return "font"
+    }
+
+    /** The type [bytes] sniff to from their magic bytes, or a refusal naming [decl]. */
+    private fun sniffExtension(decl: ResourceDecl, bytes: ByteArray): String {
+        fun has(vararg prefix: Int): Boolean =
+            bytes.size >= prefix.size && prefix.indices.all { bytes[it] == prefix[it].toByte() }
+        val sniffed: String? = when {
+            has(0x89, 0x50, 0x4E, 0x47) -> "png"
+            has(0xFF, 0xD8, 0xFF) -> "jpg"
+            bytes.size >= 2 && bytes[0] == 'B'.code.toByte() && bytes[1] == 'M'.code.toByte() -> "bmp"
+            bytes.size >= 12 &&
+                bytes.copyOfRange(0, 4).decodeToString() == "RIFF" &&
+                bytes.copyOfRange(8, 12).decodeToString() == "WEBP" -> "webp"
+            has(0x00, 0x01, 0x00, 0x00) || has(0x74, 0x72, 0x75, 0x65) -> "ttf"
+            has(0x4F, 0x54, 0x54, 0x4F) -> "otf"
+            bytes.firstOrNull { it > 0x20 } == '<'.code.toByte() -> "xml"
+            else -> null
+        }
+        return sniffed ?: throw IllegalArgumentException(
+            "resource '${decl.id}' asset bytes are not a recognised ${decl.kind.name.lowercase()} type",
+        )
     }
 
     private fun densityBucket(dpi: Int): String = when {

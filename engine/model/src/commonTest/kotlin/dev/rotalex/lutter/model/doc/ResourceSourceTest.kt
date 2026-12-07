@@ -92,6 +92,14 @@ class ResourceSourceTest {
     }
 
     @Test
+    fun `an embedded source written before data existed decodes with an empty payload`() {
+        val decoded = Json.decodeFromString<ResourceSource>(
+            """{"type":"embedded","hash":"9f86d081"}""",
+        )
+        assertEquals(ResourceSource.Embedded("9f86d081", ""), decoded)
+    }
+
+    @Test
     fun `an arm reads back as the arm it was written as`() {
         // The discriminator is what separates four `String`-payload objects that would
         // otherwise be indistinguishable, so this asserts the *type* of the result and not

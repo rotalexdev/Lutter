@@ -248,6 +248,47 @@ class ScaffoldCliTest {
         assertEquals("fake font bytes", copied.decodeToString())
     }
 
+    /** An embedded image payload is decoded, verified and copied like a bundled file. */
+    @Test
+    fun `an embedded image payload lands in the drawable directory`() {
+        val document = write(embeddedImageDocument(), "embedded.json")
+
+        assertEquals(
+            ExitCode.Ok,
+            forge("scaffold", "Sample App", "--out", output().path, "--document", document.path),
+        )
+
+        val copied = File(
+            output(),
+            "shared/src/commonMain/composeResources/drawable/hero.png",
+        ).readBytes()
+        assertEquals("fake png bytes", copied.decodeToString())
+    }
+
+    /** A payload whose hash lies is refused before anything is written. */
+    @Test
+    fun `a corrupted embedded payload is refused before anything is written`() {
+        val document = write(embeddedImageDocument(corrupt = true), "corrupt.json")
+
+        assertEquals(
+            ExitCode.Unusable,
+            forge("scaffold", "Sample App", "--out", output().path, "--document", document.path),
+        )
+        assertFalse(output().exists(), "a refused scaffold must not create the output directory")
+    }
+
+    private fun embeddedImageDocument(corrupt: Boolean = false): String {
+        val hash: String = if (corrupt) {
+            "0000000000000000000000000000000000000000000000000000000000000000"
+        } else {
+            "86610c40efe63f0a46c58c4b605c164b4ffa3a3ad3f1dcf13e6ba4c59cb3ce16"
+        }
+        return IMAGE_DOCUMENT.replace(
+            """{"type": "bundled", "path": "hero.png"}""",
+            """{"type": "embedded", "hash": "$hash", "data": "ZmFrZSBwbmcgYnl0ZXM="}""",
+        )
+    }
+
     /** `--resources-package` overrides the scaffold's own choice, and reaches the build file. */
     @Test
     fun `--resources-package is the package the project wires`() {

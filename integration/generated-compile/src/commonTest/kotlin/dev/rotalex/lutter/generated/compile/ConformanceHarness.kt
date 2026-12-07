@@ -10,6 +10,7 @@ import dev.rotalex.lutter.interpreter.env.Destination
 import dev.rotalex.lutter.interpreter.env.Navigator
 import dev.rotalex.lutter.model.doc.ResourceDecl
 import dev.rotalex.lutter.model.doc.ResourceKind
+import dev.rotalex.lutter.model.doc.ResourceSource
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.ParamName
@@ -68,12 +69,15 @@ internal object ConformanceHarness {
             root = BundleRoot { path -> runBlocking { runCatching { Res.readBytes(path) }.getOrNull() } },
         )
 
-        override suspend fun load(id: ResourceId): LoadedResource =
-            if (declarations[id]?.kind == ResourceKind.Font) {
+        override suspend fun load(id: ResourceId): LoadedResource {
+            val decl = declarations[id]
+            val embedded: Boolean = decl?.variants?.any { it.source is ResourceSource.Embedded } == true
+            return if (decl?.kind == ResourceKind.Font || embedded) {
                 documents.load(id)
             } else {
                 StubResources.load(id)
             }
+        }
 
         override suspend fun stringFor(id: ResourceId, locale: String): String? =
             documents.stringFor(id, locale)

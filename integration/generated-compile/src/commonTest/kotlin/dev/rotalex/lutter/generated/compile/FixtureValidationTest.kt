@@ -60,6 +60,7 @@ class FixtureValidationTest {
                 "icon_basic",
                 "icon_resource",
                 "image_basic",
+                "image_embedded",
                 "lazy_list",
                 "material_token",
                 "navigation_bar_basic",

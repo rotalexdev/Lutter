@@ -208,7 +208,8 @@ The generated screens are compiled Compose: they need no engine runtime to run, 
 resolves only Maven artifacts (Compose, the strategy libraries, `Res`). A document whose screens
 demand host, snackbar or dialog receivers is refused by name, because the scaffolded host does
 not supply them yet. File resources are not copied: generated code has no spelling for file
-bytes, so they stay runtime-only data for interpreted hosts.
+bytes, so they stay runtime-only data for interpreted hosts. Embedded image and font payloads are
+decoded and verified against their hash while scaffolding; a mismatch refuses the scaffold.
 
 ## Loading plugins
 

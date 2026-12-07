@@ -135,6 +135,47 @@ class ScaffoldAssetsTest {
         assertTrue(refusal.message.orEmpty().contains("r_body"), refusal.message.orEmpty())
     }
 
+    @Test
+    fun `an embedded asset sniffs its drawable type from its bytes`() {
+        val decl = ResourceDecl(
+            id = ResourceId("r_hero"),
+            name = "hero",
+            kind = ResourceKind.Image,
+            variants = listOf(
+                ResourceVariant(emptySet(), ResourceSource.Embedded("0".repeat(64), "AAAA")),
+            ),
+        )
+        val png = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 1, 2, 3)
+        val files = generate(
+            resources = mapOf(ResourceId("r_hero") to decl),
+            assets = listOf(ScaffoldAsset(ResourceId("r_hero"), emptySet(), "", png)),
+        )
+
+        val file = files.files.single { it.path == DRAWABLE }
+        assertContentEquals(png, checkNotNull(file.bytes))
+    }
+
+    @Test
+    fun `unrecognised embedded asset bytes are refused by name`() {
+        val decl = ResourceDecl(
+            id = ResourceId("r_hero"),
+            name = "hero",
+            kind = ResourceKind.Image,
+            variants = listOf(
+                ResourceVariant(emptySet(), ResourceSource.Embedded("0".repeat(64), "AAAA")),
+            ),
+        )
+
+        val refusal = assertFailsWith<IllegalArgumentException> {
+            generate(
+                resources = mapOf(ResourceId("r_hero") to decl),
+                assets = listOf(ScaffoldAsset(ResourceId("r_hero"), emptySet(), "", byteArrayOf(1, 2, 3))),
+            )
+        }
+
+        assertTrue(refusal.message.orEmpty().contains("r_hero"), refusal.message.orEmpty())
+    }
+
     private companion object {
         const val DRAWABLE: String =
             "shared/src/commonMain/composeResources/drawable/hero.png"
