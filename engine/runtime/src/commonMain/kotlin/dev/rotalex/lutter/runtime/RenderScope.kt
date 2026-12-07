@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import dev.rotalex.lutter.analysis.resolved.ResolvedNode
+import dev.rotalex.lutter.model.doc.BreakpointRow
 import dev.rotalex.lutter.model.doc.TokenName
 import dev.rotalex.lutter.model.ids.EventKey
 import dev.rotalex.lutter.model.ids.SlotName
@@ -84,6 +85,13 @@ public interface RenderScope {
      * Renderers that need no receiver ignore it.
      */
     public val handle: ScopeHandle?
+
+    /**
+     * The breakpoint row answering the width this subtree receives, or null when the
+     * document declares none (or the width is below its first row).
+     */
+    public val breakpointRow: BreakpointRow?
+        get() = null
 
     /** Typed reads over [node]'s effective properties. */
     public fun props(node: ResolvedNode): PropertyReader
