@@ -30,6 +30,8 @@ import dev.rotalex.lutter.model.value.Value
 import dev.rotalex.lutter.schema.Schema
 import dev.rotalex.lutter.schema.action.ActionSpec
 import dev.rotalex.lutter.schema.component.Category
+import dev.rotalex.lutter.schema.component.Cardinality
+import dev.rotalex.lutter.schema.component.SlotSpec
 import dev.rotalex.lutter.schema.component.ComponentSpec
 import dev.rotalex.lutter.schema.component.KotlinSymbol
 import dev.rotalex.lutter.schema.component.ValueEmit
@@ -614,6 +616,79 @@ class SchemaPassTest {
         assertTrue(
             codesOf(unordered).contains(DiagnosticCodes.BreakpointRowOrder.value),
             "got ${codesOf(unordered)}",
+        )
+    }
+
+    @Test
+    fun `accessibility role and label are checked against the spec`() {
+        // The rule reads the expected role off the spec's own default, so a local schema with
+        // the same keys exercises it without the builtins pack.
+        val actionType = ComponentType("test.Action")
+        val glyphType = ComponentType("test.Glyph")
+        val a11ySchema =
+            Schema.build<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> {
+                component(
+                    componentSpec(actionType, 1) {
+                        metadata("Action", Category.Basic)
+                        property(schemaProp<String?>("a11yLabel", TypeRef.Nullable(TypeRef.Str)))
+                        property(
+                            schemaProp<String>(
+                                "a11yRole",
+                                TypeRef.Str,
+                                default = Value.Str("Button"),
+                            ),
+                        )
+                        slot(SlotSpec(SlotName("content"), Cardinality.Many))
+                        intrinsic()
+                    },
+                )
+                component(
+                    componentSpec(glyphType, 1) {
+                        metadata("Glyph", Category.Basic)
+                        property(
+                            schemaProp<String?>(
+                                "contentDescription",
+                                TypeRef.Nullable(TypeRef.Str),
+                            ),
+                        )
+                        intrinsic()
+                    },
+                )
+            }
+        val a11yAnalyzer = Analyzer(a11ySchema)
+
+        fun codesOf(label: String?, role: String?): List<String> {
+            val document = buildDocument("A11y") {
+                page("Home", route = "home") {
+                    node(actionType) {
+                        if (label != null) prop("a11yLabel", Value.Str(label))
+                        if (role != null) prop("a11yRole", Value.Str(role))
+                        val glyph = node(glyphType) {}
+                        slot("content", listOf(glyph))
+                    }
+                }
+            }
+            return a11yAnalyzer.analyze(document).diagnostics.map { it.code.value }
+        }
+
+        val unlabelled: List<String> = codesOf(null, null)
+        assertTrue(
+            unlabelled.contains(DiagnosticCodes.A11yLabelMissing.value),
+            "icon-only action without a label warns, got $unlabelled",
+        )
+        assertTrue(unlabelled.none { it == DiagnosticCodes.A11yRoleMismatch.value }, "got $unlabelled")
+        assertTrue(
+            codesOf("Save", null).none { it == DiagnosticCodes.A11yLabelMissing.value },
+            "an authored label answers the warning",
+        )
+        val contradicting: List<String> = codesOf("Save", "Checkbox")
+        assertTrue(
+            contradicting.contains(DiagnosticCodes.A11yRoleMismatch.value),
+            "a role the spec does not default to is an error, got $contradicting",
+        )
+        assertTrue(
+            codesOf("Save", "Button").none { it == DiagnosticCodes.A11yRoleMismatch.value },
+            "the spec's own role is no contradiction",
         )
     }
 

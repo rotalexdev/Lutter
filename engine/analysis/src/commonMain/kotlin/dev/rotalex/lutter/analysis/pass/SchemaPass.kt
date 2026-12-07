@@ -13,6 +13,7 @@ import dev.rotalex.lutter.model.doc.ResourceSource
 import dev.rotalex.lutter.model.doc.Node
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.expr.PropertyValue
+import dev.rotalex.lutter.model.ids.A11yPropertyKeys
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.PropertyKey
@@ -91,6 +92,7 @@ internal class SchemaPass(
             checkProps(document, node, spec, diags)
             checkRules(node, spec, diags)
             checkIcons(document, node, spec, diags)
+            checkA11y(document, node, spec, diags)
             checkSlots(document, node, spec, diags)
             checkModifiers(document, node, scopes(id), diags)
         }
@@ -465,6 +467,46 @@ internal class SchemaPass(
         return (prop.value as? Value.Str)?.v
     }
 
+    /**
+     * The accessibility pair: an authored role that contradicts the role the spec defaults to
+     * is an error (the spec's own default is the expected one, so this pass learns no type
+     * names), and a labelled-by-nobody control — every child a described image — warns.
+     */
+    private fun checkA11y(document: UiDocument, node: Node, spec: ComponentSpec, diags: MutableList<Diagnostic>) {
+        val roleSpec = spec.properties.firstOrNull { it.key == A11yPropertyKeys.Role }
+        val authoredRole: PropertyValue? = node.props[A11yPropertyKeys.Role]
+        if (roleSpec != null && authoredRole is PropertyValue.Const) {
+            val expected: String? = (roleSpec.default as? Value.Str)?.v
+            val actual: String? = (authoredRole.value as? Value.Str)?.v
+            if (actual != null && actual != expected) {
+                diags += Diagnostic(
+                    Severity.Error, DiagnosticCodes.A11yRoleMismatch,
+                    DiagnosticLocation(nodeId = node.id),
+                    "Accessibility role '$actual' contradicts the role '${node.type}' carries" +
+                        if (expected != null) " ('$expected')" else " (none)",
+                    mapOf("type" to node.type.value, "role" to actual),
+                )
+            }
+        }
+        if (spec.properties.none { it.key == A11yPropertyKeys.Label }) return
+        if (A11yPropertyKeys.Label in node.props) return
+        val children: List<NodeId> = node.slots.values.flatten()
+        if (children.isEmpty()) return
+        val described: Boolean = children.all { childId ->
+            val child: Node? = document.nodes[childId]
+            child != null &&
+                schema.components[child.type]?.properties?.any { it.key == ContentDescriptionKey } == true
+        }
+        if (described) {
+            diags += Diagnostic(
+                Severity.Warning, DiagnosticCodes.A11yLabelMissing,
+                DiagnosticLocation(nodeId = node.id),
+                "Interactive node '${node.id}' shows only described imagery and declares no accessibility label",
+                mapOf("type" to node.type.value, "node" to node.id.value),
+            )
+        }
+    }
+
     private fun checkRules(node: Node, spec: ComponentSpec, diags: MutableList<Diagnostic>) {
         val present = node.props.keys
         for (rule in spec.rules) {
@@ -646,6 +688,9 @@ internal fun acceptsValue(declared: TypeRef, value: Value): Boolean {
 internal fun labelOf(type: TypeRef): String = type::class.simpleName ?: "unknown"
 
 internal fun labelOf(value: Value): String = value::class.simpleName ?: "unknown"
+
+/** The prop image-like specs carry their spoken description under. */
+private val ContentDescriptionKey: PropertyKey = PropertyKey("contentDescription")
 
 private fun isFiniteValue(value: Value): Boolean =
     when (value) {
