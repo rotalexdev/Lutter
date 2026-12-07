@@ -2018,12 +2018,18 @@ public class KotlinGenerator<A : Any, T : Any>(
             )
         }
 
-    /** `maxWidth` inside `[loDp], [hiDp])`, the condition one width range reads. */
+    /**
+     * The received width inside `[loDp], [hiDp])`, the condition one width range reads.
+     *
+     * The receiver is explicit because the conditions land inside slot lambdas nested under
+     * other scopes (a `ColumnScope`, a `Scaffold` slot), where an implicit `maxWidth` no
+     * longer resolves to the `BoxWithConstraints` that answered the width.
+     */
     private fun widthRange(loDp: Int, hiDp: Int?): KtExpr {
         val text: String = when {
-            loDp == 0 && hiDp != null -> "maxWidth < $hiDp.dp"
-            hiDp == null -> "maxWidth >= $loDp.dp"
-            else -> "maxWidth >= $loDp.dp && maxWidth < $hiDp.dp"
+            loDp == 0 && hiDp != null -> "this@BoxWithConstraints.maxWidth < $hiDp.dp"
+            hiDp == null -> "this@BoxWithConstraints.maxWidth >= $loDp.dp"
+            else -> "this@BoxWithConstraints.maxWidth >= $loDp.dp && this@BoxWithConstraints.maxWidth < $hiDp.dp"
         }
         return KtExpr.Snippet(text, listOf(KotlinSymbol("androidx.compose.ui.unit", "dp")))
     }
