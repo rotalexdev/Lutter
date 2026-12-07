@@ -1,5 +1,6 @@
 package dev.rotalex.lutter.analysis.resolved
 
+import dev.rotalex.lutter.model.doc.BreakpointSet
 import dev.rotalex.lutter.model.doc.DataModelDecl
 import dev.rotalex.lutter.model.doc.EnumTypeDecl
 import dev.rotalex.lutter.model.doc.HostFunctionDecl
@@ -76,6 +77,12 @@ public data class ResolvedDocument(
      * pass.
      */
     public val enums: Map<TypeId, EnumTypeDecl> = emptyMap(),
+
+    /**
+     * The document's breakpoint rows, carried like [resources]: selection happens at
+     * render and generation time, so lowering only passes the set through.
+     */
+    public val breakpoints: BreakpointSet? = null,
 
     /**
      * The schema context this lowering ran against, §29.1:2048's third cache component.

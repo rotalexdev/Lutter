@@ -125,6 +125,10 @@ public data class Patch(
                         // The document's selection, and a selection is not a node.
                     }
 
+                    is PatchOp.SetBreakpoints -> {
+                        // The document's width rows, and a breakpoint set is not a node.
+                    }
+
                     is PatchOp.SetComponentVersion -> {
                         // The document's record of what it was written against, and a number
                         // in `DocumentMeta` is not a node either. A §19.3 upgrade patch is

@@ -36,6 +36,9 @@ import dev.rotalex.lutter.editing.patch.PatchOp
 import dev.rotalex.lutter.editing.patch.RecordRef
 import dev.rotalex.lutter.model.action.ActionSequence
 import dev.rotalex.lutter.model.doc.AppSpec
+import dev.rotalex.lutter.model.doc.BreakpointClass
+import dev.rotalex.lutter.model.doc.BreakpointRow
+import dev.rotalex.lutter.model.doc.BreakpointSet
 import dev.rotalex.lutter.model.doc.ComponentDecl
 import dev.rotalex.lutter.model.doc.DataModelDecl
 import dev.rotalex.lutter.model.doc.DocumentMeta
@@ -484,6 +487,17 @@ class DocumentDiffTest {
     // -----------------------------------------------------------------------------------
     // What the pair covers, asserted so the round trip cannot quietly shrink
     // -----------------------------------------------------------------------------------
+
+    @Test
+    fun `a breakpoint set diffs whole and round-trips`() {
+        val withSet = BEFORE.copy(
+            breakpoints = BreakpointSet(listOf(BreakpointRow(BreakpointClass.Expanded))),
+        )
+        val patch = DocumentDiff.compute(BEFORE, withSet)
+
+        assertEquals(listOf(PatchOp.SetBreakpoints(null, withSet.breakpoints)), patch.ops)
+        assertEquals(withSet, PatchApplier.apply(patch, BEFORE))
+    }
 
     /**
      * The pair reaches every op a diff can emit, every container, and nothing it cannot.

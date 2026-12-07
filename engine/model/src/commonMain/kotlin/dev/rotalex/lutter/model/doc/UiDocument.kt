@@ -81,4 +81,7 @@ public data class UiDocument(
 
     /** The resources the document ships, keyed by id. */
     public val resources: Map<ResourceId, ResourceDecl> = emptyMap(),
+
+    /** The breakpoint rows the document declares, or null when layout is width-independent. */
+    public val breakpoints: BreakpointSet? = null,
 )
