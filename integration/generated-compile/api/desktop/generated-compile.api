@@ -342,12 +342,6 @@ public abstract interface class dev/rotalex/lutter/generated/breakpoint_adapt/Sn
 	public abstract fun show (Ljava/lang/String;)V
 }
 
-public final class dev/rotalex/lutter/generated/breakpoint_adapt/screens/ComposableSingletons$HomeScreenKt {
-	public static final field INSTANCE Ldev/rotalex/lutter/generated/breakpoint_adapt/screens/ComposableSingletons$HomeScreenKt;
-	public fun <init> ()V
-	public final fun getLambda$-1021104748$dev_rotalex_lutter_generated_compile ()Lkotlin/jvm/functions/Function2;
-}
-
 public final class dev/rotalex/lutter/generated/breakpoint_adapt/screens/HomeScreenKt {
 	public static final fun HomeScreen (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
