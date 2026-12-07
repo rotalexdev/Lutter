@@ -283,7 +283,9 @@ internal object ThemeEmitter {
                 name = "LocalAppTokens",
                 annotations = emptyList(),
                 type = KtExpr.TypeApplication(
-                    KtExpr.Name("ProvidableCompositionLocal"),
+                    KtExpr.Ref(
+                        KtSymbolRef(KotlinSymbol("androidx.compose.runtime", "ProvidableCompositionLocal")),
+                    ),
                     listOf(KtExpr.Ref(KtSymbolRef(KotlinSymbol(planned.packageName, "AppTokens")))),
                 ),
                 mutable = false,
