@@ -200,6 +200,36 @@ class ScaffoldCliTest {
         assertTrue(androidJson.contains("ScaffoldResource"), androidJson)
     }
 
+    /** A bundled image beside the document lands in the generated drawable directory. */
+    @Test
+    fun `a bundled image beside the document lands in the drawable directory`() {
+        File(directory, "hero.png").writeBytes("fake png bytes".encodeToByteArray())
+        val document = write(IMAGE_DOCUMENT, "image.json")
+
+        assertEquals(
+            ExitCode.Ok,
+            forge("scaffold", "Sample App", "--out", output().path, "--document", document.path),
+        )
+
+        val copied = File(
+            output(),
+            "shared/src/commonMain/composeResources/drawable/hero.png",
+        ).readBytes()
+        assertEquals("fake png bytes", copied.decodeToString())
+    }
+
+    /** A declared bundled image that is not on disk refuses the scaffold before any file. */
+    @Test
+    fun `a missing bundled image is refused before anything is written`() {
+        val document = write(IMAGE_DOCUMENT, "image.json")
+
+        assertEquals(
+            ExitCode.Unusable,
+            forge("scaffold", "Sample App", "--out", output().path, "--document", document.path),
+        )
+        assertFalse(output().exists(), "a refused scaffold must not create the output directory")
+    }
+
     /** `--resources-package` overrides the scaffold's own choice, and reaches the build file. */
     @Test
     fun `--resources-package is the package the project wires`() {
@@ -380,6 +410,52 @@ class ScaffoldCliTest {
          * resource kind), codegen spells `stringResource(Res.string.greeting)`, and the scaffold
          * has to write both the entry and the package that accessor resolves through.
          */
+        /** One bundled image beside the document, referenced from a page. */
+        val IMAGE_DOCUMENT: String = """
+            {
+              "format": "forge.ui-document",
+              "formatVersion": 1,
+              "schemaVersion": 1,
+              "payload": {
+                "app": {"packageName": "com.example.cli", "startPage": "p_home"},
+                "components": {},
+                "meta": {"name": "ScaffoldImage"},
+                "nodes": {
+                  "n_hero": {
+                    "id": "n_hero",
+                    "type": "m3.Image",
+                    "props": {
+                      "source": {
+                        "type": "const",
+                        "value": {"type": "ref", "kind": "resource", "id": "r_hero"}
+                      },
+                      "contentDescription": {"type": "const", "value": {"type": "str", "v": "Hero image"}}
+                    }
+                  },
+                  "n_root": {
+                    "id": "n_root",
+                    "type": "core.Column",
+                    "props": {"spacing": {"type": "const", "value": {"type": "dp", "v": 8}}},
+                    "slots": {"children": ["n_hero"]}
+                  }
+                },
+                "pages": {
+                  "p_home": {"id": "p_home", "name": "Home", "route": "home", "root": "n_root"}
+                },
+                "resources": {
+                  "r_hero": {
+                    "id": "r_hero",
+                    "name": "hero",
+                    "kind": "image",
+                    "variants": [
+                      {"qualifiers": [], "source": {"type": "bundled", "path": "hero.png"}}
+                    ]
+                  }
+                }
+              }
+            }
+        """.trimIndent()
+
         val RESOURCE_DOCUMENT: String = """
             {
               "format": "forge.ui-document",

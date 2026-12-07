@@ -69,9 +69,7 @@ class DocumentResourcesBundledTest {
     }
 
     @Test
-    fun `an image stays missing although its bytes are readable`() {
-        // Phase 20 decodes the bitmap. Answering raw bytes from the Image arm would hand the
-        // renderer something its contract says is a decoded image.
+    fun `undecodable image bytes are a miss`() {
         assertEquals(LoadedResource.Missing, resources.loadOrMissing(ResourceId("r_logo")))
     }
 

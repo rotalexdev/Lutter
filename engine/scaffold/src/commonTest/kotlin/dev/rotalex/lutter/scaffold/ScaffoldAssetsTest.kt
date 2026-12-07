@@ -1,0 +1,103 @@
+package dev.rotalex.lutter.scaffold
+
+import dev.rotalex.lutter.model.doc.Qualifier
+import dev.rotalex.lutter.model.doc.ResourceDecl
+import dev.rotalex.lutter.model.doc.ResourceKind
+import dev.rotalex.lutter.model.doc.ResourceSource
+import dev.rotalex.lutter.model.doc.ResourceVariant
+import dev.rotalex.lutter.model.ids.ResourceId
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/**
+ * The scaffold half of Phase 20 images: supplied payloads land in `composeResources/drawable`,
+ * per variant, and a variant with no payload is refused instead of silently skipped.
+ */
+class ScaffoldAssetsTest {
+
+    private val spec: ProjectSpec = ProjectSpec(appName = "Sample App", basePackage = "com.example.sample")
+
+    private fun decl(vararg variants: ResourceVariant): ResourceDecl = ResourceDecl(
+        id = ResourceId("r_hero"),
+        name = "hero",
+        kind = ResourceKind.Image,
+        variants = variants.toList(),
+    )
+
+    private fun bundled(path: String): ResourceVariant =
+        ResourceVariant(emptySet(), ResourceSource.Bundled(path))
+
+    private fun generate(
+        resources: Map<ResourceId, ResourceDecl>,
+        assets: List<ScaffoldAsset> = emptyList(),
+    ) = ScaffoldGenerator.generate(
+        spec = spec,
+        resources = resources,
+        assets = assets,
+    )
+
+    @Test
+    fun `an image asset lands in the drawable directory with its bytes`() {
+        val bytes = byteArrayOf(1, 2, 3)
+        val files = generate(
+            resources = mapOf(ResourceId("r_hero") to decl(bundled("hero.png"))),
+            assets = listOf(ScaffoldAsset(ResourceId("r_hero"), emptySet(), "png", bytes)),
+        )
+
+        val file = files.files.single { it.path == DRAWABLE }
+        assertContentEquals(bytes, checkNotNull(file.bytes))
+        assertEquals("", file.content)
+    }
+
+    @Test
+    fun `a density variant lands in its bucket directory`() {
+        val variants = listOf(ResourceVariant(setOf(Qualifier.Density(320)), ResourceSource.Bundled("hero.png")))
+        val files = generate(
+            resources = mapOf(ResourceId("r_hero") to decl(*variants.toTypedArray())),
+            assets = listOf(
+                ScaffoldAsset(ResourceId("r_hero"), setOf(Qualifier.Density(320)), "png", byteArrayOf(9)),
+            ),
+        )
+
+        assertTrue(DENSITY_DRAWABLE in files.files.map { it.path }, "got ${files.files.map { it.path }}")
+    }
+
+    @Test
+    fun `an image variant with no asset is refused by name`() {
+        val refusal = assertFailsWith<IllegalArgumentException> {
+            generate(resources = mapOf(ResourceId("r_hero") to decl(bundled("hero.png"))))
+        }
+
+        assertTrue(refusal.message.orEmpty().contains("r_hero"), refusal.message.orEmpty())
+    }
+
+    @Test
+    fun `an unsupported drawable extension is refused by name`() {
+        val refusal = assertFailsWith<IllegalArgumentException> {
+            generate(
+                resources = mapOf(ResourceId("r_hero") to decl(bundled("hero.svg"))),
+                assets = listOf(ScaffoldAsset(ResourceId("r_hero"), emptySet(), "svg", byteArrayOf(1))),
+            )
+        }
+
+        assertTrue(refusal.message.orEmpty().contains("svg"), refusal.message.orEmpty())
+    }
+
+    @Test
+    fun `without image declarations no drawable is written`() {
+        val files = generate(resources = emptyMap())
+
+        assertFalse(files.files.any { it.path.contains("drawable") }, "got ${files.files.map { it.path }}")
+    }
+
+    private companion object {
+        const val DRAWABLE: String =
+            "shared/src/commonMain/composeResources/drawable/hero.png"
+        const val DENSITY_DRAWABLE: String =
+            "shared/src/commonMain/composeResources/drawable-xhdpi/hero.png"
+    }
+}
