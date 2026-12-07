@@ -5,6 +5,7 @@ import dev.rotalex.lutter.codegen.GeneratedFiles
 import dev.rotalex.lutter.codegen.GeneratedLibrary
 import dev.rotalex.lutter.codegen.GeneratedPlugin
 import dev.rotalex.lutter.codegen.NavigationCompose
+import dev.rotalex.lutter.model.doc.Qualifier
 import dev.rotalex.lutter.model.doc.ResourceDecl
 import dev.rotalex.lutter.model.doc.ResourceKind
 import dev.rotalex.lutter.model.doc.ResourceSource
@@ -81,12 +82,16 @@ public object ScaffoldGenerator {
      *   points from placeholders that prove the module builds into hosts of the generated
      *   `AppRoot`. Absent (no `--document`), the project is today's: an empty `shared` module
      *   behind entry points that show the app name and nothing else.
+     * @param assets the bundled payloads read from beside the document, one per variant the
+     *   scaffold writes into `composeResources/`. An image variant with no matching asset is
+     *   refused rather than skipped, since the generated code names its accessor either way.
      */
     public fun generate(
         spec: ProjectSpec,
         codegen: GeneratedFiles = GeneratedFiles(emptyList()),
         resources: Map<ResourceId, ResourceDecl> = emptyMap(),
         documentJson: String? = null,
+        assets: List<ScaffoldAsset> = emptyList(),
     ): GeneratedFiles {
         requireAppName(spec.appName)
         requirePackage(spec.basePackage)
@@ -155,6 +160,7 @@ public object ScaffoldGenerator {
                 generatedApp(spec),
             )
         }
+        files += imageFiles(resources, assets)
 
         if (android) {
             files += GeneratedFile("$ANDROID_APP_MODULE/build.gradle.kts", androidAppBuild(spec, hosting))
@@ -862,4 +868,67 @@ fun GeneratedAppRoot() {
 
     /** [value] as an XML attribute value: [escapeText] plus the quote that would end it. */
     private fun escapeAttribute(value: String): String = escapeText(value).replace("\"", "&quot;")
+
+    /**
+     * The drawable files for [resources]' image declarations, one per supplied [assets] entry.
+     * A variant with no matching asset is refused: generated code names an accessor whose
+     * file must exist or the generated project does not compile.
+     */
+    private fun imageFiles(
+        resources: Map<ResourceId, ResourceDecl>,
+        assets: List<ScaffoldAsset>,
+    ): List<GeneratedFile> {
+        val images: List<ResourceDecl> =
+            resources.values.filter { it.kind == ResourceKind.Image }.sortedBy { it.id.value }
+        val imageIds: Set<ResourceId> = images.map { it.id }.toSet()
+        for (asset in assets) {
+            require(asset.resource in imageIds) {
+                "asset for resource '${asset.resource}' has no image declaration to land in"
+            }
+        }
+        val files = mutableListOf<GeneratedFile>()
+        for (decl in images) {
+            for (variant in decl.variants) {
+                val asset: ScaffoldAsset = assets.singleOrNull {
+                    it.resource == decl.id && it.qualifiers == variant.qualifiers
+                } ?: throw IllegalArgumentException(
+                    "resource '${decl.id}' is an image variant (${variant.qualifiers}) the scaffold has no bytes for",
+                )
+                val extension: String = asset.extension.lowercase()
+                require(extension in IMAGE_EXTENSIONS) {
+                    "resource '${decl.id}' asset extension '$extension' is not a drawable type (${IMAGE_EXTENSIONS.joinToString(", ")})"
+                }
+                files += GeneratedFile(
+                    "$SHARED_MODULE/src/commonMain/composeResources/${drawableDir(decl, variant.qualifiers)}/${decl.name}.$extension",
+                    asset.bytes,
+                )
+            }
+        }
+        val duplicated: String? =
+            files.groupBy { it.path }.entries.firstOrNull { it.value.size > 1 }?.key
+        require(duplicated == null) { "two image assets write '$duplicated'" }
+        return files
+    }
+
+    /** The composeResources directory for an image variant: base, or its density bucket. */
+    private fun drawableDir(decl: ResourceDecl, qualifiers: Set<Qualifier>): String {
+        if (qualifiers.isEmpty()) return "drawable"
+        val densities: List<Qualifier.Density> = qualifiers.filterIsInstance<Qualifier.Density>()
+        require(qualifiers.size == 1 && densities.size == 1) {
+            "resource '${decl.id}' is an image with qualifiers $qualifiers, and the scaffold " +
+                "writes only unqualified or density-qualified drawable variants"
+        }
+        return "drawable-" + densityBucket(densities.single().dpi)
+    }
+
+    private fun densityBucket(dpi: Int): String = when {
+        dpi <= 120 -> "ldpi"
+        dpi <= 160 -> "mdpi"
+        dpi <= 240 -> "hdpi"
+        dpi <= 320 -> "xhdpi"
+        dpi <= 480 -> "xxhdpi"
+        else -> "xxxhdpi"
+    }
+
+    private val IMAGE_EXTENSIONS: Set<String> = setOf("png", "jpg", "jpeg", "bmp", "webp", "xml")
 }

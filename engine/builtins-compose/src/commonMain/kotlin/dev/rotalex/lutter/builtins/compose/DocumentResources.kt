@@ -9,6 +9,7 @@ import dev.rotalex.lutter.model.ids.ResourceId
 import dev.rotalex.lutter.runtime.LoadedResource
 import dev.rotalex.lutter.runtime.ResourceProvider
 import dev.rotalex.lutter.runtime.ResourceSelector
+import org.jetbrains.compose.resources.decodeToImageBitmap
 
 /**
  * The provider both hosts ship: resources answered from the document's own declarations.
@@ -47,10 +48,9 @@ import dev.rotalex.lutter.runtime.ResourceSelector
  * ### What each kind answers
  *
  * A `String` answers [stringFor], from a `Text` source or from a bundled file decoded as
- * UTF-8. A `File` answers [load] with its raw bytes. `Image` and `Font` are
- * [LoadedResource.Missing] even when the bytes exist, because decoding them is Phase 20's
- * job — handing raw bytes to an arm that promises a decoded bitmap would be a lie the
- * renderer would draw.
+ * UTF-8. A `File` answers [load] with its raw bytes. An `Image` answers [load] with its
+ * bundled bytes decoded to a bitmap; undecodable bytes are a miss, never raw bytes handed
+ * to an arm that promises a decoded bitmap. `Font` decoding is Phase 20's next kind.
  */
 public class DocumentResources(
     private val declarations: Map<ResourceId, ResourceDecl>,
@@ -58,10 +58,9 @@ public class DocumentResources(
 ) : ResourceProvider {
 
     /**
-     * The bytes of a `File` resource, when a [root] can supply them.
-     *
+     * The decoded `Image` or raw `File` resource, when a [root] can supply its bytes.
      * Every other kind is [LoadedResource.Missing]: a `Text` source is a string and is
-     * answered by [stringFor] instead, and the two decodable kinds wait for Phase 20.
+     * answered by [stringFor] instead.
      */
     override suspend fun load(id: ResourceId): LoadedResource = loadOrMissing(id)
 
@@ -77,10 +76,21 @@ public class DocumentResources(
      */
     internal fun loadOrMissing(id: ResourceId): LoadedResource {
         val declaration: ResourceDecl = declarations[id] ?: return LoadedResource.Missing
-        if (declaration.kind != ResourceKind.File) return LoadedResource.Missing
         val bytes = bundledBytes(declaration, emptySet()) ?: return LoadedResource.Missing
-        return LoadedResource.File(bytes)
+        return when (declaration.kind) {
+            ResourceKind.File -> LoadedResource.File(bytes)
+            ResourceKind.Image -> decodeImage(bytes)
+            else -> LoadedResource.Missing
+        }
     }
+
+    /** The bitmap [bytes] decode to, or a miss when they are not a decodable image. */
+    private fun decodeImage(bytes: ByteArray): LoadedResource =
+        try {
+            LoadedResource.Image(bytes.decodeToImageBitmap())
+        } catch (failure: Exception) {
+            LoadedResource.Missing
+        }
 
     /**
      * The lookup itself, without the suspension.

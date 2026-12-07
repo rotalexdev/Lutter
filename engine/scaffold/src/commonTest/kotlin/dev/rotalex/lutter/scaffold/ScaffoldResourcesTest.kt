@@ -34,7 +34,8 @@ class ScaffoldResourcesTest {
     private fun generate(
         spec: ProjectSpec = wired,
         resources: Map<ResourceId, ResourceDecl> = emptyMap(),
-    ): GeneratedFiles = ScaffoldGenerator.generate(spec, GeneratedFiles(emptyList()), resources)
+        assets: List<ScaffoldAsset> = emptyList(),
+    ): GeneratedFiles = ScaffoldGenerator.generate(spec, GeneratedFiles(emptyList()), resources, null, assets)
 
     private fun paths(spec: ProjectSpec = wired): List<String> =
         generate(spec).files.map { it.path }
@@ -57,8 +58,11 @@ class ScaffoldResourcesTest {
         vararg qualifiers: Qualifier,
     ): ResourceVariant = ResourceVariant(qualifiers.toSet(), source)
 
-    private fun stringsXml(resources: Map<ResourceId, ResourceDecl>): String =
-        generate(resources = resources).files
+    private fun stringsXml(
+        resources: Map<ResourceId, ResourceDecl>,
+        assets: List<ScaffoldAsset> = emptyList(),
+    ): String =
+        generate(resources = resources, assets = assets).files
             .single { it.path == STRINGS_XML }
             .content
 
@@ -196,14 +200,17 @@ class ScaffoldResourcesTest {
         assertTrue(refusal.message.orEmpty().contains("greeting"), refusal.message.orEmpty())
     }
 
-    /** An image is declared and modeled, but Phase 20 owns its bytes; the string file ignores it. */
+    /** An image lands in the drawable directory; the string file ignores it. */
     @Test
-    fun `a non-string resource is not written`() {
+    fun `a non-string resource is not written to the string file`() {
         val resources = mapOf(
             decl("r_hero", "hero", kind = ResourceKind.Image, variants = listOf(variant(ResourceSource.Bundled("hero.png")))),
         )
 
-        val xml = stringsXml(resources)
+        val xml = stringsXml(
+            resources,
+            assets = listOf(ScaffoldAsset(ResourceId("r_hero"), emptySet(), "png", byteArrayOf(1))),
+        )
 
         assertFalse(xml.contains("<string"), xml)
         assertFalse(xml.contains("hero"), xml)

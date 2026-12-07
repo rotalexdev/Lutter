@@ -16,4 +16,6 @@ dependencies {
     // The icon glyphs render through our own name map, so only this module ever sees the
     // artifact; the catalog owns the version (the last JB icons publish) and has no core alias.
     commonMainImplementation(rootLibs.jetbrains.compose.material.icons.extended)
+    // Image decoding: the common bytes-to-bitmap entry point lives in the resources artifact.
+    commonMainImplementation(compose.components.resources)
 }

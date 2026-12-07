@@ -2,8 +2,32 @@ package dev.rotalex.lutter.codegen
 
 import dev.rotalex.lutter.model.diagnostic.Diagnostic
 
-/** One emitted file: its path under the generated root, and its full text. */
-public data class GeneratedFile(public val path: String, public val content: String)
+/** One emitted file: its path under the generated root, and its full text or raw bytes. */
+public data class GeneratedFile(
+    public val path: String,
+    public val content: String,
+    public val bytes: ByteArray? = null,
+) {
+    public constructor(path: String, bytes: ByteArray) : this(path, "", bytes)
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is GeneratedFile) return false
+        if (path != other.path || content != other.content) return false
+        return when {
+            bytes == null && other.bytes == null -> true
+            bytes != null && other.bytes != null -> bytes.contentEquals(other.bytes)
+            else -> false
+        }
+    }
+
+    override fun hashCode(): Int {
+        var result: Int = path.hashCode()
+        result = 31 * result + content.hashCode()
+        result = 31 * result + (bytes?.contentHashCode() ?: 0)
+        return result
+    }
+}
 
 /**
  * The emission result: files sorted by path, so two runs over one document agree byte

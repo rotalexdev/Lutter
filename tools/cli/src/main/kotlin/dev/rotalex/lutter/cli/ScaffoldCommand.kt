@@ -9,9 +9,12 @@ import dev.rotalex.lutter.codegen.NavigationStrategy
 import dev.rotalex.lutter.codegen.ResourceStrategy
 import dev.rotalex.lutter.codegen.StateStrategy
 import dev.rotalex.lutter.model.doc.ResourceDecl
+import dev.rotalex.lutter.model.doc.ResourceKind
+import dev.rotalex.lutter.model.doc.ResourceSource
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.ids.ResourceId
 import dev.rotalex.lutter.scaffold.ProjectSpec
+import dev.rotalex.lutter.scaffold.ScaffoldAsset
 import dev.rotalex.lutter.scaffold.ScaffoldGenerator
 import dev.rotalex.lutter.schema.component.PlatformTag
 import dev.rotalex.lutter.serialization.JsonDocumentCodec
@@ -98,10 +101,16 @@ internal object ScaffoldCommand {
         // A document is optional; a rejected one is fatal before any file exists. Decoded once and
         // handed to both halves: its codegen is the shared module's UI, its declarations are the
         // resource directory and the strategy that says where `Res` lives.
-        val decoded: UiDocument? =
-            line.option("--document")?.let { Engine.readDocument(File(it), spec.name) }
+        val documentFile: File? = line.option("--document")?.let(::File)
+        val decoded: UiDocument? = documentFile?.let { Engine.readDocument(it, spec.name) }
         val resources: Map<ResourceId, ResourceDecl> = decoded?.resources.orEmpty()
         val documentJson: String? = decoded?.let { JsonDocumentCodec.encode(it).decodeToString() }
+        val assets: List<ScaffoldAsset> =
+            if (documentFile != null && decoded != null) {
+                readAssets(documentFile, decoded)
+            } else {
+                emptyList()
+            }
         val resourceStrategy: ResourceStrategy =
             line.option("--resources-package")?.let(::ComposeResourceStrategy)
                 ?: if (resources.isNotEmpty()) {
@@ -127,7 +136,7 @@ internal object ScaffoldCommand {
             resources = resourceStrategy,
         )
         val project = try {
-            ScaffoldGenerator.generate(projectSpec, codegen, resources, documentJson)
+            ScaffoldGenerator.generate(projectSpec, codegen, resources, documentJson, assets)
         } catch (refusal: IllegalArgumentException) {
             // `ScaffoldGenerator` validates what Gradle and Kotlin will accept, and it refuses
             // in the language of the value rather than of the flag. The flag is what a caller
@@ -141,6 +150,38 @@ internal object ScaffoldCommand {
                 "(package $basePackage, platforms ${platforms.map { it.name.lowercase() }.sorted().joinToString(", ")})",
         )
         return ExitCode.Ok
+    }
+
+    /** The bundled image bytes [document] declares, read from beside [documentFile]. */
+    private fun readAssets(documentFile: File, document: UiDocument): List<ScaffoldAsset> {
+        val dir: File = documentFile.absoluteFile.parentFile
+        val assets = mutableListOf<ScaffoldAsset>()
+        for ((id, decl) in document.resources) {
+            if (decl.kind != ResourceKind.Image) continue
+            for (variant in decl.variants) {
+                val source = variant.source as? ResourceSource.Bundled ?: continue
+                val file = File(dir, source.path)
+                if (!file.canonicalPath.startsWith(dir.canonicalPath + File.separator)) {
+                    throw CliFailure(
+                        ExitCode.Unusable,
+                        "forge ${spec.name}: resource '$id' path '${source.path}' escapes the document directory",
+                    )
+                }
+                if (!file.isFile) {
+                    throw CliFailure(
+                        ExitCode.Unusable,
+                        "forge ${spec.name}: resource '$id' file '${source.path}' does not exist beside the document",
+                    )
+                }
+                assets += ScaffoldAsset(
+                    id,
+                    variant.qualifiers,
+                    source.path.substringAfterLast('.', "").lowercase(),
+                    file.readBytes(),
+                )
+            }
+        }
+        return assets
     }
 
     /**

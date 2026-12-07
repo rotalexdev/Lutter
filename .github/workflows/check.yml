@@ -448,6 +448,7 @@ jobs:
         run: |
           for relative in settings.gradle.kts build.gradle.kts gradle.properties gradle/libs.versions.toml \
                           shared/build.gradle.kts shared/src/commonMain/kotlin/GeneratedApp.kt \
+                          shared/src/commonMain/composeResources/drawable/hero.png \
                           androidApp/build.gradle.kts androidApp/src/main/AndroidManifest.xml \
                           androidApp/src/main/kotlin/com/example/sample/androidapp/MainActivity.kt \
                           androidApp/src/main/assets/document.json \
