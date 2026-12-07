@@ -294,12 +294,6 @@ class CodegenGoldenTest {
         fixture("a11y_props")
     }
 
-    /** TEMPORARY mint: dumps the generated text so the golden can be written from CI output. */
-    @Test
-    fun `mint a11y_props golden`() {
-        fail(render(generate("a11y_props")))
-    }
-
     /**
      * The harness covers what is on disk, and says the count when it does not.
      *

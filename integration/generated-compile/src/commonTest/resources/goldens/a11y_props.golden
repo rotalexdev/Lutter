@@ -63,25 +63,45 @@ public class AppNavigator(private val backStack: MutableList<Route> = mutableSta
 package dev.rotalex.lutter.generated.a11y_props.screens
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 
 @Composable
 public fun HomeScreen(modifier: Modifier = Modifier) {
     Column(
         modifier = modifier,
     ) {
-        Scaffold(
-            topBar = {
-                Text("Top")
-            },
-            floatingActionButton = {
-                Text("Add")
-            },
+        Button(
+            onClick = {},
+            modifier = Modifier
+                .semantics {
+                    contentDescription = "Save now"
+                    role = Role.Button
+                },
         ) {
-            Text("Body")
+            Text("Save")
         }
+        Checkbox(
+            checked = true,
+            onCheckedChange = { checked -> },
+            modifier = Modifier
+                .semantics {
+                    contentDescription = "Agree"
+                    hideFromAccessibility()
+                    set(
+                        SemanticsPropertyKey("lutterFocusOrder"),
+                        2,
+                    )
+                },
+        )
     }
 }

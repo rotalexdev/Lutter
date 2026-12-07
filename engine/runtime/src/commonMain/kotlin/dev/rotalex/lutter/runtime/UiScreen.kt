@@ -16,6 +16,12 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.Color
@@ -48,6 +54,7 @@ import dev.rotalex.lutter.model.expr.TypedExpr
 import dev.rotalex.lutter.model.ids.ComponentDeclId
 import dev.rotalex.lutter.model.ids.EventKey
 import dev.rotalex.lutter.model.ids.NodeId
+import dev.rotalex.lutter.model.ids.A11yPropertyKeys
 import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.ParamName
 import dev.rotalex.lutter.model.ids.PropertyKey
@@ -501,12 +508,37 @@ internal class DefaultRenderScope(
      * on a node the document wrote. The root's own modifiers follow, which is the order the
      * modifier list would have had if the two bodies were one node.
      */
+    /**
+     * This chain plus the one semantics segment for the accessibility props [node] authors.
+     *
+     * Specified-origin only, mirroring the generated chain: a default-filled role grows no
+     * segment the author did not ask for, and a breakpoint override (synthesized Specified)
+     * does. Focus order rides a custom property because Compose has no numeric one.
+     */
+    private fun Modifier.withA11ySemantics(node: ResolvedNode): Modifier {
+        fun authored(key: PropertyKey): Value? =
+            (node.props[key]?.takeIf { it.origin == PropOrigin.Specified }?.value as? PropertyValue.Const)?.value
+
+        val label: String? = (authored(A11yPropertyKeys.Label) as? Value.Str)?.v
+        val role: Role? = (authored(A11yPropertyKeys.Role) as? Value.Str)?.v?.let { roleNamed(it) }
+        val hidden: Boolean = (authored(A11yPropertyKeys.Hidden) as? Value.Bool)?.v == true
+        val focusOrder: Int? = (authored(A11yPropertyKeys.FocusOrder) as? Value.Int32)?.v
+        if (label == null && role == null && !hidden && focusOrder == null) return this
+        return semantics {
+            if (label != null) contentDescription = label
+            if (role != null) this.role = role
+            if (hidden) hideFromAccessibility()
+            if (focusOrder != null) set(FocusOrderProperty, focusOrder)
+        }
+    }
+
     override fun modifierFor(node: ResolvedNode): Modifier {
         var current: Modifier = if (node.id == instanceRoot) instanceModifier else Modifier
         for (entry in node.modifiers) {
             val applier = runtime.modifiers[entry.type] ?: continue
             current = applier.apply(current, entry.args, ScopeBag(node.scopes, handle))
         }
+        current = current.withA11ySemantics(node)
         // The editor's one measurement hook, and the reason it is appended here rather than by
         // wrapping the renderer's output: `Modifier.weight` on a slot child is parent data a `Row`
         // reads from its own child, so an extra `Box` between the two would silently drop it and
@@ -660,3 +692,22 @@ internal class Expanded(
  * Model colour to compose colour. Same packed layout, so a reinterpretation.
  */
 public fun ColorArgb.toCompose(): Color = Color(argb)
+
+/** The custom semantics key the declared focus position travels under, on both backends. */
+private val FocusOrderProperty: SemanticsPropertyKey<Int> = SemanticsPropertyKey("lutterFocusOrder")
+
+/** The Compose role [name] spells, or null when it names none of them. */
+private fun roleNamed(name: String): Role? = when (name) {
+    "Button" -> Role.Button
+    "Checkbox" -> Role.Checkbox
+    "DropdownList" -> Role.DropdownList
+    "Image" -> Role.Image
+    "ProgressBar" -> Role.ProgressBar
+    "RadioButton" -> Role.RadioButton
+    "ScrollBar" -> Role.ScrollBar
+    "Slider" -> Role.Slider
+    "Switch" -> Role.Switch
+    "Tab" -> Role.Tab
+    else -> null
+}
+
