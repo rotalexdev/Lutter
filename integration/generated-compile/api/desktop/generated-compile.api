@@ -322,6 +322,15 @@ public final class dev/rotalex/lutter/generated/breakpoint_adapt/AppNavigator {
 	public final fun navigate (Ldev/rotalex/lutter/generated/breakpoint_adapt/Route;)V
 }
 
+public final class dev/rotalex/lutter/generated/breakpoint_adapt/ComposableSingletons$AppKt {
+	public static final field INSTANCE Ldev/rotalex/lutter/generated/breakpoint_adapt/ComposableSingletons$AppKt;
+	public fun <init> ()V
+	public final fun getLambda$-715301553$dev_rotalex_lutter_generated_compile ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$1090718764$dev_rotalex_lutter_generated_compile ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$1784817034$dev_rotalex_lutter_generated_compile ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$1880763789$dev_rotalex_lutter_generated_compile ()Lkotlin/jvm/functions/Function2;
+}
+
 public abstract interface class dev/rotalex/lutter/generated/breakpoint_adapt/DialogHost {
 	public abstract fun show (Ljava/lang/String;Ljava/lang/String;)V
 	public abstract fun showSheet (Ljava/lang/String;Ljava/lang/String;)V
@@ -344,6 +353,72 @@ public abstract interface class dev/rotalex/lutter/generated/breakpoint_adapt/Sn
 
 public final class dev/rotalex/lutter/generated/breakpoint_adapt/screens/HomeScreenKt {
 	public static final fun HomeScreen (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public abstract interface class dev/rotalex/lutter/generated/breakpoint_nav/AppHost {
+}
+
+public final class dev/rotalex/lutter/generated/breakpoint_nav/AppKt {
+	public static final fun AppRoot (Ldev/rotalex/lutter/generated/breakpoint_nav/AppNavigator;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/rotalex/lutter/generated/breakpoint_nav/AppNavigator {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun back ()Z
+	public final fun getCurrent ()Ldev/rotalex/lutter/generated/breakpoint_nav/Route;
+	public final fun navigate (Ldev/rotalex/lutter/generated/breakpoint_nav/Route;)V
+}
+
+public final class dev/rotalex/lutter/generated/breakpoint_nav/ComposableSingletons$AppKt {
+	public static final field INSTANCE Ldev/rotalex/lutter/generated/breakpoint_nav/ComposableSingletons$AppKt;
+	public fun <init> ()V
+	public final fun getLambda$-1020205296$dev_rotalex_lutter_generated_compile ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-105872885$dev_rotalex_lutter_generated_compile ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-79779539$dev_rotalex_lutter_generated_compile ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$1295792116$dev_rotalex_lutter_generated_compile ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$1391738871$dev_rotalex_lutter_generated_compile ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$2086620438$dev_rotalex_lutter_generated_compile ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$280600121$dev_rotalex_lutter_generated_compile ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$46182094$dev_rotalex_lutter_generated_compile ()Lkotlin/jvm/functions/Function2;
+}
+
+public abstract interface class dev/rotalex/lutter/generated/breakpoint_nav/DialogHost {
+	public abstract fun show (Ljava/lang/String;Ljava/lang/String;)V
+	public abstract fun showSheet (Ljava/lang/String;Ljava/lang/String;)V
+}
+
+public abstract interface class dev/rotalex/lutter/generated/breakpoint_nav/Route {
+}
+
+public final class dev/rotalex/lutter/generated/breakpoint_nav/Route$Home : dev/rotalex/lutter/generated/breakpoint_nav/Route {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/rotalex/lutter/generated/breakpoint_nav/Route$Home;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/rotalex/lutter/generated/breakpoint_nav/Route$Settings : dev/rotalex/lutter/generated/breakpoint_nav/Route {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/rotalex/lutter/generated/breakpoint_nav/Route$Settings;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/rotalex/lutter/generated/breakpoint_nav/SnackbarHost {
+	public abstract fun show (Ljava/lang/String;)V
+}
+
+public final class dev/rotalex/lutter/generated/breakpoint_nav/screens/HomeScreenKt {
+	public static final fun HomeScreen (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/rotalex/lutter/generated/breakpoint_nav/screens/SettingsScreenKt {
+	public static final fun SettingsScreen (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
 public abstract interface class dev/rotalex/lutter/generated/button_host_call/AppHost {
@@ -693,6 +768,7 @@ public final class dev/rotalex/lutter/generated/compile/ComposableSingletons$Gen
 	public final fun getLambda$-893056956$dev_rotalex_lutter_generated_compile ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$-992947383$dev_rotalex_lutter_generated_compile ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$1034315625$dev_rotalex_lutter_generated_compile ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$1141569669$dev_rotalex_lutter_generated_compile ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$1274756905$dev_rotalex_lutter_generated_compile ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$1290839183$dev_rotalex_lutter_generated_compile ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$1374647332$dev_rotalex_lutter_generated_compile ()Lkotlin/jvm/functions/Function3;

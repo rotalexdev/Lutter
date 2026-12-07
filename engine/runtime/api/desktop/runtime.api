@@ -10,6 +10,13 @@ public abstract interface class dev/rotalex/lutter/runtime/ComponentRenderer {
 	public abstract fun Render (Ldev/rotalex/lutter/analysis/resolved/ResolvedNode;Ldev/rotalex/lutter/runtime/RenderScope;Landroidx/compose/runtime/Composer;I)V
 }
 
+public final class dev/rotalex/lutter/runtime/ComposableSingletons$UiScreenKt {
+	public static final field INSTANCE Ldev/rotalex/lutter/runtime/ComposableSingletons$UiScreenKt;
+	public fun <init> ()V
+	public final fun getLambda$1040131199$dev_rotalex_lutter_runtime ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$848142184$dev_rotalex_lutter_runtime ()Lkotlin/jvm/functions/Function2;
+}
+
 public final class dev/rotalex/lutter/runtime/Implementations {
 	public static final field $stable I
 	public static final field Companion Ldev/rotalex/lutter/runtime/Implementations$Companion;
