@@ -175,7 +175,8 @@ private fun iconProps(
     val props = mutableMapOf<PropertyKey, PropertyValue>()
     for (property: PropertySpec<*> in spec.properties) {
         if (!property.required) continue
-        if (unfillableResource(property)) return null
+        val lookup: Boolean = property.key == ICON_SET || property.key == ICON_NAME
+        if (!lookup && unfillableResource(property)) return null
         val value: Value = when (property.key) {
             ICON_SET -> Value.Str(set.name)
             ICON_NAME -> Value.Str(name)
