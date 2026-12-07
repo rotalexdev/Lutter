@@ -284,12 +284,6 @@ class CodegenGoldenTest {
         fixture("breakpoint_adapt")
     }
 
-    /** TEMPORARY mint: dumps the generated text so the golden can be written from CI output. */
-    @Test
-    fun `mint breakpoint_adapt golden`() {
-        fail(render(generate("breakpoint_adapt")))
-    }
-
     /**
      * The harness covers what is on disk, and says the count when it does not.
      *
