@@ -37,7 +37,7 @@ public object SliderSpec {
         metadata(displayName = "Slider", category = Category.Input)
         property(value)
         property(AccessibilitySpecs.label)
-        property(AccessibilitySpecs.role("Slider"))
+        property(AccessibilitySpecs.role(null))
         property(AccessibilitySpecs.hidden)
         property(AccessibilitySpecs.focusOrder)
 

@@ -702,10 +702,7 @@ private fun roleNamed(name: String): Role? = when (name) {
     "Checkbox" -> Role.Checkbox
     "DropdownList" -> Role.DropdownList
     "Image" -> Role.Image
-    "ProgressBar" -> Role.ProgressBar
     "RadioButton" -> Role.RadioButton
-    "ScrollBar" -> Role.ScrollBar
-    "Slider" -> Role.Slider
     "Switch" -> Role.Switch
     "Tab" -> Role.Tab
     else -> null

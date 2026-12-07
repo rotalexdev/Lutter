@@ -2367,10 +2367,7 @@ private val RoleNames: Set<String> = setOf(
     "Checkbox",
     "DropdownList",
     "Image",
-    "ProgressBar",
     "RadioButton",
-    "ScrollBar",
-    "Slider",
     "Switch",
     "Tab",
 )
