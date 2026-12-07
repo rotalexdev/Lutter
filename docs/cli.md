@@ -207,7 +207,8 @@ UI to host, and the entry points say so instead of pretending otherwise.
 The generated screens are compiled Compose: they need no engine runtime to run, so the project
 resolves only Maven artifacts (Compose, the strategy libraries, `Res`). A document whose screens
 demand host, snackbar or dialog receivers is refused by name, because the scaffolded host does
-not supply them yet.
+not supply them yet. File resources are not copied: generated code has no spelling for file
+bytes, so they stay runtime-only data for interpreted hosts.
 
 ## Loading plugins
 

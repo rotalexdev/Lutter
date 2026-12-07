@@ -42,6 +42,12 @@ class DocumentResourcesTest {
                 kind = ResourceKind.Image,
                 variants = listOf(ResourceVariant(emptySet(), ResourceSource.Text("not a string"))),
             ),
+            ResourceId("r_home_icon") to ResourceDecl(
+                id = ResourceId("r_home_icon"),
+                name = "home_icon",
+                kind = ResourceKind.Icon,
+                variants = listOf(ResourceVariant(emptySet(), ResourceSource.Text("material/home"))),
+            ),
         ),
     )
 
@@ -49,6 +55,11 @@ class DocumentResourcesTest {
     fun `the locale variant answers its locale and the unqualified one answers the rest`() {
         assertEquals("Hola", resources.stringOrNull(ResourceId("r_greeting"), "es"))
         assertEquals("Hello", resources.stringOrNull(ResourceId("r_greeting"), "en"))
+    }
+
+    @Test
+    fun `an icon resource answers its alias text`() {
+        assertEquals("material/home", resources.stringOrNull(ResourceId("r_home_icon"), "en"))
     }
 
     @Test

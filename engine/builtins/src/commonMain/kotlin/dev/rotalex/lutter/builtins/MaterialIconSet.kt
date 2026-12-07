@@ -1,5 +1,6 @@
 package dev.rotalex.lutter.builtins
 
+import dev.rotalex.lutter.model.doc.ResourceKind
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.type.TypeRef
 import dev.rotalex.lutter.schema.component.Category
@@ -55,8 +56,12 @@ public object IconSpec {
     /** Which registered set the icon resolves through. MVP ships exactly one. */
     public val set: PropertySpec<String> = prop("set", TypeRef.Str, required = true)
 
-    /** The icon's name inside that set, e.g. `home`. */
-    public val name: PropertySpec<String> = prop("name", TypeRef.Str, required = true)
+    /**
+     * The icon's name inside that set, e.g. `home`, or a reference to an `Icon` resource
+     * whose unqualified text variant is the `set/name` alias.
+     */
+    public val name: PropertySpec<String> =
+        prop("name", TypeRef.Str, required = true, resourceKind = ResourceKind.Icon)
 
     /** The spec renderers, validation and codegen share. */
     public val spec: ComponentSpec = componentSpec(ComponentType("m3.Icon"), version = 1) {
