@@ -44,6 +44,7 @@ import dev.rotalex.lutter.schema.component.EmitterId
 import dev.rotalex.lutter.schema.component.EmitCase
 import dev.rotalex.lutter.schema.component.EventBinding
 import dev.rotalex.lutter.schema.component.KotlinSymbol
+import dev.rotalex.lutter.schema.component.IterationSpec
 import dev.rotalex.lutter.schema.component.LambdaTarget
 import dev.rotalex.lutter.schema.component.ParamBinding
 import dev.rotalex.lutter.schema.component.Positional
@@ -1979,10 +1980,10 @@ public class KotlinGenerator<A : Any, T : Any>(
             val call: KtExpr = emitNode(child, false, inner) ?: return null
             body += guardedStatement(child, call) ?: KtStmt.Expr(call)
         }
-        val core: List<KtStmt> = if (slot?.iteration == null) {
+        val iteration: IterationSpec? = slot?.iteration
+        val core: List<KtStmt> = if (iteration == null) {
             body
         } else {
-            val iteration = slot.iteration
             val written: ResolvedProp = node.props[iteration.source] ?: run {
                 refuse(
                     DiagnosticCodes.CodegenStrategyUnsupported,
