@@ -299,12 +299,6 @@ class CodegenGoldenTest {
         fixture("theme_dark")
     }
 
-    /** TEMPORARY mint: dumps the generated text so the golden can be written from CI output. */
-    @Test
-    fun `mint theme_dark golden`() {
-        fail(render(generate("theme_dark")))
-    }
-
     /**
      * The export and the emission agree token for token: every colour `tokens.json` publishes
      * appears in the generated theme files, so a hand-edited export cannot drift from the code.
