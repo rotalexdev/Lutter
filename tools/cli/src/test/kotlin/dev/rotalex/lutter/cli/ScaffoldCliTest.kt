@@ -262,7 +262,14 @@ class ScaffoldCliTest {
             output(),
             "shared/src/commonMain/composeResources/drawable/hero.png",
         ).readBytes()
-        assertEquals("fake png bytes", copied.decodeToString())
+        assertTrue(
+            copied.contentEquals(
+                java.util.Base64.getDecoder().decode(
+                    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=",
+                ),
+            ),
+            "the scaffolded drawable is not the embedded payload",
+        )
     }
 
     /** A payload whose hash lies is refused before anything is written. */
@@ -281,11 +288,11 @@ class ScaffoldCliTest {
         val hash: String = if (corrupt) {
             "0000000000000000000000000000000000000000000000000000000000000000"
         } else {
-            "86610c40efe63f0a46c58c4b605c164b4ffa3a3ad3f1dcf13e6ba4c59cb3ce16"
+            "155412fe85a0c2ada29621a09e9b7a9bdedf09ce0ecd7ac3e44da103f3564b6d"
         }
         return IMAGE_DOCUMENT.replace(
             """{"type": "bundled", "path": "hero.png"}""",
-            """{"type": "embedded", "hash": "$hash", "data": "ZmFrZSBwbmcgYnl0ZXM="}""",
+            """{"type": "embedded", "hash": "$hash", "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII="}""",
         )
     }
 
