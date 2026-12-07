@@ -294,8 +294,9 @@ internal object ThemeEmitter {
                         KtSymbolRef(KotlinSymbol("androidx.compose.runtime", "compositionLocalOf")),
                     ),
                     listOf(
+                        KtArg("policy", KtExpr.Literal("null")),
                         KtArg(
-                            null,
+                            "defaultFactory",
                             KtExpr.Lambda(
                                 emptyList(),
                                 listOf(
