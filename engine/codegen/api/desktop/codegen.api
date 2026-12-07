@@ -208,12 +208,16 @@ public final class dev/rotalex/lutter/codegen/GenPlanKt {
 }
 
 public final class dev/rotalex/lutter/codegen/GeneratedFile {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;[B)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;[BILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;[B)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/rotalex/lutter/codegen/GeneratedFile;
-	public static synthetic fun copy$default (Ldev/rotalex/lutter/codegen/GeneratedFile;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/rotalex/lutter/codegen/GeneratedFile;
+	public final fun component3 ()[B
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;[B)Ldev/rotalex/lutter/codegen/GeneratedFile;
+	public static synthetic fun copy$default (Ldev/rotalex/lutter/codegen/GeneratedFile;Ljava/lang/String;Ljava/lang/String;[BILjava/lang/Object;)Ldev/rotalex/lutter/codegen/GeneratedFile;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBytes ()[B
 	public final fun getContent ()Ljava/lang/String;
 	public final fun getPath ()Ljava/lang/String;
 	public fun hashCode ()I
