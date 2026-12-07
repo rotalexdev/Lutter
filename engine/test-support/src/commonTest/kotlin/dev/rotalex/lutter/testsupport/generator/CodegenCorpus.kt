@@ -457,6 +457,11 @@ private fun contentViolations(file: CorpusFile, outcome: CorpusOutcome): List<St
     // The trailing newline leaves one empty tail, which is not a line.
     val lines = content.split('\n').dropLast(1)
 
+    // The header, package and import rules are source rules. Data files such as
+    // `theme/tokens.json` still owe the text rules above, but they have no Kotlin
+    // package or import block for the printer rules below to judge.
+    if (!file.path.endsWith(".kt")) return violations
+
     if (lines.firstOrNull() != CORPUS_HEADER) {
         violations += "'${file.path}' does not open with the minimal header: '${lines.firstOrNull()}'"
     }
