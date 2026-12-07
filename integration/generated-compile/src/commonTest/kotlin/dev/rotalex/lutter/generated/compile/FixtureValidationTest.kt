@@ -51,6 +51,7 @@ class FixtureValidationTest {
                 "column_padding",
                 "column_text",
                 "component_param_slot",
+                "demo_desktop_showcase",
                 "dialog_basic",
                 "divider_height",
                 "expression_corpus",

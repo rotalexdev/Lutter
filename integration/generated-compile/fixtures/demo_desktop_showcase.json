@@ -1,0 +1,1775 @@
+{
+  "format": "forge.ui-document",
+  "formatVersion": 1,
+  "schemaVersion": 1,
+  "payload": {
+    "app": {
+      "packageName": "com.example.conformance",
+      "startPage": "p_home"
+    },
+    "components": {},
+    "meta": {
+      "name": "DemoDesktopShowcase"
+    },
+    "nodes": {
+      "n_logo_icon": {
+        "id": "n_logo_icon",
+        "props": {
+          "set": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "material"
+            }
+          },
+          "name": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "home"
+            }
+          }
+        },
+        "type": "m3.Icon"
+      },
+      "n_logo": {
+        "id": "n_logo",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Lutter"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_brand": {
+        "id": "n_brand",
+        "slots": {
+          "children": [
+            "n_logo_icon",
+            "n_logo"
+          ]
+        },
+        "type": "core.Row",
+        "props": {
+          "spacing": {
+            "type": "const",
+            "value": {
+              "type": "dp",
+              "v": 8
+            }
+          }
+        }
+      },
+      "n_tagline": {
+        "id": "n_tagline",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Showcase workspace"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_side_divider": {
+        "id": "n_side_divider",
+        "modifiers": [
+          {
+            "type": "layout.height",
+            "args": {
+              "height": {
+                "type": "const",
+                "value": {
+                  "type": "dp",
+                  "v": 2
+                }
+              }
+            }
+          }
+        ],
+        "type": "m3.Divider"
+      },
+      "n_nav_dashboard_label": {
+        "id": "n_nav_dashboard_label",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Dashboard"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_nav_dashboard": {
+        "id": "n_nav_dashboard",
+        "slots": {
+          "content": [
+            "n_nav_dashboard_label"
+          ]
+        },
+        "type": "m3.Button"
+      },
+      "n_nav_tasks_label": {
+        "id": "n_nav_tasks_label",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Tasks"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_nav_tasks": {
+        "id": "n_nav_tasks",
+        "slots": {
+          "content": [
+            "n_nav_tasks_label"
+          ]
+        },
+        "type": "m3.Button"
+      },
+      "n_nav_calendar_label": {
+        "id": "n_nav_calendar_label",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Calendar"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_nav_calendar": {
+        "id": "n_nav_calendar",
+        "slots": {
+          "content": [
+            "n_nav_calendar_label"
+          ]
+        },
+        "type": "m3.Button"
+      },
+      "n_nav_reports_label": {
+        "id": "n_nav_reports_label",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Reports"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_nav_reports": {
+        "id": "n_nav_reports",
+        "slots": {
+          "content": [
+            "n_nav_reports_label"
+          ]
+        },
+        "type": "m3.Button"
+      },
+      "n_nav_settings_label": {
+        "id": "n_nav_settings_label",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Settings"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_nav_settings": {
+        "id": "n_nav_settings",
+        "slots": {
+          "content": [
+            "n_nav_settings_label"
+          ]
+        },
+        "type": "m3.Button"
+      },
+      "n_spacer": {
+        "id": "n_spacer",
+        "modifiers": [
+          {
+            "type": "layout.height",
+            "args": {
+              "height": {
+                "type": "const",
+                "value": {
+                  "type": "dp",
+                  "v": 24
+                }
+              }
+            }
+          }
+        ],
+        "type": "core.Box"
+      },
+      "n_phase_title": {
+        "id": "n_phase_title",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Phase 19.5"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_phase_sub": {
+        "id": "n_phase_sub",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Desktop demo"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_phase_note": {
+        "id": "n_phase_note",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Rendered by generated code"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_phase_body": {
+        "id": "n_phase_body",
+        "slots": {
+          "children": [
+            "n_phase_title",
+            "n_phase_sub",
+            "n_phase_note"
+          ]
+        },
+        "type": "core.Column",
+        "props": {
+          "spacing": {
+            "type": "const",
+            "value": {
+              "type": "dp",
+              "v": 4
+            }
+          }
+        },
+        "modifiers": [
+          {
+            "type": "layout.padding",
+            "args": {
+              "all": {
+                "type": "const",
+                "value": {
+                  "type": "dp",
+                  "v": 16
+                }
+              }
+            }
+          }
+        ]
+      },
+      "n_phase_card": {
+        "id": "n_phase_card",
+        "slots": {
+          "content": [
+            "n_phase_body"
+          ]
+        },
+        "type": "m3.Card"
+      },
+      "n_side": {
+        "id": "n_side",
+        "slots": {
+          "children": [
+            "n_brand",
+            "n_tagline",
+            "n_side_divider",
+            "n_nav_dashboard",
+            "n_nav_tasks",
+            "n_nav_calendar",
+            "n_nav_reports",
+            "n_nav_settings",
+            "n_spacer",
+            "n_phase_card"
+          ]
+        },
+        "type": "core.Column",
+        "props": {
+          "spacing": {
+            "type": "const",
+            "value": {
+              "type": "dp",
+              "v": 12
+            }
+          }
+        },
+        "modifiers": [
+          {
+            "type": "layout.width",
+            "args": {
+              "width": {
+                "type": "const",
+                "value": {
+                  "type": "dp",
+                  "v": 280
+                }
+              }
+            }
+          },
+          {
+            "type": "layout.padding",
+            "args": {
+              "all": {
+                "type": "const",
+                "value": {
+                  "type": "dp",
+                  "v": 20
+                }
+              }
+            }
+          }
+        ]
+      },
+      "n_greeting": {
+        "id": "n_greeting",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Good morning, Ada"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_subtitle": {
+        "id": "n_subtitle",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Here is what is happening today"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_header_texts": {
+        "id": "n_header_texts",
+        "slots": {
+          "children": [
+            "n_greeting",
+            "n_subtitle"
+          ]
+        },
+        "type": "core.Column",
+        "props": {
+          "spacing": {
+            "type": "const",
+            "value": {
+              "type": "dp",
+              "v": 4
+            }
+          }
+        },
+        "modifiers": [
+          {
+            "type": "layout.weight",
+            "args": {
+              "weight": {
+                "type": "const",
+                "value": {
+                  "type": "f32",
+                  "v": 1
+                }
+              }
+            }
+          }
+        ]
+      },
+      "n_clock": {
+        "id": "n_clock",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Tue 9:00"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_header": {
+        "id": "n_header",
+        "slots": {
+          "children": [
+            "n_header_texts",
+            "n_clock"
+          ]
+        },
+        "type": "core.Row",
+        "props": {
+          "spacing": {
+            "type": "const",
+            "value": {
+              "type": "dp",
+              "v": 16
+            }
+          }
+        },
+        "modifiers": [
+          {
+            "type": "layout.fillMaxWidth"
+          }
+        ]
+      },
+      "n_stat_open_label": {
+        "id": "n_stat_open_label",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "OPEN TASKS"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_stat_open_value": {
+        "id": "n_stat_open_value",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "12"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_stat_open_delta": {
+        "id": "n_stat_open_delta",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "+3 today"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_stat_open_body": {
+        "id": "n_stat_open_body",
+        "slots": {
+          "children": [
+            "n_stat_open_label",
+            "n_stat_open_value",
+            "n_stat_open_delta"
+          ]
+        },
+        "type": "core.Column",
+        "props": {
+          "spacing": {
+            "type": "const",
+            "value": {
+              "type": "dp",
+              "v": 4
+            }
+          }
+        },
+        "modifiers": [
+          {
+            "type": "layout.padding",
+            "args": {
+              "all": {
+                "type": "const",
+                "value": {
+                  "type": "dp",
+                  "v": 16
+                }
+              }
+            }
+          }
+        ]
+      },
+      "n_stat_open": {
+        "id": "n_stat_open",
+        "slots": {
+          "content": [
+            "n_stat_open_body"
+          ]
+        },
+        "type": "m3.Card",
+        "modifiers": [
+          {
+            "type": "layout.weight",
+            "args": {
+              "weight": {
+                "type": "const",
+                "value": {
+                  "type": "f32",
+                  "v": 1
+                }
+              }
+            }
+          }
+        ]
+      },
+      "n_stat_done_label": {
+        "id": "n_stat_done_label",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "DONE"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_stat_done_value": {
+        "id": "n_stat_done_value",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "8"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_stat_done_delta": {
+        "id": "n_stat_done_delta",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "+5 today"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_stat_done_body": {
+        "id": "n_stat_done_body",
+        "slots": {
+          "children": [
+            "n_stat_done_label",
+            "n_stat_done_value",
+            "n_stat_done_delta"
+          ]
+        },
+        "type": "core.Column",
+        "props": {
+          "spacing": {
+            "type": "const",
+            "value": {
+              "type": "dp",
+              "v": 4
+            }
+          }
+        },
+        "modifiers": [
+          {
+            "type": "layout.padding",
+            "args": {
+              "all": {
+                "type": "const",
+                "value": {
+                  "type": "dp",
+                  "v": 16
+                }
+              }
+            }
+          }
+        ]
+      },
+      "n_stat_done": {
+        "id": "n_stat_done",
+        "slots": {
+          "content": [
+            "n_stat_done_body"
+          ]
+        },
+        "type": "m3.Card",
+        "modifiers": [
+          {
+            "type": "layout.weight",
+            "args": {
+              "weight": {
+                "type": "const",
+                "value": {
+                  "type": "f32",
+                  "v": 1
+                }
+              }
+            }
+          }
+        ]
+      },
+      "n_stat_focus_label": {
+        "id": "n_stat_focus_label",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "FOCUS"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_stat_focus_value": {
+        "id": "n_stat_focus_value",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "4h 30m"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_stat_focus_delta": {
+        "id": "n_stat_focus_delta",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "On track"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_stat_focus_body": {
+        "id": "n_stat_focus_body",
+        "slots": {
+          "children": [
+            "n_stat_focus_label",
+            "n_stat_focus_value",
+            "n_stat_focus_delta"
+          ]
+        },
+        "type": "core.Column",
+        "props": {
+          "spacing": {
+            "type": "const",
+            "value": {
+              "type": "dp",
+              "v": 4
+            }
+          }
+        },
+        "modifiers": [
+          {
+            "type": "layout.padding",
+            "args": {
+              "all": {
+                "type": "const",
+                "value": {
+                  "type": "dp",
+                  "v": 16
+                }
+              }
+            }
+          }
+        ]
+      },
+      "n_stat_focus": {
+        "id": "n_stat_focus",
+        "slots": {
+          "content": [
+            "n_stat_focus_body"
+          ]
+        },
+        "type": "m3.Card",
+        "modifiers": [
+          {
+            "type": "layout.weight",
+            "args": {
+              "weight": {
+                "type": "const",
+                "value": {
+                  "type": "f32",
+                  "v": 1
+                }
+              }
+            }
+          }
+        ]
+      },
+      "n_stat_bugs_label": {
+        "id": "n_stat_bugs_label",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "BUGS"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_stat_bugs_value": {
+        "id": "n_stat_bugs_value",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "2"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_stat_bugs_delta": {
+        "id": "n_stat_bugs_delta",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "-1 this week"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_stat_bugs_body": {
+        "id": "n_stat_bugs_body",
+        "slots": {
+          "children": [
+            "n_stat_bugs_label",
+            "n_stat_bugs_value",
+            "n_stat_bugs_delta"
+          ]
+        },
+        "type": "core.Column",
+        "props": {
+          "spacing": {
+            "type": "const",
+            "value": {
+              "type": "dp",
+              "v": 4
+            }
+          }
+        },
+        "modifiers": [
+          {
+            "type": "layout.padding",
+            "args": {
+              "all": {
+                "type": "const",
+                "value": {
+                  "type": "dp",
+                  "v": 16
+                }
+              }
+            }
+          }
+        ]
+      },
+      "n_stat_bugs": {
+        "id": "n_stat_bugs",
+        "slots": {
+          "content": [
+            "n_stat_bugs_body"
+          ]
+        },
+        "type": "m3.Card",
+        "modifiers": [
+          {
+            "type": "layout.weight",
+            "args": {
+              "weight": {
+                "type": "const",
+                "value": {
+                  "type": "f32",
+                  "v": 1
+                }
+              }
+            }
+          }
+        ]
+      },
+      "n_stats": {
+        "id": "n_stats",
+        "slots": {
+          "children": [
+            "n_stat_open",
+            "n_stat_done",
+            "n_stat_focus",
+            "n_stat_bugs"
+          ]
+        },
+        "type": "core.Row",
+        "props": {
+          "spacing": {
+            "type": "const",
+            "value": {
+              "type": "dp",
+              "v": 16
+            }
+          }
+        },
+        "modifiers": [
+          {
+            "type": "layout.fillMaxWidth"
+          }
+        ]
+      },
+      "n_task1_check": {
+        "id": "n_task1_check",
+        "props": {
+          "checked": {
+            "type": "const",
+            "value": {
+              "type": "bool",
+              "v": true
+            }
+          }
+        },
+        "type": "m3.Checkbox"
+      },
+      "n_task1_label": {
+        "id": "n_task1_label",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Ship Phase 19.5 demo"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_task1_time": {
+        "id": "n_task1_time",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "09:00"
+            }
+          }
+        },
+        "type": "m3.Text",
+        "modifiers": [
+          {
+            "type": "layout.weight",
+            "args": {
+              "weight": {
+                "type": "const",
+                "value": {
+                  "type": "f32",
+                  "v": 1
+                }
+              }
+            }
+          }
+        ]
+      },
+      "n_task1": {
+        "id": "n_task1",
+        "slots": {
+          "children": [
+            "n_task1_check",
+            "n_task1_label",
+            "n_task1_time"
+          ]
+        },
+        "type": "core.Row",
+        "props": {
+          "spacing": {
+            "type": "const",
+            "value": {
+              "type": "dp",
+              "v": 12
+            }
+          }
+        },
+        "modifiers": [
+          {
+            "type": "layout.fillMaxWidth"
+          }
+        ]
+      },
+      "n_task2_check": {
+        "id": "n_task2_check",
+        "props": {
+          "checked": {
+            "type": "const",
+            "value": {
+              "type": "bool",
+              "v": false
+            }
+          }
+        },
+        "type": "m3.Checkbox"
+      },
+      "n_task2_label": {
+        "id": "n_task2_label",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Review conformance dumps"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_task2_time": {
+        "id": "n_task2_time",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "11:30"
+            }
+          }
+        },
+        "type": "m3.Text",
+        "modifiers": [
+          {
+            "type": "layout.weight",
+            "args": {
+              "weight": {
+                "type": "const",
+                "value": {
+                  "type": "f32",
+                  "v": 1
+                }
+              }
+            }
+          }
+        ]
+      },
+      "n_task2": {
+        "id": "n_task2",
+        "slots": {
+          "children": [
+            "n_task2_check",
+            "n_task2_label",
+            "n_task2_time"
+          ]
+        },
+        "type": "core.Row",
+        "props": {
+          "spacing": {
+            "type": "const",
+            "value": {
+              "type": "dp",
+              "v": 12
+            }
+          }
+        },
+        "modifiers": [
+          {
+            "type": "layout.fillMaxWidth"
+          }
+        ]
+      },
+      "n_task3_check": {
+        "id": "n_task3_check",
+        "props": {
+          "checked": {
+            "type": "const",
+            "value": {
+              "type": "bool",
+              "v": false
+            }
+          }
+        },
+        "type": "m3.Checkbox"
+      },
+      "n_task3_label": {
+        "id": "n_task3_label",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Prepare Phase 20 notes"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_task3_time": {
+        "id": "n_task3_time",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "14:00"
+            }
+          }
+        },
+        "type": "m3.Text",
+        "modifiers": [
+          {
+            "type": "layout.weight",
+            "args": {
+              "weight": {
+                "type": "const",
+                "value": {
+                  "type": "f32",
+                  "v": 1
+                }
+              }
+            }
+          }
+        ]
+      },
+      "n_task3": {
+        "id": "n_task3",
+        "slots": {
+          "children": [
+            "n_task3_check",
+            "n_task3_label",
+            "n_task3_time"
+          ]
+        },
+        "type": "core.Row",
+        "props": {
+          "spacing": {
+            "type": "const",
+            "value": {
+              "type": "dp",
+              "v": 12
+            }
+          }
+        },
+        "modifiers": [
+          {
+            "type": "layout.fillMaxWidth"
+          }
+        ]
+      },
+      "n_div1": {
+        "id": "n_div1",
+        "modifiers": [
+          {
+            "type": "layout.height",
+            "args": {
+              "height": {
+                "type": "const",
+                "value": {
+                  "type": "dp",
+                  "v": 1
+                }
+              }
+            }
+          }
+        ],
+        "type": "m3.Divider"
+      },
+      "n_div2": {
+        "id": "n_div2",
+        "modifiers": [
+          {
+            "type": "layout.height",
+            "args": {
+              "height": {
+                "type": "const",
+                "value": {
+                  "type": "dp",
+                  "v": 1
+                }
+              }
+            }
+          }
+        ],
+        "type": "m3.Divider"
+      },
+      "n_deep_check": {
+        "id": "n_deep_check",
+        "props": {
+          "selected": {
+            "type": "const",
+            "value": {
+              "type": "bool",
+              "v": true
+            }
+          }
+        },
+        "type": "m3.RadioButton"
+      },
+      "n_deep_label": {
+        "id": "n_deep_label",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Deep work"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_deep": {
+        "id": "n_deep",
+        "slots": {
+          "children": [
+            "n_deep_check",
+            "n_deep_label"
+          ]
+        },
+        "type": "core.Row",
+        "props": {
+          "spacing": {
+            "type": "const",
+            "value": {
+              "type": "dp",
+              "v": 12
+            }
+          }
+        }
+      },
+      "n_meet_check": {
+        "id": "n_meet_check",
+        "props": {
+          "selected": {
+            "type": "const",
+            "value": {
+              "type": "bool",
+              "v": false
+            }
+          }
+        },
+        "type": "m3.RadioButton"
+      },
+      "n_meet_label": {
+        "id": "n_meet_label",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Meetings"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_meet": {
+        "id": "n_meet",
+        "slots": {
+          "children": [
+            "n_meet_check",
+            "n_meet_label"
+          ]
+        },
+        "type": "core.Row",
+        "props": {
+          "spacing": {
+            "type": "const",
+            "value": {
+              "type": "dp",
+              "v": 12
+            }
+          }
+        }
+      },
+      "n_tasks_body": {
+        "id": "n_tasks_body",
+        "slots": {
+          "children": [
+            "n_tasks_title",
+            "n_task1",
+            "n_div1",
+            "n_task2",
+            "n_div2",
+            "n_task3",
+            "n_deep",
+            "n_meet"
+          ]
+        },
+        "type": "core.Column",
+        "props": {
+          "spacing": {
+            "type": "const",
+            "value": {
+              "type": "dp",
+              "v": 12
+            }
+          }
+        },
+        "modifiers": [
+          {
+            "type": "layout.padding",
+            "args": {
+              "all": {
+                "type": "const",
+                "value": {
+                  "type": "dp",
+                  "v": 16
+                }
+              }
+            }
+          }
+        ]
+      },
+      "n_tasks_title": {
+        "id": "n_tasks_title",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Today"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_tasks_card": {
+        "id": "n_tasks_card",
+        "slots": {
+          "content": [
+            "n_tasks_body"
+          ]
+        },
+        "type": "m3.Card",
+        "modifiers": [
+          {
+            "type": "layout.weight",
+            "args": {
+              "weight": {
+                "type": "const",
+                "value": {
+                  "type": "f32",
+                  "v": 1.6
+                }
+              }
+            }
+          }
+        ]
+      },
+      "n_detail_title": {
+        "id": "n_detail_title",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Release progress"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_progress": {
+        "id": "n_progress",
+        "modifiers": [
+          {
+            "type": "layout.height",
+            "args": {
+              "height": {
+                "type": "const",
+                "value": {
+                  "type": "dp",
+                  "v": 8
+                }
+              }
+            }
+          }
+        ],
+        "type": "m3.ProgressIndicator"
+      },
+      "n_progress_label": {
+        "id": "n_progress_label",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "68% shipped"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_priority_label": {
+        "id": "n_priority_label",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Priority"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_priority": {
+        "id": "n_priority",
+        "props": {
+          "value": {
+            "type": "const",
+            "value": {
+              "type": "f32",
+              "v": 0.7
+            }
+          }
+        },
+        "type": "m3.Slider"
+      },
+      "n_notif_switch": {
+        "id": "n_notif_switch",
+        "props": {
+          "checked": {
+            "type": "const",
+            "value": {
+              "type": "bool",
+              "v": true
+            }
+          }
+        },
+        "type": "m3.Switch"
+      },
+      "n_notif_label": {
+        "id": "n_notif_label",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Notifications"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_notif": {
+        "id": "n_notif",
+        "slots": {
+          "children": [
+            "n_notif_switch",
+            "n_notif_label"
+          ]
+        },
+        "type": "core.Row",
+        "props": {
+          "spacing": {
+            "type": "const",
+            "value": {
+              "type": "dp",
+              "v": 12
+            }
+          }
+        }
+      },
+      "n_dnd_switch": {
+        "id": "n_dnd_switch",
+        "props": {
+          "checked": {
+            "type": "const",
+            "value": {
+              "type": "bool",
+              "v": false
+            }
+          }
+        },
+        "type": "m3.Switch"
+      },
+      "n_dnd_label": {
+        "id": "n_dnd_label",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Do not disturb"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_dnd": {
+        "id": "n_dnd",
+        "slots": {
+          "children": [
+            "n_dnd_switch",
+            "n_dnd_label"
+          ]
+        },
+        "type": "core.Row",
+        "props": {
+          "spacing": {
+            "type": "const",
+            "value": {
+              "type": "dp",
+              "v": 12
+            }
+          }
+        }
+      },
+      "n_hero": {
+        "id": "n_hero",
+        "modifiers": [
+          {
+            "type": "layout.fillMaxWidth"
+          },
+          {
+            "type": "layout.height",
+            "args": {
+              "height": {
+                "type": "const",
+                "value": {
+                  "type": "dp",
+                  "v": 120
+                }
+              }
+            }
+          }
+        ],
+        "props": {
+          "contentDescription": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Release artwork"
+            }
+          },
+          "source": {
+            "type": "const",
+            "value": {
+              "type": "ref",
+              "kind": "resource",
+              "id": "r_hero"
+            }
+          }
+        },
+        "type": "m3.Image"
+      },
+      "n_detail_body": {
+        "id": "n_detail_body",
+        "slots": {
+          "children": [
+            "n_detail_title",
+            "n_progress",
+            "n_progress_label",
+            "n_priority_label",
+            "n_priority",
+            "n_notif",
+            "n_dnd",
+            "n_hero"
+          ]
+        },
+        "type": "core.Column",
+        "props": {
+          "spacing": {
+            "type": "const",
+            "value": {
+              "type": "dp",
+              "v": 12
+            }
+          }
+        },
+        "modifiers": [
+          {
+            "type": "layout.padding",
+            "args": {
+              "all": {
+                "type": "const",
+                "value": {
+                  "type": "dp",
+                  "v": 16
+                }
+              }
+            }
+          }
+        ]
+      },
+      "n_detail_card": {
+        "id": "n_detail_card",
+        "slots": {
+          "content": [
+            "n_detail_body"
+          ]
+        },
+        "type": "m3.Card",
+        "modifiers": [
+          {
+            "type": "layout.weight",
+            "args": {
+              "weight": {
+                "type": "const",
+                "value": {
+                  "type": "f32",
+                  "v": 1
+                }
+              }
+            }
+          }
+        ]
+      },
+      "n_content": {
+        "id": "n_content",
+        "slots": {
+          "children": [
+            "n_tasks_card",
+            "n_detail_card"
+          ]
+        },
+        "type": "core.Row",
+        "props": {
+          "spacing": {
+            "type": "const",
+            "value": {
+              "type": "dp",
+              "v": 16
+            }
+          }
+        },
+        "modifiers": [
+          {
+            "type": "layout.fillMaxWidth"
+          }
+        ]
+      },
+      "n_new_task_label": {
+        "id": "n_new_task_label",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "New task"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_new_task": {
+        "id": "n_new_task",
+        "slots": {
+          "content": [
+            "n_new_task_label"
+          ]
+        },
+        "type": "m3.Button"
+      },
+      "n_export_label": {
+        "id": "n_export_label",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Export report"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_export": {
+        "id": "n_export",
+        "slots": {
+          "content": [
+            "n_export_label"
+          ]
+        },
+        "type": "m3.Button"
+      },
+      "n_footer_spacer": {
+        "id": "n_footer_spacer",
+        "modifiers": [
+          {
+            "type": "layout.weight",
+            "args": {
+              "weight": {
+                "type": "const",
+                "value": {
+                  "type": "f32",
+                  "v": 1
+                }
+              }
+            }
+          }
+        ],
+        "type": "core.Box"
+      },
+      "n_build": {
+        "id": "n_build",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Lutter 0.1 demo build"
+            }
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_footer": {
+        "id": "n_footer",
+        "slots": {
+          "children": [
+            "n_new_task",
+            "n_export",
+            "n_footer_spacer",
+            "n_build"
+          ]
+        },
+        "type": "core.Row",
+        "props": {
+          "spacing": {
+            "type": "const",
+            "value": {
+              "type": "dp",
+              "v": 12
+            }
+          }
+        },
+        "modifiers": [
+          {
+            "type": "layout.fillMaxWidth"
+          }
+        ]
+      },
+      "n_main": {
+        "id": "n_main",
+        "slots": {
+          "children": [
+            "n_header",
+            "n_stats",
+            "n_content",
+            "n_footer"
+          ]
+        },
+        "type": "core.Column",
+        "props": {
+          "spacing": {
+            "type": "const",
+            "value": {
+              "type": "dp",
+              "v": 16
+            }
+          }
+        },
+        "modifiers": [
+          {
+            "type": "layout.weight",
+            "args": {
+              "weight": {
+                "type": "const",
+                "value": {
+                  "type": "f32",
+                  "v": 1
+                }
+              }
+            }
+          },
+          {
+            "type": "layout.padding",
+            "args": {
+              "all": {
+                "type": "const",
+                "value": {
+                  "type": "dp",
+                  "v": 24
+                }
+              }
+            }
+          }
+        ]
+      },
+      "n_root": {
+        "id": "n_root",
+        "slots": {
+          "children": [
+            "n_side",
+            "n_main"
+          ]
+        },
+        "type": "core.Row",
+        "modifiers": [
+          {
+            "type": "layout.fillMaxSize"
+          }
+        ]
+      }
+    },
+    "pages": {
+      "p_home": {
+        "id": "p_home",
+        "name": "Home",
+        "root": "n_root",
+        "route": "home"
+      }
+    },
+    "resources": {
+      "r_hero": {
+        "id": "r_hero",
+        "name": "hero",
+        "kind": "image",
+        "variants": [
+          {
+            "qualifiers": [],
+            "source": {
+              "type": "bundled",
+              "path": "drawable/hero.png"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
