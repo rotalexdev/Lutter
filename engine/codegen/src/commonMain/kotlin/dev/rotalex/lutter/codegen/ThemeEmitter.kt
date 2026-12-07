@@ -3,6 +3,7 @@ package dev.rotalex.lutter.codegen
 import dev.rotalex.lutter.model.doc.ThemeDecl
 import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.model.value.Value
+import dev.rotalex.lutter.model.value.ColorArgb
 import dev.rotalex.lutter.schema.component.KotlinSymbol
 
 /**
@@ -196,7 +197,7 @@ internal object ThemeEmitter {
         data class Field(val name: String, val type: KotlinSymbol, val light: KtExpr, val dark: KtExpr)
 
         fun colorExpr(argb: Int): KtExpr {
-            val emitted: EmittedLiteral = LiteralPrinter.emit(Value.Color(argb))!!
+            val emitted: EmittedLiteral = LiteralPrinter.emit(Value.Color(ColorArgb(argb)))!!
             return KtExpr.Snippet(emitted.text, emitted.symbols)
         }
 
@@ -236,7 +237,7 @@ internal object ThemeEmitter {
             val arg: KtArg = shapeArg(entry.key.value, entry.value[CornerRadiusKey]) ?: continue
             val expr: KtExpr = KtExpr.Call(
                 KtExpr.Ref(KtSymbolRef(RoundedCornerShapeSymbol)),
-                listOf(arg.value),
+                listOf(KtArg(null, arg.value)),
             )
             fields += Field(
                 fieldName(entry.key.value),
@@ -387,7 +388,7 @@ internal object ThemeEmitter {
             .sortedBy { it.key.value }
             .map { entry ->
                 val argb: Int = (if (dark) entry.value.dark ?: entry.value.light else entry.value.light).argb
-                val emitted: EmittedLiteral = LiteralPrinter.emit(Value.Color(argb))!!
+                val emitted: EmittedLiteral = LiteralPrinter.emit(Value.Color(ColorArgb(argb)))!!
                 KtArg(entry.key.value, KtExpr.Snippet(emitted.text, emitted.symbols))
             }
         val function: KotlinSymbol = if (dark) DarkSchemeSymbol else LightSchemeSymbol

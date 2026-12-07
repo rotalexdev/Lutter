@@ -799,7 +799,7 @@ private fun typographyOf(decl: ThemeDecl): Typography {
 
 /** [decl]'s shape roles over [ambient], each read from its `cornerRadius` dimension. */
 private fun shapesOf(decl: ThemeDecl, ambient: Shapes): Shapes {
-    fun radius(role: String): androidx.compose.ui.graphics.Shape? {
+    fun radius(role: String): RoundedCornerShape? {
         val spec = decl.shapes.entries.firstOrNull { it.key.value == role }?.value ?: return null
         val value: Value.Dp = spec[CornerRadiusKey] as? Value.Dp ?: return null
         return RoundedCornerShape(value.v.dp)
