@@ -230,6 +230,24 @@ class ScaffoldCliTest {
         assertFalse(output().exists(), "a refused scaffold must not create the output directory")
     }
 
+    /** A bundled font beside the document lands in the generated font directory. */
+    @Test
+    fun `a bundled font beside the document lands in the font directory`() {
+        File(directory, "body.ttf").writeBytes("fake font bytes".encodeToByteArray())
+        val document = write(FONT_DOCUMENT, "font.json")
+
+        assertEquals(
+            ExitCode.Ok,
+            forge("scaffold", "Sample App", "--out", output().path, "--document", document.path),
+        )
+
+        val copied = File(
+            output(),
+            "shared/src/commonMain/composeResources/font/body.ttf",
+        ).readBytes()
+        assertEquals("fake font bytes", copied.decodeToString())
+    }
+
     /** `--resources-package` overrides the scaffold's own choice, and reaches the build file. */
     @Test
     fun `--resources-package is the package the project wires`() {
@@ -410,6 +428,51 @@ class ScaffoldCliTest {
          * resource kind), codegen spells `stringResource(Res.string.greeting)`, and the scaffold
          * has to write both the entry and the package that accessor resolves through.
          */
+        /** One bundled font beside the document, referenced from a text. */
+        val FONT_DOCUMENT: String = """
+            {
+              "format": "forge.ui-document",
+              "formatVersion": 1,
+              "schemaVersion": 1,
+              "payload": {
+                "app": {"packageName": "com.example.cli", "startPage": "p_home"},
+                "components": {},
+                "meta": {"name": "ScaffoldFont"},
+                "nodes": {
+                  "n_display": {
+                    "id": "n_display",
+                    "type": "m3.Text",
+                    "props": {
+                      "fontFamily": {
+                        "type": "const",
+                        "value": {"type": "ref", "kind": "resource", "id": "r_body"}
+                      },
+                      "text": {"type": "const", "value": {"type": "str", "v": "Display"}}
+                    }
+                  },
+                  "n_root": {
+                    "id": "n_root",
+                    "type": "core.Column",
+                    "slots": {"children": ["n_display"]}
+                  }
+                },
+                "pages": {
+                  "p_home": {"id": "p_home", "name": "Home", "route": "home", "root": "n_root"}
+                },
+                "resources": {
+                  "r_body": {
+                    "id": "r_body",
+                    "name": "body",
+                    "kind": "font",
+                    "variants": [
+                      {"qualifiers": [], "source": {"type": "bundled", "path": "body.ttf"}}
+                    ]
+                  }
+                }
+              }
+            }
+        """.trimIndent()
+
         /** One bundled image beside the document, referenced from a page. */
         val IMAGE_DOCUMENT: String = """
             {

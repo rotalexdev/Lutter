@@ -115,8 +115,8 @@ public sealed interface ValueEmit {
      * The property's value is a `Value.Ref(kind=resource, id)`; the generator resolves the
      * id through the document's declarations and emits the vocabulary the kind names —
      * `painterResource(Res.drawable.<name>)` for an image, `stringResource(Res.string.<name>)`
-     * for a string. Font and file resources have no prop-position spelling: they are
-     * runtime-loaded data, so no spec binds them with this arm.
+     * for a string. A font resource spells `FontFamily(Font(Res.font.<name>))`. File resources
+     * have no prop-position spelling: they are runtime-loaded data.
      */
     @Serializable
     @SerialName("resource")

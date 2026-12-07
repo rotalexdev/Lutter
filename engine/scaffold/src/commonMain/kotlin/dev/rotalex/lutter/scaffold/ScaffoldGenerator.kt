@@ -160,7 +160,7 @@ public object ScaffoldGenerator {
                 generatedApp(spec),
             )
         }
-        files += imageFiles(resources, assets)
+        files += assetFiles(resources, assets)
 
         if (android) {
             files += GeneratedFile("$ANDROID_APP_MODULE/build.gradle.kts", androidAppBuild(spec, hosting))
@@ -870,43 +870,50 @@ fun GeneratedAppRoot() {
     private fun escapeAttribute(value: String): String = escapeText(value).replace("\"", "&quot;")
 
     /**
-     * The drawable files for [resources]' image declarations, one per supplied [assets] entry.
-     * A variant with no matching asset is refused: generated code names an accessor whose
-     * file must exist or the generated project does not compile.
+     * The composeResources files for [resources]' image and font declarations, one per
+     * supplied [assets] entry. A variant with no matching asset is refused: generated code
+     * names an accessor whose file must exist or the generated project does not compile.
      */
-    private fun imageFiles(
+    private fun assetFiles(
         resources: Map<ResourceId, ResourceDecl>,
         assets: List<ScaffoldAsset>,
     ): List<GeneratedFile> {
-        val images: List<ResourceDecl> =
-            resources.values.filter { it.kind == ResourceKind.Image }.sortedBy { it.id.value }
-        val imageIds: Set<ResourceId> = images.map { it.id }.toSet()
+        val decls: List<ResourceDecl> = resources.values
+            .filter { it.kind == ResourceKind.Image || it.kind == ResourceKind.Font }
+            .sortedBy { it.id.value }
+        val declIds: Set<ResourceId> = decls.map { it.id }.toSet()
         for (asset in assets) {
-            require(asset.resource in imageIds) {
-                "asset for resource '${asset.resource}' has no image declaration to land in"
+            require(asset.resource in declIds) {
+                "asset for resource '${asset.resource}' has no image or font declaration to land in"
             }
         }
         val files = mutableListOf<GeneratedFile>()
-        for (decl in images) {
+        for (decl in decls) {
             for (variant in decl.variants) {
                 val asset: ScaffoldAsset = assets.singleOrNull {
                     it.resource == decl.id && it.qualifiers == variant.qualifiers
                 } ?: throw IllegalArgumentException(
-                    "resource '${decl.id}' is an image variant (${variant.qualifiers}) the scaffold has no bytes for",
+                    "resource '${decl.id}' is a ${decl.kind.name.lowercase()} variant (${variant.qualifiers}) the scaffold has no bytes for",
                 )
                 val extension: String = asset.extension.lowercase()
-                require(extension in IMAGE_EXTENSIONS) {
-                    "resource '${decl.id}' asset extension '$extension' is not a drawable type (${IMAGE_EXTENSIONS.joinToString(", ")})"
+                val extensions: Set<String> =
+                    if (decl.kind == ResourceKind.Image) IMAGE_EXTENSIONS else FONT_EXTENSIONS
+                require(extension in extensions) {
+                    "resource '${decl.id}' asset extension '$extension' is not a ${decl.kind.name.lowercase()} type (${extensions.joinToString(", ")})"
+                }
+                val dir: String = when (decl.kind) {
+                    ResourceKind.Image -> drawableDir(decl, variant.qualifiers)
+                    else -> fontDir(decl, variant.qualifiers)
                 }
                 files += GeneratedFile(
-                    "$SHARED_MODULE/src/commonMain/composeResources/${drawableDir(decl, variant.qualifiers)}/${decl.name}.$extension",
+                    "$SHARED_MODULE/src/commonMain/composeResources/$dir/${decl.name}.$extension",
                     asset.bytes,
                 )
             }
         }
         val duplicated: String? =
             files.groupBy { it.path }.entries.firstOrNull { it.value.size > 1 }?.key
-        require(duplicated == null) { "two image assets write '$duplicated'" }
+        require(duplicated == null) { "two assets write '$duplicated'" }
         return files
     }
 
@@ -921,6 +928,15 @@ fun GeneratedAppRoot() {
         return "drawable-" + densityBucket(densities.single().dpi)
     }
 
+    /** The composeResources directory for a font variant: fonts have no density buckets. */
+    private fun fontDir(decl: ResourceDecl, qualifiers: Set<Qualifier>): String {
+        require(qualifiers.isEmpty()) {
+            "resource '${decl.id}' is a font with qualifiers $qualifiers, and the scaffold " +
+                "writes only unqualified font variants"
+        }
+        return "font"
+    }
+
     private fun densityBucket(dpi: Int): String = when {
         dpi <= 120 -> "ldpi"
         dpi <= 160 -> "mdpi"
@@ -931,4 +947,6 @@ fun GeneratedAppRoot() {
     }
 
     private val IMAGE_EXTENSIONS: Set<String> = setOf("png", "jpg", "jpeg", "bmp", "webp", "xml")
+
+    private val FONT_EXTENSIONS: Set<String> = setOf("ttf", "otf")
 }

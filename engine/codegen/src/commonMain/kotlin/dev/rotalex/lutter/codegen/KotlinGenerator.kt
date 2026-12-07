@@ -1611,6 +1611,15 @@ public class KotlinGenerator<A : Any, T : Any>(
                 // `StringResource`, so this import is the one the call resolves through.
                 listOf(res, accessor, KotlinSymbol("org.jetbrains.compose.resources", "stringResource")),
             )
+            ResourceKind.Font -> KtExpr.Snippet(
+                "FontFamily(Font(Res.font." + name + "))",
+                listOf(
+                    res,
+                    accessor,
+                    KotlinSymbol("androidx.compose.ui.text.font", "FontFamily"),
+                    KotlinSymbol("org.jetbrains.compose.resources", "Font"),
+                ),
+            )
             else -> {
                 refuse(
                     DiagnosticCodes.CodegenStrategyUnsupported,

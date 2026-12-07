@@ -4,10 +4,12 @@ import dev.rotalex.lutter.generated.resources.Res
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import dev.rotalex.lutter.analysis.AnalysisResult
 import dev.rotalex.lutter.builtins.compose.BuiltinEngine
+import dev.rotalex.lutter.builtins.compose.BundleRoot
 import dev.rotalex.lutter.builtins.compose.DocumentResources
 import dev.rotalex.lutter.interpreter.env.Destination
 import dev.rotalex.lutter.interpreter.env.Navigator
 import dev.rotalex.lutter.model.doc.ResourceDecl
+import dev.rotalex.lutter.model.doc.ResourceKind
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.ParamName
@@ -24,6 +26,7 @@ import dev.rotalex.lutter.schema.function.FunctionSpec
 import dev.rotalex.lutter.schema.modifier.ModifierSpec
 import dev.rotalex.lutter.schema.types.TypeSpec
 import dev.rotalex.lutter.serialization.JsonDocumentCodec
+import kotlinx.coroutines.runBlocking
 
 /**
  * One assembly for the conformance tests: a schema, a runtime and a decode path.
@@ -58,14 +61,22 @@ internal object ConformanceHarness {
 
     /** Stub loads for images, document-backed answers for strings. */
     private class FixtureResources(
-        resources: Map<ResourceId, ResourceDecl>,
+        private val declarations: Map<ResourceId, ResourceDecl>,
     ) : ResourceProvider {
-        private val strings: DocumentResources = DocumentResources(resources)
+        private val documents: DocumentResources = DocumentResources(
+            declarations,
+            root = BundleRoot { path -> runBlocking { runCatching { Res.readBytes(path) }.getOrNull() } },
+        )
 
-        override suspend fun load(id: ResourceId): LoadedResource = StubResources.load(id)
+        override suspend fun load(id: ResourceId): LoadedResource =
+            if (declarations[id]?.kind == ResourceKind.Font) {
+                documents.load(id)
+            } else {
+                StubResources.load(id)
+            }
 
         override suspend fun stringFor(id: ResourceId, locale: String): String? =
-            strings.stringFor(id, locale)
+            documents.stringFor(id, locale)
     }
 
     /**

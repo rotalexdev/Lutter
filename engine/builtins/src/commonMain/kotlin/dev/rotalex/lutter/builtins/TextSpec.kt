@@ -11,6 +11,7 @@ import dev.rotalex.lutter.schema.component.ComponentSpec
 import dev.rotalex.lutter.schema.component.KotlinSymbol
 import dev.rotalex.lutter.schema.component.Positional
 import dev.rotalex.lutter.schema.component.PropertySpec
+import dev.rotalex.lutter.schema.component.ValueEmit
 import dev.rotalex.lutter.schema.component.componentSpec
 import dev.rotalex.lutter.schema.component.prop
 
@@ -40,16 +41,22 @@ public object TextSpec {
     public val style: PropertySpec<TokenName?> =
         prop("style", TypeRef.Nullable(TypeRef.Token(TokenKind.Typography)))
 
+    /** A font resource override; absent or unresolved draws the style's family. */
+    public val fontFamily: PropertySpec<String> =
+        prop("fontFamily", TypeRef.Str, resourceKind = ResourceKind.Font)
+
     /** The spec renderers, validation and codegen share. */
     public val spec: ComponentSpec = componentSpec(ComponentType("m3.Text"), version = 1) {
         metadata(displayName = "Text", category = Category.Basic)
         property(text)
         property(color)
         property(style)
+        property(fontFamily)
         composeCall(KotlinSymbol("androidx.compose.material3", "Text")) {
             param("text", from = text, positional = Positional.WhenSole)
             param("color", from = color)
             param("style", from = style)
+            param("fontFamily", from = fontFamily, emit = ValueEmit.Resource)
         }
     }
 }
