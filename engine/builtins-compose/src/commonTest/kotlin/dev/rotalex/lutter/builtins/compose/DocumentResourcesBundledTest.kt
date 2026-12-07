@@ -39,12 +39,18 @@ class DocumentResourcesBundledTest {
             ResourceKind.File,
             ResourceVariant(emptySet(), ResourceSource.Bundled("legal/ABSENT")),
         ),
+        ResourceId("r_dense_file") to decl(
+            ResourceKind.File,
+            ResourceVariant(emptySet(), ResourceSource.Bundled("legal/LICENSE")),
+            ResourceVariant(setOf(Qualifier.Density(480)), ResourceSource.Bundled("legal/LICENSE.hd")),
+        ),
     )
 
     private val files = mapOf(
         "strings/greeting.txt" to "Hello",
         "strings/greeting.es.txt" to "Hola",
         "legal/LICENSE" to "MIT",
+        "legal/LICENSE.hd" to "MIT-HD",
         "images/logo.png" to "PNG",
     )
 
@@ -77,6 +83,24 @@ class DocumentResourcesBundledTest {
     fun `a path the root does not carry is a miss`() {
         assertEquals(LoadedResource.Missing, resources.loadOrMissing(ResourceId("r_absent")))
         assertNull(resources.stringOrNull(ResourceId("r_absent"), "en"))
+    }
+
+    @Test
+    fun `a density variant answers load only at its own density`() {
+        val dense = DocumentResources(
+            declarations,
+            root = { path -> files[path]?.encodeToByteArray() },
+            environmentQualifiers = setOf(Qualifier.Density(480)),
+        )
+
+        assertEquals(
+            LoadedResource.File("MIT-HD".encodeToByteArray()),
+            dense.loadOrMissing(ResourceId("r_dense_file")),
+        )
+        assertEquals(
+            LoadedResource.File("MIT".encodeToByteArray()),
+            dense.loadOrMissing(ResourceId("r_license")),
+        )
     }
 
     @Test

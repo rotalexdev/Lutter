@@ -12,7 +12,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import dev.rotalex.lutter.builtins.compose.DocumentResources
+import dev.rotalex.lutter.model.doc.Qualifier
+import kotlin.math.roundToInt
 import androidx.compose.ui.unit.dp
 import dev.rotalex.lutter.runtime.BackStackNavigator
 import dev.rotalex.lutter.runtime.RuntimeEnvironment
@@ -68,6 +73,9 @@ internal fun PreviewContent(
 ) {
     val document: LoadedDocument = loaded.value
     val navigator = remember(document) { BackStackNavigator(document.decoded.app.startPage) }
+    val densityDpi: Int = (LocalDensity.current.density * 160).roundToInt()
+    val themeVariant: String = if (isSystemInDarkTheme()) "dark" else "light"
+    val qualifiers: Set<Qualifier> = setOf(Qualifier.Density(densityDpi), Qualifier.Theme(themeVariant))
 
     Column(modifier.fillMaxSize()) {
         PreviewBanner(status.value)
@@ -76,7 +84,17 @@ internal fun PreviewContent(
         // `weight` is `ColumnScope`'s, so it does not reach inside.
         Box(Modifier.weight(1f)) {
             key(document) {
-                UiApp(runtime, document.resolved, RuntimeEnvironment(navigator = navigator))
+                UiApp(
+                    runtime,
+                    document.resolved,
+                    RuntimeEnvironment(
+                        navigator = navigator,
+                        resources = DocumentResources(
+                            document.decoded.resources,
+                            environmentQualifiers = qualifiers,
+                        ),
+                    ),
+                )
             }
         }
     }

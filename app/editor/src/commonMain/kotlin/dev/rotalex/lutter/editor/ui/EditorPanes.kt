@@ -41,6 +41,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import dev.rotalex.lutter.builtins.compose.DocumentResources
+import dev.rotalex.lutter.editor.ui.theme.LocalDarkTheme
+import dev.rotalex.lutter.model.doc.Qualifier
+import kotlin.math.roundToInt
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -270,8 +275,19 @@ internal fun CanvasPane(
                     // across documents would draw the new page's selection ring where the old
                     // page's node used to be.
                     val bounds = remember(document) { NodeBounds() }
-                    val environment = remember(document, navigator, bounds) {
-                        RuntimeEnvironment(navigator = navigator, hooks = bounds)
+                    val densityDpi: Int = (LocalDensity.current.density * 160).roundToInt()
+                    val themeVariant: String = if (LocalDarkTheme.current) "dark" else "light"
+                    val qualifiers: Set<Qualifier> =
+                        setOf(Qualifier.Density(densityDpi), Qualifier.Theme(themeVariant))
+                    val environment = remember(document, navigator, bounds, qualifiers) {
+                        RuntimeEnvironment(
+                            navigator = navigator,
+                            hooks = bounds,
+                            resources = DocumentResources(
+                                document.resources,
+                                environmentQualifiers = qualifiers,
+                            ),
+                        )
                     }
                     Surface(
                         modifier = Modifier.fillMaxSize(),

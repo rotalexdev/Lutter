@@ -139,6 +139,16 @@ An `embedded` resource source carries its bytes inside the document (D44):
   resource is loaded (and the CLI checks again when scaffolding); undecodable data, an
   empty payload or a hash mismatch answers as an ordinary miss, never as a decode error.
 
+### Qualifier selection
+
+Variants are selected by subset matching: every qualifier a variant declares must be
+present in the environment, the most specific answering variant wins, and ties break
+canonically (D45). The environment is fixed when the resource provider is constructed:
+density (dpi = round(density × 160)) and the theme variant come from the host at that
+point, while locale still arrives per `stringFor` call. Matching is exact, so a density
+variant answers only at its own dpi; documents that need other densities declare the
+unqualified fallback, which always answers.
+
 ## 6. Versions, migrations, and the future
 
 The migration machinery (`Migrations.kt`, `Migration.kt`, engine/serialization):
