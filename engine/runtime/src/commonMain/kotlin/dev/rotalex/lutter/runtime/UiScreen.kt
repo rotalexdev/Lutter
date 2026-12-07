@@ -1,22 +1,32 @@
 package dev.rotalex.lutter.runtime
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.rotalex.lutter.analysis.resolved.ResolvedDocument
 import dev.rotalex.lutter.analysis.resolved.ResolvedNode
 import dev.rotalex.lutter.analysis.resolved.ResolvedProp
+import dev.rotalex.lutter.analysis.resolved.ResolvedPage
 import dev.rotalex.lutter.analysis.resolved.PropOrigin
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.analysis.resolved.ResolvedTheme
@@ -29,6 +39,8 @@ import dev.rotalex.lutter.interpreter.constantOrNull
 import dev.rotalex.lutter.interpreter.env.Destination
 import dev.rotalex.lutter.interpreter.eval.Evaluator
 import dev.rotalex.lutter.model.doc.TextStyleSpec
+import dev.rotalex.lutter.model.doc.BreakpointClass
+import dev.rotalex.lutter.model.doc.BreakpointSet
 import dev.rotalex.lutter.model.doc.BreakpointRow
 import dev.rotalex.lutter.model.doc.ThemeDecl
 import dev.rotalex.lutter.model.doc.TokenName
@@ -67,7 +79,67 @@ public fun UiApp(
     modifier: Modifier = Modifier,
 ): Unit {
     val destination: Destination = environment.navigator.current
-    UiScreen(runtime, document, destination.page, environment, destination.args, modifier)
+    val breakpoints: BreakpointSet? = document.breakpoints
+    if (breakpoints == null) {
+        UiScreen(runtime, document, destination.page, environment, destination.args, modifier)
+    } else {
+        AdaptiveChrome(runtime, document, environment, destination, breakpoints, modifier)
+    }
+}
+
+/**
+ * The destination under its width chrome: a rail beside the content from the expanded row up,
+ * a bar below it — the runtime twin of the generated app root's chrome, gated on the same
+ * declared set so a document without breakpoints renders with no chrome at all.
+ */
+@Composable
+private fun AdaptiveChrome(
+    runtime: UiRuntime,
+    document: ResolvedDocument,
+    environment: RuntimeEnvironment,
+    destination: Destination,
+    breakpoints: BreakpointSet,
+    modifier: Modifier,
+): Unit {
+    val pages: List<ResolvedPage> =
+        document.pages.entries.sortedBy { it.key.value }.map { it.value }
+    val threshold: Int = breakpoints.rows
+        .firstOrNull { it.breakpointClass == BreakpointClass.Expanded }
+        ?.minWidthDp ?: BreakpointClass.Expanded.defaultMinWidthDp
+    BoxWithConstraints(modifier) {
+        val content: @Composable () -> Unit = {
+            UiScreen(runtime, document, destination.page, environment, destination.args)
+        }
+        if (maxWidth >= threshold.dp) {
+            Row {
+                NavigationRail(Modifier.testTag("nav-rail")) {
+                    for (page in pages) {
+                        NavigationRailItem(
+                            selected = destination.page == page.id,
+                            onClick = { environment.navigator.navigate(page.id) },
+                            icon = {},
+                            label = { Text(page.name) },
+                        )
+                    }
+                }
+                Box(Modifier.weight(1f)) { content() }
+            }
+        } else {
+            Column {
+                Box(Modifier.weight(1f)) { content() }
+                NavigationBar(Modifier.testTag("nav-bar")) {
+                    for (page in pages) {
+                        NavigationBarItem(
+                            selected = destination.page == page.id,
+                            onClick = { environment.navigator.navigate(page.id) },
+                            icon = {},
+                            label = { Text(page.name) },
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 /**
