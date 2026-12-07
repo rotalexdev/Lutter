@@ -122,6 +122,23 @@ Two facts a reader of the catalog must hold at once:
   version carries it. `@SerialName` names are the persistence contract: renaming a
   Kotlin class is safe, renaming its serial name is not.
 
+### Embedded payloads
+
+An `embedded` resource source carries its bytes inside the document (D44):
+
+```json
+{"type": "embedded", "hash": "<64 lowercase hex chars>", "data": "<base64>"}
+```
+
+- `data` is the payload in standard Base64 (with padding, on one line). `hash` is the
+  full lowercase hex SHA-256 of the decoded bytes.
+- `data` defaults to empty for documents written before the field existed: they still
+  decode, and the resource simply never resolves. No envelope key and no sidecar file
+  exists, so a document with an embedded payload is one self-contained JSON value.
+- Verification is not the codec's job. The resource provider checks the hash when the
+  resource is loaded (and the CLI checks again when scaffolding); undecodable data, an
+  empty payload or a hash mismatch answers as an ordinary miss, never as a decode error.
+
 ## 6. Versions, migrations, and the future
 
 The migration machinery (`Migrations.kt`, `Migration.kt`, engine/serialization):
