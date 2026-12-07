@@ -110,7 +110,13 @@ private fun AdaptiveChrome(
         val content: @Composable () -> Unit = {
             UiScreen(runtime, document, destination.page, environment, destination.args)
         }
-        if (maxWidth >= threshold.dp) {
+        val forcedWidth: Int? = environment.forcedWidthDp
+        val wide: Boolean = if (forcedWidth != null) {
+            forcedWidth >= threshold
+        } else {
+            maxWidth >= threshold.dp
+        }
+        if (wide) {
             Row {
                 NavigationRail(Modifier.testTag("nav-rail")) {
                     for (page in pages) {
@@ -204,7 +210,12 @@ public fun UiScreen(
                     RenderNode(runtime, resolved.root, scope)
                 } else {
                     BoxWithConstraints {
-                        val row = breakpoints.rowFor(maxWidth.value.toInt())
+                        val forced: Int? = environment.forcedWidthDp
+                        val row = if (forced != null) {
+                            breakpoints.rowFor(forced)
+                        } else {
+                            breakpoints.rowFor(maxWidth.value.toInt())
+                        }
                         RenderNode(runtime, resolved.root, scope.withBreakpointRow(row))
                     }
                 }

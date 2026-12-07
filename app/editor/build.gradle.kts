@@ -69,6 +69,10 @@ dependencies {
     // that reason.
     commonTestImplementation(project(":engine:builtins-compose"))
 
+    // Skiko's native library, or the desktop canvas tests die initializing Skia.
+    desktopTestImplementation(compose.desktop.currentOs)
+    desktopTestImplementation(compose.desktop.uiTestJUnit4)
+
     // The Code screen (`GeneratedCode`, `ui/CodeScreen`) shows what the generator emits for the
     // document on screen, so this one is `commonMain` and not test scope: it is read, never run,
     // and it is the same generator the acceptance test asserts.

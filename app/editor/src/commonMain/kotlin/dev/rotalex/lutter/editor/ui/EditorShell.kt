@@ -389,6 +389,7 @@ public fun EditorShell(
                                     session = session,
                                     preview = preview,
                                     runtime = runtime,
+                                    pinnedWindowClass = pinnedWindowClass,
                                     resources = resources,
                                     modifier = Modifier.fillMaxSize().testTag("canvas"),
                                     onMeasured = { measured = it },
@@ -398,6 +399,7 @@ public fun EditorShell(
                                     session = session,
                                     preview = preview,
                                     runtime = runtime,
+                                    pinnedWindowClass = pinnedWindowClass,
                                     resources = resources,
                                     selection = selection,
                                     selected = selected?.node,
@@ -411,6 +413,7 @@ public fun EditorShell(
                                     session = session,
                                     preview = preview,
                                     runtime = runtime,
+                                    pinnedWindowClass = pinnedWindowClass,
                                     resources = resources,
                                     selection = selection,
                                     selected = selected?.node,
@@ -833,6 +836,7 @@ private fun ExpandedEditor(
     session: EditorSession,
     preview: EditorPreview,
     runtime: UiRuntime,
+    pinnedWindowClass: EditorWindowClass?,
     selection: EditorSelection,
     selected: NodeId?,
     paletteWidth: Dp,
@@ -856,6 +860,7 @@ private fun ExpandedEditor(
             session = session,
             preview = preview,
             runtime = runtime,
+            pinnedWindowClass = pinnedWindowClass,
             resources = resources,
             modifier = Modifier.weight(1f).fillMaxHeight().testTag("canvas"),
             onMeasured = onMeasured,
@@ -930,6 +935,7 @@ private fun MediumEditor(
     session: EditorSession,
     preview: EditorPreview,
     runtime: UiRuntime,
+    pinnedWindowClass: EditorWindowClass?,
     selection: EditorSelection,
     selected: NodeId?,
     inspectorWidth: Dp,
@@ -943,6 +949,7 @@ private fun MediumEditor(
             session = session,
             preview = preview,
             runtime = runtime,
+            pinnedWindowClass = pinnedWindowClass,
             resources = resources,
             modifier = Modifier.weight(1f).fillMaxHeight().testTag("canvas"),
             onMeasured = onMeasured,
@@ -974,6 +981,7 @@ private fun CanvasArea(
     modifier: Modifier = Modifier,
     onMeasured: (Map<NodeId, CanvasBox>) -> Unit = {},
     resources: (UiDocument) -> ResourceProvider = { ResourceProvider.Empty },
+    pinnedWindowClass: EditorWindowClass? = null,
 ) {
     val rendered: PreviewState by preview.state.collectAsState()
     CanvasPane(
@@ -983,6 +991,7 @@ private fun CanvasArea(
         modifier = modifier,
         onMeasured = onMeasured,
         resources = resources,
+        pinnedWindowClass = pinnedWindowClass,
     )
 }
 

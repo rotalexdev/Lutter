@@ -107,4 +107,12 @@ public class RuntimeEnvironment(
      * one screen.
      */
     public val locale: String = "en",
+    /**
+     * The width in dp the breakpoint rows answer for, or null to answer for the width received.
+     *
+     * A host that previews at a width other than its own — the editor pinning a window class —
+     * forces the row here rather than resizing, so layout keeps the real size while selection
+     * and overrides speak for the previewed one.
+     */
+    public val forcedWidthDp: Int? = null,
 )
