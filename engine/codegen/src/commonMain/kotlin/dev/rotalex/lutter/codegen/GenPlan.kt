@@ -112,6 +112,9 @@ public enum class PlannedFileKind {
 
     /** `theme/AppTokens.kt`: the custom token values and their composition local, §14.2. */
     AppTokens,
+
+    /** `theme/tokens.json`: the same values as data, beside the theme they spell. */
+    TokensJson,
 }
 
 /** One file the generator will emit: its path, package and source page or component. */
@@ -190,6 +193,13 @@ public fun planDocument(
             "theme/AppTokens.kt",
             themePackage(basePackage),
             PlannedFileKind.AppTokens,
+            null,
+            null,
+        )
+        files += PlannedFile(
+            "theme/tokens.json",
+            themePackage(basePackage),
+            PlannedFileKind.TokensJson,
             null,
             null,
         )

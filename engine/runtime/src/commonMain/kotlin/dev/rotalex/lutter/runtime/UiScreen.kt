@@ -709,7 +709,7 @@ public fun ColorArgb.toCompose(): Color = Color(argb)
  */
 @Composable
 private fun DocumentTheme(decl: ThemeDecl?, dark: Boolean, content: @Composable () -> Unit): Unit {
-    if (decl == null || (decl.colors.isEmpty() && decl.shapes.isEmpty() && decl.typography.isEmpty())) {
+    if (decl == null || (decl.colors.isEmpty() && decl.shapes.isEmpty() && decl.custom.isEmpty())) {
         content()
         return
     }

@@ -328,7 +328,7 @@ internal object ThemeEmitter {
     /** `theme/tokens.json`: every declared value, in the export's own spelling. */
     fun tokensJson(decl: ThemeDecl): String {
         fun jsonValue(value: Value): String? = when (value) {
-            is Value.Color -> "\"#" + value.argb.toHexString().substring(1).uppercase() + "\""
+            is Value.Color -> "\"#" + "%08X".format(value.argb) + "\""
             is Value.Dp -> value.v.toString()
             is Value.Sp -> value.v.toString()
             is Value.Str -> "\"" + escapeJson(value.v) + "\""
@@ -354,9 +354,9 @@ internal object ThemeEmitter {
         out.append("  \"colors\": {\n")
         val colorItems: MutableList<Pair<String, String>> = mutableListOf()
         for (entry in decl.colors.entries.sortedBy { it.key.value }) {
-            val light: String = "\"#" + entry.value.light.argb.toHexString().substring(1).uppercase() + "\""
+            val light: String = "\"#" + "%08X".format(entry.value.light.argb) + "\""
             val dark: String? = entry.value.dark?.let {
-                "\"#" + it.argb.toHexString().substring(1).uppercase() + "\""
+                "\"#" + "%08X".format(it.argb) + "\""
             }
             colorItems += entry.key.value to
                 ("{\"light\": " + light + if (dark != null) ", \"dark\": " + dark + "}" else "}")

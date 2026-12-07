@@ -265,12 +265,6 @@ public class KotlinGenerator<A : Any, T : Any>(
                 }
             }
             for (planned in plan.files) written[planned.path]?.let { files += it }
-            // The token export rides beside the theme files, untraced: it carries values, not
-            // nodes, and a trace span over JSON would mean nothing.
-            val decl: dev.rotalex.lutter.model.doc.ThemeDecl? = document.theme.theme
-            if (emitsTheme(decl)) {
-                files += GeneratedFile("theme/tokens.json", ThemeEmitter.tokensJson(decl!!))
-            }
         }
         if (diagnostics.any { it.severity == Severity.Error }) {
             return CodegenResult(GeneratedFiles(emptyList()), incoming + diagnostics) to emptyList()
@@ -297,6 +291,11 @@ public class KotlinGenerator<A : Any, T : Any>(
     // The kind decides which emitter owns the file, because the id fields alone cannot:
     // `App.kt`, `Navigation.kt`, `AppHost.kt` and `state/AppState.kt` all carry no id.
     private fun emitPlanned(planned: PlannedFile, document: ResolvedDocument): Emitted? {
+        if (planned.kind == PlannedFileKind.TokensJson) {
+            val decl: dev.rotalex.lutter.model.doc.ThemeDecl = document.theme.theme ?: return null
+            val text: String = ThemeEmitter.tokensJson(decl)
+            return Emitted(GeneratedFile(planned.path, text), TracedFile(planned.path, text, emptyList()))
+        }
         val file: KtFile? = when (planned.kind) {
             PlannedFileKind.App -> options.navigation.emitAppRoot(document, fileContext())
             PlannedFileKind.Navigation -> emitNavigation(planned, document)
@@ -306,6 +305,7 @@ public class KotlinGenerator<A : Any, T : Any>(
             PlannedFileKind.Injection -> emitInjection(planned, document)
             PlannedFileKind.Model -> emitModels(planned, document)
             PlannedFileKind.Theme -> emitTheme(planned, document)
+            PlannedFileKind.TokensJson -> null
             PlannedFileKind.AppTokens -> emitAppTokens(planned, document)
             PlannedFileKind.Screen -> {
                 val pageId = checkNotNull(planned.pageId) { "Plan marked '${planned.path}' with no page" }
@@ -698,7 +698,7 @@ public class KotlinGenerator<A : Any, T : Any>(
         appStateHoist = null
         fileOptIns.clear()
         val emitted: KtExpr = emitNode(page.root, true, emptyList()) ?: return null
-        val root: KtExpr = wrapBreakpoints(emitted)
+        val root: KtExpr = wrapTheme(wrapBreakpoints(emitted))
         // An external declaration makes the screen's default read `host`, which is a receiver the
         // actions never mentioned: the demand is the declaration's, so it is recorded here rather
         // than discovered from a call site that does not exist.
@@ -2041,6 +2041,25 @@ public class KotlinGenerator<A : Any, T : Any>(
         }
         return KtExpr.Lambda(emptyList(), wrapSlotSelection(core, node, binding.slot))
     }
+
+    /**
+     * [root] under the document theme wrapper when the theme earns the theme files.
+     *
+     * At the screen root rather than AppRoot: the screens are the units hosts and tests
+     * compose, and a wrapper they bypass would be a theme only the full app ever saw.
+     */
+    private fun wrapTheme(root: KtExpr): KtExpr =
+        if (!emitsTheme(theme)) {
+            root
+        } else {
+            KtExpr.Call(
+                KtExpr.Ref(
+                    KtSymbolRef(KotlinSymbol(themePackage(options.basePackage), "AppTheme")),
+                ),
+                emptyList(),
+                KtExpr.Lambda(emptyList(), listOf(KtStmt.Expr(root))),
+            )
+        }
 
     /** [root] under a width branch when the document declares breakpoints, else [root] itself. */
     private fun wrapBreakpoints(root: KtExpr): KtExpr =
