@@ -141,6 +141,12 @@ public class KotlinGenerator<A : Any, T : Any>(
     private val RoleSymbol: KotlinSymbol = KotlinSymbol("androidx.compose.ui.semantics", "Role")
     private val SemanticsPropertyKeySymbol: KotlinSymbol =
         KotlinSymbol("androidx.compose.ui.semantics", "SemanticsPropertyKey")
+    private val ContentDescriptionSymbol: KotlinSymbol =
+        KotlinSymbol("androidx.compose.ui.semantics", "contentDescription")
+    private val RolePropertySymbol: KotlinSymbol =
+        KotlinSymbol("androidx.compose.ui.semantics", "role")
+    private val HideFromAccessibilitySymbol: KotlinSymbol =
+        KotlinSymbol("androidx.compose.ui.semantics", "hideFromAccessibility")
 
     // Fail fast on missing bindings, like UiRuntime does on missing renderers.
     init {
@@ -2251,7 +2257,10 @@ public class KotlinGenerator<A : Any, T : Any>(
         val stmts: MutableList<KtStmt> = mutableListOf()
         if (label != null) {
             val expr: KtExpr = valueOf(label, spec.properties, node) ?: return null
-            stmts += KtStmt.Assign(KtExpr.Name("contentDescription"), expr)
+            stmts += KtStmt.Assign(
+                KtExpr.Snippet("contentDescription", listOf(ContentDescriptionSymbol)),
+                expr,
+            )
         }
         if (role != null) {
             val name: String = ((role.value as? PropertyValue.Const)?.value as? Value.Str)?.v ?: run {
@@ -2271,7 +2280,7 @@ public class KotlinGenerator<A : Any, T : Any>(
                 return null
             }
             stmts += KtStmt.Assign(
-                KtExpr.Name("role"),
+                KtExpr.Snippet("role", listOf(RolePropertySymbol)),
                 KtExpr.Snippet("Role." + name, listOf(RoleSymbol)),
             )
         }
@@ -2279,7 +2288,13 @@ public class KotlinGenerator<A : Any, T : Any>(
             when (val held: Value? = (hidden.value as? PropertyValue.Const)?.value) {
                 is Value.Bool -> if (held.v) {
                     stmts += KtStmt.Expr(
-                        KtExpr.Call(KtExpr.Name("hideFromAccessibility"), emptyList()),
+                        KtExpr.Call(
+                            KtExpr.Snippet(
+                                "hideFromAccessibility",
+                                listOf(HideFromAccessibilitySymbol),
+                            ),
+                            emptyList(),
+                        ),
                     )
                 }
                 else -> {
