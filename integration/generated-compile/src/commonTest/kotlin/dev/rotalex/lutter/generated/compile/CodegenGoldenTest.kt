@@ -289,6 +289,11 @@ class CodegenGoldenTest {
         fixture("breakpoint_nav")
     }
 
+    @Test
+    fun `a11y_props generates the committed golden`() {
+        fixture("a11y_props")
+    }
+
     /**
      * The harness covers what is on disk, and says the count when it does not.
      *
@@ -559,6 +564,7 @@ class CodegenGoldenTest {
             "image_embedded",
             "breakpoint_adapt",
             "breakpoint_nav",
+            "a11y_props",
         )
     }
 }

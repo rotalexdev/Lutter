@@ -38,6 +38,7 @@ class FixtureValidationTest {
     fun `the suite covers every wave one layout document plus one state one component and one corpus`() {
         assertEquals(
             listOf(
+                "a11y_props",
                 "border_text",
                 "bottom_sheet_basic",
                 "box_align",

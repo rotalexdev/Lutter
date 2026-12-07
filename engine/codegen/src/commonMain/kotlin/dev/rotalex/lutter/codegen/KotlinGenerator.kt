@@ -29,6 +29,7 @@ import dev.rotalex.lutter.model.ids.ComponentDeclId
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.PropertyKey
+import dev.rotalex.lutter.model.ids.A11yPropertyKeys
 import dev.rotalex.lutter.model.ids.ResourceId
 import dev.rotalex.lutter.model.ids.SlotName
 import dev.rotalex.lutter.model.ids.StateId
@@ -134,6 +135,18 @@ public class KotlinGenerator<A : Any, T : Any>(
 
     private val BoxWithConstraints: KotlinSymbol =
         KotlinSymbol("androidx.compose.foundation.layout", "BoxWithConstraints")
+
+    private val SemanticsSymbol: KotlinSymbol =
+        KotlinSymbol("androidx.compose.ui.semantics", "semantics")
+    private val RoleSymbol: KotlinSymbol = KotlinSymbol("androidx.compose.ui.semantics", "Role")
+    private val SemanticsPropertyKeySymbol: KotlinSymbol =
+        KotlinSymbol("androidx.compose.ui.semantics", "SemanticsPropertyKey")
+    private val ContentDescriptionSymbol: KotlinSymbol =
+        KotlinSymbol("androidx.compose.ui.semantics", "contentDescription")
+    private val RolePropertySymbol: KotlinSymbol =
+        KotlinSymbol("androidx.compose.ui.semantics", "role")
+    private val HideFromAccessibilitySymbol: KotlinSymbol =
+        KotlinSymbol("androidx.compose.ui.semantics", "hideFromAccessibility")
 
     // Fail fast on missing bindings, like UiRuntime does on missing renderers.
     init {
@@ -2142,6 +2155,7 @@ public class KotlinGenerator<A : Any, T : Any>(
                 ModifierFrag.Dropped -> {}
             }
         }
+        semanticsSegment(node)?.let { calls += it }
         if (param == null) {
             if (calls.isEmpty()) return null
             refuse(DiagnosticCodes.CodegenStrategyUnsupported, node, "Modifiers without a parameter")
@@ -2222,6 +2236,103 @@ public class KotlinGenerator<A : Any, T : Any>(
         return ModifierFrag.Written(KtExpr.Snippet(filled.first, imported + match.imports + filled.second))
     }
 
+    /**
+     * The one semantics segment for the accessibility props [node] authors, or null.
+     *
+     * Only Specified-origin props count, so a default-filled role never grows a segment the
+     * author did not ask for — and a breakpoint override, synthesized as Specified, does.
+     * Focus order has no numeric semantics API (traversal is FocusRequester-based), so it
+     * travels as a custom property instead of pretending to steer focus.
+     */
+    private fun semanticsSegment(node: ResolvedNode): KtExpr? {
+        fun authored(key: PropertyKey): ResolvedProp? =
+            node.props[key]?.takeIf { it.origin == PropOrigin.Specified }
+
+        val label: ResolvedProp? = authored(A11yPropertyKeys.Label)
+        val role: ResolvedProp? = authored(A11yPropertyKeys.Role)
+        val hidden: ResolvedProp? = authored(A11yPropertyKeys.Hidden)
+        val focusOrder: ResolvedProp? = authored(A11yPropertyKeys.FocusOrder)
+        if (label == null && role == null && hidden == null && focusOrder == null) return null
+        val spec: ComponentSpec = schema.components[node.type] ?: return null
+        val stmts: MutableList<KtStmt> = mutableListOf()
+        if (label != null) {
+            val expr: KtExpr = valueOf(label, spec.properties, node) ?: return null
+            stmts += KtStmt.Assign(
+                KtExpr.Snippet("contentDescription", listOf(ContentDescriptionSymbol)),
+                expr,
+            )
+        }
+        if (role != null) {
+            val name: String = ((role.value as? PropertyValue.Const)?.value as? Value.Str)?.v ?: run {
+                refuse(
+                    DiagnosticCodes.CodegenStrategyUnsupported,
+                    node,
+                    "Accessibility role must be a constant name",
+                )
+                return null
+            }
+            if (name !in RoleNames) {
+                refuse(
+                    DiagnosticCodes.CodegenStrategyUnsupported,
+                    node,
+                    "Accessibility role '" + name + "' is not a Compose Role",
+                )
+                return null
+            }
+            stmts += KtStmt.Assign(
+                KtExpr.Snippet("role", listOf(RolePropertySymbol)),
+                KtExpr.Snippet("Role." + name, listOf(RoleSymbol)),
+            )
+        }
+        if (hidden != null) {
+            when (val held: Value? = (hidden.value as? PropertyValue.Const)?.value) {
+                is Value.Bool -> if (held.v) {
+                    stmts += KtStmt.Expr(
+                        KtExpr.Call(
+                            KtExpr.Snippet(
+                                "hideFromAccessibility",
+                                listOf(HideFromAccessibilitySymbol),
+                            ),
+                            emptyList(),
+                        ),
+                    )
+                }
+                else -> {
+                    refuse(
+                        DiagnosticCodes.CodegenStrategyUnsupported,
+                        node,
+                        "Accessibility hidden must be a constant",
+                    )
+                    return null
+                }
+            }
+        }
+        if (focusOrder != null) {
+            val expr: KtExpr = valueOf(focusOrder, spec.properties, node) ?: return null
+            stmts += KtStmt.Expr(
+                KtExpr.Call(
+                    KtExpr.Name("set"),
+                    listOf(
+                        KtArg(
+                            null,
+                            KtExpr.Call(
+                                KtExpr.Ref(KtSymbolRef(SemanticsPropertyKeySymbol)),
+                                listOf(KtArg(null, KtExpr.Literal("\"lutterFocusOrder\""))),
+                            ),
+                        ),
+                        KtArg(null, expr),
+                    ),
+                ),
+            )
+        }
+        if (stmts.isEmpty()) return null
+        return KtExpr.Call(
+            KtExpr.Ref(KtSymbolRef(SemanticsSymbol)),
+            emptyList(),
+            KtExpr.Lambda(emptyList(), stmts),
+        )
+    }
+
     /** True when [prop]'s value would emit as something, never as the `null` the printer spells. */
     private fun carriesValue(prop: ResolvedProp): Boolean = when (val stored = prop.value) {
         is PropertyValue.Computed -> true
@@ -2249,3 +2360,15 @@ public class KotlinGenerator<A : Any, T : Any>(
 
     private class KeptParam(val binding: ParamBinding, val present: List<PropertyKey>)
 }
+
+/** The `androidx.compose.ui.semantics.Role` members an authored role name may spell. */
+private val RoleNames: Set<String> = setOf(
+    "Button",
+    "Checkbox",
+    "DropdownList",
+    "Image",
+    "RadioButton",
+    "Switch",
+    "Tab",
+)
+
