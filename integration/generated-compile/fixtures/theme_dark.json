@@ -3,23 +3,42 @@
   "formatVersion": 1,
   "schemaVersion": 1,
   "payload": {
-    "app": {"packageName": "com.example.conformance", "startPage": "p_home"},
+    "app": {
+      "packageName": "com.example.conformance",
+      "startPage": "p_home"
+    },
     "components": {},
-    "meta": {"name": "ThemeDark"},
+    "meta": {
+      "name": "ThemeDark"
+    },
     "theme": "t_dark",
     "themes": {
       "t_dark": {
         "id": "t_dark",
         "name": "DarkBrand",
         "colors": {
-          "primary": {"light": "#FF112233", "dark": "#FFEEEEEE"},
-          "accent": {"light": "#FF336699", "dark": "#FF99BBDD"}
+          "primary": {
+            "light": "#FF112233",
+            "dark": "#FFEEEEEE"
+          },
+          "accent": {
+            "light": "#FF336699",
+            "dark": "#FF99BBDD"
+          }
         },
         "shapes": {
-          "medium": {"cornerRadius": {"type": "dp", "v": 12}}
+          "medium": {
+            "cornerRadius": {
+              "type": "dp",
+              "v": 12
+            }
+          }
         },
         "custom": {
-          "brand.space": {"type": "dp", "v": 4}
+          "brand.space": {
+            "type": "dp",
+            "v": 4
+          }
         }
       }
     },
@@ -27,36 +46,70 @@
       "n_accent": {
         "id": "n_accent",
         "props": {
-          "text": {"type": "const", "value": {"type": "str", "v": "Accent"}},
-          "color": {"type": "const", "value": {"type": "token", "kind": "color", "name": "accent"}}
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Accent"
+            }
+          }
         },
         "type": "m3.Text"
       },
       "n_material": {
         "id": "n_material",
         "props": {
-          "text": {"type": "const", "value": {"type": "str", "v": "Material"}},
-          "color": {"type": "const", "value": {"type": "token", "kind": "color", "name": "md.color.primary"}}
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Material"
+            }
+          }
         },
         "type": "m3.Text"
       },
       "n_primary": {
         "id": "n_primary",
         "props": {
-          "text": {"type": "const", "value": {"type": "str", "v": "Primary"}},
-          "color": {"type": "const", "value": {"type": "token", "kind": "color", "name": "primary"}}
+          "text": {
+            "type": "const",
+            "value": {
+              "type": "str",
+              "v": "Primary"
+            }
+          }
         },
         "type": "m3.Text"
       },
       "n_root": {
         "id": "n_root",
-        "props": {"spacing": {"type": "const", "value": {"type": "dp", "v": 8}}},
-        "slots": {"children": ["n_primary", "n_accent", "n_material"]},
+        "props": {
+          "spacing": {
+            "type": "const",
+            "value": {
+              "type": "dp",
+              "v": 8
+            }
+          }
+        },
+        "slots": {
+          "children": [
+            "n_primary",
+            "n_accent",
+            "n_material"
+          ]
+        },
         "type": "core.Column"
       }
     },
     "pages": {
-      "p_home": {"id": "p_home", "name": "Home", "root": "n_root", "route": "home"}
+      "p_home": {
+        "id": "p_home",
+        "name": "Home",
+        "root": "n_root",
+        "route": "home"
+      }
     }
   }
 }
