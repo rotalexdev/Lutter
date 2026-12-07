@@ -48,6 +48,10 @@ import org.jetbrains.compose.resources.decodeToImageBitmap
  * resolution. The document's unqualified variant is the fallback, and it is the document's
  * to write.
  *
+ * Density and theme qualifiers arrive the same way, fixed at construction (D45): a
+ * variant answers only when every qualifier it declares is in that set, so the
+ * unqualified variant remains the fallback at every density and theme.
+ *
  * ### What each kind answers
  *
  * A `String` answers [stringFor], from a `Text` source or from a bundled file decoded as
@@ -62,6 +66,7 @@ import org.jetbrains.compose.resources.decodeToImageBitmap
 public class DocumentResources(
     private val declarations: Map<ResourceId, ResourceDecl>,
     private val root: BundleRoot? = null,
+    private val environmentQualifiers: Set<Qualifier> = emptySet(),
 ) : ResourceProvider {
 
     /**
@@ -76,14 +81,13 @@ public class DocumentResources(
     /**
      * The lookup itself, without the suspension.
      *
-     * [load] receives no locale, density or theme — its contract is one id — so only a
-     * variant with no qualifiers can answer here. That is the contract's limit, not this
-     * class's choice: a provider that wanted the environment would have to be constructed
-     * with it, and the MVP's `File` resources carry none.
+     * [load] receives no locale, density or theme — its contract is one id — so variants
+     * are selected from the construction-time [environmentQualifiers] this provider was
+     * built with (D45). With none supplied, only unqualified variants answer.
      */
     internal fun loadOrMissing(id: ResourceId): LoadedResource {
         val declaration: ResourceDecl = declarations[id] ?: return LoadedResource.Missing
-        val bytes = sourceBytes(declaration, emptySet()) ?: return LoadedResource.Missing
+        val bytes = sourceBytes(declaration, environmentQualifiers) ?: return LoadedResource.Missing
         return when (declaration.kind) {
             ResourceKind.File -> LoadedResource.File(bytes)
             ResourceKind.Image -> decodeImage(bytes)
@@ -118,7 +122,10 @@ public class DocumentResources(
     internal fun stringOrNull(id: ResourceId, locale: String): String? {
         val declaration: ResourceDecl = declarations[id] ?: return null
         if (declaration.kind != ResourceKind.String && declaration.kind != ResourceKind.Icon) return null
-        val variant = ResourceSelector.select(declaration, setOf(Qualifier.Locale(locale))) ?: return null
+        val variant = ResourceSelector.select(
+            declaration,
+            environmentQualifiers + Qualifier.Locale(locale),
+        ) ?: return null
         return when (val source = variant.source) {
             is ResourceSource.Text -> source.value
             is ResourceSource.Bundled -> root?.bytes(source.path)?.decodeToString()

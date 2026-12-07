@@ -62,6 +62,61 @@ class DocumentResourcesTest {
         assertEquals("material/home", resources.stringOrNull(ResourceId("r_home_icon"), "en"))
     }
 
+    private fun statusDecl(): ResourceDecl = string(
+        ResourceId("r_status"),
+        ResourceVariant(emptySet(), ResourceSource.Text("Base")),
+        ResourceVariant(setOf(Qualifier.Density(480)), ResourceSource.Text("Dense")),
+        ResourceVariant(setOf(Qualifier.Theme("dark")), ResourceSource.Text("Dark")),
+    )
+
+    @Test
+    fun `a density variant answers only its own density`() {
+        val decl: ResourceDecl = statusDecl()
+        val dense = DocumentResources(
+            mapOf(ResourceId("r_status") to decl),
+            environmentQualifiers = setOf(Qualifier.Density(480)),
+        )
+        assertEquals("Dense", dense.stringOrNull(ResourceId("r_status"), "en"))
+
+        val other = DocumentResources(
+            mapOf(ResourceId("r_status") to decl),
+            environmentQualifiers = setOf(Qualifier.Density(320)),
+        )
+        assertEquals("Base", other.stringOrNull(ResourceId("r_status"), "en"))
+    }
+
+    @Test
+    fun `a theme variant answers only its own theme`() {
+        val decl: ResourceDecl = statusDecl()
+        val dark = DocumentResources(
+            mapOf(ResourceId("r_status") to decl),
+            environmentQualifiers = setOf(Qualifier.Theme("dark")),
+        )
+        assertEquals("Dark", dark.stringOrNull(ResourceId("r_status"), "en"))
+
+        val light = DocumentResources(
+            mapOf(ResourceId("r_status") to decl),
+            environmentQualifiers = setOf(Qualifier.Theme("light")),
+        )
+        assertEquals("Base", light.stringOrNull(ResourceId("r_status"), "en"))
+    }
+
+    @Test
+    fun `construction qualifiers combine with the per-call locale`() {
+        val greeting: ResourceDecl = string(
+            ResourceId("r_greeting"),
+            ResourceVariant(emptySet(), ResourceSource.Text("Hello")),
+            ResourceVariant(setOf(Qualifier.Locale("es")), ResourceSource.Text("Hola")),
+        )
+        val withDensity = DocumentResources(
+            mapOf(ResourceId("r_greeting") to greeting),
+            environmentQualifiers = setOf(Qualifier.Density(480)),
+        )
+
+        assertEquals("Hola", withDensity.stringOrNull(ResourceId("r_greeting"), "es"))
+        assertEquals("Hello", withDensity.stringOrNull(ResourceId("r_greeting"), "en"))
+    }
+
     @Test
     fun `a locale the document does not declare falls back to the unqualified variant`() {
         // `es-MX` is not `es`: the match is exact, and the fallback is the document's own.

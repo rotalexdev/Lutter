@@ -1,6 +1,8 @@
 package dev.rotalex.lutter.desktopapp
 
 import androidx.compose.material3.Surface
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +14,8 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import dev.rotalex.lutter.builtins.compose.BuiltinEngine
+import dev.rotalex.lutter.builtins.compose.DirectoryBundleRoot
+import dev.rotalex.lutter.builtins.compose.DocumentResources
 import dev.rotalex.lutter.editor.EditorPreview
 import dev.rotalex.lutter.editor.EditorSession
 import dev.rotalex.lutter.editor.ui.CrashReportScreen
@@ -24,12 +28,15 @@ import dev.rotalex.lutter.editor.Opened
 import dev.rotalex.lutter.editor.WorkspaceSaver
 import dev.rotalex.lutter.editor.open
 import dev.rotalex.lutter.editor.settings.EditorSettings
+import dev.rotalex.lutter.editor.settings.ThemeChoice
 import dev.rotalex.lutter.editor.settings.PreferencesSettingsStore
 import dev.rotalex.lutter.model.doc.UiDocument
+import dev.rotalex.lutter.model.doc.Qualifier
 import dev.rotalex.lutter.serialization.JsonDocumentCodec
 import java.io.File
 import java.time.LocalTime
 import kotlinx.coroutines.runBlocking
+import kotlin.math.roundToInt
 
 /**
  * The document the window opens on when it is given no path: the starter preset.
@@ -175,6 +182,15 @@ public fun main(args: Array<String>): Unit = application {
                     },
                 )
             } else {
+                val densityDpi: Int = (LocalDensity.current.density * 160).roundToInt()
+                val dark: Boolean = when (preferences.theme) {
+                    ThemeChoice.System -> isSystemInDarkTheme()
+                    ThemeChoice.Light -> false
+                    ThemeChoice.Dark -> true
+                }
+                val qualifiers: Set<Qualifier> =
+                    setOf(Qualifier.Density(densityDpi), Qualifier.Theme(if (dark) "dark" else "light"))
+                val documentDir: File = File(location).absoluteFile.parentFile
                 Surface {
                     // The frame is the same composable the Android activity draws: the app bar, the
                     // two screens as tabs, and the three panes a 1280dp window has room for. The
@@ -189,6 +205,13 @@ public fun main(args: Array<String>): Unit = application {
                             notice = opened.notice,
                         ),
                         settings = Settings,
+                        resources = { document ->
+                            DocumentResources(
+                                document.resources,
+                                root = DirectoryBundleRoot(documentDir),
+                                environmentQualifiers = qualifiers,
+                            )
+                        },
                     )
                 }
             }

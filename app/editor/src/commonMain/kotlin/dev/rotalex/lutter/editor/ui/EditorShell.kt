@@ -96,6 +96,8 @@ import dev.rotalex.lutter.editor.settings.SettingsStore
 import dev.rotalex.lutter.editor.ui.theme.LutterSpacing
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.runtime.UiRuntime
+import dev.rotalex.lutter.runtime.ResourceProvider
+import dev.rotalex.lutter.model.doc.UiDocument
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -162,6 +164,7 @@ public fun EditorShell(
     save: EditorShellSave?,
     modifier: Modifier = Modifier,
     settings: SettingsStore = InMemorySettingsStore(),
+    resources: (UiDocument) -> ResourceProvider = { ResourceProvider.Empty },
 ) {
     val preferences: EditorSettings by settings.settings.collectAsState()
     // Off means the frame writes nothing on its own, so it must offer the write: an editor that
@@ -386,6 +389,7 @@ public fun EditorShell(
                                     session = session,
                                     preview = preview,
                                     runtime = runtime,
+                                    resources = resources,
                                     modifier = Modifier.fillMaxSize().testTag("canvas"),
                                     onMeasured = { measured = it },
                                 )
@@ -394,6 +398,7 @@ public fun EditorShell(
                                     session = session,
                                     preview = preview,
                                     runtime = runtime,
+                                    resources = resources,
                                     selection = selection,
                                     selected = selected?.node,
                                     inspectorWidth = inspectorWidth,
@@ -406,6 +411,7 @@ public fun EditorShell(
                                     session = session,
                                     preview = preview,
                                     runtime = runtime,
+                                    resources = resources,
                                     selection = selection,
                                     selected = selected?.node,
                                     paletteWidth = paletteWidth,
@@ -832,6 +838,7 @@ private fun ExpandedEditor(
     paletteWidth: Dp,
     inspectorWidth: Dp,
     onMeasured: (Map<NodeId, CanvasBox>) -> Unit,
+    resources: (UiDocument) -> ResourceProvider,
     column: RightColumn,
     textScale: Float,
 ) {
@@ -849,6 +856,7 @@ private fun ExpandedEditor(
             session = session,
             preview = preview,
             runtime = runtime,
+            resources = resources,
             modifier = Modifier.weight(1f).fillMaxHeight().testTag("canvas"),
             onMeasured = onMeasured,
         )
@@ -926,6 +934,7 @@ private fun MediumEditor(
     selected: NodeId?,
     inspectorWidth: Dp,
     onMeasured: (Map<NodeId, CanvasBox>) -> Unit,
+    resources: (UiDocument) -> ResourceProvider,
     column: RightColumn,
     textScale: Float,
 ) {
@@ -934,6 +943,7 @@ private fun MediumEditor(
             session = session,
             preview = preview,
             runtime = runtime,
+            resources = resources,
             modifier = Modifier.weight(1f).fillMaxHeight().testTag("canvas"),
             onMeasured = onMeasured,
         )
@@ -963,6 +973,7 @@ private fun CanvasArea(
     runtime: UiRuntime,
     modifier: Modifier = Modifier,
     onMeasured: (Map<NodeId, CanvasBox>) -> Unit = {},
+    resources: (UiDocument) -> ResourceProvider = { ResourceProvider.Empty },
 ) {
     val rendered: PreviewState by preview.state.collectAsState()
     CanvasPane(
@@ -971,6 +982,7 @@ private fun CanvasArea(
         state = rendered,
         modifier = modifier,
         onMeasured = onMeasured,
+        resources = resources,
     )
 }
 

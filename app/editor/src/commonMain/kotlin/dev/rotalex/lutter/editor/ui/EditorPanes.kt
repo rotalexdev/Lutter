@@ -105,6 +105,7 @@ import dev.rotalex.lutter.runtime.BackStackNavigator
 import dev.rotalex.lutter.runtime.RuntimeEnvironment
 import dev.rotalex.lutter.runtime.UiApp
 import dev.rotalex.lutter.runtime.UiRuntime
+import dev.rotalex.lutter.runtime.ResourceProvider
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -247,6 +248,7 @@ internal fun CanvasPane(
     state: PreviewState,
     modifier: Modifier,
     onMeasured: (Map<NodeId, CanvasBox>) -> Unit,
+    resources: (UiDocument) -> ResourceProvider = { ResourceProvider.Empty },
 ) {
     val theme = MaterialTheme.colorScheme
     Column(modifier.background(theme.surfaceVariant).padding(12.dp)) {
@@ -271,7 +273,11 @@ internal fun CanvasPane(
                     // page's node used to be.
                     val bounds = remember(document) { NodeBounds() }
                     val environment = remember(document, navigator, bounds) {
-                        RuntimeEnvironment(navigator = navigator, hooks = bounds)
+                        RuntimeEnvironment(
+                            navigator = navigator,
+                            hooks = bounds,
+                            resources = resources(document),
+                        )
                     }
                     Surface(
                         modifier = Modifier.fillMaxSize(),
