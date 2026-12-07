@@ -554,6 +554,12 @@ class SchemaPassTest {
             "got ${validResult.diagnostics}",
         )
         assertEquals(valid, validResult.resolved?.breakpoints)
+        val validCodes: List<String> = validResult.diagnostics.map { it.code.value }
+        assertTrue(validCodes.none { it == DiagnosticCodes.BreakpointRowOrder.value }, "got $validCodes")
+        assertTrue(validCodes.none { it == DiagnosticCodes.BreakpointUnknownNode.value }, "got $validCodes")
+        assertTrue(validCodes.none { it == DiagnosticCodes.BreakpointUnknownSlot.value }, "got $validCodes")
+        assertTrue(validCodes.none { it == DiagnosticCodes.BreakpointUnknownProperty.value }, "got $validCodes")
+        assertTrue(validCodes.none { it == DiagnosticCodes.BreakpointNonConstOverride.value }, "got $validCodes")
 
         fun rowWith(
             selections: Map<NodeId, Set<SlotName>> = emptyMap(),
