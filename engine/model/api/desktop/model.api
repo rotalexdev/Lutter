@@ -2003,6 +2003,15 @@ public final class dev/rotalex/lutter/model/expr/UnaryOp$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class dev/rotalex/lutter/model/ids/A11yPropertyKeys {
+	public static final field INSTANCE Ldev/rotalex/lutter/model/ids/A11yPropertyKeys;
+	public final fun getAll ()Ljava/util/Set;
+	public final fun getFocusOrder-ciGozWU ()Ljava/lang/String;
+	public final fun getHidden-ciGozWU ()Ljava/lang/String;
+	public final fun getLabel-ciGozWU ()Ljava/lang/String;
+	public final fun getRole-ciGozWU ()Ljava/lang/String;
+}
+
 public final class dev/rotalex/lutter/model/ids/ActionId {
 	public static final field Companion Ldev/rotalex/lutter/model/ids/ActionId$Companion;
 	public static final synthetic fun box-impl (Ljava/lang/String;)Ldev/rotalex/lutter/model/ids/ActionId;

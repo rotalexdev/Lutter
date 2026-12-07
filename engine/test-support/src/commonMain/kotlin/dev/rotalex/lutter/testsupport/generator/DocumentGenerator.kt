@@ -14,6 +14,7 @@ import dev.rotalex.lutter.model.doc.ResourceDecl
 import dev.rotalex.lutter.model.doc.ResourceKind
 import dev.rotalex.lutter.model.doc.ResourceSource
 import dev.rotalex.lutter.model.doc.ResourceVariant
+import dev.rotalex.lutter.model.ids.A11yPropertyKeys
 import dev.rotalex.lutter.model.ids.ResourceId
 import dev.rotalex.lutter.model.doc.FieldDecl
 import dev.rotalex.lutter.model.doc.HostFunctionDecl
@@ -846,6 +847,9 @@ public class DocumentGenerator(
 
         for (property in spec.properties) {
             if (property.required || property.key in wanted) continue
+            // Accessibility facts are authorial: a generated role or label is a random claim
+            // about intent, and the role check rightly refuses the random claim.
+            if (property.key in A11yPropertyKeys.all) continue
             if (random.nextInt(100) < OPTIONAL_PROPERTY_PERCENT) wanted += property.key
         }
 

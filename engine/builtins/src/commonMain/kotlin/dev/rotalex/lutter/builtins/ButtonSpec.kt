@@ -33,6 +33,10 @@ public object ButtonSpec {
     /** The spec renderers, validation and codegen share. */
     public val spec: ComponentSpec = componentSpec(ComponentType("m3.Button"), version = 1) {
         metadata(displayName = "Button", category = Category.Basic)
+        property(AccessibilitySpecs.label)
+        property(AccessibilitySpecs.role("Button"))
+        property(AccessibilitySpecs.hidden)
+        property(AccessibilitySpecs.focusOrder)
         event(onClick)
         slot(content)
         composeCall(KotlinSymbol("androidx.compose.material3", "Button")) {

@@ -35,6 +35,11 @@ public object SwitchSpec {
     public val spec: ComponentSpec = componentSpec(ComponentType("m3.Switch"), version = 1) {
         metadata(displayName = "Switch", category = Category.Input)
         property(checked)
+        property(AccessibilitySpecs.label)
+        property(AccessibilitySpecs.role("Switch"))
+        property(AccessibilitySpecs.hidden)
+        property(AccessibilitySpecs.focusOrder)
+
         event(onCheckedChange)
         composeCall(KotlinSymbol("androidx.compose.material3", "Switch")) {
             param("checked", from = checked)

@@ -33,6 +33,8 @@ public object DiagnosticCodes {
     public val BreakpointUnknownSlot: DiagnosticCode = DiagnosticCode("breakpoint.unknown_slot")
     public val BreakpointUnknownProperty: DiagnosticCode = DiagnosticCode("breakpoint.unknown_property")
     public val BreakpointNonConstOverride: DiagnosticCode = DiagnosticCode("breakpoint.non_const_override")
+    public val A11yLabelMissing: DiagnosticCode = DiagnosticCode("a11y.label_missing")
+    public val A11yRoleMismatch: DiagnosticCode = DiagnosticCode("a11y.role_mismatch")
 
     /**
      * A theme default shadowed by an explicit value. A warning, not an error: the document is

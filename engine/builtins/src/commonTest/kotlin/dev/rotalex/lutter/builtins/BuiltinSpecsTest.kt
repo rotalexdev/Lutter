@@ -199,7 +199,12 @@ class BuiltinSpecsTest {
     fun `button is one label slot and one press a binding receives`() {
         assertEquals(ComponentType("m3.Button"), ButtonSpec.spec.type)
         assertEquals(Category.Basic, ButtonSpec.spec.metadata.category)
-        assertEquals(emptyList(), ButtonSpec.spec.properties.map { it.key })
+        assertEquals(listOf(
+            PropertyKey("a11yLabel"),
+            PropertyKey("a11yRole"),
+            PropertyKey("a11yHidden"),
+            PropertyKey("a11yFocusOrder"),
+        ), ButtonSpec.spec.properties.map { it.key })
         assertEquals(Cardinality.ExactlyOne, ButtonSpec.content.cardinality)
         assertEquals(setOf(LayoutScopes.Row), ButtonSpec.content.provides)
         assertEquals(listOf(EventKey("onClick")), ButtonSpec.spec.events.map { it.key })
@@ -215,7 +220,12 @@ class BuiltinSpecsTest {
     fun `textfield declares its edit as the event a handler is`() {
         assertEquals(ComponentType("m3.TextField"), TextFieldSpec.spec.type)
         assertEquals(Category.Input, TextFieldSpec.spec.metadata.category)
-        assertEquals(listOf(PropertyKey("value")), TextFieldSpec.spec.properties.map { it.key })
+        assertEquals(listOf(PropertyKey("value")) + listOf(
+            PropertyKey("a11yLabel"),
+            PropertyKey("a11yRole"),
+            PropertyKey("a11yHidden"),
+            PropertyKey("a11yFocusOrder"),
+        ), TextFieldSpec.spec.properties.map { it.key })
         assertEquals(true, TextFieldSpec.value.required)
 
         val handler = TextFieldSpec.spec.events.single()
@@ -412,7 +422,12 @@ class BuiltinSpecsTest {
     fun `navigation item is a required selection a press and two bare slots`() {
         assertEquals(ComponentType("m3.NavigationItem"), NavigationItemSpec.spec.type)
         assertEquals(Category.Basic, NavigationItemSpec.spec.metadata.category)
-        assertEquals(listOf(PropertyKey("selected")), NavigationItemSpec.spec.properties.map { it.key })
+        assertEquals(listOf(PropertyKey("selected")) + listOf(
+            PropertyKey("a11yLabel"),
+            PropertyKey("a11yRole"),
+            PropertyKey("a11yHidden"),
+            PropertyKey("a11yFocusOrder"),
+        ), NavigationItemSpec.spec.properties.map { it.key })
         assertEquals(TypeRef.Bool, NavigationItemSpec.selected.type)
         assertEquals(true, NavigationItemSpec.selected.required)
         // The press is the shape `Button` binds: Material's nav item hands its handler no

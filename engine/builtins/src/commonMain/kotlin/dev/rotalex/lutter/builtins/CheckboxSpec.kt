@@ -38,6 +38,11 @@ public object CheckboxSpec {
     public val spec: ComponentSpec = componentSpec(ComponentType("m3.Checkbox"), version = 1) {
         metadata(displayName = "Checkbox", category = Category.Input)
         property(checked)
+        property(AccessibilitySpecs.label)
+        property(AccessibilitySpecs.role("Checkbox"))
+        property(AccessibilitySpecs.hidden)
+        property(AccessibilitySpecs.focusOrder)
+
         event(onCheckedChange)
         composeCall(KotlinSymbol("androidx.compose.material3", "Checkbox")) {
             param("checked", from = checked)

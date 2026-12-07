@@ -36,6 +36,11 @@ public object SliderSpec {
     public val spec: ComponentSpec = componentSpec(ComponentType("m3.Slider"), version = 1) {
         metadata(displayName = "Slider", category = Category.Input)
         property(value)
+        property(AccessibilitySpecs.label)
+        property(AccessibilitySpecs.role("Slider"))
+        property(AccessibilitySpecs.hidden)
+        property(AccessibilitySpecs.focusOrder)
+
         event(onValueChange)
         composeCall(KotlinSymbol("androidx.compose.material3", "Slider")) {
             param("value", from = value)

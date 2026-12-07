@@ -35,6 +35,11 @@ public object TextFieldSpec {
     public val spec: ComponentSpec = componentSpec(ComponentType("m3.TextField"), version = 1) {
         metadata(displayName = "TextField", category = Category.Input)
         property(value)
+        property(AccessibilitySpecs.label)
+        property(AccessibilitySpecs.role(null))
+        property(AccessibilitySpecs.hidden)
+        property(AccessibilitySpecs.focusOrder)
+
         event(onValueChange)
         composeCall(KotlinSymbol("androidx.compose.material3", "TextField")) {
             param("value", from = value)
