@@ -52,7 +52,9 @@ import org.jetbrains.compose.resources.decodeToImageBitmap
  * UTF-8. A `File` answers [load] with its raw bytes. An `Image` answers [load] with its
  * bundled bytes decoded to a bitmap; undecodable bytes are a miss, never raw bytes handed
  * to an arm that promises a decoded bitmap. A `Font` answers [load] with its bundled bytes
- * decoded to a family by the platform actual; undecodable bytes are a miss there too.
+ * decoded to a family by the platform actual; undecodable bytes are a miss there too. An
+ * `Icon` answers [stringFor] with its alias text, which the icon renderer resolves through
+ * its registry.
  */
 public class DocumentResources(
     private val declarations: Map<ResourceId, ResourceDecl>,
@@ -112,7 +114,7 @@ public class DocumentResources(
      */
     internal fun stringOrNull(id: ResourceId, locale: String): String? {
         val declaration: ResourceDecl = declarations[id] ?: return null
-        if (declaration.kind != ResourceKind.String) return null
+        if (declaration.kind != ResourceKind.String && declaration.kind != ResourceKind.Icon) return null
         val variant = ResourceSelector.select(declaration, setOf(Qualifier.Locale(locale))) ?: return null
         return when (val source = variant.source) {
             is ResourceSource.Text -> source.value

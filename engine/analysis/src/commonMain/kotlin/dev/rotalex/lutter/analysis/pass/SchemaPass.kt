@@ -7,12 +7,14 @@ import dev.rotalex.lutter.model.diagnostic.DiagnosticLocation
 import dev.rotalex.lutter.model.diagnostic.Severity
 import dev.rotalex.lutter.model.doc.ModifierEntry
 import dev.rotalex.lutter.model.doc.ResourceKind
+import dev.rotalex.lutter.model.doc.ResourceSource
 import dev.rotalex.lutter.model.doc.Node
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.PropertyKey
+import dev.rotalex.lutter.model.ids.ResourceId
 import dev.rotalex.lutter.model.ids.TypeId
 import dev.rotalex.lutter.model.type.RefKind
 import dev.rotalex.lutter.model.type.TypeRef
@@ -86,7 +88,7 @@ internal class SchemaPass(
             }
             checkProps(document, node, spec, diags)
             checkRules(node, spec, diags)
-            checkIcons(node, spec, diags)
+            checkIcons(document, node, spec, diags)
             checkSlots(document, node, spec, diags)
             checkModifiers(document, node, scopes(id), diags)
         }
@@ -322,10 +324,15 @@ internal class SchemaPass(
     // generator resolves, so validation and emission cannot disagree about which pair names an
     // icon. Constant strings only: a computed name is pass 5's business, and unresolvable ones
     // are refused there with the same registry.
-    private fun checkIcons(node: Node, spec: ComponentSpec, diags: MutableList<Diagnostic>) {
+    private fun checkIcons(document: UiDocument, node: Node, spec: ComponentSpec, diags: MutableList<Diagnostic>) {
         val binding = spec.codegen as? CodegenBinding.ComposeCall ?: return
         for (param in binding.params) {
             val emit = param.emit as? ValueEmit.Icon ?: continue
+            val refId: String? = constRef(node, emit.nameKey)
+            if (refId != null) {
+                checkIconAlias(document, node, emit, param.param, refId, diags)
+                continue
+            }
             val setValue: String = constString(node, emit.setKey) ?: continue
             val nameValue: String = constString(node, emit.nameKey) ?: continue
             if (schema.icons[setValue]?.get(nameValue) == null) {
@@ -337,6 +344,42 @@ internal class SchemaPass(
                 )
             }
         }
+    }
+
+    /**
+     * A `name` reference resolves through its declaration's alias text (`set/name`).
+     * A missing declaration is `resource.unknown`'s business; a missing or malformed
+     * alias is this pass's, with the same code the constant pair uses.
+     */
+    private fun checkIconAlias(
+        document: UiDocument,
+        node: Node,
+        emit: ValueEmit.Icon,
+        paramName: String,
+        refId: String,
+        diags: MutableList<Diagnostic>,
+    ) {
+        val decl = document.resources[ResourceId(refId)] ?: return
+        if (decl.kind != ResourceKind.Icon) return
+        val alias: String? = decl.variants.firstOrNull { it.qualifiers.isEmpty() }
+            ?.let { it.source as? ResourceSource.Text }?.value
+        val parts: List<String> = alias?.split('/', limit = 2).orEmpty()
+        val setName: String? = parts.getOrNull(0)?.takeIf { it.isNotBlank() }
+        val iconName: String? = parts.getOrNull(1)?.takeIf { it.isNotBlank() }
+        if (setName == null || iconName == null || schema.icons[setName]?.get(iconName) == null) {
+            diags += Diagnostic(
+                Severity.Error, DiagnosticCodes.PropIconUnregistered,
+                DiagnosticLocation(nodeId = node.id, property = emit.nameKey),
+                "Icon resource '" + refId + "' alias '" + (alias ?: "") + "' is not a registered set/name pair (node '" + node.id + "')",
+                mapOf("node" to node.id.value, "property" to paramName),
+            )
+        }
+    }
+
+    private fun constRef(node: Node, key: PropertyKey): String? {
+        val prop = node.props[key] as? PropertyValue.Const ?: return null
+        val ref = prop.value as? Value.Ref ?: return null
+        return ref.id.takeIf { ref.kind == RefKind.Resource }
     }
 
     private fun constString(node: Node, key: PropertyKey): String? {

@@ -58,6 +58,7 @@ class FixtureValidationTest {
                 "flow_basic",
                 "font_text",
                 "icon_basic",
+                "icon_resource",
                 "image_basic",
                 "lazy_list",
                 "material_token",

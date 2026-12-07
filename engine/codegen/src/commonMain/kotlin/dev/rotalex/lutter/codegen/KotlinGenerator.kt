@@ -20,6 +20,7 @@ import dev.rotalex.lutter.model.doc.ExternalStateDecl
 import dev.rotalex.lutter.model.doc.HostFunctionDecl
 import dev.rotalex.lutter.model.doc.ResourceDecl
 import dev.rotalex.lutter.model.doc.ResourceKind
+import dev.rotalex.lutter.model.doc.ResourceSource
 import dev.rotalex.lutter.model.doc.ThemeDecl
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.expr.TypedExpr
@@ -1633,11 +1634,17 @@ public class KotlinGenerator<A : Any, T : Any>(
     }
 
     // The icon emission's resolver: the (set, name) the node carries becomes the symbol the
-    // schema's icon registry holds. Constant strings only — a computed name would need a
-    // runtime read the printer cannot splice, the same reason a pattern refuses one.
+    // schema's icon registry holds. A computed name would need a runtime read the printer
+    // cannot splice, the same reason a pattern refuses one; a resource reference resolves
+    // through its alias text instead.
     private fun iconSymbol(emit: ValueEmit.Icon, node: ResolvedNode): KotlinSymbol? {
         val setValue: String? = (node.props[emit.setKey]?.value as? PropertyValue.Const)?.let { it.value as? Value.Str }?.v
-        val nameValue: String? = (node.props[emit.nameKey]?.value as? PropertyValue.Const)?.let { it.value as? Value.Str }?.v
+        val nameConst: Value? = (node.props[emit.nameKey]?.value as? PropertyValue.Const)?.value
+        val ref = nameConst as? Value.Ref
+        if (ref != null && ref.kind == RefKind.Resource) {
+            return iconSymbolForAlias(ref, node)
+        }
+        val nameValue: String? = (nameConst as? Value.Str)?.v
         if (setValue == null || nameValue == null) {
             refuse(
                 DiagnosticCodes.CodegenStrategyUnsupported,
@@ -1652,6 +1659,50 @@ public class KotlinGenerator<A : Any, T : Any>(
                 DiagnosticCodes.CodegenStrategyUnsupported,
                 node,
                 "Icon '" + setValue + "/" + nameValue + "' is not in a registered set",
+            )
+            return null
+        }
+        return symbol
+    }
+
+    /** The symbol an icon resource's `set/name` alias text resolves to, or a refusal. */
+    private fun iconSymbolForAlias(ref: Value.Ref, node: ResolvedNode): KotlinSymbol? {
+        val decl = resources[ResourceId(ref.id)]
+        if (decl == null) {
+            refuse(
+                DiagnosticCodes.CodegenStrategyUnsupported,
+                node,
+                "Param 'imageVector' references resource '" + ref.id + "', which the document does not declare",
+            )
+            return null
+        }
+        if (decl.kind != ResourceKind.Icon) {
+            refuse(
+                DiagnosticCodes.CodegenStrategyUnsupported,
+                node,
+                "Resource '" + ref.id + "' is a " + decl.kind.name + " resource, not an icon resource",
+            )
+            return null
+        }
+        val alias: String? = decl.variants.firstOrNull { it.qualifiers.isEmpty() }
+            ?.let { it.source as? ResourceSource.Text }?.value
+        val parts: List<String> = alias?.split('/', limit = 2).orEmpty()
+        val setName: String? = parts.getOrNull(0)?.takeIf { it.isNotBlank() }
+        val iconName: String? = parts.getOrNull(1)?.takeIf { it.isNotBlank() }
+        if (setName == null || iconName == null) {
+            refuse(
+                DiagnosticCodes.CodegenStrategyUnsupported,
+                node,
+                "Icon resource '" + ref.id + "' alias '" + (alias ?: "") + "' is not a set/name pair",
+            )
+            return null
+        }
+        val symbol: KotlinSymbol? = schema.icons[setName]?.get(iconName)
+        if (symbol == null) {
+            refuse(
+                DiagnosticCodes.CodegenStrategyUnsupported,
+                node,
+                "Icon '" + setName + "/" + iconName + "' is not in a registered set",
             )
             return null
         }

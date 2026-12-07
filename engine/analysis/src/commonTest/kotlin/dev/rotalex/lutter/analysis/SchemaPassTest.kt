@@ -441,6 +441,81 @@ class SchemaPassTest {
     }
 
     @Test
+    fun `an icon name reference resolves through its alias text`() {
+        // The alias carries both parts of the pair, so the registry answer is the same one
+        // the constant pair gets; a missing or malformed alias is the same refusal.
+        val setProp = schemaProp<String>("set", TypeRef.Str, required = true)
+        val nameProp = schemaProp<String>("name", TypeRef.Str, required = true, resourceKind = ResourceKind.Icon)
+        val iconType = ComponentType("test.Icon")
+        val iconSchema =
+            Schema.build<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> {
+                iconSet(
+                    IconSet(
+                        "material",
+                        mapOf("Home" to KotlinSymbol("androidx.compose.material.icons.filled", "Home")),
+                    ),
+                )
+                component(
+                    componentSpec(iconType, 1) {
+                        metadata("Icon", Category.Basic)
+                        property(setProp)
+                        property(nameProp)
+                        composeCall(KotlinSymbol("test", "Icon")) {
+                            param(
+                                "imageVector",
+                                from = listOf(setProp.key, nameProp.key),
+                                emit = ValueEmit.Icon(setProp.key, nameProp.key),
+                            )
+                        }
+                    },
+                )
+            }
+        val iconAnalyzer = Analyzer(iconSchema)
+
+        fun aliasCodesOf(aliasText: String?): List<String> {
+            val variants: List<ResourceVariant> =
+                if (aliasText == null) {
+                    emptyList()
+                } else {
+                    listOf(ResourceVariant(emptySet(), ResourceSource.Text(aliasText)))
+                }
+            val resources = mapOf(
+                ResourceId("r_home_icon") to ResourceDecl(
+                    ResourceId("r_home_icon"),
+                    "home_icon",
+                    ResourceKind.Icon,
+                    variants,
+                ),
+            )
+            return iconAnalyzer.analyze(
+                homeDocument {
+                    node(iconType) {
+                        prop("set", Value.Str("material"))
+                        prop("name", Value.Ref(RefKind.Resource, "r_home_icon"))
+                    }
+                }.copy(resources = resources),
+            ).diagnostics.map { it.code.value }
+        }
+
+        assertTrue(
+            aliasCodesOf("material/Home").none { it == DiagnosticCodes.PropIconUnregistered.value },
+            "got ${aliasCodesOf("material/Home")}",
+        )
+        assertTrue(
+            aliasCodesOf("material/Ghost").contains(DiagnosticCodes.PropIconUnregistered.value),
+            "got ${aliasCodesOf("material/Ghost")}",
+        )
+        assertTrue(
+            aliasCodesOf("Home").contains(DiagnosticCodes.PropIconUnregistered.value),
+            "got ${aliasCodesOf("Home")}",
+        )
+        assertTrue(
+            aliasCodesOf(null).contains(DiagnosticCodes.PropIconUnregistered.value),
+            "got ${aliasCodesOf(null)}",
+        )
+    }
+
+    @Test
     fun `a resource reference whose kind disagrees with its property is refused`() {
         // §10:795's resource row: a resource-typed property takes a resource reference only
         // when the reference's kind is the one the spec declared; a matching one just passes.
