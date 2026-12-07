@@ -1,3 +1,11 @@
+public final class dev/rotalex/lutter/builtins/AccessibilitySpecs {
+	public static final field INSTANCE Ldev/rotalex/lutter/builtins/AccessibilitySpecs;
+	public final fun getFocusOrder ()Ldev/rotalex/lutter/schema/component/PropertySpec;
+	public final fun getHidden ()Ldev/rotalex/lutter/schema/component/PropertySpec;
+	public final fun getLabel ()Ldev/rotalex/lutter/schema/component/PropertySpec;
+	public final fun role (Ljava/lang/String;)Ldev/rotalex/lutter/schema/component/PropertySpec;
+}
+
 public final class dev/rotalex/lutter/builtins/AlignModifier {
 	public static final field INSTANCE Ldev/rotalex/lutter/builtins/AlignModifier;
 	public final fun getAlignment ()Ldev/rotalex/lutter/schema/component/PropertySpec;

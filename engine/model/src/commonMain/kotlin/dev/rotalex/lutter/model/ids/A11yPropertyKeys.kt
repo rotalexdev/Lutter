@@ -19,4 +19,7 @@ public object A11yPropertyKeys {
 
     /** The declared focus traversal position, carried as a custom semantics property. */
     public val FocusOrder: PropertyKey = PropertyKey("a11yFocusOrder")
+
+    /** All four, for walks that must treat the group as one authorial fact. */
+    public val all: Set<PropertyKey> = setOf(Label, Role, Hidden, FocusOrder)
 }
