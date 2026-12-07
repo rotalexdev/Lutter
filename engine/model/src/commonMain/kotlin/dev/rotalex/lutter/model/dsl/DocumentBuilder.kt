@@ -832,7 +832,7 @@ public class BreakpointRowScope internal constructor(
     }
 
     /** Renders only [slot] of [node] in this row, spelling the slot as a string. */
-    public fun select(node: NodeId, slot: String) = select(node, SlotName(slot))
+    public fun select(node: NodeId, slot: String): Unit = select(node, SlotName(slot))
 
     /** Overrides [key] of [node] with the constant [value] in this row. */
     public fun replace(node: NodeId, key: PropertyKey, value: Value) {
@@ -840,7 +840,7 @@ public class BreakpointRowScope internal constructor(
     }
 
     /** Overrides [key] of [node] with the constant [value] in this row, spelling the key as a string. */
-    public fun replace(node: NodeId, key: String, value: Value) = replace(node, PropertyKey(key), value)
+    public fun replace(node: NodeId, key: String, value: Value): Unit = replace(node, PropertyKey(key), value)
 
     internal fun build(): BreakpointRow = BreakpointRow(
         breakpointClass,
