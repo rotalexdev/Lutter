@@ -116,7 +116,7 @@ private fun AdaptiveChrome(
                     for (page in pages) {
                         NavigationRailItem(
                             selected = destination.page == page.id,
-                            onClick = { environment.navigator.navigate(page.id) },
+                            onClick = { environment.navigator.navigate(page.id, emptyMap()) },
                             icon = {},
                             label = { Text(page.name) },
                         )
@@ -131,7 +131,7 @@ private fun AdaptiveChrome(
                     for (page in pages) {
                         NavigationBarItem(
                             selected = destination.page == page.id,
-                            onClick = { environment.navigator.navigate(page.id) },
+                            onClick = { environment.navigator.navigate(page.id, emptyMap()) },
                             icon = {},
                             label = { Text(page.name) },
                         )
