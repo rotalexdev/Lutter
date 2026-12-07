@@ -5,13 +5,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontFamily
 import dev.rotalex.lutter.analysis.resolved.ResolvedNode
 import dev.rotalex.lutter.builtins.TextSpec
 import dev.rotalex.lutter.model.expr.PropertyValue
+import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.model.ids.ResourceId
 import dev.rotalex.lutter.model.type.RefKind
 import dev.rotalex.lutter.model.value.Value
 import dev.rotalex.lutter.runtime.ComponentRenderer
+import dev.rotalex.lutter.runtime.LoadedResource
 import dev.rotalex.lutter.runtime.RenderScope
 import dev.rotalex.lutter.runtime.toCompose
 import kotlinx.coroutines.Dispatchers
@@ -31,17 +35,25 @@ import kotlinx.coroutines.withContext
  * reference to a resource the document does not declare (`resource.unknown`), so a miss here
  * means the declaration exists but has no variant answering the locale and no unqualified
  * fallback — nothing the document declared, which is nothing this renderer may spell.
+ *
+ * A `fontFamily` ref loads the same way; while it is unresolved the text draws in the
+ * style's family and carries the loading tag, so a dump can tell settled from pending.
  */
 internal object TextRenderer : ComponentRenderer {
     @Composable
     override fun Render(node: ResolvedNode, scope: RenderScope): Unit {
         val props = scope.props(node)
-        val reference = resourceRef(node)
+        val reference = resourceRef(node, TextSpec.text.key)
+        val fontReference = resourceRef(node, TextSpec.fontFamily.key)
+        val fontFamily: FontFamily? = fontReference?.let { resolvedFont(scope, it) }
         Text(
             text = if (reference != null) resolvedString(scope, reference) else props[TextSpec.text] ?: "",
             color = props[TextSpec.color]?.toCompose() ?: Color.Unspecified,
             style = props[TextSpec.style]?.let { scope.theme.textStyle(it) } ?: LocalTextStyle.current,
-            modifier = scope.modifierFor(node),
+            fontFamily = fontFamily,
+            modifier = scope.modifierFor(node).let { modifier ->
+                if (fontReference != null && fontFamily == null) modifier.testTag(ImageLoadingTag) else modifier
+            },
         )
     }
 
@@ -57,9 +69,18 @@ internal object TextRenderer : ComponentRenderer {
         return resolved ?: ""
     }
 
-    /** The raw `Value.Ref` the `text` prop holds, as a [ResourceId]. */
-    private fun resourceRef(node: ResolvedNode): ResourceId? {
-        val prop = node.props[TextSpec.text.key] ?: return null
+    /** The family [id] loads to, or null while it is unresolved or misses. */
+    @Composable
+    private fun resolvedFont(scope: RenderScope, id: ResourceId): FontFamily? {
+        val loaded = produceState<LoadedResource?>(null, id) {
+            value = withContext(Dispatchers.Default) { scope.environment.resources.load(id) }
+        }.value
+        return (loaded as? LoadedResource.Font)?.family
+    }
+
+    /** The raw `Value.Ref` prop [key] holds, as a [ResourceId]. */
+    private fun resourceRef(node: ResolvedNode, key: PropertyKey): ResourceId? {
+        val prop = node.props[key] ?: return null
         val const = (prop.value as? PropertyValue.Const)?.value ?: return null
         val ref = const as? Value.Ref ?: return null
         if (ref.kind != RefKind.Resource) return null

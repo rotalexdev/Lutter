@@ -94,10 +94,53 @@ class ScaffoldAssetsTest {
         assertFalse(files.files.any { it.path.contains("drawable") }, "got ${files.files.map { it.path }}")
     }
 
+    @Test
+    fun `a font asset lands in the font directory`() {
+        val font = ResourceDecl(
+            id = ResourceId("r_body"),
+            name = "body",
+            kind = ResourceKind.Font,
+            variants = listOf(bundled("font/body.ttf")),
+        )
+        val bytes = byteArrayOf(7, 7, 7)
+        val files = generate(
+            resources = mapOf(ResourceId("r_body") to font),
+            assets = listOf(ScaffoldAsset(ResourceId("r_body"), emptySet(), "ttf", bytes)),
+        )
+
+        val file = files.files.single { it.path == FONT }
+        assertContentEquals(bytes, checkNotNull(file.bytes))
+    }
+
+    @Test
+    fun `a qualified font variant is refused by name`() {
+        val font = ResourceDecl(
+            id = ResourceId("r_body"),
+            name = "body",
+            kind = ResourceKind.Font,
+            variants = listOf(
+                ResourceVariant(setOf(Qualifier.Locale("es")), ResourceSource.Bundled("font/body.ttf")),
+            ),
+        )
+
+        val refusal = assertFailsWith<IllegalArgumentException> {
+            generate(
+                resources = mapOf(ResourceId("r_body") to font),
+                assets = listOf(
+                    ScaffoldAsset(ResourceId("r_body"), setOf(Qualifier.Locale("es")), "ttf", byteArrayOf(1)),
+                ),
+            )
+        }
+
+        assertTrue(refusal.message.orEmpty().contains("r_body"), refusal.message.orEmpty())
+    }
+
     private companion object {
         const val DRAWABLE: String =
             "shared/src/commonMain/composeResources/drawable/hero.png"
         const val DENSITY_DRAWABLE: String =
             "shared/src/commonMain/composeResources/drawable-xhdpi/hero.png"
+        const val FONT: String =
+            "shared/src/commonMain/composeResources/font/body.ttf"
     }
 }

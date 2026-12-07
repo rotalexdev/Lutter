@@ -82,8 +82,8 @@ import kotlin.random.Random
  * may not carry: the schema's value check reads the reference against the document's resource
  * map, and codegen's resource spelling needs the same map to name the accessor. So the seeded
  * documents carry one declaration — deterministic, so a seed regenerates the same document —
- * and the fill arm below points every resource-kind prop at it. Image is the only resource
- * kind a registered spec declares today; a second kind needs its own declaration here.
+ * and the fill arm below points every resource-kind prop at its kind's declaration. Image and
+ * font are the kinds a registered spec declares today, one declaration each.
  */
 private val GENERATED_RESOURCE = ResourceDecl(
     id = ResourceId("gen_hero"),
@@ -93,6 +93,18 @@ private val GENERATED_RESOURCE = ResourceDecl(
         ResourceVariant(qualifiers = emptySet(), source = ResourceSource.Bundled("drawable/hero.png")),
     ),
 )
+
+private val GENERATED_FONT = ResourceDecl(
+    id = ResourceId("gen_font"),
+    name = "font",
+    kind = ResourceKind.Font,
+    variants = listOf(
+        ResourceVariant(qualifiers = emptySet(), source = ResourceSource.Bundled("font/font.ttf")),
+    ),
+)
+
+private val GENERATED_RESOURCES: Map<ResourceKind, ResourceDecl> =
+    listOf(GENERATED_RESOURCE, GENERATED_FONT).associateBy { it.kind }
 
 /**
  * Builds `UiDocument`s from a seed, and reports what it meant to build.
@@ -296,7 +308,7 @@ public class DocumentGenerator(
             hostFunctions = hosts,
             themes = themes,
             theme = selection,
-            resources = mapOf(GENERATED_RESOURCE.id to GENERATED_RESOURCE),
+            resources = GENERATED_RESOURCES.values.associateBy { it.id },
         )
 
         return GeneratedDocument(seed, document, planFor(mode))
@@ -882,8 +894,8 @@ public class DocumentGenerator(
     /**
      * The fill a component's resource-kind props want, when it has any.
      *
-     * Read from the component's own binding: every `ValueEmit.Resource` param gets the one
-     * reference [GENERATED_RESOURCE] answers, deterministic so a seed regenerates the same
+     * Read from the component's own binding: every `ValueEmit.Resource` param gets its kind's
+     * declaration from [GENERATED_RESOURCES], deterministic so a seed regenerates the same
      * document. Components without a resource arm get null and keep the ordinary filler.
      */
     private fun resourceFillsFor(spec: ComponentSpec): Map<PropertyKey, PropertyValue>? {
@@ -891,7 +903,15 @@ public class DocumentGenerator(
         val fills = binding.params
             .filter { it.emit is ValueEmit.Resource }
             .flatMap { param ->
-                param.from.map { key -> key to PropertyValue.Const(Value.Ref(RefKind.Resource, GENERATED_RESOURCE.id.value)) }
+                param.from.mapNotNull { key ->
+                    val kind = spec.properties.firstOrNull { it.key == key }?.resourceKind
+                    val decl = kind?.let { GENERATED_RESOURCES[it] }
+                    if (decl == null) {
+                        null
+                    } else {
+                        key to PropertyValue.Const(Value.Ref(RefKind.Resource, decl.id.value))
+                    }
+                }
             }
             .toMap()
         return if (fills.isEmpty()) null else fills

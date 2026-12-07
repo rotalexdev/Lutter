@@ -56,6 +56,7 @@ class FixtureValidationTest {
                 "divider_height",
                 "expression_corpus",
                 "flow_basic",
+                "font_text",
                 "icon_basic",
                 "image_basic",
                 "lazy_list",

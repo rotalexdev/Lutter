@@ -4,6 +4,7 @@ import dev.rotalex.lutter.builtins.enums.HorizontalArrangementSpec
 import dev.rotalex.lutter.builtins.enums.VerticalArrangementSpec
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.EventKey
+import dev.rotalex.lutter.model.doc.ResourceKind
 import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.model.ids.SlotName
 import dev.rotalex.lutter.model.ids.TypeId
@@ -38,14 +39,15 @@ class BuiltinSpecsTest {
         assertEquals(1, TextSpec.spec.version)
         assertEquals(Category.Basic, TextSpec.spec.metadata.category)
         assertEquals(
-            listOf(PropertyKey("text"), PropertyKey("color"), PropertyKey("style")),
+            listOf(PropertyKey("text"), PropertyKey("color"), PropertyKey("style"), PropertyKey("fontFamily")),
             TextSpec.spec.properties.map { it.key },
         )
         assertEquals(true, TextSpec.text.required)
+        assertEquals(ResourceKind.Font, TextSpec.fontFamily.resourceKind)
 
         val call = assertIs<CodegenBinding.ComposeCall>(TextSpec.spec.codegen)
         assertEquals(KotlinSymbol("androidx.compose.material3", "Text"), call.function)
-        assertEquals(listOf("text", "color", "style"), call.params.map { it.param })
+        assertEquals(listOf("text", "color", "style", "fontFamily"), call.params.map { it.param })
         assertEquals(Positional.WhenSole, call.params.first().positional)
     }
 

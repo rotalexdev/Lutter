@@ -9,6 +9,7 @@ import dev.rotalex.lutter.model.ids.ResourceId
 import dev.rotalex.lutter.runtime.LoadedResource
 import dev.rotalex.lutter.runtime.ResourceProvider
 import dev.rotalex.lutter.runtime.ResourceSelector
+import androidx.compose.ui.text.font.FontFamily
 import org.jetbrains.compose.resources.decodeToImageBitmap
 
 /**
@@ -50,7 +51,8 @@ import org.jetbrains.compose.resources.decodeToImageBitmap
  * A `String` answers [stringFor], from a `Text` source or from a bundled file decoded as
  * UTF-8. A `File` answers [load] with its raw bytes. An `Image` answers [load] with its
  * bundled bytes decoded to a bitmap; undecodable bytes are a miss, never raw bytes handed
- * to an arm that promises a decoded bitmap. `Font` decoding is Phase 20's next kind.
+ * to an arm that promises a decoded bitmap. A `Font` answers [load] with its bundled bytes
+ * decoded to a family by the platform actual; undecodable bytes are a miss there too.
  */
 public class DocumentResources(
     private val declarations: Map<ResourceId, ResourceDecl>,
@@ -58,7 +60,7 @@ public class DocumentResources(
 ) : ResourceProvider {
 
     /**
-     * The decoded `Image` or raw `File` resource, when a [root] can supply its bytes.
+     * The decoded `Image`/`Font` or raw `File` resource, when a [root] can supply its bytes.
      * Every other kind is [LoadedResource.Missing]: a `Text` source is a string and is
      * answered by [stringFor] instead.
      */
@@ -80,6 +82,7 @@ public class DocumentResources(
         return when (declaration.kind) {
             ResourceKind.File -> LoadedResource.File(bytes)
             ResourceKind.Image -> decodeImage(bytes)
+            ResourceKind.Font -> decodeFont(declaration.id, bytes)
             else -> LoadedResource.Missing
         }
     }
@@ -91,6 +94,13 @@ public class DocumentResources(
         } catch (failure: Throwable) {
             LoadedResource.Missing
         }
+
+    /** The family [bytes] decode to under [id]'s identity, or a miss when they do not decode. */
+    private fun decodeFont(id: ResourceId, bytes: ByteArray): LoadedResource {
+        val identity: String = "${id.value}:${bytes.size}:${bytes.lastOrNull()}"
+        val family: FontFamily = bytes.toFontFamily(identity) ?: return LoadedResource.Missing
+        return LoadedResource.Font(family)
+    }
 
     /**
      * The lookup itself, without the suspension.

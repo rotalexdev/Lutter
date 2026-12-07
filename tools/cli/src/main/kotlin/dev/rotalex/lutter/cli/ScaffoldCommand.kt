@@ -157,7 +157,7 @@ internal object ScaffoldCommand {
         val dir: File = documentFile.absoluteFile.parentFile
         val assets = mutableListOf<ScaffoldAsset>()
         for ((id, decl) in document.resources) {
-            if (decl.kind != ResourceKind.Image) continue
+            if (decl.kind != ResourceKind.Image && decl.kind != ResourceKind.Font) continue
             for (variant in decl.variants) {
                 val source = variant.source as? ResourceSource.Bundled ?: continue
                 val file = File(dir, source.path)

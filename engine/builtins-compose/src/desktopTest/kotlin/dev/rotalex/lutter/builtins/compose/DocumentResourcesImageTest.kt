@@ -6,6 +6,8 @@ import dev.rotalex.lutter.model.doc.ResourceSource
 import dev.rotalex.lutter.model.doc.ResourceVariant
 import dev.rotalex.lutter.model.ids.ResourceId
 import dev.rotalex.lutter.runtime.LoadedResource
+import androidx.compose.ui.text.font.FontFamily
+import java.io.File
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.test.Test
@@ -22,6 +24,12 @@ class DocumentResourcesImageTest {
             name = "logo",
             kind = ResourceKind.Image,
             variants = listOf(ResourceVariant(emptySet(), ResourceSource.Bundled("images/logo.png"))),
+        ),
+        ResourceId("r_body") to ResourceDecl(
+            id = ResourceId("r_body"),
+            name = "body",
+            kind = ResourceKind.Font,
+            variants = listOf(ResourceVariant(emptySet(), ResourceSource.Bundled("font/body.ttf"))),
         ),
     )
 
@@ -44,7 +52,29 @@ class DocumentResourcesImageTest {
         )
     }
 
+    @Test
+    fun `bundled font bytes decode to a family`() {
+        val bytes: ByteArray = File(FONT_PATH).readBytes()
+        val loaded: LoadedResource =
+            DocumentResources(declarations, root = { bytes }).loadOrMissing(ResourceId("r_body"))
+
+        assertTrue(loaded is LoadedResource.Font, "expected a font, got $loaded")
+        assertTrue(loaded.family != FontFamily.Default, "expected a decoded family, got the default")
+    }
+
+    @Test
+    fun `undecodable font bytes are a miss`() {
+        val loaded: LoadedResource =
+            DocumentResources(declarations, root = { "not a font".encodeToByteArray() })
+                .loadOrMissing(ResourceId("r_body"))
+
+        assertEquals(LoadedResource.Missing, loaded)
+    }
+
     private companion object {
+        const val FONT_PATH: String =
+            "../../integration/generated-compile/src/commonMain/composeResources/font/body.ttf"
+
         /** A 1x1 transparent PNG: the smallest bytes that decode to a real bitmap. */
         val PNG_1X1: ByteArray = Base64.decode(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=",
