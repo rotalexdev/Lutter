@@ -31,6 +31,9 @@ import dev.rotalex.lutter.model.doc.ThemeBase
 import dev.rotalex.lutter.model.doc.ThemeDecl
 import dev.rotalex.lutter.model.doc.TokenName
 import dev.rotalex.lutter.model.doc.UiDocument
+import dev.rotalex.lutter.model.doc.BreakpointClass
+import dev.rotalex.lutter.model.doc.BreakpointRow
+import dev.rotalex.lutter.model.doc.BreakpointSet
 import dev.rotalex.lutter.model.expr.Expr
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.ComponentDeclId
@@ -127,6 +130,7 @@ public fun buildDocument(
         themes = scope.themes,
         theme = theme,
         resources = scope.resources,
+        breakpoints = scope.breakpoints,
     )
 }
 
@@ -189,6 +193,8 @@ public class DocumentScope internal constructor(private val ids: IdGenerator) {
     internal val themes: LinkedHashMap<ThemeId, ThemeDecl> = LinkedHashMap()
 
     internal val resources: LinkedHashMap<ResourceId, ResourceDecl> = LinkedHashMap()
+
+    internal var breakpoints: BreakpointSet? = null
 
     /** A screen. The id defaults to the name, which is the derivation its KDoc sanctions. */
     public fun page(
@@ -339,6 +345,19 @@ public class DocumentScope internal constructor(private val ids: IdGenerator) {
         kind: ResourceKind,
         block: ResourceScope.() -> Unit = {},
     ): ResourceId = resource(ResourceId(id), name, kind, block)
+
+    /**
+     * The document's width rows.
+     *
+     * One declaration, built by [BreakpointSetScope]: a second call is refused here, where
+     * the collision is visible, rather than in analysis.
+     */
+    public fun breakpoints(block: BreakpointSetScope.() -> Unit) {
+        require(breakpoints == null) {
+            "duplicate breakpoints declaration: a document declares one breakpoint set"
+        }
+        breakpoints = BreakpointSetScope().apply(block).build()
+    }
 
     internal fun nextId(): NodeId = ids.nextNodeId()
 
@@ -776,5 +795,57 @@ public class NodeScope internal constructor(
 
     internal fun finish(): NodeId = documents.register(
         Node(nodeId, nodeType, nodeName, props, modifiers, slots, events),
+    )
+}
+
+/** The receiver of a `breakpoints { }` block: the document's width rows. */
+public class BreakpointSetScope internal constructor() {
+    private val rows: MutableList<BreakpointRow> = mutableListOf()
+
+    /** One row for [breakpointClass], at [minWidthDp] or the class's own threshold. */
+    public fun row(
+        breakpointClass: BreakpointClass,
+        minWidthDp: Int = breakpointClass.defaultMinWidthDp,
+        block: BreakpointRowScope.() -> Unit = {},
+    ) {
+        require(rows.none { it.breakpointClass == breakpointClass }) {
+            "duplicate breakpoint row for $breakpointClass"
+        }
+        rows += BreakpointRowScope(breakpointClass, minWidthDp).apply(block).build()
+    }
+
+    internal fun build(): BreakpointSet = BreakpointSet(rows.toList())
+}
+
+/** The receiver of a `row { }` block: one row's slot selections and property overrides. */
+public class BreakpointRowScope internal constructor(
+    private val breakpointClass: BreakpointClass,
+    private val minWidthDp: Int,
+) {
+    private val slotSelections: LinkedHashMap<NodeId, MutableSet<SlotName>> = linkedMapOf()
+    private val propertyOverrides: LinkedHashMap<NodeId, MutableMap<PropertyKey, PropertyValue>> =
+        linkedMapOf()
+
+    /** Renders only [slot] of [node] in this row. */
+    public fun select(node: NodeId, slot: SlotName) {
+        slotSelections.getOrPut(node) { mutableSetOf() } += slot
+    }
+
+    /** Renders only [slot] of [node] in this row, spelling the slot as a string. */
+    public fun select(node: NodeId, slot: String): Unit = select(node, SlotName(slot))
+
+    /** Overrides [key] of [node] with the constant [value] in this row. */
+    public fun replace(node: NodeId, key: PropertyKey, value: Value) {
+        propertyOverrides.getOrPut(node) { mutableMapOf() }[key] = PropertyValue.Const(value)
+    }
+
+    /** Overrides [key] of [node] with the constant [value] in this row, spelling the key as a string. */
+    public fun replace(node: NodeId, key: String, value: Value): Unit = replace(node, PropertyKey(key), value)
+
+    internal fun build(): BreakpointRow = BreakpointRow(
+        breakpointClass,
+        minWidthDp,
+        slotSelections.mapValues { it.value.toSet() },
+        propertyOverrides.mapValues { it.value.toMap() },
     )
 }

@@ -6,6 +6,8 @@ import dev.rotalex.lutter.model.diagnostic.Diagnostic
 import dev.rotalex.lutter.model.diagnostic.DiagnosticLocation
 import dev.rotalex.lutter.model.diagnostic.Severity
 import dev.rotalex.lutter.model.doc.ModifierEntry
+import dev.rotalex.lutter.model.doc.BreakpointRow
+import dev.rotalex.lutter.model.doc.BreakpointSet
 import dev.rotalex.lutter.model.doc.ResourceKind
 import dev.rotalex.lutter.model.doc.ResourceSource
 import dev.rotalex.lutter.model.doc.Node
@@ -93,6 +95,8 @@ internal class SchemaPass(
             checkModifiers(document, node, scopes(id), diags)
         }
         checkThemeDefaults(document, explicit, diags)
+        checkBreakpoints(document, diags)
+        checkBreakpoints(document, diags)
         // Document-level, so unconditional: a narrowed walk is about nodes, and a plugin
         // requirement is a statement about the document as a whole.
         checkPlugins(document, diags)
@@ -373,6 +377,80 @@ internal class SchemaPass(
                 "Icon resource '" + refId + "' alias '" + (alias ?: "") + "' is not a registered set/name pair (node '" + node.id + "')",
                 mapOf("node" to node.id.value, "property" to paramName),
             )
+        }
+    }
+
+    /**
+     * The document's breakpoint rows against the schema: rows ascend, selections name
+     * declared slots of existing nodes, overrides name constants for declared properties.
+     */
+    private fun checkBreakpoints(document: UiDocument, diags: MutableList<Diagnostic>) {
+        val set: BreakpointSet = document.breakpoints ?: return
+        val rows: List<BreakpointRow> = set.rows
+        val ascending: Boolean = rows.zipWithNext().all { (a, b) -> a.minWidthDp < b.minWidthDp }
+        val classesUnique: Boolean = rows.map { it.breakpointClass }.distinct().size == rows.size
+        if (!ascending || !classesUnique) {
+            diags += Diagnostic(
+                Severity.Error, DiagnosticCodes.BreakpointRowOrder, DiagnosticLocation(),
+                "Breakpoint rows must ascend by minimum width with one row per class: " +
+                    rows.joinToString(", ") { "${it.breakpointClass.name}@${it.minWidthDp}" },
+                mapOf("rows" to rows.joinToString(",") { it.breakpointClass.name }),
+            )
+        }
+        for (row in rows) {
+            for ((nodeId, slots) in row.slotSelections) {
+                val node: Node? = document.nodes[nodeId]
+                if (node == null) {
+                    diags += Diagnostic(
+                        Severity.Error, DiagnosticCodes.BreakpointUnknownNode,
+                        DiagnosticLocation(nodeId = nodeId),
+                        "Breakpoint ${row.breakpointClass.name} selects slots of unknown node '$nodeId'",
+                        mapOf("node" to nodeId.value, "class" to row.breakpointClass.name),
+                    )
+                    continue
+                }
+                val spec: ComponentSpec? = schema.components[node.type]
+                for (slot in slots) {
+                    if (spec != null && spec.slots.none { it.name == slot }) {
+                        diags += Diagnostic(
+                            Severity.Error, DiagnosticCodes.BreakpointUnknownSlot,
+                            DiagnosticLocation(nodeId = nodeId),
+                            "Breakpoint ${row.breakpointClass.name} selects slot '${slot.value}' that node '$nodeId' does not declare",
+                            mapOf("node" to nodeId.value, "slot" to slot.value, "class" to row.breakpointClass.name),
+                        )
+                    }
+                }
+            }
+            for ((nodeId, overrides) in row.propertyOverrides) {
+                val node: Node? = document.nodes[nodeId]
+                if (node == null) {
+                    diags += Diagnostic(
+                        Severity.Error, DiagnosticCodes.BreakpointUnknownNode,
+                        DiagnosticLocation(nodeId = nodeId),
+                        "Breakpoint ${row.breakpointClass.name} overrides properties of unknown node '$nodeId'",
+                        mapOf("node" to nodeId.value, "class" to row.breakpointClass.name),
+                    )
+                    continue
+                }
+                val spec: ComponentSpec? = schema.components[node.type]
+                for ((key, value) in overrides) {
+                    if (value !is PropertyValue.Const) {
+                        diags += Diagnostic(
+                            Severity.Error, DiagnosticCodes.BreakpointNonConstOverride,
+                            DiagnosticLocation(nodeId = nodeId, property = key),
+                            "Breakpoint ${row.breakpointClass.name} override of '${key.value}' on node '$nodeId' is not a constant",
+                            mapOf("node" to nodeId.value, "property" to key.value, "class" to row.breakpointClass.name),
+                        )
+                    } else if (spec != null && spec.properties.none { it.key == key }) {
+                        diags += Diagnostic(
+                            Severity.Error, DiagnosticCodes.BreakpointUnknownProperty,
+                            DiagnosticLocation(nodeId = nodeId, property = key),
+                            "Breakpoint ${row.breakpointClass.name} overrides property '${key.value}' that node '$nodeId' does not declare",
+                            mapOf("node" to nodeId.value, "property" to key.value, "class" to row.breakpointClass.name),
+                        )
+                    }
+                }
+            }
         }
     }
 

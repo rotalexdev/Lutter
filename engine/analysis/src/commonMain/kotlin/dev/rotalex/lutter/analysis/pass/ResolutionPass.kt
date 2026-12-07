@@ -217,6 +217,7 @@ internal class ResolutionPass(
             document.hostFunctions,
             componentSpecs,
             document.resources,
+            breakpoints = document.breakpoints,
             dataModels = document.dataModels,
             enums = document.enums,
             schemaRevision = revision,

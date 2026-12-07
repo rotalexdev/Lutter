@@ -2,6 +2,9 @@ package dev.rotalex.lutter.analysis
 
 import dev.rotalex.lutter.analysis.diagnostic.DiagnosticCodes
 import dev.rotalex.lutter.model.doc.EnumEntryDecl
+import dev.rotalex.lutter.model.doc.BreakpointClass
+import dev.rotalex.lutter.model.doc.BreakpointRow
+import dev.rotalex.lutter.model.doc.BreakpointSet
 import dev.rotalex.lutter.model.doc.EnumTypeDecl
 import dev.rotalex.lutter.model.doc.ResourceDecl
 import dev.rotalex.lutter.model.doc.ResourceKind
@@ -17,7 +20,9 @@ import dev.rotalex.lutter.model.expr.RefTarget
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.PropertyKey
+import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.ResourceId
+import dev.rotalex.lutter.model.ids.SlotName
 import dev.rotalex.lutter.model.ids.TypeId
 import dev.rotalex.lutter.model.type.RefKind
 import dev.rotalex.lutter.model.type.TypeRef
@@ -36,6 +41,7 @@ import dev.rotalex.lutter.schema.modifier.ModifierSpec
 import dev.rotalex.lutter.schema.types.IconSet
 import dev.rotalex.lutter.schema.types.TypeSpec
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Pass 3: every schema violation fails visibly, with its catalogued code. */
@@ -512,6 +518,102 @@ class SchemaPassTest {
         assertTrue(
             aliasCodesOf(null).contains(DiagnosticCodes.PropIconUnregistered.value),
             "got ${aliasCodesOf(null)}",
+        )
+    }
+
+    @Test
+    fun `breakpoint rows are checked against nodes slots and properties`() {
+        // Rows reference nodes and declared slots/props; each broken reference is its own
+        // diagnostic, and a valid set is carried onto the resolved document.
+        var rootId: NodeId? = null
+        val document = homeDocument {
+            val root = node(ColumnType) {
+                prop("spacing", Value.Dp(8f))
+                val child = node(TextType) { prop("text", Value.Str("Hi")) }
+                slot("children", listOf(child))
+            }
+            rootId = root
+        }
+        val root: NodeId = rootId!!
+
+        fun codesOf(set: BreakpointSet?): List<String> =
+            analyzer.analyze(document.copy(breakpoints = set)).diagnostics.map { it.code.value }
+
+        val valid = BreakpointSet(
+            listOf(
+                BreakpointRow(
+                    BreakpointClass.Expanded,
+                    slotSelections = mapOf(root to setOf(SlotName("children"))),
+                    propertyOverrides = mapOf(
+                        root to mapOf(PropertyKey("spacing") to PropertyValue.Const(Value.Dp(16f))),
+                    ),
+                ),
+            ),
+        )
+        val validResult = analyzer.analyze(document.copy(breakpoints = valid))
+        assertTrue(
+            validResult.diagnostics.none { it.code.value.startsWith("breakpoint.") },
+            "got ${validResult.diagnostics}",
+        )
+        assertEquals(valid, validResult.resolved?.breakpoints)
+        val validCodes: List<String> = validResult.diagnostics.map { it.code.value }
+        assertTrue(validCodes.none { it == DiagnosticCodes.BreakpointRowOrder.value }, "got $validCodes")
+        assertTrue(validCodes.none { it == DiagnosticCodes.BreakpointUnknownNode.value }, "got $validCodes")
+        assertTrue(validCodes.none { it == DiagnosticCodes.BreakpointUnknownSlot.value }, "got $validCodes")
+        assertTrue(validCodes.none { it == DiagnosticCodes.BreakpointUnknownProperty.value }, "got $validCodes")
+        assertTrue(validCodes.none { it == DiagnosticCodes.BreakpointNonConstOverride.value }, "got $validCodes")
+
+        fun rowWith(
+            selections: Map<NodeId, Set<SlotName>> = emptyMap(),
+            overrides: Map<NodeId, Map<PropertyKey, PropertyValue>> = emptyMap(),
+        ): BreakpointSet = BreakpointSet(
+            listOf(
+                BreakpointRow(
+                    BreakpointClass.Expanded,
+                    slotSelections = selections,
+                    propertyOverrides = overrides,
+                ),
+            ),
+        )
+
+        assertTrue(
+            codesOf(rowWith(selections = mapOf(root to setOf(SlotName("nope")))))
+                .contains(DiagnosticCodes.BreakpointUnknownSlot.value),
+            "got ${codesOf(rowWith(selections = mapOf(root to setOf(SlotName("nope")))))}",
+        )
+        assertTrue(
+            codesOf(
+                rowWith(
+                    overrides = mapOf(
+                        root to mapOf(PropertyKey("nope") to PropertyValue.Const(Value.Dp(16f))),
+                    ),
+                ),
+            ).contains(DiagnosticCodes.BreakpointUnknownProperty.value),
+            "got ${codesOf(rowWith(overrides = mapOf(root to mapOf(PropertyKey("nope") to PropertyValue.Const(Value.Dp(16f))))))}",
+        )
+        assertTrue(
+            codesOf(
+                rowWith(
+                    overrides = mapOf(
+                        root to mapOf(
+                            PropertyKey("spacing") to PropertyValue.Computed(Expr.Const(Value.Dp(16f))),
+                        ),
+                    ),
+                ),
+            ).contains(DiagnosticCodes.BreakpointNonConstOverride.value),
+            "got ${codesOf(rowWith(overrides = mapOf(root to mapOf(PropertyKey("spacing") to PropertyValue.Computed(Expr.Const(Value.Dp(16f)))))))}",
+        )
+        assertTrue(
+            codesOf(rowWith(selections = mapOf(NodeId("n_absent") to setOf(SlotName("children")))))
+                .contains(DiagnosticCodes.BreakpointUnknownNode.value),
+            "got ${codesOf(rowWith(selections = mapOf(NodeId("n_absent") to setOf(SlotName("children")))))}",
+        )
+        val unordered = BreakpointSet(
+            listOf(BreakpointRow(BreakpointClass.Expanded), BreakpointRow(BreakpointClass.Compact)),
+        )
+        assertTrue(
+            codesOf(unordered).contains(DiagnosticCodes.BreakpointRowOrder.value),
+            "got ${codesOf(unordered)}",
         )
     }
 

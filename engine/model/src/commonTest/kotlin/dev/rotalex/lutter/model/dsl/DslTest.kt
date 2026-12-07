@@ -3,6 +3,8 @@ package dev.rotalex.lutter.model.dsl
 import dev.rotalex.lutter.model.action.ActionSequence
 import dev.rotalex.lutter.model.action.ActionStep
 import dev.rotalex.lutter.model.doc.ColorRole
+import dev.rotalex.lutter.model.doc.BreakpointClass
+import dev.rotalex.lutter.model.doc.BreakpointSet
 import dev.rotalex.lutter.model.doc.ColorSpec
 import dev.rotalex.lutter.model.doc.NodeTable
 import dev.rotalex.lutter.model.doc.Persistence
@@ -15,6 +17,7 @@ import dev.rotalex.lutter.model.doc.TextRole
 import dev.rotalex.lutter.model.doc.TokenName
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.expr.Expr
+import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.ActionId
 import dev.rotalex.lutter.model.ids.ComponentDeclId
 import dev.rotalex.lutter.model.ids.ComponentType
@@ -550,5 +553,48 @@ class DslTest {
             resourceFailure.message!!.contains("Invalid ResourceId"),
             "it did not say why: ${resourceFailure.message}",
         )
+    }
+
+    @Test
+    fun `breakpoints build rows with selections and overrides`() {
+        val document = buildDocument("Breakpoints") {
+            page("Home", route = "/home") {
+                node("core.Column", id = NodeId("n_root")) {
+                    val child = node("m3.Text") { prop("text", Value.Str("Hi")) }
+                    slot("children", listOf(child))
+                }
+            }
+            breakpoints {
+                row(BreakpointClass.Medium) {
+                    select(NodeId("n_root"), "children")
+                    replace(NodeId("n_root"), "spacing", Value.Dp(16f))
+                }
+                row(BreakpointClass.Expanded) {
+                    select(NodeId("n_root"), SlotName("content"))
+                }
+            }
+        }
+
+        val set: BreakpointSet = document.breakpoints!!
+        assertEquals(2, set.rows.size)
+        assertEquals(BreakpointClass.Medium, set.rows[0].breakpointClass)
+        assertEquals(600, set.rows[0].minWidthDp)
+        assertEquals(setOf(SlotName("children")), set.rows[0].slotSelections[NodeId("n_root")])
+        assertEquals(
+            PropertyValue.Const(Value.Dp(16f)),
+            set.rows[0].propertyOverrides[NodeId("n_root")]?.get(PropertyKey("spacing")),
+        )
+        assertEquals(setOf(SlotName("content")), set.rows[1].slotSelections[NodeId("n_root")])
+
+        val duplicateRow = assertFailsWith<IllegalArgumentException> {
+            buildDocument("DuplicateRow") {
+                page("Home", route = "/home") { node("core.Column") }
+                breakpoints {
+                    row(BreakpointClass.Medium) {}
+                    row(BreakpointClass.Medium) {}
+                }
+            }
+        }
+        assertTrue(duplicateRow.message!!.contains("duplicate"), duplicateRow.message!!)
     }
 }

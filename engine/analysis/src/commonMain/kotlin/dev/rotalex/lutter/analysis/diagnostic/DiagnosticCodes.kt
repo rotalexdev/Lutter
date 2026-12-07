@@ -28,6 +28,11 @@ public object DiagnosticCodes {
     public val PropRange: DiagnosticCode = DiagnosticCode("prop.range")
     public val PropNotBindable: DiagnosticCode = DiagnosticCode("prop.not_bindable")
     public val PropIconUnregistered: DiagnosticCode = DiagnosticCode("prop.icon_unregistered")
+    public val BreakpointRowOrder: DiagnosticCode = DiagnosticCode("breakpoint.row_order")
+    public val BreakpointUnknownNode: DiagnosticCode = DiagnosticCode("breakpoint.unknown_node")
+    public val BreakpointUnknownSlot: DiagnosticCode = DiagnosticCode("breakpoint.unknown_slot")
+    public val BreakpointUnknownProperty: DiagnosticCode = DiagnosticCode("breakpoint.unknown_property")
+    public val BreakpointNonConstOverride: DiagnosticCode = DiagnosticCode("breakpoint.non_const_override")
 
     /**
      * A theme default shadowed by an explicit value. A warning, not an error: the document is

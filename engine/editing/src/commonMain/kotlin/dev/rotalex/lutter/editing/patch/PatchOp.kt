@@ -14,6 +14,7 @@ package dev.rotalex.lutter.editing.patch
 
 import dev.rotalex.lutter.model.action.ActionSequence
 import dev.rotalex.lutter.model.doc.ComponentDecl
+import dev.rotalex.lutter.model.doc.BreakpointSet
 import dev.rotalex.lutter.model.doc.DataModelDecl
 import dev.rotalex.lutter.model.doc.EnumTypeDecl
 import dev.rotalex.lutter.model.doc.HostFunctionDecl
@@ -569,6 +570,22 @@ public sealed interface PatchOp {
 
         /** The selection after, or `null` to fall back to §14.2's rule. */
         public val new: ThemeId?,
+    ) : PatchOp
+
+    /**
+     * The document's whole breakpoint set, before and after.
+     *
+     * One op for the whole field, like [SetTheme]: rows reference nodes the record ops
+     * write, so [dev.rotalex.lutter.editing.diff.DocumentDiff] emits it after them.
+     */
+    @Serializable
+    @SerialName("setBreakpoints")
+    public data class SetBreakpoints(
+        /** The set before, or `null` when the document declared none. */
+        public val old: BreakpointSet?,
+
+        /** The set after, or `null` to clear it. */
+        public val new: BreakpointSet?,
     ) : PatchOp
 
     /**
