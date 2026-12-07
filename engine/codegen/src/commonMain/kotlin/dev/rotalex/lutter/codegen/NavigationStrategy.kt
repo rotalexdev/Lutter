@@ -218,10 +218,23 @@ public data class SimpleBackStack(public val basePackage: String) : NavigationSt
             branches = pages.map { page -> screenArm(page, ctx) },
             otherwise = null,
         )
-        val content: KtStmt = if (document.breakpoints == null) {
+        val chromed: KtStmt = if (document.breakpoints == null) {
             dispatch
         } else {
             adaptiveChrome(document, pages, dispatch)
+        }
+        // §14.2's wrapper: the document's own theme, when it declares one, sits above the
+        // dispatch (and below the container and app-state providers rootBody layers on).
+        val content: KtStmt = if (emitsTheme(document.theme.theme)) {
+            KtStmt.Expr(
+                KtExpr.Call(
+                    KtExpr.Ref(KtSymbolRef(KotlinSymbol(themePackage(basePackage), "AppTheme"))),
+                    emptyList(),
+                    KtExpr.Lambda(emptyList(), listOf(chromed)),
+                ),
+            )
+        } else {
+            chromed
         }
         val body: List<KtStmt> = if (pages.isEmpty()) {
             emptyList()

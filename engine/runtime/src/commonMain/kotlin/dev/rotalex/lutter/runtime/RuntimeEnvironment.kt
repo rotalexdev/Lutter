@@ -115,4 +115,11 @@ public class RuntimeEnvironment(
      * and overrides speak for the previewed one.
      */
     public val forcedWidthDp: Int? = null,
+    /**
+     * Whether the document theme's dark half draws, or null-host default light.
+     *
+     * The environment's say because the host owns the platform signal: a desktop host reads
+     * its system appearance and passes it here, and a preview may pin either scheme (§14.2).
+     */
+    public val darkTheme: Boolean = false,
 )

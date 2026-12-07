@@ -265,6 +265,12 @@ public class KotlinGenerator<A : Any, T : Any>(
                 }
             }
             for (planned in plan.files) written[planned.path]?.let { files += it }
+            // The token export rides beside the theme files, untraced: it carries values, not
+            // nodes, and a trace span over JSON would mean nothing.
+            val decl: dev.rotalex.lutter.model.doc.ThemeDecl? = document.theme.theme
+            if (emitsTheme(decl)) {
+                files += GeneratedFile("theme/tokens.json", ThemeEmitter.tokensJson(decl!!))
+            }
         }
         if (diagnostics.any { it.severity == Severity.Error }) {
             return CodegenResult(GeneratedFiles(emptyList()), incoming + diagnostics) to emptyList()
@@ -299,6 +305,8 @@ public class KotlinGenerator<A : Any, T : Any>(
             PlannedFileKind.Store -> emitStore(planned)
             PlannedFileKind.Injection -> emitInjection(planned, document)
             PlannedFileKind.Model -> emitModels(planned, document)
+            PlannedFileKind.Theme -> emitTheme(planned, document)
+            PlannedFileKind.AppTokens -> emitAppTokens(planned, document)
             PlannedFileKind.Screen -> {
                 val pageId = checkNotNull(planned.pageId) { "Plan marked '${planned.path}' with no page" }
                 val page: ResolvedPage = checkNotNull(document.pages[pageId]) {
@@ -431,6 +439,16 @@ public class KotlinGenerator<A : Any, T : Any>(
      * A model with no fields is a plain class, not a data class: Kotlin refuses a data class
      * without a constructor parameter, and a declaration with no state has nothing to compare.
      */
+    private fun emitTheme(planned: PlannedFile, document: ResolvedDocument): KtFile? {
+        val decl: dev.rotalex.lutter.model.doc.ThemeDecl = document.theme.theme ?: return null
+        return ThemeEmitter.themeFile(planned, decl, headerText())
+    }
+
+    private fun emitAppTokens(planned: PlannedFile, document: ResolvedDocument): KtFile? {
+        val decl: dev.rotalex.lutter.model.doc.ThemeDecl = document.theme.theme ?: return null
+        return ThemeEmitter.tokensFile(planned, decl, headerText())
+    }
+
     private fun emitModels(planned: PlannedFile, document: ResolvedDocument): KtFile? {
         val names: Map<TypeId, KotlinSymbol> = declaredTypeSymbols(document, planned.packageName)
         val declarations: MutableList<KtDeclaration> = mutableListOf()
@@ -1837,7 +1855,12 @@ public class KotlinGenerator<A : Any, T : Any>(
             )
             return null
         }
-        val literal = LiteralPrinter.emit(constant, provenance, theme)
+        val literal = LiteralPrinter.emit(
+            constant,
+            provenance,
+            theme,
+            themePackage = themePackage(options.basePackage),
+        )
         if (literal == null) {
             // The colour and shape sentences name the design their refusal rests on:
             // `ThemeHandle` answers text styles only, a colour role is a light/dark

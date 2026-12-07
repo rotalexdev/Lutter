@@ -294,6 +294,37 @@ class CodegenGoldenTest {
         fixture("a11y_props")
     }
 
+    @Test
+    fun `theme_dark generates the committed golden`() {
+        fixture("theme_dark")
+    }
+
+    /** TEMPORARY mint: dumps the generated text so the golden can be written from CI output. */
+    @Test
+    fun `mint theme_dark golden`() {
+        fail(render(generate("theme_dark")))
+    }
+
+    /**
+     * The export and the emission agree token for token: every colour `tokens.json` publishes
+     * appears in the generated theme files, so a hand-edited export cannot drift from the code.
+     */
+    @Test
+    fun `the token export agrees with the generated theme`() {
+        val files: List<GeneratedFile> = generate("theme_dark")
+        val exported: String = files.first { it.path == "theme/tokens.json" }.content
+        val themeText: String = files.filter { it.path.startsWith("theme/") && it.path.endsWith(".kt") }
+            .joinToString("\n") { it.content }
+        val hexes: List<String> = Regex("#[0-9A-Fa-f]{8}").findAll(exported).map { it.value }.toList()
+        assertTrue(hexes.isNotEmpty(), "tokens.json published no colours: $exported")
+        for (hex in hexes) {
+            assertTrue(
+                themeText.contains("0x" + hex.substring(1).uppercase()),
+                "tokens.json publishes $hex but the generated theme does not carry it",
+            )
+        }
+    }
+
     /**
      * The harness covers what is on disk, and says the count when it does not.
      *
@@ -565,6 +596,7 @@ class CodegenGoldenTest {
             "breakpoint_adapt",
             "breakpoint_nav",
             "a11y_props",
+            "theme_dark",
         )
     }
 }
