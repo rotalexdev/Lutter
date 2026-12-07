@@ -1,5 +1,6 @@
 package dev.rotalex.lutter.runtime
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
@@ -16,6 +17,8 @@ import androidx.compose.ui.unit.sp
 import dev.rotalex.lutter.analysis.resolved.ResolvedDocument
 import dev.rotalex.lutter.analysis.resolved.ResolvedNode
 import dev.rotalex.lutter.analysis.resolved.ResolvedProp
+import dev.rotalex.lutter.analysis.resolved.PropOrigin
+import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.analysis.resolved.ResolvedTheme
 import dev.rotalex.lutter.analysis.resolved.materialRoleOf
 import dev.rotalex.lutter.interpreter.EvalScope
@@ -26,6 +29,7 @@ import dev.rotalex.lutter.interpreter.constantOrNull
 import dev.rotalex.lutter.interpreter.env.Destination
 import dev.rotalex.lutter.interpreter.eval.Evaluator
 import dev.rotalex.lutter.model.doc.TextStyleSpec
+import dev.rotalex.lutter.model.doc.BreakpointRow
 import dev.rotalex.lutter.model.doc.ThemeDecl
 import dev.rotalex.lutter.model.doc.TokenName
 import dev.rotalex.lutter.model.expr.TypedExpr
@@ -123,7 +127,15 @@ public fun UiScreen(
         )
         key(resolved.root.id) {
             environment.hooks.Decorate(resolved.root) {
-                RenderNode(runtime, resolved.root, scope)
+                val breakpoints = document.breakpoints
+                if (breakpoints == null) {
+                    RenderNode(runtime, resolved.root, scope)
+                } else {
+                    BoxWithConstraints {
+                        val row = breakpoints.rowFor(maxWidth.value.toInt())
+                        RenderNode(runtime, resolved.root, scope.withBreakpointRow(row))
+                    }
+                }
             }
         }
     }
@@ -207,10 +219,13 @@ internal class ExpressionSource(
 internal class MapPropertyReader(
     private val props: Map<PropertyKey, ResolvedProp>,
     private val expressions: ExpressionSource?,
+    private val overrides: Map<PropertyKey, PropertyValue> = emptyMap(),
 ) : PropertyReader {
     @Suppress("UNCHECKED_CAST")
     override fun <T> get(spec: PropertySpec<T>): T? {
-        val prop = props[spec.key] ?: return null
+        val prop: ResolvedProp = overrides[spec.key]
+            ?.let { ResolvedProp(spec.key, it, PropOrigin.Specified, null) }
+            ?: props[spec.key] ?: return null
         val const = prop.value.constantOrNull()
         val value = if (const != null) {
             const
@@ -376,6 +391,7 @@ internal class DefaultRenderScope(
     private val opened: List<ComponentDeclId> = emptyList(),
     private val instanceRoot: NodeId? = null,
     private val instanceModifier: Modifier = Modifier,
+    override val breakpointRow: BreakpointRow? = null,
 ) : RenderScope {
 
     /**
@@ -389,7 +405,8 @@ internal class DefaultRenderScope(
         val sequence = node.events[event] ?: return
         coroutines.launch { runtime.runActions(sequence, actionEnv(args), environment) }
     }
-    override fun props(node: ResolvedNode): PropertyReader = MapPropertyReader(node.props, expressions)
+    override fun props(node: ResolvedNode): PropertyReader =
+        MapPropertyReader(node.props, expressions, breakpointRow?.propertyOverrides?.get(node.id).orEmpty())
 
     override val instance: ResolvedNode? get() = open?.node
 
@@ -428,6 +445,8 @@ internal class DefaultRenderScope(
 
     @Composable
     override fun RenderSlot(node: ResolvedNode, slot: SlotName): Unit {
+        val selection: Set<SlotName>? = breakpointRow?.slotSelections?.get(node.id)
+        if (selection != null && slot !in selection) return
         val children = node.slots[slot] ?: return
         for (child in children) {
             key(child.id) {
@@ -515,6 +534,7 @@ internal class DefaultRenderScope(
         opened: List<ComponentDeclId> = this.opened,
         instanceRoot: NodeId? = this.instanceRoot,
         instanceModifier: Modifier = this.instanceModifier,
+        breakpointRow: BreakpointRow? = this.breakpointRow,
     ): DefaultRenderScope = DefaultRenderScope(
         environment,
         theme,
@@ -528,7 +548,11 @@ internal class DefaultRenderScope(
         opened,
         instanceRoot,
         instanceModifier,
+        breakpointRow,
     )
+
+    /** This scope under [row], for the subtree a width branch renders. */
+    internal fun withBreakpointRow(row: BreakpointRow?): DefaultRenderScope = copy(breakpointRow = row)
 }
 
 /**

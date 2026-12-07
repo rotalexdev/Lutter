@@ -20,4 +20,5 @@ dependencies {
     commonMainImplementation(compose.components.resources)
     // Skiko's native library, or the desktop image tests die initializing Skia.
     desktopTestImplementation(compose.desktop.currentOs)
+    desktopTestImplementation(compose.desktop.uiTestJUnit4)
 }
