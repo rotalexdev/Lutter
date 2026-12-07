@@ -88,7 +88,7 @@ public class DocumentResources(
     private fun decodeImage(bytes: ByteArray): LoadedResource =
         try {
             LoadedResource.Image(bytes.decodeToImageBitmap())
-        } catch (failure: Exception) {
+        } catch (failure: Throwable) {
             LoadedResource.Missing
         }
 

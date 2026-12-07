@@ -18,4 +18,6 @@ dependencies {
     commonMainImplementation(rootLibs.jetbrains.compose.material.icons.extended)
     // Image decoding: the common bytes-to-bitmap entry point lives in the resources artifact.
     commonMainImplementation(compose.components.resources)
+    // Skiko's native library, or the desktop image tests die initializing Skia.
+    desktopTestImplementation(compose.desktop.currentOs)
 }
