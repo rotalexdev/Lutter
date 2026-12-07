@@ -2005,6 +2005,7 @@ public final class dev/rotalex/lutter/model/expr/UnaryOp$Companion {
 
 public final class dev/rotalex/lutter/model/ids/A11yPropertyKeys {
 	public static final field INSTANCE Ldev/rotalex/lutter/model/ids/A11yPropertyKeys;
+	public final fun getAll ()Ljava/util/Set;
 	public final fun getFocusOrder-ciGozWU ()Ljava/lang/String;
 	public final fun getHidden-ciGozWU ()Ljava/lang/String;
 	public final fun getLabel-ciGozWU ()Ljava/lang/String;
