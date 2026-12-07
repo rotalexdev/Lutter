@@ -78,6 +78,7 @@ import dev.rotalex.lutter.editing.policy.DropTarget
 import dev.rotalex.lutter.editor.EditorPreview
 import dev.rotalex.lutter.editor.EditorSelection
 import dev.rotalex.lutter.editor.EditorSession
+import dev.rotalex.lutter.editor.EditorWindowClass
 import dev.rotalex.lutter.editor.CanvasBox
 import dev.rotalex.lutter.editor.EditorViewport
 import dev.rotalex.lutter.editor.Gap
@@ -249,6 +250,7 @@ internal fun CanvasPane(
     modifier: Modifier,
     onMeasured: (Map<NodeId, CanvasBox>) -> Unit,
     resources: (UiDocument) -> ResourceProvider = { ResourceProvider.Empty },
+    pinnedWindowClass: EditorWindowClass? = null,
 ) {
     val theme = MaterialTheme.colorScheme
     Column(modifier.background(theme.surfaceVariant).padding(12.dp)) {
@@ -272,11 +274,14 @@ internal fun CanvasPane(
                     // across documents would draw the new page's selection ring where the old
                     // page's node used to be.
                     val bounds = remember(document) { NodeBounds() }
-                    val environment = remember(document, navigator, bounds) {
+                    val environment = remember(document, navigator, bounds, pinnedWindowClass) {
                         RuntimeEnvironment(
                             navigator = navigator,
                             hooks = bounds,
                             resources = resources(document),
+                            // A pinned class previews its own row: the canvas may be narrow
+                            // while the author is asking what expanded draws.
+                            forcedWidthDp = pinnedWindowClass?.previewWidthDp(),
                         )
                     }
                     Surface(
@@ -299,6 +304,13 @@ internal fun CanvasPane(
             }
         }
     }
+}
+
+/** The width a pinned class previews at: its Material threshold, the width its row answers for. */
+private fun EditorWindowClass.previewWidthDp(): Int = when (this) {
+    EditorWindowClass.Compact -> 0
+    EditorWindowClass.Medium -> EditorWindowClass.MediumWidthDp
+    EditorWindowClass.Expanded -> EditorWindowClass.ExpandedWidthDp
 }
 
 /**
