@@ -14,6 +14,7 @@ import dev.rotalex.lutter.model.diagnostic.Diagnostic
 import dev.rotalex.lutter.model.diagnostic.DiagnosticCode
 import dev.rotalex.lutter.model.diagnostic.DiagnosticLocation
 import dev.rotalex.lutter.model.diagnostic.Severity
+import dev.rotalex.lutter.model.doc.BreakpointSet
 import dev.rotalex.lutter.model.doc.DataModelDecl
 import dev.rotalex.lutter.model.doc.EnumTypeDecl
 import dev.rotalex.lutter.model.doc.ExternalStateDecl
@@ -120,12 +121,18 @@ public class KotlinGenerator<A : Any, T : Any>(
     // resolves to the declaration its id names, and one generator serves many documents, so a
     // leftover map would emit the previous document's names.
     private var resources: Map<ResourceId, ResourceDecl> = emptyMap()
+    // The document's breakpoint rows, per run beside [resources]: selection and overrides
+    // are spelled from the set, and a leftover would branch the next document's screens.
+    private var breakpoints: BreakpointSet? = null
 
     private val rememberCoroutineScope: KotlinSymbol =
         KotlinSymbol("androidx.compose.runtime", "rememberCoroutineScope")
 
     private val LazyItems: KotlinSymbol =
         KotlinSymbol("androidx.compose.foundation.lazy", "items")
+
+    private val BoxWithConstraints: KotlinSymbol =
+        KotlinSymbol("androidx.compose.foundation.layout", "BoxWithConstraints")
 
     // Fail fast on missing bindings, like UiRuntime does on missing renderers.
     init {
@@ -165,6 +172,7 @@ public class KotlinGenerator<A : Any, T : Any>(
         componentSpecs = document.componentSpecs
         theme = document.theme.theme
         resources = document.resources
+        breakpoints = document.breakpoints
         // Before the plan and before any emitter: §16.7 asks for a located finding rather than a
         // red compile harness, and the reserved set is the one thing a document cannot know.
         diagnostics += ReservedCodegenNames.findings(document, options)
@@ -657,7 +665,8 @@ public class KotlinGenerator<A : Any, T : Any>(
         // so a leftover from a previous file cannot claim this one.
         appStateHoist = null
         fileOptIns.clear()
-        val root: KtExpr = emitNode(page.root, true, emptyList()) ?: return null
+        val emitted: KtExpr = emitNode(page.root, true, emptyList()) ?: return null
+        val root: KtExpr = wrapBreakpoints(emitted)
         // An external declaration makes the screen's default read `host`, which is a receiver the
         // actions never mentioned: the demand is the declaration's, so it is recorded here rather
         // than discovered from a call site that does not exist.
@@ -700,7 +709,8 @@ public class KotlinGenerator<A : Any, T : Any>(
         // Per this function, for the same reason [emitScreen] clears before its tree is emitted.
         appStateHoist = null
         fileOptIns.clear()
-        val body: KtExpr = emitNode(root, true, emptyList()) ?: return null
+        val emitted: KtExpr = emitNode(root, true, emptyList()) ?: return null
+        val body: KtExpr = wrapBreakpoints(emitted)
         // Recorded rather than drained away: a component function now has a caller — §5.5 makes an
         // instance a call, and every instantiation site has to pass the receivers this body closed
         // over. The set is written before the caller is emitted, which is what `generate`'s file
@@ -1471,8 +1481,12 @@ public class KotlinGenerator<A : Any, T : Any>(
                 ?.resourceKind
             val ref: Value.Ref? = ((prop.value as? PropertyValue.Const)?.value as? Value.Ref)
                 ?.takeIf { it.kind == RefKind.Resource && resourceKind != null }
-            if (ref != null) return resourceValue(binding, node, ref)
-            return valueOf(prop, spec.properties, node)
+            val base: KtExpr = if (ref != null) {
+                resourceValue(binding, node, ref) ?: return null
+            } else {
+                valueOf(prop, spec.properties, node) ?: return null
+            }
+            return withOverrides(binding, spec, node, key, base)
         }
         if (emit is ValueEmit.Cases) {
             // The same presence the parameter was kept by: the from-list keys that carry a
@@ -1965,25 +1979,119 @@ public class KotlinGenerator<A : Any, T : Any>(
             val call: KtExpr = emitNode(child, false, inner) ?: return null
             body += guardedStatement(child, call) ?: KtStmt.Expr(call)
         }
-        val iteration = slot?.iteration ?: return KtExpr.Lambda(emptyList(), body)
-        val written: ResolvedProp = node.props[iteration.source] ?: run {
-            refuse(
-                DiagnosticCodes.CodegenStrategyUnsupported,
-                node,
-                "Slot '" + binding.slot.value + "' iterates '" + iteration.source.value +
-                    "', which the node never wrote",
+        val core: List<KtStmt> = if (slot?.iteration == null) {
+            body
+        } else {
+            val iteration = slot.iteration
+            val written: ResolvedProp = node.props[iteration.source] ?: run {
+                refuse(
+                    DiagnosticCodes.CodegenStrategyUnsupported,
+                    node,
+                    "Slot '" + binding.slot.value + "' iterates '" + iteration.source.value +
+                        "', which the node never wrote",
+                )
+                return null
+            }
+            val source: KtExpr = valueOf(written, spec.properties, node) ?: return null
+            // `items(list)` is an extension, not the `items(count)` member, so the callee is a
+            // library reference: the import is what makes the extension the applicable candidate.
+            val frame: KtExpr.Call = KtExpr.Call(
+                callee = KtExpr.Ref(KtSymbolRef(LazyItems)),
+                args = listOf(KtArg(null, source)),
+                trailing = KtExpr.Lambda(listOf(iteration.itemName), body),
             )
-            return null
+            listOf(KtStmt.Expr(frame))
         }
-        val source: KtExpr = valueOf(written, spec.properties, node) ?: return null
-        // `items(list)` is an extension, not the `items(count)` member, so the callee is a
-        // library reference: the import is what makes the extension the applicable candidate.
-        val frame: KtExpr.Call = KtExpr.Call(
-            callee = KtExpr.Ref(KtSymbolRef(LazyItems)),
-            args = listOf(KtArg(null, source)),
-            trailing = KtExpr.Lambda(listOf(iteration.itemName), body),
-        )
-        return KtExpr.Lambda(emptyList(), listOf(KtStmt.Expr(frame)))
+        return KtExpr.Lambda(emptyList(), wrapSlotSelection(core, node, binding.slot))
+    }
+
+    /** [root] under a width branch when the document declares breakpoints, else [root] itself. */
+    private fun wrapBreakpoints(root: KtExpr): KtExpr =
+        if (breakpoints == null) {
+            root
+        } else {
+            KtExpr.Call(
+                callee = KtExpr.Ref(KtSymbolRef(BoxWithConstraints)),
+                args = emptyList(),
+                trailing = KtExpr.Lambda(emptyList(), listOf(KtStmt.Expr(root))),
+            )
+        }
+
+    /** `maxWidth` inside `[loDp], [hiDp])`, the condition one width range reads. */
+    private fun widthRange(loDp: Int, hiDp: Int?): KtExpr {
+        val text: String = when {
+            loDp == 0 && hiDp != null -> "maxWidth < $hiDp.dp"
+            hiDp == null -> "maxWidth >= $loDp.dp"
+            else -> "maxWidth >= $loDp.dp && maxWidth < $hiDp.dp"
+        }
+        return KtExpr.Snippet(text, listOf(KotlinSymbol("androidx.compose.ui.unit", "dp")))
+    }
+
+    /**
+     * [core] guarded by the width ranges where [slot] of [node] renders, or [core] itself when
+     * no row selects slots for this node (the byte-identical path for breakpoint-free trees).
+     */
+    private fun wrapSlotSelection(core: List<KtStmt>, node: ResolvedNode, slot: SlotName): List<KtStmt> {
+        val set: BreakpointSet = breakpoints ?: return core
+        if (set.rows.none { node.id in it.slotSelections }) return core
+        val bounds: List<Int> = (listOf(0) + set.rows.map { it.minWidthDp }).distinct().sorted()
+        val ranges = mutableListOf<Pair<Int, Int?>>()
+        for (index in bounds.indices) {
+            val lo: Int = bounds[index]
+            val selection: Set<SlotName>? = set.slotSelection(node.id, lo)
+            if (selection != null && slot !in selection) continue
+            val hi: Int? = bounds.getOrNull(index + 1)
+            val last: Pair<Int, Int?>? = ranges.lastOrNull()
+            if (last != null && last.second == lo) {
+                ranges[ranges.lastIndex] = last.first to hi
+            } else {
+                ranges += lo to hi
+            }
+        }
+        if (ranges.size == 1 && ranges[0].first == 0 && ranges[0].second == null) return core
+        return ranges.map { (lo, hi) -> KtStmt.If(widthRange(lo, hi), core) }
+    }
+
+    /**
+     * [base] under the breakpoint overrides for [key] of [node], outermost row first,
+     * or [base] itself when no row overrides it. Only the Direct arm reaches here.
+     */
+    private fun withOverrides(
+        binding: ParamBinding,
+        spec: ComponentSpec,
+        node: ResolvedNode,
+        key: PropertyKey,
+        base: KtExpr,
+    ): KtExpr? {
+        val set: BreakpointSet = breakpoints ?: return base
+        var expr: KtExpr = base
+        for (row in set.rows.sortedBy { it.minWidthDp }) {
+            val override: PropertyValue = row.propertyOverrides[node.id]?.get(key) ?: continue
+            val value: Value = (override as? PropertyValue.Const)?.value ?: run {
+                refuse(
+                    DiagnosticCodes.CodegenStrategyUnsupported,
+                    node,
+                    "Param '" + binding.param + "' override from breakpoint row " + row.breakpointClass.name +
+                        " is not a constant",
+                )
+                return null
+            }
+            val overrideExpr: KtExpr = if (value is Value.Ref && value.kind == RefKind.Resource) {
+                resourceValue(binding, node, value) ?: return null
+            } else if (value is Value.Token) {
+                refuse(
+                    DiagnosticCodes.CodegenStrategyUnsupported,
+                    node,
+                    "Param '" + binding.param + "' override from breakpoint row " + row.breakpointClass.name +
+                        " is a token, which generated code cannot spell yet",
+                )
+                return null
+            } else {
+                valueOf(ResolvedProp(key, override, PropOrigin.Specified, null), spec.properties, node) ?: return null
+            }
+            expr = KtExpr.IfElse(widthRange(row.minWidthDp, null), overrideExpr, expr)
+        }
+        return expr
     }
 
     /**

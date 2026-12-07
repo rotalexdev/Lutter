@@ -45,6 +45,7 @@ class FixtureValidationTest {
                 "box_offset",
                 "box_width_height",
                 "box_with_constraints_basic",
+                "breakpoint_adapt",
                 "card_align",
                 "column_color",
                 "column_min_height",
