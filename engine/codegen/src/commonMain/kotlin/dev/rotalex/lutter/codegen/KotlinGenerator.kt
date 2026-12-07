@@ -136,7 +136,8 @@ public class KotlinGenerator<A : Any, T : Any>(
     private val BoxWithConstraints: KotlinSymbol =
         KotlinSymbol("androidx.compose.foundation.layout", "BoxWithConstraints")
 
-    private val SemanticsSymbol: KotlinSymbol = KotlinSymbol("androidx.compose.ui", "semantics")
+    private val SemanticsSymbol: KotlinSymbol =
+        KotlinSymbol("androidx.compose.ui.semantics", "semantics")
     private val RoleSymbol: KotlinSymbol = KotlinSymbol("androidx.compose.ui.semantics", "Role")
     private val SemanticsPropertyKeySymbol: KotlinSymbol =
         KotlinSymbol("androidx.compose.ui.semantics", "SemanticsPropertyKey")
