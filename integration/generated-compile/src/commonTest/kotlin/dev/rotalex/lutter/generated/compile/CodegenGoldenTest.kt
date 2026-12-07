@@ -284,6 +284,11 @@ class CodegenGoldenTest {
         fixture("breakpoint_adapt")
     }
 
+    @Test
+    fun `breakpoint_nav generates the committed golden`() {
+        fixture("breakpoint_nav")
+    }
+
     /**
      * The harness covers what is on disk, and says the count when it does not.
      *
@@ -553,6 +558,7 @@ class CodegenGoldenTest {
             "icon_resource",
             "image_embedded",
             "breakpoint_adapt",
+            "breakpoint_nav",
         )
     }
 }
