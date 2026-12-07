@@ -274,15 +274,6 @@ class CodegenGoldenTest {
         fixture("icon_resource")
     }
 
-    @Test
-    fun `mint the icon_resource golden`() {
-        Golden.assertEquals(
-            GOLDEN_DIRECTORY + "icon_resource.golden",
-            render(generate("icon_resource")),
-            classpathGoldenSource(),
-        )
-    }
-
     /**
      * The harness covers what is on disk, and says the count when it does not.
      *
