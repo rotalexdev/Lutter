@@ -74,6 +74,7 @@ internal object ThemeEmitter {
             declarations += schemeProperty("LightScheme", decl, dark = false)
             declarations += schemeProperty("DarkScheme", decl, dark = true)
         }
+        var emittedTypography: Boolean = false
         if (decl.typography.isNotEmpty()) {
             val args: List<KtArg> = decl.typography.entries
                 .filter { it.key.value in TextRoles }
@@ -83,6 +84,7 @@ internal object ThemeEmitter {
                     KtArg(entry.key.value, KtExpr.Snippet(emitted.text, emitted.symbols))
                 }
             if (args.isNotEmpty()) {
+                emittedTypography = true
                 declarations += KtDeclaration.Property(
                     name = "AppTypography",
                     annotations = emptyList(),
@@ -95,12 +97,14 @@ internal object ThemeEmitter {
                 )
             }
         }
+        var emittedShapes: Boolean = false
         if (decl.shapes.isNotEmpty()) {
             val args: List<KtArg> = decl.shapes.entries
                 .filter { it.key.value in ShapeRoles }
                 .sortedBy { it.key.value }
                 .mapNotNull { entry -> shapeArg(entry.key.value, entry.value[CornerRadiusKey]) }
             if (args.isNotEmpty()) {
+                emittedShapes = true
                 declarations += KtDeclaration.Property(
                     name = "AppShapes",
                     annotations = emptyList(),
@@ -124,13 +128,13 @@ internal object ThemeEmitter {
                 ),
             )
         }
-        if (decl.typography.isNotEmpty()) {
+        if (emittedTypography) {
             themeArgs += KtArg(
                 "typography",
                 KtExpr.Ref(KtSymbolRef(KotlinSymbol(planned.packageName, "AppTypography"))),
             )
         }
-        if (decl.shapes.isNotEmpty()) {
+        if (emittedShapes) {
             themeArgs += KtArg(
                 "shapes",
                 KtExpr.Ref(KtSymbolRef(KotlinSymbol(planned.packageName, "AppShapes"))),
@@ -328,7 +332,7 @@ internal object ThemeEmitter {
     /** `theme/tokens.json`: every declared value, in the export's own spelling. */
     fun tokensJson(decl: ThemeDecl): String {
         fun jsonValue(value: Value): String? = when (value) {
-            is Value.Color -> "\"#" + "%08X".format(value.argb) + "\""
+            is Value.Color -> "\"#" + "%08X".format(value.argb.argb) + "\""
             is Value.Dp -> value.v.toString()
             is Value.Sp -> value.v.toString()
             is Value.Str -> "\"" + escapeJson(value.v) + "\""

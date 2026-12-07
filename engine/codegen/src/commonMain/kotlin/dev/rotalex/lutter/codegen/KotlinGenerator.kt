@@ -1862,22 +1862,17 @@ public class KotlinGenerator<A : Any, T : Any>(
             themePackage = themePackage(options.basePackage),
         )
         if (literal == null) {
-            // The colour and shape sentences name the design their refusal rests on:
-            // `ThemeHandle` answers text styles only, a colour role is a light/dark
-            // pair and nothing decides which half draws, and a shape role is an open map with
-            // no agreed key set — so there is no runtime drawing to mirror, and the gap is a
-            // design the engine has not built rather than a value this printer dropped. The
-            // kinds without a literal keep the flat class wording.
+            // A colour or shape token reaches here only when the selected theme declares no
+            // role by its name, so the emitted theme has nothing to read for it. The kinds
+            // without a literal keep the flat class wording.
             val message: String = when (constant) {
                 is Value.Token -> when (constant.kind) {
                     TokenKind.Color ->
-                        "Token '" + constant.name + "' has no runtime drawing to mirror: no " +
-                            "ThemeHandle answers colour tokens, and a colour role is a " +
-                            "light/dark pair codegen cannot see which half draws"
+                        "Token '" + constant.name + "' has no spelling: the selected theme " +
+                            "declares no colour role by that name for the emitted theme to read"
                     TokenKind.Shape ->
-                        "Token '" + constant.name + "' has no runtime drawing to mirror: no " +
-                            "ThemeHandle answers shape tokens, and a shape role has no agreed " +
-                            "key set"
+                        "Token '" + constant.name + "' has no spelling: the selected theme " +
+                            "declares no shape role by that name for the emitted theme to read"
                     else -> "Value kind emits nothing yet"
                 }
                 else -> "Value kind emits nothing yet"

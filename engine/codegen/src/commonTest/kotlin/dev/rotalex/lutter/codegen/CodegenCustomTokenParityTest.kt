@@ -63,10 +63,9 @@ import kotlin.test.assertTrue
  *    fallthrough matches nothing `md.`-shaped), a Material name whose second segment is not
  *    `typography`, and a Material role Material does not publish.
  *
- * A colour or shape token keeps its refusal, and the refusal names the design boundary
- * precisely: the theme handle answers text styles only, a colour role is a light/dark pair
- * and nothing decides which half draws, and a shape role is an open map with no agreed key
- * set — so there is no runtime drawing to mirror, and emitting one would be a guess.
+ * A colour or shape role the theme declares reads the emitted theme instead: Material
+ * roles name their scheme member, brand roles read `LocalAppTokens`, and the wrapper
+ * decides the light/dark half once — so the pair has a spelling after all.
  *
  * The schema is hand-built and the documents are handed to the generator resolved, the way
  * `CodegenTest` builds its token cases: no analyzer, no generator fixtures. `ReferencePass`
@@ -105,7 +104,7 @@ class CodegenCustomTokenParityTest {
                 PropertyKey("color") to Value.Color(ColorArgb.parse("#FF37474F")),
             ),
         ),
-        shapes = mapOf(ShapeRole("gen.round") to mapOf(PropertyKey("radius") to Value.Dp(99f))),
+        shapes = mapOf(ShapeRole("gen.round") to mapOf(PropertyKey("cornerRadius") to Value.Dp(99f))),
         dimensions = mapOf(TokenName("gen.gap") to Value.Dp(8f)),
         custom = mapOf(TokenName("gen.accent") to Value.Str("gen")),
     )
@@ -221,34 +220,26 @@ class CodegenCustomTokenParityTest {
     }
 
     @Test
-    fun `a colour token keeps its refusal, and the refusal names the design boundary`() {
+    fun `a colour role reads the tokens object the theme wrapper provides`() {
         val result = generate(
             tintedNode("gen.primary", custom(TokenKind.Color, "gen.primary")),
         )
 
-        // §16.7's refusal row: one error empties the result, so the boundary is guarded whole.
-        assertTrue(result.files.files.isEmpty())
-        val diagnostic: Diagnostic = result.diagnostics.single()
-        assertEquals(DiagnosticCodes.CodegenStrategyUnsupported, diagnostic.code)
-        assertEquals(
-            "Token 'gen.primary' has no runtime drawing to mirror: no ThemeHandle answers " +
-                "colour tokens, and a colour role is a light/dark pair codegen cannot see " +
-                "which half draws at 'n_1'",
-            diagnostic.message,
+        assertTrue(result.diagnostics.isEmpty(), "got ${result.diagnostics}")
+        assertTrue(
+            screenOf(result).contains("accent = LocalAppTokens.current.genPrimary,"),
+            screenOf(result),
         )
     }
 
     @Test
-    fun `a shape token keeps its refusal, and the refusal names the design boundary`() {
+    fun `a shape role reads the tokens object the theme wrapper provides`() {
         val result = generate(tintedNode("gen.round", custom(TokenKind.Shape, "gen.round")))
 
-        assertTrue(result.files.files.isEmpty())
-        val diagnostic: Diagnostic = result.diagnostics.single()
-        assertEquals(DiagnosticCodes.CodegenStrategyUnsupported, diagnostic.code)
-        assertEquals(
-            "Token 'gen.round' has no runtime drawing to mirror: no ThemeHandle answers shape " +
-                "tokens, and a shape role has no agreed key set at 'n_1'",
-            diagnostic.message,
+        assertTrue(result.diagnostics.isEmpty(), "got ${result.diagnostics}")
+        assertTrue(
+            screenOf(result).contains("accent = LocalAppTokens.current.genRound,"),
+            screenOf(result),
         )
     }
 
