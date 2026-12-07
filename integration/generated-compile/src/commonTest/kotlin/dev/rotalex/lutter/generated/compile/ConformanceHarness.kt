@@ -26,6 +26,7 @@ import dev.rotalex.lutter.schema.function.FunctionSpec
 import dev.rotalex.lutter.schema.modifier.ModifierSpec
 import dev.rotalex.lutter.schema.types.TypeSpec
 import dev.rotalex.lutter.serialization.JsonDocumentCodec
+import kotlinx.coroutines.runBlocking
 
 /**
  * One assembly for the conformance tests: a schema, a runtime and a decode path.
@@ -64,7 +65,7 @@ internal object ConformanceHarness {
     ) : ResourceProvider {
         private val documents: DocumentResources = DocumentResources(
             declarations,
-            root = BundleRoot { path -> runCatching { Res.readBytes(path) }.getOrNull() },
+            root = BundleRoot { path -> runBlocking { runCatching { Res.readBytes(path) }.getOrNull() } },
         )
 
         override suspend fun load(id: ResourceId): LoadedResource =
