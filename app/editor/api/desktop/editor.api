@@ -611,6 +611,7 @@ public final class dev/rotalex/lutter/editor/ui/ComposableSingletons$EditorShell
 	public final fun getLambda$-1328578320$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-1711251790$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-1744355989$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-386992485$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-524175121$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-76950005$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-916257786$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
@@ -618,7 +619,6 @@ public final class dev/rotalex/lutter/editor/ui/ComposableSingletons$EditorShell
 	public final fun getLambda$1791462828$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$181126307$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$1840166826$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$2028920782$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$244895123$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$627568593$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$682800373$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function3;
@@ -644,7 +644,7 @@ public final class dev/rotalex/lutter/editor/ui/EditorPanesKt {
 }
 
 public final class dev/rotalex/lutter/editor/ui/EditorShellKt {
-	public static final fun EditorShell (Ldev/rotalex/lutter/editor/EditorSession;Ldev/rotalex/lutter/editor/EditorPreview;Ldev/rotalex/lutter/runtime/UiRuntime;Ldev/rotalex/lutter/editor/ui/EditorShellSave;Landroidx/compose/ui/Modifier;Ldev/rotalex/lutter/editor/settings/SettingsStore;Landroidx/compose/runtime/Composer;II)V
+	public static final fun EditorShell (Ldev/rotalex/lutter/editor/EditorSession;Ldev/rotalex/lutter/editor/EditorPreview;Ldev/rotalex/lutter/runtime/UiRuntime;Ldev/rotalex/lutter/editor/ui/EditorShellSave;Landroidx/compose/ui/Modifier;Ldev/rotalex/lutter/editor/settings/SettingsStore;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/rotalex/lutter/editor/ui/EditorShellSave {
