@@ -41,11 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import dev.rotalex.lutter.builtins.compose.DocumentResources
-import dev.rotalex.lutter.editor.ui.theme.LocalDarkTheme
-import dev.rotalex.lutter.model.doc.Qualifier
-import kotlin.math.roundToInt
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -110,6 +105,7 @@ import dev.rotalex.lutter.runtime.BackStackNavigator
 import dev.rotalex.lutter.runtime.RuntimeEnvironment
 import dev.rotalex.lutter.runtime.UiApp
 import dev.rotalex.lutter.runtime.UiRuntime
+import dev.rotalex.lutter.runtime.ResourceProvider
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -252,6 +248,7 @@ internal fun CanvasPane(
     state: PreviewState,
     modifier: Modifier,
     onMeasured: (Map<NodeId, CanvasBox>) -> Unit,
+    resources: (UiDocument) -> ResourceProvider = { ResourceProvider.Empty },
 ) {
     val theme = MaterialTheme.colorScheme
     Column(modifier.background(theme.surfaceVariant).padding(12.dp)) {
@@ -275,18 +272,11 @@ internal fun CanvasPane(
                     // across documents would draw the new page's selection ring where the old
                     // page's node used to be.
                     val bounds = remember(document) { NodeBounds() }
-                    val densityDpi: Int = (LocalDensity.current.density * 160).roundToInt()
-                    val themeVariant: String = if (LocalDarkTheme.current) "dark" else "light"
-                    val qualifiers: Set<Qualifier> =
-                        setOf(Qualifier.Density(densityDpi), Qualifier.Theme(themeVariant))
-                    val environment = remember(document, navigator, bounds, qualifiers) {
+                    val environment = remember(document, navigator, bounds) {
                         RuntimeEnvironment(
                             navigator = navigator,
                             hooks = bounds,
-                            resources = DocumentResources(
-                                document.resources,
-                                environmentQualifiers = qualifiers,
-                            ),
+                            resources = resources(document),
                         )
                     }
                     Surface(
