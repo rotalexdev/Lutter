@@ -274,6 +274,11 @@ class CodegenGoldenTest {
         fixture("icon_resource")
     }
 
+    @Test
+    fun `image_embedded generates the committed golden`() {
+        fixture("image_embedded")
+    }
+
     /**
      * The harness covers what is on disk, and says the count when it does not.
      *
@@ -541,6 +546,7 @@ class CodegenGoldenTest {
             "demo_desktop_showcase",
             "font_text",
             "icon_resource",
+            "image_embedded",
         )
     }
 }

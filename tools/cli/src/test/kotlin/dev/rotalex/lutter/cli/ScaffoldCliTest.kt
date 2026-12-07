@@ -248,6 +248,54 @@ class ScaffoldCliTest {
         assertEquals("fake font bytes", copied.decodeToString())
     }
 
+    /** An embedded image payload is decoded, verified and copied like a bundled file. */
+    @Test
+    fun `an embedded image payload lands in the drawable directory`() {
+        val document = write(embeddedImageDocument(), "embedded.json")
+
+        assertEquals(
+            ExitCode.Ok,
+            forge("scaffold", "Sample App", "--out", output().path, "--document", document.path),
+        )
+
+        val copied = File(
+            output(),
+            "shared/src/commonMain/composeResources/drawable/hero.png",
+        ).readBytes()
+        assertTrue(
+            copied.contentEquals(
+                java.util.Base64.getDecoder().decode(
+                    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=",
+                ),
+            ),
+            "the scaffolded drawable is not the embedded payload",
+        )
+    }
+
+    /** A payload whose hash lies is refused before anything is written. */
+    @Test
+    fun `a corrupted embedded payload is refused before anything is written`() {
+        val document = write(embeddedImageDocument(corrupt = true), "corrupt.json")
+
+        assertEquals(
+            ExitCode.Unusable,
+            forge("scaffold", "Sample App", "--out", output().path, "--document", document.path),
+        )
+        assertFalse(output().exists(), "a refused scaffold must not create the output directory")
+    }
+
+    private fun embeddedImageDocument(corrupt: Boolean = false): String {
+        val hash: String = if (corrupt) {
+            "0000000000000000000000000000000000000000000000000000000000000000"
+        } else {
+            "155412fe85a0c2ada29621a09e9b7a9bdedf09ce0ecd7ac3e44da103f3564b6d"
+        }
+        return IMAGE_DOCUMENT.replace(
+            """{"type": "bundled", "path": "hero.png"}""",
+            """{"type": "embedded", "hash": "$hash", "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII="}""",
+        )
+    }
+
     /** `--resources-package` overrides the scaffold's own choice, and reaches the build file. */
     @Test
     fun `--resources-package is the package the project wires`() {

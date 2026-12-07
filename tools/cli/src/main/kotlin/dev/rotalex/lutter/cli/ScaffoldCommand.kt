@@ -19,6 +19,7 @@ import dev.rotalex.lutter.scaffold.ScaffoldGenerator
 import dev.rotalex.lutter.schema.component.PlatformTag
 import dev.rotalex.lutter.serialization.JsonDocumentCodec
 import java.io.File
+import java.security.MessageDigest
 
 /**
  * `forge scaffold <app-name> [--package <pkg>] [--out <dir>] [--platforms <list>] [--document <file.json>]
@@ -152,33 +153,64 @@ internal object ScaffoldCommand {
         return ExitCode.Ok
     }
 
-    /** The bundled image bytes [document] declares, read from beside [documentFile]. */
+    /** The verified payload of an embedded source, or a refusal naming [id]. */
+    private fun decodeEmbedded(id: ResourceId, source: ResourceSource.Embedded): ByteArray {
+        val bytes: ByteArray = try {
+            java.util.Base64.getDecoder().decode(source.data)
+        } catch (failure: IllegalArgumentException) {
+            throw CliFailure(
+                ExitCode.Unusable,
+                "forge ${spec.name}: resource '$id' embedded payload is not valid Base64",
+            )
+        }
+        val hash: String = MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it) }
+        if (hash != source.hash.lowercase()) {
+            throw CliFailure(
+                ExitCode.Unusable,
+                "forge ${spec.name}: resource '$id' embedded payload does not match its hash",
+            )
+        }
+        return bytes
+    }
+
+    /** The bundled and embedded image and font bytes [document] declares. */
     private fun readAssets(documentFile: File, document: UiDocument): List<ScaffoldAsset> {
         val dir: File = documentFile.absoluteFile.parentFile
         val assets = mutableListOf<ScaffoldAsset>()
         for ((id, decl) in document.resources) {
             if (decl.kind != ResourceKind.Image && decl.kind != ResourceKind.Font) continue
             for (variant in decl.variants) {
-                val source = variant.source as? ResourceSource.Bundled ?: continue
-                val file = File(dir, source.path)
-                if (!file.canonicalPath.startsWith(dir.canonicalPath + File.separator)) {
-                    throw CliFailure(
-                        ExitCode.Unusable,
-                        "forge ${spec.name}: resource '$id' path '${source.path}' escapes the document directory",
+                when (val source = variant.source) {
+                    is ResourceSource.Bundled -> {
+                        val file = File(dir, source.path)
+                        if (!file.canonicalPath.startsWith(dir.canonicalPath + File.separator)) {
+                            throw CliFailure(
+                                ExitCode.Unusable,
+                                "forge ${spec.name}: resource '$id' path '${source.path}' escapes the document directory",
+                            )
+                        }
+                        if (!file.isFile) {
+                            throw CliFailure(
+                                ExitCode.Unusable,
+                                "forge ${spec.name}: resource '$id' file '${source.path}' does not exist beside the document",
+                            )
+                        }
+                        assets += ScaffoldAsset(
+                            id,
+                            variant.qualifiers,
+                            source.path.substringAfterLast('.', "").lowercase(),
+                            file.readBytes(),
+                        )
+                    }
+                    is ResourceSource.Embedded -> assets += ScaffoldAsset(
+                        id,
+                        variant.qualifiers,
+                        "",
+                        decodeEmbedded(id, source),
                     )
+                    else -> continue
                 }
-                if (!file.isFile) {
-                    throw CliFailure(
-                        ExitCode.Unusable,
-                        "forge ${spec.name}: resource '$id' file '${source.path}' does not exist beside the document",
-                    )
-                }
-                assets += ScaffoldAsset(
-                    id,
-                    variant.qualifiers,
-                    source.path.substringAfterLast('.', "").lowercase(),
-                    file.readBytes(),
-                )
             }
         }
         return assets

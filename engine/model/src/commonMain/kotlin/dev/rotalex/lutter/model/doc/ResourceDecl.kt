@@ -42,10 +42,13 @@ public sealed interface ResourceSource {
     @SerialName("remote")
     public data class Remote(public val url: String) : ResourceSource
 
-    /** A content-addressed blob, by hash. §20 marks this post-MVP. */
+    /** A content-addressed blob: Base64 payload plus its SHA-256 hash (D44). */
     @Serializable
     @SerialName("embedded")
-    public data class Embedded(public val hash: String) : ResourceSource
+    public data class Embedded(
+        public val hash: String,
+        public val data: String = "",
+    ) : ResourceSource
 }
 
 /**

@@ -71,6 +71,27 @@ class DocumentResourcesImageTest {
         assertEquals(LoadedResource.Missing, loaded)
     }
 
+    @Test
+    fun `a verified embedded image decodes to a bitmap with no root`() {
+        val decl = ResourceDecl(
+            id = ResourceId("r_emblem"),
+            name = "emblem",
+            kind = ResourceKind.Image,
+            variants = listOf(
+                ResourceVariant(
+                    emptySet(),
+                    ResourceSource.Embedded(PNG_1X1.sha256Hex(), Base64.encode(PNG_1X1)),
+                ),
+            ),
+        )
+        val loaded: LoadedResource =
+            DocumentResources(mapOf(ResourceId("r_emblem") to decl))
+                .loadOrMissing(ResourceId("r_emblem"))
+
+        assertTrue(loaded is LoadedResource.Image, "expected an image, got $loaded")
+        assertEquals(1, loaded.bitmap.width)
+    }
+
     private companion object {
         const val FONT_PATH: String =
             "../../integration/generated-compile/src/commonMain/composeResources/font/body.ttf"
