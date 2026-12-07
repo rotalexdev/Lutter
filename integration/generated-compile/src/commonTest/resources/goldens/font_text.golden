@@ -67,10 +67,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import dev.rotalex.lutter.generated.resources.Res
-import dev.rotalex.lutter.generated.resources.greeting
-import org.jetbrains.compose.resources.stringResource
+import dev.rotalex.lutter.generated.resources.body
+import org.jetbrains.compose.resources.Font
 
 @Composable
 public fun HomeScreen(modifier: Modifier = Modifier) {
@@ -78,7 +79,10 @@ public fun HomeScreen(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(8.0.dp),
         modifier = modifier,
     ) {
-        Text("Hello")
-        Text(stringResource(Res.string.greeting))
+        Text("Body")
+        Text(
+            text = "Display",
+            fontFamily = FontFamily(Font(Res.font.body)),
+        )
     }
 }

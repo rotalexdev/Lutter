@@ -269,15 +269,6 @@ class CodegenGoldenTest {
         fixture("font_text")
     }
 
-    @Test
-    fun `mint the font_text golden`() {
-        Golden.assertEquals(
-            GOLDEN_DIRECTORY + "font_text.golden",
-            render(generate("font_text")),
-            classpathGoldenSource(),
-        )
-    }
-
     /**
      * The harness covers what is on disk, and says the count when it does not.
      *
