@@ -37,7 +37,7 @@ internal object IconRenderer : ComponentRenderer {
         val ref: ResourceId? = resourceRef(node)
         if (ref == null) return scope.props(node).get(IconSpec.name)
         val locale: String = scope.environment.locale
-        val alias: String? = produceState<String?>(null, ref, locale) {
+        val alias = produceState<String?>(null, ref, locale) {
             value = withContext(Dispatchers.Default) {
                 scope.environment.resources.stringFor(ref, locale)
             }
