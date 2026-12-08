@@ -211,7 +211,7 @@ internal class StructuralPass(
         }
         for (parentId in document.nodes.ids()) {
             val parent = document.nodes[parentId] ?: continue
-            for ((slot, children) in parent.slots.entries.sortedBy { it.key.value }) {
+            for ((slot, children) in parent.slots) {
                 severityFor(children.size, limits.columnWarningChildren, limits.columnErrorChildren)?.let { severity ->
                     diags += Diagnostic(
                         severity, DiagnosticCodes.PerfLargeColumn,
@@ -238,25 +238,29 @@ internal class StructuralPass(
         for ((root, origin) in roots) {
             var deepest: NodeId = root
             var deepestDepth = 1
-            // Enter/exit events, so `onPath` is the ancestor chain and a cycle (already an
-            // error above) cannot spin this walk forever.
-            val onPath = mutableSetOf<NodeId>()
-            val stack = mutableListOf(Triple(root, 1, false))
-            while (stack.isNotEmpty()) {
-                val (id, depth, exiting) = stack.removeAt(stack.lastIndex)
-                if (exiting) {
-                    onPath -= id
-                    continue
-                }
-                if (id in onPath) continue
-                onPath += id
-                stack += Triple(id, depth, true)
+            // Two parallel stacks instead of a triple per node: this walk runs inside every
+            // analysis, and the benchmark's analyze row is exactly the budget it must not
+            // spend. `seen` bounds the walk on a cyclic graph (already an error above);
+            // in a sound tree every node has one parent, so first-visit depth is its depth.
+            val seen = mutableSetOf<NodeId>()
+            val stackIds = mutableListOf(root)
+            val stackDepths = mutableListOf(1)
+            while (stackIds.isNotEmpty()) {
+                val id = stackIds.removeAt(stackIds.lastIndex)
+                val depth = stackDepths.removeAt(stackDepths.lastIndex)
+                if (!seen.add(id)) continue
                 if (depth > deepestDepth) {
                     deepest = id
                     deepestDepth = depth
                 }
-                for (child in childrenOf(document, id).asReversed()) {
-                    if (child in document.nodes) stack += Triple(child, depth + 1, false)
+                val node = document.nodes[id] ?: continue
+                for (children in node.slots.values) {
+                    for (child in children) {
+                        if (child in document.nodes && child !in seen) {
+                            stackIds += child
+                            stackDepths += depth + 1
+                        }
+                    }
                 }
             }
             severityFor(deepestDepth, limits.depthWarning, limits.depthError)?.let { severity ->

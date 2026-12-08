@@ -28,6 +28,7 @@ import dev.rotalex.lutter.interpreter.env.HostFunctions
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -37,7 +38,7 @@ import kotlinx.coroutines.test.TestCoroutineScheduler
  * in the result state when it lands, the message in the error state when it
  * fails, and cancellation when the page goes away — all on virtual time.
  */
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class AsyncHostCallTest {
 
     private val statusId = StateId("s_status")
