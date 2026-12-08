@@ -239,11 +239,12 @@ public final class dev/rotalex/lutter/runtime/RuntimeCoverage {
 
 public final class dev/rotalex/lutter/runtime/RuntimeEnvironment {
 	public static final field $stable I
-	public fun <init> (Ldev/rotalex/lutter/interpreter/env/Navigator;Ldev/rotalex/lutter/interpreter/env/HostFunctions;Ldev/rotalex/lutter/runtime/ResourceProvider;Ldev/rotalex/lutter/interpreter/StateStore;Lkotlin/jvm/functions/Function1;Ldev/rotalex/lutter/runtime/RenderHooks;Ldev/rotalex/lutter/runtime/PersistentStore;Ljava/lang/String;Ljava/lang/Integer;ZLdev/rotalex/lutter/runtime/PlatformHost;)V
-	public synthetic fun <init> (Ldev/rotalex/lutter/interpreter/env/Navigator;Ldev/rotalex/lutter/interpreter/env/HostFunctions;Ldev/rotalex/lutter/runtime/ResourceProvider;Ldev/rotalex/lutter/interpreter/StateStore;Lkotlin/jvm/functions/Function1;Ldev/rotalex/lutter/runtime/RenderHooks;Ldev/rotalex/lutter/runtime/PersistentStore;Ljava/lang/String;Ljava/lang/Integer;ZLdev/rotalex/lutter/runtime/PlatformHost;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ldev/rotalex/lutter/interpreter/env/Navigator;Ldev/rotalex/lutter/interpreter/env/HostFunctions;Ldev/rotalex/lutter/runtime/ResourceProvider;Ldev/rotalex/lutter/interpreter/StateStore;Lkotlin/jvm/functions/Function1;Ldev/rotalex/lutter/runtime/RenderHooks;Ldev/rotalex/lutter/runtime/PersistentStore;Ljava/lang/String;Ljava/lang/Integer;ZLdev/rotalex/lutter/runtime/PlatformHost;Lkotlinx/coroutines/CoroutineDispatcher;)V
+	public synthetic fun <init> (Ldev/rotalex/lutter/interpreter/env/Navigator;Ldev/rotalex/lutter/interpreter/env/HostFunctions;Ldev/rotalex/lutter/runtime/ResourceProvider;Ldev/rotalex/lutter/interpreter/StateStore;Lkotlin/jvm/functions/Function1;Ldev/rotalex/lutter/runtime/RenderHooks;Ldev/rotalex/lutter/runtime/PersistentStore;Ljava/lang/String;Ljava/lang/Integer;ZLdev/rotalex/lutter/runtime/PlatformHost;Lkotlinx/coroutines/CoroutineDispatcher;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAppState ()Ldev/rotalex/lutter/interpreter/StateStore;
 	public final fun getDarkTheme ()Z
 	public final fun getDiagnostics ()Lkotlin/jvm/functions/Function1;
+	public final fun getDispatcher ()Lkotlinx/coroutines/CoroutineDispatcher;
 	public final fun getForcedWidthDp ()Ljava/lang/Integer;
 	public final fun getHooks ()Ldev/rotalex/lutter/runtime/RenderHooks;
 	public final fun getHost ()Ldev/rotalex/lutter/interpreter/env/HostFunctions;

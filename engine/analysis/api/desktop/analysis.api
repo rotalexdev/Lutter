@@ -19,6 +19,7 @@ public final class dev/rotalex/lutter/analysis/diagnostic/DiagnosticCodes {
 	public final fun getActionStateNotList-a0Ipk4o ()Ljava/lang/String;
 	public final fun getActionStateNotWritable-a0Ipk4o ()Ljava/lang/String;
 	public final fun getActionUnknown-a0Ipk4o ()Ljava/lang/String;
+	public final fun getAsyncNonSuspendRead-a0Ipk4o ()Ljava/lang/String;
 	public final fun getBreakpointNonConstOverride-a0Ipk4o ()Ljava/lang/String;
 	public final fun getBreakpointRowOrder-a0Ipk4o ()Ljava/lang/String;
 	public final fun getBreakpointUnknownNode-a0Ipk4o ()Ljava/lang/String;
