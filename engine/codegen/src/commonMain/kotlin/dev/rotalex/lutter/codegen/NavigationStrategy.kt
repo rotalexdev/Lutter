@@ -161,7 +161,20 @@ public class FileContext(
      */
     public fun appRootParameters(): List<KtParam> =
         appRootReceivers().mapNotNull { receiver ->
-            receiverType(receiver)?.let { type -> KtParam(receiver.member, KtExpr.Ref(KtSymbolRef(type)), null) }
+            receiverType(receiver)?.let { type ->
+                // The dispatcher defaults to Main so existing hosts keep compiling; a host
+                // that runs sequences elsewhere passes its own (D47), exactly the seam the
+                // interpreter's environment exposes.
+                val default: KtExpr? = if (receiver == ActionReceiver.Dispatcher) {
+                    KtExpr.Snippet(
+                        "Dispatchers.Main",
+                        listOf(KotlinSymbol("kotlinx.coroutines", "Dispatchers")),
+                    )
+                } else {
+                    null
+                }
+                KtParam(receiver.member, KtExpr.Ref(KtSymbolRef(type)), default)
+            }
         } + listOfNotNull(storeParameter) + listOf(modifierParameter())
 }
 

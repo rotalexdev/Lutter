@@ -323,6 +323,19 @@ public sealed interface KtStmt {
      * statement position, which is exactly where a slot child sits.
      */
     public data class If(public val cond: KtExpr, public val then: List<KtStmt>) : KtStmt
+
+    /** `try { … } catch (e: T) { … }`, the shape a declared error slot is spelled with. */
+    public data class Try(
+        public val body: List<KtStmt>,
+        public val catches: List<Catch>,
+    ) : KtStmt {
+        /** One `catch (name: type) { body }` arm. */
+        public data class Catch(
+            public val name: String,
+            public val type: KtExpr,
+            public val body: List<KtStmt>,
+        )
+    }
 }
 
 /**

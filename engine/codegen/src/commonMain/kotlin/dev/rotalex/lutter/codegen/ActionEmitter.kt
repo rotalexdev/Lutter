@@ -85,6 +85,9 @@ public class ActionEmitter(
     private val reads: MutableSet<ActionReceiver> = mutableSetOf()
 
     private val launch: KotlinSymbol = KotlinSymbol("kotlinx.coroutines", "launch")
+    private val CancellationExceptionSymbol: KotlinSymbol =
+        KotlinSymbol("kotlinx.coroutines", "CancellationException")
+    private val ExceptionSymbol: KotlinSymbol = KotlinSymbol("kotlin", "Exception")
 
     /**
      * Every receiver the sequences emitted since the last drain ran against, emptied by reading.
@@ -323,7 +326,50 @@ public class ActionEmitter(
         // The rule's own key, not the shape's `callee`: the callee names the function, this names
         // the list of arguments handed to it.
         val arguments: List<KtArg> = argumentsOf(step, rule.key, at) ?: return null
-        return Emitted(KtStmt.Expr(on(ActionReceiver.Host, name, arguments)), declaration.suspend)
+        val call: KtExpr.Call = on(ActionReceiver.Host, name, arguments)
+        val result: KtExpr? = if (RESULT_KEY in step.args) argument(step, RESULT_KEY, at) ?: return null else null
+        val status: KtExpr? = if (STATUS_KEY in step.args) argument(step, STATUS_KEY, at) ?: return null else null
+        val error: KtExpr? = if (ERROR_KEY in step.args) argument(step, ERROR_KEY, at) ?: return null else null
+        if (result == null && status == null && error == null) {
+            return Emitted(KtStmt.Expr(call), declaration.suspend)
+        }
+        // D47's slots, spelled the way the interpreter writes them: pending before the call,
+        // the answer and idle after it, the message and error when it fails. Cancellation
+        // restores idle and propagates — it is not a failure the document asked to see.
+        val body: MutableList<KtStmt> = mutableListOf()
+        if (status != null) body += KtStmt.Assign(status, KtExpr.Literal("\"pending\""))
+        body += if (result != null) KtStmt.Assign(result, call) else KtStmt.Expr(call)
+        if (status != null) body += KtStmt.Assign(status, KtExpr.Literal("\"idle\""))
+        val cancelledBody: MutableList<KtStmt> = mutableListOf()
+        if (status != null) cancelledBody += KtStmt.Assign(status, KtExpr.Literal("\"idle\""))
+        cancelledBody += KtStmt.Expr(KtExpr.Snippet("throw e", emptyList()))
+        val failedBody: MutableList<KtStmt> = mutableListOf()
+        if (error != null) {
+            failedBody += KtStmt.Assign(
+                error,
+                KtExpr.Snippet("e.message ?: \"host call failed\"", emptyList()),
+            )
+        }
+        if (status != null) failedBody += KtStmt.Assign(status, KtExpr.Literal("\"error\""))
+        if (error == null && status == null) {
+            failedBody += KtStmt.Expr(KtExpr.Snippet("throw e", emptyList()))
+        }
+        val statement: KtStmt = KtStmt.Try(
+            body,
+            listOf(
+                KtStmt.Try.Catch(
+                    "e",
+                    KtExpr.Ref(KtSymbolRef(CancellationExceptionSymbol)),
+                    cancelledBody,
+                ),
+                KtStmt.Try.Catch(
+                    "e",
+                    KtExpr.Ref(KtSymbolRef(ExceptionSymbol)),
+                    failedBody,
+                ),
+            ),
+        )
+        return Emitted(statement, declaration.suspend)
     }
 
     private fun positionalRule(spec: ActionSpec, at: DiagnosticLocation): ArgRule? {
@@ -709,6 +755,7 @@ public enum class ActionReceiver(public val member: String) {
     Dialogs("dialogs"),
     Host("host"),
     Scope("scope"),
+    Dispatcher("dispatcher"),
 }
 
 /** One step's statement, and whether reaching that statement suspends. */
@@ -724,3 +771,8 @@ private class Emitted(
     val suspends: Boolean = false,
     val symbols: List<KotlinSymbol> = emptyList(),
 )
+
+/** `host.call`'s D47 binding keys, matching the spec's rules in `:engine:builtins`. */
+private val RESULT_KEY: PropertyKey = PropertyKey("result")
+private val STATUS_KEY: PropertyKey = PropertyKey("status")
+private val ERROR_KEY: PropertyKey = PropertyKey("error")

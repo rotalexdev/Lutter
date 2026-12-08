@@ -305,6 +305,11 @@ class CodegenGoldenTest {
     }
 
     @Test
+    fun `async_host generates the committed golden`() {
+        fixture("async_host")
+    }
+
+    @Test
     fun `theme_dark generates the committed golden`() {
         fixture("theme_dark")
     }
@@ -603,6 +608,7 @@ class CodegenGoldenTest {
             "locale_strings",
             "plural_items",
             "theme_dark",
+            "async_host",
         )
     }
 }

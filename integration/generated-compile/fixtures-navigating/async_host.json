@@ -1,0 +1,97 @@
+{
+  "format": "forge.ui-document",
+  "formatVersion": 1,
+  "schemaVersion": 1,
+  "payload": {
+    "app": {"packageName": "com.example.conformance", "startPage": "p_home"},
+    "components": {},
+    "hostFunctions": [
+      {"name": "fetch", "params": [], "returns": {"type": "str"}, "suspend": true}
+    ],
+    "meta": {"name": "AsyncHost"},
+    "nodes": {
+      "n_button": {
+        "id": "n_button",
+        "events": {
+          "onClick": {
+            "steps": [
+              {
+                "action": "host.call",
+                "args": {
+                  "name": {"type": "const", "value": {"type": "str", "v": "fetch"}},
+                  "result": {
+                    "type": "expr",
+                    "expr": {"type": "ref", "target": {"type": "state", "id": "s_result"}}
+                  },
+                  "status": {
+                    "type": "expr",
+                    "expr": {"type": "ref", "target": {"type": "state", "id": "s_status"}}
+                  },
+                  "error": {
+                    "type": "expr",
+                    "expr": {"type": "ref", "target": {"type": "state", "id": "s_error"}}
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "slots": {"content": ["n_fetch"]},
+        "type": "m3.Button"
+      },
+      "n_error": {
+        "id": "n_error",
+        "props": {
+          "text": {
+            "type": "expr",
+            "expr": {"type": "ref", "target": {"type": "state", "id": "s_error"}}
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_fetch": {
+        "id": "n_fetch",
+        "props": {"text": {"type": "const", "value": {"type": "str", "v": "Fetch"}}},
+        "type": "m3.Text"
+      },
+      "n_result": {
+        "id": "n_result",
+        "props": {
+          "text": {
+            "type": "expr",
+            "expr": {"type": "ref", "target": {"type": "state", "id": "s_result"}}
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_root": {
+        "id": "n_root",
+        "slots": {"children": ["n_button", "n_status", "n_result", "n_error"]},
+        "type": "core.Column"
+      },
+      "n_status": {
+        "id": "n_status",
+        "props": {
+          "text": {
+            "type": "expr",
+            "expr": {"type": "ref", "target": {"type": "state", "id": "s_status"}}
+          }
+        },
+        "type": "m3.Text"
+      }
+    },
+    "pages": {
+      "p_home": {
+        "id": "p_home",
+        "name": "Home",
+        "root": "n_root",
+        "route": "home",
+        "state": [
+          {"id": "s_status", "name": "status", "type": {"type": "str"}, "initial": {"type": "str", "v": "idle"}},
+          {"id": "s_result", "name": "result", "type": {"type": "str"}, "initial": {"type": "str", "v": ""}},
+          {"id": "s_error", "name": "error", "type": {"type": "str"}, "initial": {"type": "str", "v": ""}}
+        ]
+      }
+    }
+  }
+}
