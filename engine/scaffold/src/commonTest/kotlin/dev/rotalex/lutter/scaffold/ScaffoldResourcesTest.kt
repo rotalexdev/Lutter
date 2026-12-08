@@ -193,7 +193,7 @@ class ScaffoldResourcesTest {
                         text(""),
                         plurals = mapOf(
                             PluralCategory.One to "1 item",
-                            PluralCategory.Other to "%1$d items",
+                            PluralCategory.Other to "%1\$d items",
                         ),
                     ),
                     ResourceVariant(
@@ -211,7 +211,7 @@ class ScaffoldResourcesTest {
         val base: String = stringsXml(resources)
         assertTrue(base.contains("<plurals name=\"items\">"), base)
         assertTrue(base.contains("<item quantity=\"one\">1 item</item>"), base)
-        assertTrue(base.contains("<item quantity=\"other\">%1$d items</item>"), base)
+        assertTrue(base.contains("<item quantity=\"other\">%1\$d items</item>"), base)
         val arabic: String = generate(resources = resources).files
             .single { it.path.endsWith("values-ar/strings.xml") }.content
         assertTrue(arabic.contains("<item quantity=\"zero\">ar-zero</item>"), arabic)
