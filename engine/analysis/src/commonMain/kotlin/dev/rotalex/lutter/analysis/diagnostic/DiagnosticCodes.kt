@@ -55,6 +55,7 @@ public object DiagnosticCodes {
     public val ResourcePluralOtherMissing: DiagnosticCode = DiagnosticCode("resource.plural_other_missing")
     public val ResourcePluralsMisplaced: DiagnosticCode = DiagnosticCode("resource.plurals_misplaced")
     public val ResourceLocaleMalformed: DiagnosticCode = DiagnosticCode("resource.locale_malformed")
+    public val AsyncNonSuspendRead: DiagnosticCode = DiagnosticCode("async.non_suspend_read")
 
     /**
      * The theme's `componentDefaults` rows (§14.2), where the pass that owns a theme's shape

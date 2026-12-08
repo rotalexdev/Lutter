@@ -329,6 +329,8 @@ private class Walk(
                         "Argument '${rule.key.value}' of action '${step.action}' must name a state",
                         mapOf("action" to step.action.value, "property" to rule.key.value),
                     )
+                } else {
+                    checkAsyncBinding(step, rule.key, actual, host, at, event)
                 }
             }
 
@@ -421,6 +423,63 @@ private class Walk(
             mapOf("kind" to "HostFunction", "id" to name.v, "property" to callee.value),
         )
         return null
+    }
+
+    /**
+     * D47's bindings, checked where the declaration is in reach: the `result` state must
+     * admit what the callee returns, and `status`/`error` must be the Str states the
+     * interpreter writes its vocabulary into. Keyed on a resolved callee, which only a
+     * host call carries, so no action id is read here.
+     */
+    private fun checkAsyncBinding(
+        step: ActionStep,
+        key: PropertyKey,
+        actual: PropertyValue,
+        host: HostFunctionDecl?,
+        at: DiagnosticLocation,
+        event: EventKey,
+    ) {
+        val decl: HostFunctionDecl = host ?: return
+        val id: StateId = stateNamed(actual) ?: return
+        val target: StateDecl = states[id] ?: return
+        fun unwrapped(type: TypeRef): TypeRef = (type as? TypeRef.Nullable)?.inner ?: type
+        when (key) {
+            ResultKey -> {
+                val returns: TypeRef = decl.returns ?: run {
+                    found += refusal(
+                        at, event, DiagnosticCodes.ActionArgInvalid,
+                        "Host function '${decl.name}' returns nothing, so argument 'result' has nothing to bind",
+                        mapOf("action" to step.action.value, "property" to key.value, "function" to decl.name),
+                    )
+                    return
+                }
+                if (unwrapped(target.type) != unwrapped(returns)) {
+                    found += refusal(
+                        at, event, DiagnosticCodes.ActionArgInvalid,
+                        "State '${target.name}' is ${labelOf(target.type)} but host function " +
+                            "'${decl.name}' returns ${labelOf(returns)}",
+                        mapOf(
+                            "action" to step.action.value,
+                            "property" to key.value,
+                            "function" to decl.name,
+                            "expected" to labelOf(returns),
+                            "found" to labelOf(target.type),
+                        ),
+                    )
+                }
+            }
+
+            StatusKey, ErrorKey -> {
+                if (unwrapped(target.type) != TypeRef.Str) {
+                    found += refusal(
+                        at, event, DiagnosticCodes.ActionArgInvalid,
+                        "Argument '${key.value}' must name a Str state: the interpreter writes " +
+                            "the status vocabulary and failure messages as strings",
+                        mapOf("action" to step.action.value, "property" to key.value),
+                    )
+                }
+            }
+        }
     }
 
     /**
@@ -636,3 +695,8 @@ private class Walk(
         mapOf("node" to node.id.value, "event" to event.value) + args,
     )
 }
+
+/** `host.call`'s D47 binding keys, read off the step rather than spelled by the spec here. */
+private val ResultKey: PropertyKey = PropertyKey("result")
+private val StatusKey: PropertyKey = PropertyKey("status")
+private val ErrorKey: PropertyKey = PropertyKey("error")

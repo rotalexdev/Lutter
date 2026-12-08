@@ -42,6 +42,21 @@ public object HostActions {
                 ArgShape.Positional(PropertyKey("name")),
                 doc = "The arguments, in the order the declaration lists them",
             ),
+            ArgRule(
+                PropertyKey("result"),
+                ArgShape.StateRef,
+                doc = "The state the returned value lands in (D47)",
+            ),
+            ArgRule(
+                PropertyKey("status"),
+                ArgShape.StateRef,
+                doc = "The state carrying idle/pending/error while the call runs (D47)",
+            ),
+            ArgRule(
+                PropertyKey("error"),
+                ArgShape.StateRef,
+                doc = "The state the failure message lands in (D47)",
+            ),
         ),
         emit = ActionEmit.Intrinsic,
     )

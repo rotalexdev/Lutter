@@ -132,4 +132,11 @@ public class RuntimeEnvironment(
     public val darkTheme: Boolean = false,
     /** The host services this environment may ask for; [PlatformHost.None] until a host answers. */
     public val platform: PlatformHost = PlatformHost.None,
+    /**
+     * Where action sequences run; tests pass a `TestDispatcher` and advance virtual time.
+     *
+     * The composition's job still owns cancellation — leaving a page cancels its pending
+     * sequences — only the dispatcher is the environment's to choose (D47).
+     */
+    public val dispatcher: kotlinx.coroutines.CoroutineDispatcher = kotlinx.coroutines.Dispatchers.Default,
 )

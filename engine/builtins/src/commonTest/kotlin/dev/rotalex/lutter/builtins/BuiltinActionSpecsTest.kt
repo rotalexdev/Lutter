@@ -138,10 +138,17 @@ class BuiltinActionSpecsTest {
 
     @Test
     fun `a host call's arguments are positional and named by the function they call`() {
-        val rule = schema.actions.require(ActionId("host.call")).argRules.single()
+        val rules = schema.actions.require(ActionId("host.call")).argRules
 
-        assertEquals(PropertyKey("args"), rule.key)
-        assertEquals(ArgShape.Positional(PropertyKey("name")), rule.shape)
+        val positional = rules.single { it.shape is ArgShape.Positional }
+        assertEquals(PropertyKey("args"), positional.key)
+        assertEquals(ArgShape.Positional(PropertyKey("name")), positional.shape)
+        // D47's bindings ride beside it, each naming a state the call writes.
+        val stateRefs = rules.filter { it.shape == ArgShape.StateRef }.map { it.key }
+        assertEquals(
+            listOf(PropertyKey("result"), PropertyKey("status"), PropertyKey("error")),
+            stateRefs,
+        )
     }
 
     @Test
