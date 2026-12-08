@@ -6,6 +6,8 @@ import dev.rotalex.lutter.model.diagnostic.Diagnostic
 import dev.rotalex.lutter.model.diagnostic.DiagnosticLocation
 import dev.rotalex.lutter.model.diagnostic.Severity
 import dev.rotalex.lutter.model.doc.ModifierEntry
+import dev.rotalex.lutter.model.action.ActionSequence
+import dev.rotalex.lutter.model.action.ActionStep
 import dev.rotalex.lutter.model.doc.BreakpointRow
 import dev.rotalex.lutter.model.doc.BreakpointSet
 import dev.rotalex.lutter.model.doc.ResourceKind
@@ -16,11 +18,13 @@ import dev.rotalex.lutter.model.doc.ResourceSource
 import dev.rotalex.lutter.model.doc.Node
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.expr.PropertyValue
+import dev.rotalex.lutter.model.expr.RefTarget
 import dev.rotalex.lutter.model.ids.A11yPropertyKeys
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.model.ids.ResourceId
+import dev.rotalex.lutter.model.ids.StateId
 import dev.rotalex.lutter.model.ids.TypeId
 import dev.rotalex.lutter.model.type.RefKind
 import dev.rotalex.lutter.model.type.TypeRef
@@ -52,10 +56,14 @@ internal class SchemaPass(
     private val scopesOf: ((NodeId) -> Set<ScopeId>)? = null,
     private val visit: ((NodeId) -> Boolean)? = null,
 ) : AnalysisPass {
+
+    /** States a host call binds (D47), for this run; recomputed at its head. */
+    private var asyncBoundStates: Set<StateId> = emptySet()
     override val name: String = "schema"
     override val blocking: Boolean = false
 
     override fun run(document: UiDocument): List<Diagnostic> {
+        asyncBoundStates = asyncBoundStatesOf(document)
         val diags = mutableListOf<Diagnostic>()
         // A caller inside the incremental path hands over its own lookup (one node at a time);
         // with none, the full map is built once and every ask answers from it, as before.
@@ -261,6 +269,20 @@ internal class SchemaPass(
         fun location(): DiagnosticLocation =
             DiagnosticLocation(nodeId = nodeId, property = key, modifierIndex = modifierIndex)
 
+        // A modifier argument evaluates synchronously in the applier, with no scope to
+        // suspend in — an async-bound state read there would be a settled-value lie (D47).
+        if (modifierIndex != null && actual is PropertyValue.Computed) {
+            val target = (actual.expr as? Expr.Ref)?.target as? RefTarget.State
+            if (target != null && target.id in asyncBoundStates) {
+                diags += Diagnostic(
+                    Severity.Error, DiagnosticCodes.AsyncNonSuspendRead, location(),
+                    "Modifier argument reads async-bound state '${target.id}', whose value only " +
+                        "settles when a host call completes; appliers evaluate synchronously",
+                    mapOf("node" to nodeId.value, "property" to key.value, "state" to target.id.value),
+                )
+                return
+            }
+        }
         val const = (actual as? PropertyValue.Const)?.value
         if (const == null) {
             // A computed value on a property that refuses bindings; typing is pass 5.
@@ -459,6 +481,29 @@ internal class SchemaPass(
                 }
             }
         }
+    }
+
+    /** Every state a `host.call` binds (D47), collected from every event sequence. */
+    private fun asyncBoundStatesOf(document: UiDocument): Set<StateId> {
+        val bound = mutableSetOf<StateId>()
+        fun visit(sequence: ActionSequence) {
+            for (step in sequence.steps) {
+                if (step.action.value == "host.call") {
+                    for (key in listOf("result", "status", "error")) {
+                        val named = step.args[PropertyKey(key)]
+                        val id = ((named as? PropertyValue.Computed)?.expr as? Expr.Ref)
+                            ?.let { it.target as? RefTarget.State }?.id
+                        if (id != null) bound += id
+                    }
+                }
+                for (nested in step.branches.values) visit(nested)
+            }
+        }
+        for (id in document.nodes.ids()) {
+            val node: Node = document.nodes[id] ?: continue
+            for (sequence in node.events.values) visit(sequence)
+        }
+        return bound
     }
 
     /**

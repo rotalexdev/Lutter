@@ -17,9 +17,9 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -74,6 +74,8 @@ import dev.rotalex.lutter.schema.kind.ValueKinds
 import dev.rotalex.lutter.schema.overlay.documentDeclIdOf
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
@@ -207,7 +209,13 @@ public fun UiScreen(
             expressions = expressions,
             // Material's press is a plain lambda, so dispatch cannot be composable and needs a
             // scope held here rather than remembered per call.
-            coroutines = rememberCoroutineScope(),
+            coroutines = run {
+                val scope = remember(environment.dispatcher) {
+                    CoroutineScope(environment.dispatcher + SupervisorJob())
+                }
+                DisposableEffect(scope) { onDispose { scope.cancel() } }
+                scope
+            },
             // §8.4's declarations, lowered by pass 7: an instance renders one of these rather
             // than anything the renderer registry carries.
             declarations = document.components,

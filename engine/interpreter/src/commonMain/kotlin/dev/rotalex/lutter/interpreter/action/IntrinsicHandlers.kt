@@ -15,6 +15,7 @@ import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.model.ids.StateId
 import dev.rotalex.lutter.model.type.RefKind
 import dev.rotalex.lutter.model.value.Value
+import kotlinx.coroutines.CancellationException
 
 /**
  * The handlers for the actions whose meaning the engine owns.
@@ -75,6 +76,11 @@ private val elseArm = BranchName("else")
 private val nameArgument = PropertyKey("name")
 
 private val argsArgument = PropertyKey("args")
+
+/** `host.call`'s D47 bindings: where the answer, the status and the failure land. */
+private val resultArgument = PropertyKey("result")
+private val statusArgument = PropertyKey("status")
+private val errorArgument = PropertyKey("error")
 
 /** The text a snackbar shows: a type spells it, so the spec declares the key and it is read here. */
 private val messageArgument = PropertyKey("message")
@@ -226,9 +232,50 @@ private class CallHost(private val evaluator: Evaluator) : ActionHandler {
             list.items
         }
 
-        // Whatever it answers stays with the host: a null is a function returning nothing, and
-        // `ActionEnv` has nowhere for a value to land.
-        function(arguments)
+        val resultId = step.args[resultArgument]?.stateIdOrNull()
+        val statusId = step.args[statusArgument]?.stateIdOrNull()
+        val errorId = step.args[errorArgument]?.stateIdOrNull()
+
+        // The declared slots are the contract (D47): pending before the call, the answer and
+        // idle after it, the message and error when it fails. A store that refuses a write
+        // stops the sequence with its own message, the answer `state.set` gives.
+        fun write(id: StateId?, value: Value, what: String): ActionOutcome.Failed? {
+            if (id == null) return null
+            val refused: Throwable? = runCatching { env.state.set(id, value) }.exceptionOrNull()
+            return if (refused != null) {
+                refusal(step, "$what could not be written: ${refused.message}")
+            } else {
+                null
+            }
+        }
+
+        write(statusId, Value.Str("pending"), "Status")?.let { return it }
+        val value: Value?
+        try {
+            value = function(arguments)
+        } catch (cancelled: CancellationException) {
+            // Cancellation is not a failure to report: the composition that owned this sequence
+            // is going away (a navigation), so the status returns to idle and the cancellation
+            // propagates to the scope that is being torn down.
+            write(statusId, Value.Str("idle"), "Status")
+            throw cancelled
+        } catch (failure: Exception) {
+            if (statusId == null && errorId == null) {
+                return ActionOutcome.Failed(
+                    RuntimeDiagnostic(
+                        "Host function '$name' failed: ${failure.message ?: failure::class.simpleName}",
+                    ),
+                )
+            }
+            val message: String = failure.message ?: failure::class.simpleName ?: "host call failed"
+            write(errorId, Value.Str(message), "Error")?.let { return it }
+            write(statusId, Value.Str("error"), "Status")?.let { return it }
+            return ActionOutcome.Done
+        }
+        if (resultId != null) {
+            write(resultId, value ?: Value.Null, "Result")?.let { return it }
+        }
+        write(statusId, Value.Str("idle"), "Status")?.let { return it }
         return ActionOutcome.Done
     }
 }
