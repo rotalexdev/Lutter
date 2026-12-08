@@ -10,10 +10,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyShortcut
+import androidx.compose.ui.window.MenuBar
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import dev.rotalex.lutter.builtins.compose.BuiltinEngine
+import dev.rotalex.lutter.builtins.compose.DesktopPlatformHost
 import dev.rotalex.lutter.builtins.compose.DirectoryBundleRoot
 import dev.rotalex.lutter.builtins.compose.DocumentResources
 import dev.rotalex.lutter.editor.EditorPreview
@@ -163,9 +167,23 @@ public fun main(args: Array<String>): Unit = application {
             runBlocking { saver.save(session.document, session.selection.value) }
             exitApplication()
         },
-        title = "Lutter Editor — ${File(location).name}",
+        title = DesktopPlatformHost.window.title ?: "Lutter Editor — ${File(location).name}",
         state = rememberWindowState(size = DpSize(1_280.dp, 800.dp)),
     ) {
+        MenuBar {
+            for (menu in DesktopPlatformHost.menus) {
+                Menu(menu.title) {
+                    for (item in menu.items) {
+                        Item(
+                            text = item.label,
+                            shortcut = item.shortcut?.let(::parseShortcut),
+                        ) {
+                            item.onSelect()
+                        }
+                    }
+                }
+            }
+        }
         // Read here, at the root, because the theme wraps the whole window: the settings screen
         // is inside it, so a theme that only reached the editor would leave the screen that
         // changes it in the old scheme.
@@ -205,6 +223,7 @@ public fun main(args: Array<String>): Unit = application {
                             notice = opened.notice,
                         ),
                         settings = Settings,
+                        platform = DesktopPlatformHost,
                         resources = { document ->
                             DocumentResources(
                                 document.resources,
@@ -241,3 +260,56 @@ private const val SETTINGS_FILE: String = "settings.preferences_pb"
 
 /** The trace of the last uncaught exception, read on the launch after it. */
 private const val CRASH_FILE: String = "crash.txt"
+
+/** The shortcut [text] spells (`"ctrl+s"`), or null when it names no single key. */
+private fun parseShortcut(text: String): KeyShortcut? {
+    val parts: List<String> = text.lowercase().split('+').map { it.trim() }
+    val keyName: String = parts.lastOrNull() ?: return null
+    if (keyName.length != 1) return null
+    val key: Key = when (keyName[0].uppercaseChar()) {
+        'A' -> Key.A
+        'B' -> Key.B
+        'C' -> Key.C
+        'D' -> Key.D
+        'E' -> Key.E
+        'F' -> Key.F
+        'G' -> Key.G
+        'H' -> Key.H
+        'I' -> Key.I
+        'J' -> Key.J
+        'K' -> Key.K
+        'L' -> Key.L
+        'M' -> Key.M
+        'N' -> Key.N
+        'O' -> Key.O
+        'P' -> Key.P
+        'Q' -> Key.Q
+        'R' -> Key.R
+        'S' -> Key.S
+        'T' -> Key.T
+        'U' -> Key.U
+        'V' -> Key.V
+        'W' -> Key.W
+        'X' -> Key.X
+        'Y' -> Key.Y
+        'Z' -> Key.Z
+        '0' -> Key.Zero
+        '1' -> Key.One
+        '2' -> Key.Two
+        '3' -> Key.Three
+        '4' -> Key.Four
+        '5' -> Key.Five
+        '6' -> Key.Six
+        '7' -> Key.Seven
+        '8' -> Key.Eight
+        '9' -> Key.Nine
+        else -> return null
+    }
+    return KeyShortcut(
+        key = key,
+        ctrl = "ctrl" in parts || "control" in parts,
+        alt = "alt" in parts,
+        shift = "shift" in parts,
+        meta = "meta" in parts || "cmd" in parts || "command" in parts,
+    )
+}

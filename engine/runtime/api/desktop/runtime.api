@@ -78,6 +78,37 @@ public final class dev/rotalex/lutter/runtime/LoadedResource$Missing : dev/rotal
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/rotalex/lutter/runtime/MenuItemSpec {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Lkotlin/jvm/functions/Function0;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)Ldev/rotalex/lutter/runtime/MenuItemSpec;
+	public static synthetic fun copy$default (Ldev/rotalex/lutter/runtime/MenuItemSpec;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ldev/rotalex/lutter/runtime/MenuItemSpec;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getOnSelect ()Lkotlin/jvm/functions/Function0;
+	public final fun getShortcut ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/rotalex/lutter/runtime/MenuSpec {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;)Ldev/rotalex/lutter/runtime/MenuSpec;
+	public static synthetic fun copy$default (Ldev/rotalex/lutter/runtime/MenuSpec;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/rotalex/lutter/runtime/MenuSpec;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getItems ()Ljava/util/List;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public abstract interface class dev/rotalex/lutter/runtime/ModifierApplier {
 	public abstract fun apply (Landroidx/compose/ui/Modifier;Ljava/util/Map;Ldev/rotalex/lutter/runtime/ScopeBag;)Landroidx/compose/ui/Modifier;
 }
@@ -102,6 +133,27 @@ public final class dev/rotalex/lutter/runtime/ModifierAppliersKt {
 public abstract interface class dev/rotalex/lutter/runtime/PersistentStore {
 	public abstract fun read (Ljava/lang/String;)Ldev/rotalex/lutter/model/value/Value;
 	public abstract fun write (Ljava/lang/String;Ldev/rotalex/lutter/model/value/Value;)V
+}
+
+public abstract interface class dev/rotalex/lutter/runtime/PlatformHost {
+	public static final field Companion Ldev/rotalex/lutter/runtime/PlatformHost$Companion;
+	public fun getMenus ()Ljava/util/List;
+	public fun getWindow ()Ldev/rotalex/lutter/runtime/WindowOptions;
+	public abstract fun openFile (Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun openFile$default (Ldev/rotalex/lutter/runtime/PlatformHost;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun saveFile (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun saveFile$default (Ldev/rotalex/lutter/runtime/PlatformHost;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class dev/rotalex/lutter/runtime/PlatformHost$Companion {
+	public final fun getNone ()Ldev/rotalex/lutter/runtime/PlatformHost;
+}
+
+public final class dev/rotalex/lutter/runtime/PlatformHost$DefaultImpls {
+	public static fun getMenus (Ldev/rotalex/lutter/runtime/PlatformHost;)Ljava/util/List;
+	public static fun getWindow (Ldev/rotalex/lutter/runtime/PlatformHost;)Ldev/rotalex/lutter/runtime/WindowOptions;
+	public static synthetic fun openFile$default (Ldev/rotalex/lutter/runtime/PlatformHost;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun saveFile$default (Ldev/rotalex/lutter/runtime/PlatformHost;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
 public abstract interface class dev/rotalex/lutter/runtime/PropertyReader {
@@ -182,8 +234,8 @@ public final class dev/rotalex/lutter/runtime/RuntimeCoverage {
 
 public final class dev/rotalex/lutter/runtime/RuntimeEnvironment {
 	public static final field $stable I
-	public fun <init> (Ldev/rotalex/lutter/interpreter/env/Navigator;Ldev/rotalex/lutter/interpreter/env/HostFunctions;Ldev/rotalex/lutter/runtime/ResourceProvider;Ldev/rotalex/lutter/interpreter/StateStore;Lkotlin/jvm/functions/Function1;Ldev/rotalex/lutter/runtime/RenderHooks;Ldev/rotalex/lutter/runtime/PersistentStore;Ljava/lang/String;Ljava/lang/Integer;Z)V
-	public synthetic fun <init> (Ldev/rotalex/lutter/interpreter/env/Navigator;Ldev/rotalex/lutter/interpreter/env/HostFunctions;Ldev/rotalex/lutter/runtime/ResourceProvider;Ldev/rotalex/lutter/interpreter/StateStore;Lkotlin/jvm/functions/Function1;Ldev/rotalex/lutter/runtime/RenderHooks;Ldev/rotalex/lutter/runtime/PersistentStore;Ljava/lang/String;Ljava/lang/Integer;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ldev/rotalex/lutter/interpreter/env/Navigator;Ldev/rotalex/lutter/interpreter/env/HostFunctions;Ldev/rotalex/lutter/runtime/ResourceProvider;Ldev/rotalex/lutter/interpreter/StateStore;Lkotlin/jvm/functions/Function1;Ldev/rotalex/lutter/runtime/RenderHooks;Ldev/rotalex/lutter/runtime/PersistentStore;Ljava/lang/String;Ljava/lang/Integer;ZLdev/rotalex/lutter/runtime/PlatformHost;)V
+	public synthetic fun <init> (Ldev/rotalex/lutter/interpreter/env/Navigator;Ldev/rotalex/lutter/interpreter/env/HostFunctions;Ldev/rotalex/lutter/runtime/ResourceProvider;Ldev/rotalex/lutter/interpreter/StateStore;Lkotlin/jvm/functions/Function1;Ldev/rotalex/lutter/runtime/RenderHooks;Ldev/rotalex/lutter/runtime/PersistentStore;Ljava/lang/String;Ljava/lang/Integer;ZLdev/rotalex/lutter/runtime/PlatformHost;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAppState ()Ldev/rotalex/lutter/interpreter/StateStore;
 	public final fun getDarkTheme ()Z
 	public final fun getDiagnostics ()Lkotlin/jvm/functions/Function1;
@@ -193,6 +245,7 @@ public final class dev/rotalex/lutter/runtime/RuntimeEnvironment {
 	public final fun getLocale ()Ljava/lang/String;
 	public final fun getNavigator ()Ldev/rotalex/lutter/interpreter/env/Navigator;
 	public final fun getPersistent ()Ldev/rotalex/lutter/runtime/PersistentStore;
+	public final fun getPlatform ()Ldev/rotalex/lutter/runtime/PlatformHost;
 	public final fun getResources ()Ldev/rotalex/lutter/runtime/ResourceProvider;
 }
 
@@ -274,5 +327,23 @@ public final class dev/rotalex/lutter/runtime/UiScreenKt {
 	public static final fun UiApp (Ldev/rotalex/lutter/runtime/UiRuntime;Ldev/rotalex/lutter/analysis/resolved/ResolvedDocument;Ldev/rotalex/lutter/runtime/RuntimeEnvironment;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun UiScreen-OGBwL1M (Ldev/rotalex/lutter/runtime/UiRuntime;Ldev/rotalex/lutter/analysis/resolved/ResolvedDocument;Ljava/lang/String;Ldev/rotalex/lutter/runtime/RuntimeEnvironment;Ljava/util/Map;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun toCompose-HOf4A9A (I)J
+}
+
+public final class dev/rotalex/lutter/runtime/WindowOptions {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/Integer;
+	public final fun component3 ()Ljava/lang/Integer;
+	public final fun copy (Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;)Ldev/rotalex/lutter/runtime/WindowOptions;
+	public static synthetic fun copy$default (Ldev/rotalex/lutter/runtime/WindowOptions;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;ILjava/lang/Object;)Ldev/rotalex/lutter/runtime/WindowOptions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMinHeightDp ()Ljava/lang/Integer;
+	public final fun getMinWidthDp ()Ljava/lang/Integer;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 

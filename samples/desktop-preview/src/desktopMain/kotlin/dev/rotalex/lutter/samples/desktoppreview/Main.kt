@@ -4,6 +4,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import dev.rotalex.lutter.builtins.compose.BuiltinEngine
+import dev.rotalex.lutter.builtins.compose.DesktopPlatformHost
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.serialization.JsonDocumentCodec
 import dev.rotalex.lutter.serialization.storage.FileDocumentStorage
@@ -130,7 +131,10 @@ public fun main(args: Array<String>): Unit {
         }
 
         application {
-            Window(onCloseRequest = ::exitApplication, title = "Lutter desktop preview") {
+            Window(
+                onCloseRequest = ::exitApplication,
+                title = DesktopPlatformHost.window.title ?: "Lutter desktop preview",
+            ) {
                 PreviewContent(runtime, loaded, status)
             }
         }

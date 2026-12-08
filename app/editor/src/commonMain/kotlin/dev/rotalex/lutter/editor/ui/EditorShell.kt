@@ -97,6 +97,7 @@ import dev.rotalex.lutter.editor.ui.theme.LutterSpacing
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.runtime.UiRuntime
 import dev.rotalex.lutter.runtime.ResourceProvider
+import dev.rotalex.lutter.runtime.PlatformHost
 import dev.rotalex.lutter.model.doc.UiDocument
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -165,6 +166,7 @@ public fun EditorShell(
     modifier: Modifier = Modifier,
     settings: SettingsStore = InMemorySettingsStore(),
     resources: (UiDocument) -> ResourceProvider = { ResourceProvider.Empty },
+    platform: PlatformHost = PlatformHost.None,
 ) {
     val preferences: EditorSettings by settings.settings.collectAsState()
     // Off means the frame writes nothing on its own, so it must offer the write: an editor that
@@ -389,6 +391,7 @@ public fun EditorShell(
                                     session = session,
                                     preview = preview,
                                     runtime = runtime,
+                                    platform = platform,
                                     pinnedWindowClass = pinnedWindowClass,
                                     resources = resources,
                                     modifier = Modifier.fillMaxSize().testTag("canvas"),
@@ -399,6 +402,7 @@ public fun EditorShell(
                                     session = session,
                                     preview = preview,
                                     runtime = runtime,
+                                    platform = platform,
                                     pinnedWindowClass = pinnedWindowClass,
                                     resources = resources,
                                     selection = selection,
@@ -413,6 +417,7 @@ public fun EditorShell(
                                     session = session,
                                     preview = preview,
                                     runtime = runtime,
+                                    platform = platform,
                                     pinnedWindowClass = pinnedWindowClass,
                                     resources = resources,
                                     selection = selection,
@@ -836,6 +841,7 @@ private fun ExpandedEditor(
     session: EditorSession,
     preview: EditorPreview,
     runtime: UiRuntime,
+    platform: PlatformHost,
     pinnedWindowClass: EditorWindowClass?,
     selection: EditorSelection,
     selected: NodeId?,
@@ -860,6 +866,7 @@ private fun ExpandedEditor(
             session = session,
             preview = preview,
             runtime = runtime,
+            platform = platform,
             pinnedWindowClass = pinnedWindowClass,
             resources = resources,
             modifier = Modifier.weight(1f).fillMaxHeight().testTag("canvas"),
@@ -935,6 +942,7 @@ private fun MediumEditor(
     session: EditorSession,
     preview: EditorPreview,
     runtime: UiRuntime,
+    platform: PlatformHost,
     pinnedWindowClass: EditorWindowClass?,
     selection: EditorSelection,
     selected: NodeId?,
@@ -949,6 +957,7 @@ private fun MediumEditor(
             session = session,
             preview = preview,
             runtime = runtime,
+            platform = platform,
             pinnedWindowClass = pinnedWindowClass,
             resources = resources,
             modifier = Modifier.weight(1f).fillMaxHeight().testTag("canvas"),
@@ -982,6 +991,7 @@ private fun CanvasArea(
     onMeasured: (Map<NodeId, CanvasBox>) -> Unit = {},
     resources: (UiDocument) -> ResourceProvider = { ResourceProvider.Empty },
     pinnedWindowClass: EditorWindowClass? = null,
+    platform: PlatformHost = PlatformHost.None,
 ) {
     val rendered: PreviewState by preview.state.collectAsState()
     CanvasPane(
@@ -992,6 +1002,7 @@ private fun CanvasArea(
         onMeasured = onMeasured,
         resources = resources,
         pinnedWindowClass = pinnedWindowClass,
+        platform = platform,
     )
 }
 

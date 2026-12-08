@@ -107,6 +107,7 @@ import dev.rotalex.lutter.runtime.RuntimeEnvironment
 import dev.rotalex.lutter.runtime.UiApp
 import dev.rotalex.lutter.runtime.UiRuntime
 import dev.rotalex.lutter.runtime.ResourceProvider
+import dev.rotalex.lutter.runtime.PlatformHost
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -251,6 +252,7 @@ internal fun CanvasPane(
     onMeasured: (Map<NodeId, CanvasBox>) -> Unit,
     resources: (UiDocument) -> ResourceProvider = { ResourceProvider.Empty },
     pinnedWindowClass: EditorWindowClass? = null,
+    platform: PlatformHost = PlatformHost.None,
 ) {
     val theme = MaterialTheme.colorScheme
     Column(modifier.background(theme.surfaceVariant).padding(12.dp)) {
@@ -274,7 +276,7 @@ internal fun CanvasPane(
                     // across documents would draw the new page's selection ring where the old
                     // page's node used to be.
                     val bounds = remember(document) { NodeBounds() }
-                    val environment = remember(document, navigator, bounds, pinnedWindowClass) {
+                    val environment = remember(document, navigator, bounds, pinnedWindowClass, platform) {
                         RuntimeEnvironment(
                             navigator = navigator,
                             hooks = bounds,
@@ -282,6 +284,7 @@ internal fun CanvasPane(
                             // A pinned class previews its own row: the canvas may be narrow
                             // while the author is asking what expanded draws.
                             forcedWidthDp = pinnedWindowClass?.previewWidthDp(),
+                            platform = platform,
                         )
                     }
                     Surface(
