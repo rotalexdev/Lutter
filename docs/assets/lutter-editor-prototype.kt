@@ -37,16 +37,64 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
-private val Bg = Color(0xFF0E1116)
-private val Panel = Color(0xFF151A21)
-private val Panel2 = Color(0xFF1B222C)
-private val Line = Color(0xFF2A3342)
-private val Accent = Color(0xFF7C9EFF)
-private val Accent2 = Color(0xFF8B7CFF)
-private val Muted = Color(0xFF93A0B4)
-private val Faint = Color(0xFF64748C)
-private val Green = Color(0xFF4ADE80)
-private val Amber = Color(0xFFFBBF24)
+private val Seed = Color(0xFF2E7D32)
+
+/**
+ * The dark scheme derived from [Seed] following Material 3's tonal roles: primary and the
+ * containers step along the seed's hue, secondary desaturates it, tertiary rotates toward
+ * teal, and the surfaces are green-tinted neutrals stepped by surface container tone.
+ */
+private val DarkScheme = darkColorScheme(
+    primary = Color(0xFF81C784),
+    onPrimary = Color(0xFF0F3D14),
+    primaryContainer = Color(0xFF1B5E20),
+    onPrimaryContainer = Color(0xFFA5D6A7),
+    secondary = Color(0xFFB0C4AE),
+    onSecondary = Color(0xFF1C2B1C),
+    secondaryContainer = Color(0xFF2F4330),
+    onSecondaryContainer = Color(0xFFC9D9C5),
+    tertiary = Color(0xFF80CBC4),
+    onTertiary = Color(0xFF003731),
+    tertiaryContainer = Color(0xFF00695C),
+    onTertiaryContainer = Color(0xFFB2DFDB),
+    background = Color(0xFF0D120E),
+    onBackground = Color(0xFFE2E8E0),
+    surface = Color(0xFF121712),
+    onSurface = Color(0xFFE2E8E0),
+    surfaceVariant = Color(0xFF1E2920),
+    onSurfaceVariant = Color(0xFFBFC9BD),
+    surfaceTint = Color(0xFF81C784),
+    inverseSurface = Color(0xFFE2E8E0),
+    inverseOnSurface = Color(0xFF121712),
+    inversePrimary = Seed,
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6),
+    outline = Color(0xFF5B6B5D),
+    outlineVariant = Color(0xFF2E3B30),
+    scrim = Color.Black,
+    surfaceDim = Color(0xFF0D120E),
+    surfaceBright = Color(0xFF394439),
+    surfaceContainerLowest = Color(0xFF090C0A),
+    surfaceContainerLow = Color(0xFF10150F),
+    surfaceContainer = Color(0xFF1B231C),
+    surfaceContainerHigh = Color(0xFF232C23),
+    surfaceContainerHighest = Color(0xFF2E382E),
+)
+
+private val Bg = DarkScheme.background
+private val Panel = DarkScheme.surface
+private val Panel2 = DarkScheme.surfaceContainerHigh
+private val Line = DarkScheme.outlineVariant
+private val Accent = DarkScheme.primary
+private val Accent2 = DarkScheme.tertiary
+private val Muted = DarkScheme.onSurfaceVariant
+private val Faint = DarkScheme.outline
+private val Green = Color(0xFF66BB6A)
+private val Amber = Color(0xFFFFC46B)
+private val OnDark = DarkScheme.onSurface
+private val Ink = DarkScheme.onPrimary
 
 /**
  * Idealised reference prototype of the Lutter desktop editor (Phase 19), preserved as a design
@@ -59,13 +107,20 @@ private val Amber = Color(0xFFFBBF24)
 @Preview(widthDp = 1920, heightDp = 1080, showBackground = true)
 @Composable
 fun LutterDesktopPrototype() {
+    DesktopShell(actionsMode = false)
+}
+
+/** The actions graph in focus: the same shell, the inspector on its Actions tab. */
+@Preview(widthDp = 1920, heightDp = 1080, showBackground = true)
+@Composable
+fun LutterDesktopActionsPrototype() {
+    DesktopShell(actionsMode = true)
+}
+
+@Composable
+private fun DesktopShell(actionsMode: Boolean) {
     MaterialTheme(
-        colorScheme = darkColorScheme(
-            primary = Accent,
-            background = Bg,
-            surface = Panel,
-            onSurface = Color(0xFFE6ECF5),
-        ),
+        colorScheme = DarkScheme,
     ) {
         Box(Modifier.size(1920.dp, 1080.dp).background(Bg)) {
             Column(Modifier.fillMaxSize()) {
@@ -74,7 +129,7 @@ fun LutterDesktopPrototype() {
                 Row(Modifier.fillMaxWidth().weight(1f)) {
                     Palette()
                     CanvasArea(Modifier.weight(1f))
-                    Inspector()
+                    Inspector(actionsMode = actionsMode)
                 }
                 Hairline()
                 BottomPanel()
@@ -98,11 +153,11 @@ private fun TopBar() {
             Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(Accent2),
             contentAlignment = Alignment.Center,
         ) {
-            Text("L", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("L", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.width(12.dp))
         Column {
-            Text("Lutter Editor", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFE6ECF5))
+            Text("Lutter Editor", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = OnDark)
             Text("todo-list.lutter.json", fontSize = 12.sp, color = Muted)
         }
         Spacer(Modifier.weight(1f))
@@ -115,6 +170,19 @@ private fun TopBar() {
             TabPill("Preview", selected = false)
         }
         Spacer(Modifier.weight(1f))
+        Row(
+            Modifier.clip(RoundedCornerShape(10.dp)).background(Panel2).padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            TabPill("Compact", selected = false)
+            TabPill("Medium", selected = false)
+            TabPill("Expanded", selected = true)
+        }
+        Spacer(Modifier.width(12.dp))
+        Box(Modifier.size(8.dp).background(Green, CircleShape))
+        Spacer(Modifier.width(6.dp))
+        Text("Saved", fontSize = 12.sp, color = Muted)
+        Spacer(Modifier.width(18.dp))
         OutlinedButton(onClick = {}, modifier = Modifier.height(38.dp)) {
             Text("Check document", fontSize = 13.sp)
         }
@@ -124,7 +192,7 @@ private fun TopBar() {
             modifier = Modifier.height(38.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Accent2),
         ) {
-            Text("Run preview", fontSize = 13.sp, color = Color.White)
+            Text("Run preview", fontSize = 13.sp, color = Ink)
         }
         Spacer(Modifier.width(14.dp))
         Box(
@@ -143,14 +211,14 @@ private fun TabPill(label: String, selected: Boolean) {
             .background(if (selected) Accent2 else Color.Transparent)
             .padding(horizontal = 18.dp, vertical = 8.dp),
     ) {
-        Text(label, fontSize = 13.sp, color = if (selected) Color.White else Muted)
+        Text(label, fontSize = 13.sp, color = if (selected) Ink else Muted)
     }
 }
 
 @Composable
 private fun Palette() {
     Column(Modifier.width(300.dp).fillMaxHeight().background(Panel).padding(16.dp)) {
-        Text("Components", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFE6ECF5))
+        Text("Components", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = OnDark)
         Spacer(Modifier.height(4.dp))
         Text("Drag onto the canvas, or click to insert", fontSize = 12.sp, color = Faint)
         Spacer(Modifier.height(14.dp))
@@ -183,7 +251,7 @@ private fun Palette() {
             modifier = Modifier.fillMaxWidth().border(1.dp, Line, RoundedCornerShape(10.dp)),
         ) {
             Column(Modifier.padding(12.dp)) {
-                Text("Command palette", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Color(0xFFE6ECF5))
+                Text("Command palette", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = OnDark)
                 Spacer(Modifier.height(3.dp))
                 Text("Every editor capability, one searchable list.", fontSize = 12.sp, color = Muted)
             }
@@ -218,7 +286,7 @@ private fun ComponentRow(glyph: String, name: String, desc: String, color: Color
         }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(name, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Color(0xFFE6ECF5))
+            Text(name, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = OnDark)
             Text(desc, fontSize = 11.sp, color = Faint)
         }
         Text("+", fontSize = 18.sp, color = Muted)
@@ -236,7 +304,7 @@ private fun CanvasArea(modifier: Modifier) {
                     Box(Modifier.width(1.dp).height(18.dp).background(Line))
                     Spacer(Modifier.width(8.dp))
                     ToolText("-")
-                    Text("100%", Modifier.padding(horizontal = 8.dp), fontSize = 12.sp, color = Color(0xFFE6ECF5))
+                    Text("100%", Modifier.padding(horizontal = 8.dp), fontSize = 12.sp, color = OnDark)
                     ToolText("+")
                     Spacer(Modifier.width(8.dp))
                     Box(Modifier.width(1.dp).height(18.dp).background(Line))
@@ -269,11 +337,11 @@ private fun PhoneFrame() {
             .padding(24.dp),
     ) {
         Column {
-            Text("MY TASKS", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF8B7CFF))
+            Text("MY TASKS", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1B5E20))
             Spacer(Modifier.height(8.dp))
             Box {
                 Box(Modifier.border(2.dp, Accent2, RoundedCornerShape(4.dp)).padding(4.dp)) {
-                    Text("Hello, Ada!", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827))
+                    Text("Hello, Ada!", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Color(0xFF14201A))
                 }
                 Surface(
                     shape = RoundedCornerShape(6.dp),
@@ -284,12 +352,12 @@ private fun PhoneFrame() {
                         "m3.Text · text = r_greeting",
                         Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                         fontSize = 11.sp,
-                        color = Color.White,
+                        color = Ink,
                     )
                 }
             }
             Spacer(Modifier.height(6.dp))
-            Text("3 tasks left today", fontSize = 15.sp, color = Color(0xFF6B7280))
+            Text("3 tasks left today", fontSize = 15.sp, color = Color(0xFF5F6F61))
             Spacer(Modifier.height(20.dp))
             TaskRow("Write the release notes", done = true)
             TaskRow("Review the resource fixture", done = false)
@@ -299,7 +367,7 @@ private fun PhoneFrame() {
                 onClick = {},
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8B7CFF)),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1B5E20)),
             ) {
                 Text("Add task", fontSize = 16.sp, color = Color.White)
             }
@@ -322,8 +390,8 @@ private fun TaskRow(label: String, done: Boolean) {
     ) {
         Box(
             Modifier.size(24.dp).clip(RoundedCornerShape(7.dp))
-                .background(if (done) Color(0xFF8B7CFF) else Color.Transparent)
-                .border(2.dp, if (done) Color(0xFF8B7CFF) else Color(0xFF9CA3AF), RoundedCornerShape(7.dp)),
+                .background(if (done) Color(0xFF1B5E20) else Color.Transparent)
+                .border(2.dp, if (done) Color(0xFF1B5E20) else Color(0xFF8A9A8C), RoundedCornerShape(7.dp)),
             contentAlignment = Alignment.Center,
         ) {
             if (done) Text("OK", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color.White)
@@ -332,7 +400,7 @@ private fun TaskRow(label: String, done: Boolean) {
         Text(
             label,
             fontSize = 16.sp,
-            color = if (done) Color(0xFF9CA3AF) else Color(0xFF111827),
+            color = if (done) Color(0xFF8A9A8C) else Color(0xFF14201A),
             textDecoration = if (done) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
         )
     }
@@ -343,18 +411,18 @@ private fun NavItem(label: String, active: Boolean) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier.size(34.dp, 8.dp).clip(RoundedCornerShape(4.dp))
-                .background(if (active) Color(0xFFEDE9FE) else Color.Transparent),
+                .background(if (active) Color(0xFFC8E6C9) else Color.Transparent),
         )
         Spacer(Modifier.height(4.dp))
-        Text(label, fontSize = 12.sp, color = if (active) Color(0xFF111827) else Color(0xFF9CA3AF))
+        Text(label, fontSize = 12.sp, color = if (active) Color(0xFF14201A) else Color(0xFF8A9A8C))
     }
 }
 
 @Composable
-private fun Inspector() {
+private fun Inspector(actionsMode: Boolean = false) {
     Column(Modifier.width(328.dp).fillMaxHeight().background(Panel).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Inspector", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFE6ECF5))
+            Text("Inspector", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = OnDark)
             Spacer(Modifier.weight(1f))
             Surface(shape = RoundedCornerShape(7.dp), color = Panel2) {
                 Text("m3.Text", Modifier.padding(horizontal = 9.dp, vertical = 4.dp), fontSize = 12.sp, color = Accent)
@@ -362,8 +430,8 @@ private fun Inspector() {
         }
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            InspectorTab("Properties", active = true)
-            InspectorTab("Actions", active = false)
+            InspectorTab("Properties", active = !actionsMode)
+            InspectorTab("Actions", active = actionsMode)
             InspectorTab("State", active = false)
             InspectorTab("Code", active = false)
         }
@@ -372,11 +440,14 @@ private fun Inspector() {
             Box(Modifier.width(84.dp).height(2.dp).background(Accent2))
         }
         Spacer(Modifier.height(18.dp))
+        if (actionsMode) {
+            ActionsSteps()
+        } else {
         Field("text", "Hello, Ada!")
         Spacer(Modifier.height(10.dp))
         Surface(shape = RoundedCornerShape(9.dp), color = Panel2, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
-                Text("resource r_greeting", fontSize = 13.sp, color = Color(0xFFE6ECF5))
+                Text("resource r_greeting", fontSize = 13.sp, color = OnDark)
                 Spacer(Modifier.height(2.dp))
                 Text("locale en · stringResource(Res.string.greeting)", fontSize = 11.sp, color = Muted)
             }
@@ -385,19 +456,34 @@ private fun Inspector() {
         SectionLabel("Layout")
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("spacing", Modifier.weight(1f), fontSize = 13.sp, color = Muted)
-            Text("16 dp", fontSize = 13.sp, color = Color(0xFFE6ECF5))
+            Text("16 dp", fontSize = 13.sp, color = OnDark)
         }
         Slider(value = 0.65f, onValueChange = {})
         Spacer(Modifier.height(8.dp))
         ToggleRow("Saveable state", checked = true)
         ToggleRow("Enabled", checked = true)
         ToggleRow("Show in preview", checked = false)
+        Spacer(Modifier.height(14.dp))
+        SectionLabel("Accessibility")
+        Spacer(Modifier.height(8.dp))
+        Field("a11yLabel", "Save now")
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("a11yRole", Modifier.weight(1f), fontSize = 13.sp, color = Muted)
+            Surface(shape = RoundedCornerShape(7.dp), color = Panel2) {
+                Text("Button", Modifier.padding(horizontal = 10.dp, vertical = 5.dp), fontSize = 12.sp, color = Accent)
+            }
+        }
+        ToggleRow("a11yHidden", checked = false)
+        Spacer(Modifier.height(10.dp))
+        Field("a11yFocusOrder", "2")
         Spacer(Modifier.height(18.dp))
         SectionLabel("Tokens")
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            TokenSwatch("primary", Color(0xFF8B7CFF))
+            TokenSwatch("primary", Color(0xFF1B5E20))
             TokenSwatch("surface", Color(0xFFF8FAFC))
-            TokenSwatch("onSurface", Color(0xFF111827))
+            TokenSwatch("onSurface", Color(0xFF14201A))
+        }
         }
         Spacer(Modifier.weight(1f))
         Button(
@@ -406,14 +492,63 @@ private fun Inspector() {
             shape = RoundedCornerShape(10.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Panel2),
         ) {
-            Text("Open action graph", fontSize = 13.sp, color = Color(0xFFE6ECF5))
+            Text("Open action graph", fontSize = 13.sp, color = OnDark)
         }
     }
 }
 
 @Composable
+private fun ActionsSteps() {
+    Surface(shape = RoundedCornerShape(10.dp), color = Panel2, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("flow.await", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Accent, fontFamily = FontFamily.Monospace)
+                Spacer(Modifier.weight(1f))
+                Surface(shape = RoundedCornerShape(20.dp), color = Color(0xFF3A2E12)) {
+                    Text("Pending", Modifier.padding(horizontal = 9.dp, vertical = 3.dp), fontSize = 11.sp, color = Amber)
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            BranchRow("call", "host.call fetch  ->  result")
+            BranchRow("then", "state.set note = \"ok\"")
+            BranchRow("error", "state.set note = \"failed\"")
+        }
+    }
+    Spacer(Modifier.height(10.dp))
+    Surface(shape = RoundedCornerShape(10.dp), color = Panel2, modifier = Modifier.fillMaxWidth()) {
+        Text(
+            "nav.navigate  ->  Away",
+            Modifier.padding(12.dp),
+            fontSize = 13.sp,
+            color = OnDark,
+            fontFamily = FontFamily.Monospace,
+        )
+    }
+    Spacer(Modifier.height(14.dp))
+    Text(
+        "Awaited calls write their result, status and error states; leaving the page cancels the call.",
+        fontSize = 12.sp,
+        color = Muted,
+    )
+}
+
+@Composable
+private fun BranchRow(arm: String, step: String) {
+    Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.width(52.dp).clip(RoundedCornerShape(6.dp)).background(Panel)
+                .padding(horizontal = 7.dp, vertical = 3.dp),
+        ) {
+            Text(arm, fontSize = 11.sp, color = Accent, fontFamily = FontFamily.Monospace)
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(step, fontSize = 12.5.sp, color = OnDark, fontFamily = FontFamily.Monospace)
+    }
+}
+
+@Composable
 private fun InspectorTab(label: String, active: Boolean) {
-    Text(label, fontSize = 13.sp, color = if (active) Color(0xFFE6ECF5) else Faint)
+    Text(label, fontSize = 13.sp, color = if (active) OnDark else Faint)
 }
 
 @Composable
@@ -422,7 +557,7 @@ private fun Field(label: String, value: String) {
         Text(label, fontSize = 11.sp, color = Faint)
         Spacer(Modifier.height(5.dp))
         Surface(shape = RoundedCornerShape(9.dp), color = Panel2, modifier = Modifier.fillMaxWidth()) {
-            Text(value, Modifier.padding(horizontal = 12.dp, vertical = 11.dp), fontSize = 14.sp, color = Color(0xFFE6ECF5))
+            Text(value, Modifier.padding(horizontal = 12.dp, vertical = 11.dp), fontSize = 14.sp, color = OnDark)
         }
     }
 }
@@ -449,7 +584,7 @@ private fun BottomPanel() {
     Row(Modifier.fillMaxWidth().height(208.dp).background(Panel)) {
         Column(Modifier.weight(1.25f).padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Generated Kotlin", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFE6ECF5))
+                Text("Generated Kotlin", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = OnDark)
                 Spacer(Modifier.width(10.dp))
                 Text("App.kt · updates as you edit", fontSize = 12.sp, color = Faint)
             }
@@ -465,7 +600,7 @@ private fun BottomPanel() {
         }
         Box(Modifier.width(1.dp).fillMaxHeight().background(Line))
         Column(Modifier.weight(1f).padding(16.dp)) {
-            Text("Analysis", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFE6ECF5))
+            Text("Analysis", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = OnDark)
             Spacer(Modifier.height(12.dp))
             DiagRow(Green, "0 errors", "document is clean")
             DiagRow(Amber, "1 warning", "image without contentDescription")
@@ -490,7 +625,7 @@ private fun DiagRow(dot: Color, head: String, detail: String) {
     Row(Modifier.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(9.dp).clip(CircleShape).background(dot))
         Spacer(Modifier.width(10.dp))
-        Text(head, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Color(0xFFE6ECF5))
+        Text(head, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = OnDark)
         Spacer(Modifier.width(8.dp))
         Text(detail, fontSize = 12.sp, color = Muted)
     }
