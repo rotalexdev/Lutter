@@ -34,6 +34,11 @@ dependencies {
     commonMainApi(project(":engine:model"))
     commonMainApi(rootLibs.kotlinx.serialization.json)
 
+    // PLAN §32 Phase 25's CBOR arm, ADR-019. The shared catalog already owns the version —
+    // it publishes `kotlinx-serialization-cbor` on the same 1.11.0 line as the JSON artifact
+    // this module already uses — so the local catalog deliberately has no entry.
+    commonMainApi(rootLibs.kotlinx.serialization.cbor)
+
     // The golden harness, and the only reason `ModuleGraphRules.ALLOWED_IN_TESTS` exists.
     // Test scope on purpose: the harness is fixtures and comparison, and `commonTest` is the
     // only place either belongs. PLAN §32 Phase 3's acceptance is "golden JSON files

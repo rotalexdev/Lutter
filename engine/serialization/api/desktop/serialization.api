@@ -1,3 +1,10 @@
+public final class dev/rotalex/lutter/serialization/CborDocumentCodec : dev/rotalex/lutter/serialization/DocumentCodec {
+	public static final field INSTANCE Ldev/rotalex/lutter/serialization/CborDocumentCodec;
+	public fun decode ([BLdev/rotalex/lutter/serialization/DecodeOptions;)Ldev/rotalex/lutter/serialization/DecodeResult;
+	public fun encode (Ldev/rotalex/lutter/model/doc/UiDocument;)[B
+	public fun getFormatId ()Ljava/lang/String;
+}
+
 public final class dev/rotalex/lutter/serialization/DecodeOptions {
 	public fun <init> ()V
 	public fun <init> (Z)V

@@ -1,7 +1,6 @@
 package dev.rotalex.lutter.model.value
 
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -18,9 +17,9 @@ import kotlinx.serialization.json.JsonUnquotedLiteral
  * constructor rather than `object`s — the compiler plugin instantiates the class it is
  * pointed at, and `@Serializable(SomeObject::class)` is not a thing it accepts.
  *
- * ### The one line that matters
+ * ### The one line that matters, and the one exception
  *
- * Neither serializer calls `Encoder.encodeFloat` or `Encoder.encodeDouble`. Not as a
+ * The JSON branch never calls `Encoder.encodeFloat` or `Encoder.encodeDouble`. Not as a
  * shortcut, not because the value has already been canonicalized — because the JSON encoder
  * writes `writer.write(value.toString())` for a floating-point value, and `toString()` is the
  * platform-dependent formatting this whole design exists to avoid. The text is correct by the
@@ -38,12 +37,14 @@ import kotlinx.serialization.json.JsonUnquotedLiteral
  * end means trusting one of them, and a document written by an older or buggier writer
  * should still land in the model as a value this engine can write back unchanged.
  *
- * ### Why JSON only
+ * ### Two formats, one canonical model
  *
- * The format is JSON, and anything else is an explicit failure rather than a silent
- * fallback. A serializer that quietly wrote a different representation under a different
- * format would produce documents only one reader understands, and that surfaces as a bug
- * report about a document rather than as an exception at the point of encoding.
+ * A binary encoder is not asked to spell the number: the value goes out through
+ * `encodeFloat`/`encodeDouble`, so CBOR stores the IEEE bits and has no text to canonicalize
+ * on the way out. The text is still computed first, so a value JSON refuses — non-finite, or
+ * beyond [MAX_CANONICAL_MAGNITUDE] — is refused under CBOR at the same point. The two codecs
+ * therefore accept exactly the same documents, which is what lets the round-trip tests
+ * compare the canonical JSON bytes produced from either.
  *
  * @see canonicalize for the canonical form itself, and for why `toString()` is refused.
  */
@@ -53,19 +54,30 @@ import kotlinx.serialization.json.JsonUnquotedLiteral
 // ---------------------------------------------------------------------------------------
 
 /**
- * Writes [text] into a JSON document as a bare literal rather than a quoted string.
+ * Writes [text] into a JSON document as a bare literal rather than a quoted string, or [value]
+ * natively into a binary one.
  *
  * A bare number is the whole point: `16.5` is a number a document can hold, and `"16.5"` is
  * a string that happens to look like one. The encoder quotes every string it is handed, which
  * is right for every other value in the model and wrong for this one, so the text is
- * introduced as a literal the encoder has been told not to quote.
+ * introduced as a literal the encoder has been told not to quote. A non-JSON encoder has no
+ * literal to hand, and gets the value it can store.
  */
-private fun writeCanonical(encoder: Encoder, text: String) {
-    val json = encoder as? JsonEncoder
-        ?: throw SerializationException(
-            "Canonical numerics can only be encoded by the Json format",
-        )
-    json.encodeJsonElement(JsonUnquotedLiteral(text))
+private fun writeCanonical(encoder: Encoder, text: String, value: Float) {
+    if (encoder is JsonEncoder) {
+        encoder.encodeJsonElement(JsonUnquotedLiteral(text))
+    } else {
+        encoder.encodeFloat(value)
+    }
+}
+
+/** [writeCanonical] for the `Double` variant. */
+private fun writeCanonical(encoder: Encoder, text: String, value: Double) {
+    if (encoder is JsonEncoder) {
+        encoder.encodeJsonElement(JsonUnquotedLiteral(text))
+    } else {
+        encoder.encodeDouble(value)
+    }
 }
 
 // ---------------------------------------------------------------------------------------
@@ -89,7 +101,7 @@ public class CanonicalFloat : KSerializer<Float> {
         PrimitiveSerialDescriptor(SERIAL_NAME, PrimitiveKind.FLOAT)
 
     override fun serialize(encoder: Encoder, value: Float): Unit =
-        writeCanonical(encoder, canonicalText(value))
+        writeCanonical(encoder, canonicalText(value), value)
 
     override fun deserialize(decoder: Decoder): Float = canonicalize(decoder.decodeFloat())
 
@@ -111,7 +123,7 @@ public class CanonicalDouble : KSerializer<Double> {
         PrimitiveSerialDescriptor(SERIAL_NAME, PrimitiveKind.DOUBLE)
 
     override fun serialize(encoder: Encoder, value: Double): Unit =
-        writeCanonical(encoder, canonicalText(value))
+        writeCanonical(encoder, canonicalText(value), value)
 
     override fun deserialize(decoder: Decoder): Double = canonicalize(decoder.decodeDouble())
 
