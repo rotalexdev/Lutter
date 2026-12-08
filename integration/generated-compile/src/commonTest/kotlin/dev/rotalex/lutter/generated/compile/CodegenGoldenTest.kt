@@ -314,12 +314,6 @@ class CodegenGoldenTest {
         fixture("flow_await")
     }
 
-    /** TEMPORARY mint: dumps the generated text so the golden can be written from CI output. */
-    @Test
-    fun `mint flow_await golden`() {
-        fail(render(generate("flow_await")))
-    }
-
     @Test
     fun `theme_dark generates the committed golden`() {
         fixture("theme_dark")
