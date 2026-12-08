@@ -18,6 +18,7 @@ import dev.rotalex.lutter.model.doc.ResourceSource
 import dev.rotalex.lutter.model.doc.Node
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.expr.PropertyValue
+import dev.rotalex.lutter.model.expr.Expr
 import dev.rotalex.lutter.model.expr.RefTarget
 import dev.rotalex.lutter.model.ids.A11yPropertyKeys
 import dev.rotalex.lutter.model.ids.ComponentType
