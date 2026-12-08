@@ -1,6 +1,7 @@
 package dev.rotalex.lutter.builtins.compose
 
 import dev.rotalex.lutter.model.doc.Qualifier
+import dev.rotalex.lutter.model.doc.PluralCategory
 import dev.rotalex.lutter.model.doc.ResourceDecl
 import dev.rotalex.lutter.model.doc.ResourceKind
 import dev.rotalex.lutter.model.doc.ResourceSource
@@ -40,13 +41,11 @@ import org.jetbrains.compose.resources.decodeToImageBitmap
  * and a declared fallback is the document's own `{}` variant, which answers every locale
  * because its qualifier set is empty.
  *
- * ### Locale matching is exact, deliberately
+ * ### Locale matching ladders (D46)
  *
- * A variant answers when its qualifiers are a subset of `{locale=tag}`, so `locale=es` does
- * not answer `es-MX`. Language-prefix negotiation, plurals and direction are Phase 23's, and
- * a second rule here would be one more thing to keep in step with the platform's own
- * resolution. The document's unqualified variant is the fallback, and it is the document's
- * to write.
+ * Exact tag first, then its language subtag, then the locale-less default variant: a device
+ * asking `es-MX` reads the document's `es` before its default, which is the order platform
+ * resource resolution has always used. Density and theme still subset-match exactly (D45).
  *
  * Density and theme qualifiers arrive the same way, fixed at construction (D45): a
  * variant answers only when every qualifier it declares is in that set, so the
@@ -77,6 +76,9 @@ public class DocumentResources(
     override suspend fun load(id: ResourceId): LoadedResource = loadOrMissing(id)
 
     override suspend fun stringFor(id: ResourceId, locale: String): String? = stringOrNull(id, locale)
+
+    override suspend fun pluralFor(id: ResourceId, locale: String, count: Int): String? =
+        pluralOrNull(id, locale, count)
 
     /**
      * The lookup itself, without the suspension.
@@ -122,16 +124,49 @@ public class DocumentResources(
     internal fun stringOrNull(id: ResourceId, locale: String): String? {
         val declaration: ResourceDecl = declarations[id] ?: return null
         if (declaration.kind != ResourceKind.String && declaration.kind != ResourceKind.Icon) return null
-        val variant = ResourceSelector.select(
-            declaration,
-            environmentQualifiers + Qualifier.Locale(locale),
-        ) ?: return null
+        val variant = selectByLocaleLadder(declaration, locale) ?: return null
         return when (val source = variant.source) {
             is ResourceSource.Text -> source.value
             is ResourceSource.Bundled -> root?.bytes(source.path)?.decodeToString()
             is ResourceSource.Remote -> null
             is ResourceSource.Embedded -> decodeEmbedded(source)?.decodeToString()
         }
+    }
+
+    /**
+     * The counted lookup itself, without the suspension, shaped like [stringOrNull].
+     *
+     * The variant answers by the same locale ladder; the form then answers by count, with
+     * `other` as the floor when the selected category is undeclared — CLDR guarantees the
+     * category exists for the language, the document may simply not have written it.
+     */
+    internal fun pluralOrNull(id: ResourceId, locale: String, count: Int): String? {
+        val declaration: ResourceDecl = declarations[id] ?: return null
+        if (declaration.kind != ResourceKind.Plural) return null
+        val variant = selectByLocaleLadder(declaration, locale) ?: return null
+        val category = pluralCategory(languageOf(locale), count)
+        return variant.plurals[category] ?: variant.plurals[PluralCategory.Other]
+    }
+
+    /**
+     * The winning variant for [locale] down the ladder: exact tag, language subtag, default.
+     *
+     * The construction-time qualifiers ride every rung, so density and theme still subset-
+     * match exactly (D45); only the locale qualifier ladders (D46). A rung with no answering
+     * variant falls through; analysis requires the locale-less default, so the last rung
+     * answers whenever the document is valid.
+     */
+    private fun selectByLocaleLadder(declaration: ResourceDecl, locale: String): ResourceVariant? {
+        val language: String = languageOf(locale)
+        val rungs: List<Set<Qualifier>> = buildList {
+            add(environmentQualifiers + Qualifier.Locale(locale))
+            if (language != locale) add(environmentQualifiers + Qualifier.Locale(language))
+            add(environmentQualifiers)
+        }
+        for (qualifiers in rungs) {
+            ResourceSelector.select(declaration, qualifiers)?.let { return it }
+        }
+        return null
     }
 
     /** The bytes the declaration's answering variant names, when `Bundled`, or its verified `Embedded` payload. */
@@ -143,6 +178,9 @@ public class DocumentResources(
             else -> null
         }
     }
+
+/** The language subtag of a BCP-47 [locale] tag (`es-ES` -> `es`), underscores read as dashes. */
+private fun languageOf(locale: String): String = locale.replace('_', '-').substringBefore('-').lowercase()
 
     /** The payload [source] carries when it decodes Base64 and hashes to its declared hash. */
     @OptIn(ExperimentalEncodingApi::class)

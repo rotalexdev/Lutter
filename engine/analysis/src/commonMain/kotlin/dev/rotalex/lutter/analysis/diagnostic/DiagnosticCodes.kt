@@ -51,6 +51,10 @@ public object DiagnosticCodes {
     public val TokenUnknown: DiagnosticCode = DiagnosticCode("token.unknown")
     public val ResourceUnknown: DiagnosticCode = DiagnosticCode("resource.unknown")
     public val ResourceKindMismatch: DiagnosticCode = DiagnosticCode("resource.kind_mismatch")
+    public val ResourceDefaultLocaleMissing: DiagnosticCode = DiagnosticCode("resource.default_locale_missing")
+    public val ResourcePluralOtherMissing: DiagnosticCode = DiagnosticCode("resource.plural_other_missing")
+    public val ResourcePluralsMisplaced: DiagnosticCode = DiagnosticCode("resource.plurals_misplaced")
+    public val ResourceLocaleMalformed: DiagnosticCode = DiagnosticCode("resource.locale_malformed")
 
     /**
      * The theme's `componentDefaults` rows (§14.2), where the pass that owns a theme's shape

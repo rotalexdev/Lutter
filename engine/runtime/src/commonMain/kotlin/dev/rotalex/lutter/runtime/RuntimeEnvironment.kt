@@ -38,6 +38,14 @@ public interface ResourceProvider {
      */
     public suspend fun stringFor(id: ResourceId, locale: String): String?
 
+    /**
+     * The counted form of [id] for [count] in [locale], or null when nothing answers.
+     *
+     * Defaults to [stringFor] so existing providers keep working untouched; a provider
+     * holding plural forms overrides it and selects by the count's CLDR category.
+     */
+    public suspend fun pluralFor(id: ResourceId, locale: String, count: Int): String? = stringFor(id, locale)
+
     public companion object {
         /** No resources. Every lookup is the loader's problem, not the renderer's. */
         public val Empty: ResourceProvider = EmptyResources

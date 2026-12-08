@@ -85,6 +85,33 @@ public enum class ResourceKind {
     /** Any other file. Modeled and validated now, implemented in wave 2. */
     @SerialName("file")
     File,
+
+    /** A counted text: one declaration whose forms a count selects among (D46). */
+    @SerialName("plural")
+    Plural,
+}
+
+/** The CLDR plural categories, in their serial spellings. */
+@Serializable
+public enum class PluralCategory {
+    @SerialName("zero")
+    Zero,
+
+    @SerialName("one")
+    One,
+
+    @SerialName("two")
+    Two,
+
+    @SerialName("few")
+    Few,
+
+    @SerialName("many")
+    Many,
+
+    @SerialName("other")
+    Other,
+    ;
 }
 
 /**
@@ -132,6 +159,14 @@ public data class ResourceVariant(
 
     /** Where the bytes come from. */
     public val source: ResourceSource,
+
+    /**
+     * The counted forms, for a `Plural` declaration's variants only (D46).
+     *
+     * Empty on every other kind: a string variant's text is its [source], and forms on a
+     * non-plural declaration would be a second spelling of the same fact.
+     */
+    public val plurals: Map<PluralCategory, String> = emptyMap(),
 )
 
 /**

@@ -18,6 +18,7 @@ import dev.rotalex.lutter.model.doc.Page
 import dev.rotalex.lutter.model.doc.ParamDecl
 import dev.rotalex.lutter.model.doc.Qualifier
 import dev.rotalex.lutter.model.doc.ResourceDecl
+import dev.rotalex.lutter.model.doc.PluralCategory
 import dev.rotalex.lutter.model.doc.ResourceKind
 import dev.rotalex.lutter.model.doc.ResourceSource
 import dev.rotalex.lutter.model.doc.ResourceVariant
@@ -644,14 +645,18 @@ public class ResourceScope internal constructor(
     private val variants: MutableList<ResourceVariant> = mutableListOf()
 
     /** One way of reaching the resource. The empty qualifier set is the one that matches anything. */
-    public fun variant(qualifiers: Set<Qualifier>, source: ResourceSource): Unit {
+    public fun variant(
+        qualifiers: Set<Qualifier>,
+        source: ResourceSource,
+        plurals: Map<PluralCategory, String> = emptyMap(),
+    ): Unit {
         if (variants.any { it.qualifiers == qualifiers }) {
             throw IllegalArgumentException(
                 "duplicate variant in resource '$id': two variants answer to the same qualifiers, " +
                     "and selection is set membership",
             )
         }
-        variants.add(ResourceVariant(qualifiers, source))
+        variants.add(ResourceVariant(qualifiers, source, plurals))
     }
 
     internal fun finish(): ResourceDecl = ResourceDecl(id, name, kind, variants)
