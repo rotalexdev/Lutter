@@ -10,6 +10,7 @@ import dev.rotalex.lutter.model.doc.ResourceDecl
 import dev.rotalex.lutter.model.doc.ResourceKind
 import dev.rotalex.lutter.model.doc.PluralCategory
 import dev.rotalex.lutter.model.doc.ResourceSource
+import dev.rotalex.lutter.model.doc.ResourceVariant
 import dev.rotalex.lutter.model.ids.ResourceId
 import dev.rotalex.lutter.schema.component.PlatformTag
 
