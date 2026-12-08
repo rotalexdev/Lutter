@@ -1926,7 +1926,7 @@ public class KotlinGenerator<A : Any, T : Any>(
             return null
         }
         return KtExpr.Snippet(
-            "pluralStringResource(Res.plural." + name + ", " + plural.count + ", " + plural.count + ")",
+            "pluralStringResource(Res.plurals." + name + ", " + plural.count + ", " + plural.count + ")",
             listOf(
                 KotlinSymbol(resPackage, "Res"),
                 KotlinSymbol(resPackage, name),
