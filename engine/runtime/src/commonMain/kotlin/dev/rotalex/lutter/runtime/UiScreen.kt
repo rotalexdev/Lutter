@@ -211,7 +211,9 @@ public fun UiScreen(
             // Material's press is a plain lambda, so dispatch cannot be composable and needs a
             // scope held here rather than remembered per call.
             coroutines = run {
-                val scope = remember(environment.dispatcher) {
+                // Keyed on the page as well as the dispatcher: navigating reuses this call
+                // site with a new page, and the old page's pending sequences must die with it.
+                val scope = remember(environment.dispatcher, resolved.id) {
                     CoroutineScope(environment.dispatcher + SupervisorJob())
                 }
                 DisposableEffect(scope) { onDispose { scope.cancel() } }
