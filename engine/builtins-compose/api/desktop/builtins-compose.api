@@ -25,6 +25,15 @@ public final class dev/rotalex/lutter/builtins/compose/ClasspathBundleRoot : dev
 	public fun bytes (Ljava/lang/String;)[B
 }
 
+public final class dev/rotalex/lutter/builtins/compose/DesktopPlatformHost : dev/rotalex/lutter/runtime/PlatformHost {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/rotalex/lutter/builtins/compose/DesktopPlatformHost;
+	public fun getMenus ()Ljava/util/List;
+	public fun getWindow ()Ldev/rotalex/lutter/runtime/WindowOptions;
+	public fun openFile (Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun saveFile (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class dev/rotalex/lutter/builtins/compose/DirectoryBundleRoot : dev/rotalex/lutter/builtins/compose/BundleRoot {
 	public static final field $stable I
 	public fun <init> (Ljava/io/File;)V
