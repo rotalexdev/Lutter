@@ -446,7 +446,7 @@ internal class SchemaPass(
                 }
                 for (qualifier in variant.qualifiers) {
                     val tag: String = (qualifier as? Qualifier.Locale)?.tag ?: continue
-                    if (!LocaleTagPattern.matchEntire(tag)) {
+                    if (LocaleTagPattern.matchEntire(tag) == null) {
                         diags += Diagnostic(
                             Severity.Error, DiagnosticCodes.ResourceLocaleMalformed,
                             DiagnosticLocation(),
