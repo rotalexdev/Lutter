@@ -133,6 +133,7 @@ internal object LiteralPrinter {
         token: ResolvedToken? = null,
         theme: ThemeDecl? = null,
         records: RecordSpelling? = null,
+        themePackage: String? = null,
     ): EmittedLiteral? {
         val emitted: EmittedLiteral? = when (value) {
             is Value.Null -> EmittedLiteral("null", emptyList())
@@ -152,7 +153,7 @@ internal object LiteralPrinter {
             // An enum entry spells itself through the symbol its `EnumTypeSpec` declares, and
             // this printer is given nothing but the value, so the generator answers those.
             is Value.Enum -> null
-            is Value.Token -> tokenOf(token, theme)
+            is Value.Token -> tokenOf(token, theme, themePackage)
             is Value.Ref -> null
             is Value.Icon -> null
             // A list spells as the default-imported `listOf`, each element by its own kind —
@@ -162,7 +163,7 @@ internal object LiteralPrinter {
             // opening value, and a generated file that names `listOf("Alpha", "Beta")` is the
             // same fact the runtime store answers.
             is Value.ListOf ->
-                value.items.map { emit(it, token, theme, records) }
+                value.items.map { emit(it, token, theme, records, themePackage) }
                     .takeIf { parts -> parts.none { it == null } }
                     ?.let { parts ->
                         val present: List<EmittedLiteral> = parts.filterNotNull()
@@ -214,11 +215,15 @@ internal object LiteralPrinter {
     // §9.2's codegen column, read against the provenance analysis already decided: Material's
     // own token is a member off the matching group, and the document's is the value its theme
     // wrote down.
-    private fun tokenOf(token: ResolvedToken?, theme: ThemeDecl?): EmittedLiteral? {
+    private fun tokenOf(
+        token: ResolvedToken?,
+        theme: ThemeDecl?,
+        themePackage: String?,
+    ): EmittedLiteral? {
         if (token == null) return null
         return when (token.source) {
             TokenSource.Material -> materialToken(token)
-            TokenSource.Custom -> customToken(token, theme)
+            TokenSource.Custom -> customToken(token, theme, themePackage)
         }
     }
 
@@ -304,8 +309,45 @@ internal object LiteralPrinter {
      * gap it names is a design the engine has not built (`ThemeHandle` answers text styles
      * only), not a value this printer dropped.
      */
-    private fun customToken(token: ResolvedToken, theme: ThemeDecl?): EmittedLiteral? {
+    private fun customToken(
+        token: ResolvedToken,
+        theme: ThemeDecl?,
+        themePackage: String?,
+    ): EmittedLiteral? {
         val declared: ThemeDecl = theme ?: return null
+        // Colour and shape roles the theme declares resolve through the emitted theme: a
+        // Material role reads its scheme member, a brand role reads the tokens object the
+        // wrapper provides — the light/dark choice happens there, once, not per use site.
+        if (token.kind == TokenKind.Color && declared.colors.keys.any { it.value == token.name }) {
+            return if (token.name in ThemeEmitter.ColorRoles) {
+                EmittedLiteral(
+                    "MaterialTheme.colorScheme." + token.name,
+                    listOf(MaterialTheme),
+                )
+            } else if (themePackage != null) {
+                EmittedLiteral(
+                    "LocalAppTokens.current." + ThemeEmitter.fieldName(token.name),
+                    listOf(KotlinSymbol(themePackage, "LocalAppTokens")),
+                )
+            } else {
+                null
+            }
+        }
+        if (token.kind == TokenKind.Shape && declared.shapes.keys.any { it.value == token.name }) {
+            return if (token.name in ThemeEmitter.ShapeRoles) {
+                EmittedLiteral(
+                    "MaterialTheme.shapes." + token.name,
+                    listOf(MaterialTheme),
+                )
+            } else if (themePackage != null) {
+                EmittedLiteral(
+                    "LocalAppTokens.current." + ThemeEmitter.fieldName(token.name),
+                    listOf(KotlinSymbol(themePackage, "LocalAppTokens")),
+                )
+            } else {
+                null
+            }
+        }
         if (token.kind == TokenKind.Typography) {
             val role: TextStyleSpec = declared.typography.entries
                 .firstOrNull { it.key.value == token.name }?.value
@@ -357,7 +399,7 @@ internal object LiteralPrinter {
     // the screen runs — so the printed answer is the value drawn, [DefaultTextStyle], rather
     // than a refusal of the spelling. A key of the four left out is a different fact, and an
     // unspecified argument is what an absent one is, so the call writes only present keys.
-    private fun textStyle(spec: TextStyleSpec): EmittedLiteral {
+    internal fun textStyle(spec: TextStyleSpec): EmittedLiteral {
         val arguments = mutableListOf<String>()
         val symbols = mutableListOf<KotlinSymbol>()
         for (entry in spec.entries.sortedBy { it.key.value }) {

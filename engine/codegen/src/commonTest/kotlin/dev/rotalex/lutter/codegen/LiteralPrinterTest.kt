@@ -149,15 +149,50 @@ class LiteralPrinterTest {
     }
 
     @Test
-    fun `a colour role refuses, because a light and dark pair has no single literal`() {
+    fun `a colour role reads the tokens object, because a light and dark pair has no single literal`() {
         val name = "brand"
         val emitted = LiteralPrinter.emit(
             Value.Token(TokenKind.Color, name),
             ResolvedToken(TokenKind.Color, name, TokenSource.Custom),
             theme,
+            themePackage = "dev.example.theme",
         )
 
-        assertNull(emitted)
+        assertEquals("LocalAppTokens.current.brand", textOf(emitted))
+        assertNull(
+            LiteralPrinter.emit(
+                Value.Token(TokenKind.Color, name),
+                ResolvedToken(TokenKind.Color, name, TokenSource.Custom),
+                theme,
+            ),
+        )
+    }
+
+    @Test
+    fun `a material role the theme declares reads its scheme member`() {
+        val material = theme.copy(
+            colors = mapOf(ColorRole("primary") to ColorSpec(ColorArgb.parse("#FF112233"))),
+        )
+        val emitted = LiteralPrinter.emit(
+            Value.Token(TokenKind.Color, "primary"),
+            ResolvedToken(TokenKind.Color, "primary", TokenSource.Custom),
+            material,
+            themePackage = "dev.example.theme",
+        )
+
+        assertEquals("MaterialTheme.colorScheme.primary", textOf(emitted))
+    }
+
+    @Test
+    fun `a brand shape role reads the tokens object`() {
+        val emitted = LiteralPrinter.emit(
+            Value.Token(TokenKind.Shape, "pill"),
+            ResolvedToken(TokenKind.Shape, "pill", TokenSource.Custom),
+            theme,
+            themePackage = "dev.example.theme",
+        )
+
+        assertEquals("LocalAppTokens.current.pill", textOf(emitted))
     }
 
     @Test

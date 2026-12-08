@@ -87,6 +87,7 @@ class FixtureValidationTest {
                 "text_multi_fixed",
                 "text_state_ref",
                 "text_string_resource",
+                "theme_dark",
                 "theme_tokens",
             ),
             FixtureDocuments.ids,

@@ -1,6 +1,7 @@
 package dev.rotalex.lutter.codegen
 
 import dev.rotalex.lutter.analysis.resolved.ResolvedDocument
+import dev.rotalex.lutter.model.doc.ThemeDecl
 import dev.rotalex.lutter.model.ids.ComponentDeclId
 import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.TypeId
@@ -105,6 +106,15 @@ public enum class PlannedFileKind {
 
     /** `model/Models.kt`: the document's own object and enum types, §16.5 and §16.6. */
     Model,
+
+    /** `theme/AppTheme.kt`: the document theme's schemes, shapes and typography, §14.2. */
+    Theme,
+
+    /** `theme/AppTokens.kt`: the custom token values and their composition local, §14.2. */
+    AppTokens,
+
+    /** `theme/tokens.json`: the same values as data, beside the theme they spell. */
+    TokensJson,
 }
 
 /** One file the generator will emit: its path, package and source page or component. */
@@ -121,6 +131,19 @@ public data class PlannedFile(
  * the file, and `App.kt` names the module the file declares.
  */
 public fun injectionPackage(basePackage: String): String = basePackage + ".di"
+
+/** The package the theme files land in, named once because AppRoot names what they declare. */
+public fun themePackage(basePackage: String): String = basePackage + ".theme"
+
+/**
+ * Whether [decl] earns the theme files: it declares colours, shapes or custom tokens.
+ *
+ * Typography alone does not, because those entries already inline as literals at their use
+ * sites; emitting a theme wrapper for them would move every typography golden for no answer
+ * the runtime does not already give.
+ */
+public fun emitsTheme(decl: ThemeDecl?): Boolean =
+    decl != null && (decl.colors.isNotEmpty() || decl.shapes.isNotEmpty() || decl.custom.isNotEmpty())
 
 /** The file list: every page becomes a screen, every component a function file. */
 public data class GenPlan(
@@ -158,6 +181,29 @@ public fun planDocument(
     }
     // §16.5's `model/Models.kt` exists only when there is a declaration to put in it: a file
     // with no data class would be a package nobody imports and a golden that proves nothing.
+    if (emitsTheme(document.theme.theme)) {
+        files += PlannedFile(
+            "theme/AppTheme.kt",
+            themePackage(basePackage),
+            PlannedFileKind.Theme,
+            null,
+            null,
+        )
+        files += PlannedFile(
+            "theme/AppTokens.kt",
+            themePackage(basePackage),
+            PlannedFileKind.AppTokens,
+            null,
+            null,
+        )
+        files += PlannedFile(
+            "theme/tokens.json",
+            themePackage(basePackage),
+            PlannedFileKind.TokensJson,
+            null,
+            null,
+        )
+    }
     if (document.dataModels.isNotEmpty() || document.enums.isNotEmpty()) {
         files += PlannedFile(
             "model/Models.kt",

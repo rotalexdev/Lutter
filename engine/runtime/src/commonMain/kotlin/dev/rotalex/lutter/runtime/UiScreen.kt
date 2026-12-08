@@ -11,6 +11,11 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
@@ -212,18 +217,20 @@ public fun UiScreen(
         )
         key(resolved.root.id) {
             environment.hooks.Decorate(resolved.root) {
-                val breakpoints = document.breakpoints
-                if (breakpoints == null) {
-                    RenderNode(runtime, resolved.root, scope)
-                } else {
-                    BoxWithConstraints {
-                        val forced: Int? = environment.forcedWidthDp
-                        val row = if (forced != null) {
-                            breakpoints.rowFor(forced)
-                        } else {
-                            breakpoints.rowFor(maxWidth.value.toInt())
+                DocumentTheme(document.theme.theme, environment.darkTheme) {
+                    val breakpoints = document.breakpoints
+                    if (breakpoints == null) {
+                        RenderNode(runtime, resolved.root, scope)
+                    } else {
+                        BoxWithConstraints {
+                            val forced: Int? = environment.forcedWidthDp
+                            val row = if (forced != null) {
+                                breakpoints.rowFor(forced)
+                            } else {
+                                breakpoints.rowFor(maxWidth.value.toInt())
+                            }
+                            RenderNode(runtime, resolved.root, scope.withBreakpointRow(row))
                         }
-                        RenderNode(runtime, resolved.root, scope.withBreakpointRow(row))
                     }
                 }
             }
@@ -692,6 +699,121 @@ internal class Expanded(
  * Model colour to compose colour. Same packed layout, so a reinterpretation.
  */
 public fun ColorArgb.toCompose(): Color = Color(argb)
+
+/**
+ * The document's own theme over the host's, §14.2's runtime row.
+ *
+ * Installed only when the selected theme declares colours, shapes or typography: a
+ * theme-less document keeps the host's ambient theme untouched, exactly as it rendered
+ * before this wrap existed.
+ */
+@Composable
+private fun DocumentTheme(decl: ThemeDecl?, dark: Boolean, content: @Composable () -> Unit): Unit {
+    if (decl == null || (decl.colors.isEmpty() && decl.shapes.isEmpty() && decl.custom.isEmpty())) {
+        content()
+        return
+    }
+    val ambientShapes: Shapes = MaterialTheme.shapes
+    MaterialTheme(
+        colorScheme = colorSchemeOf(decl, dark),
+        typography = typographyOf(decl),
+        shapes = shapesOf(decl, ambientShapes),
+    ) {
+        content()
+    }
+}
+
+/** The scheme [decl] declares over Material's baseline, in the half [dark] selects. */
+private fun colorSchemeOf(decl: ThemeDecl, dark: Boolean): ColorScheme {
+    val base: ColorScheme = if (dark) darkColorScheme() else lightColorScheme()
+    fun picked(role: String, fallback: Color): Color =
+        decl.colors.entries.firstOrNull { it.key.value == role }
+            ?.let { (if (dark) it.value.dark ?: it.value.light else it.value.light).toCompose() }
+            ?: fallback
+    return base.copy(
+        primary = picked("primary", base.primary),
+        onPrimary = picked("onPrimary", base.onPrimary),
+        primaryContainer = picked("primaryContainer", base.primaryContainer),
+        onPrimaryContainer = picked("onPrimaryContainer", base.onPrimaryContainer),
+        inversePrimary = picked("inversePrimary", base.inversePrimary),
+        secondary = picked("secondary", base.secondary),
+        onSecondary = picked("onSecondary", base.onSecondary),
+        secondaryContainer = picked("secondaryContainer", base.secondaryContainer),
+        onSecondaryContainer = picked("onSecondaryContainer", base.onSecondaryContainer),
+        tertiary = picked("tertiary", base.tertiary),
+        onTertiary = picked("onTertiary", base.onTertiary),
+        tertiaryContainer = picked("tertiaryContainer", base.tertiaryContainer),
+        onTertiaryContainer = picked("onTertiaryContainer", base.onTertiaryContainer),
+        background = picked("background", base.background),
+        onBackground = picked("onBackground", base.onBackground),
+        surface = picked("surface", base.surface),
+        onSurface = picked("onSurface", base.onSurface),
+        surfaceVariant = picked("surfaceVariant", base.surfaceVariant),
+        onSurfaceVariant = picked("onSurfaceVariant", base.onSurfaceVariant),
+        surfaceTint = picked("surfaceTint", base.surfaceTint),
+        inverseSurface = picked("inverseSurface", base.inverseSurface),
+        inverseOnSurface = picked("inverseOnSurface", base.inverseOnSurface),
+        error = picked("error", base.error),
+        onError = picked("onError", base.onError),
+        errorContainer = picked("errorContainer", base.errorContainer),
+        onErrorContainer = picked("onErrorContainer", base.onErrorContainer),
+        outline = picked("outline", base.outline),
+        outlineVariant = picked("outlineVariant", base.outlineVariant),
+        scrim = picked("scrim", base.scrim),
+        surfaceBright = picked("surfaceBright", base.surfaceBright),
+        surfaceContainer = picked("surfaceContainer", base.surfaceContainer),
+        surfaceContainerHigh = picked("surfaceContainerHigh", base.surfaceContainerHigh),
+        surfaceContainerHighest = picked("surfaceContainerHighest", base.surfaceContainerHighest),
+        surfaceContainerLow = picked("surfaceContainerLow", base.surfaceContainerLow),
+        surfaceContainerLowest = picked("surfaceContainerLowest", base.surfaceContainerLowest),
+        surfaceDim = picked("surfaceDim", base.surfaceDim),
+    )
+}
+
+/** [decl]'s typography over the ambient one: a declared role wins, the rest stand. */
+@Composable
+private fun typographyOf(decl: ThemeDecl): Typography {
+    val ambient: Typography = MaterialTheme.typography
+    fun style(role: String, fallback: TextStyle): TextStyle {
+        val spec = decl.typography.entries.firstOrNull { it.key.value == role }?.value ?: return fallback
+        return textStyleOf(spec) ?: fallback
+    }
+    return Typography(
+        displayLarge = style("displayLarge", ambient.displayLarge),
+        displayMedium = style("displayMedium", ambient.displayMedium),
+        displaySmall = style("displaySmall", ambient.displaySmall),
+        headlineLarge = style("headlineLarge", ambient.headlineLarge),
+        headlineMedium = style("headlineMedium", ambient.headlineMedium),
+        headlineSmall = style("headlineSmall", ambient.headlineSmall),
+        titleLarge = style("titleLarge", ambient.titleLarge),
+        titleMedium = style("titleMedium", ambient.titleMedium),
+        titleSmall = style("titleSmall", ambient.titleSmall),
+        bodyLarge = style("bodyLarge", ambient.bodyLarge),
+        bodyMedium = style("bodyMedium", ambient.bodyMedium),
+        bodySmall = style("bodySmall", ambient.bodySmall),
+        labelLarge = style("labelLarge", ambient.labelLarge),
+        labelMedium = style("labelMedium", ambient.labelMedium),
+        labelSmall = style("labelSmall", ambient.labelSmall),
+    )
+}
+
+/** [decl]'s shape roles over [ambient], each read from its `cornerRadius` dimension. */
+private fun shapesOf(decl: ThemeDecl, ambient: Shapes): Shapes {
+    fun radius(role: String): RoundedCornerShape? {
+        val spec = decl.shapes.entries.firstOrNull { it.key.value == role }?.value ?: return null
+        val value: Value.Dp = spec[CornerRadiusKey] as? Value.Dp ?: return null
+        return RoundedCornerShape(value.v.dp)
+    }
+    return Shapes(
+        extraSmall = radius("extraSmall") ?: ambient.extraSmall,
+        small = radius("small") ?: ambient.small,
+        medium = radius("medium") ?: ambient.medium,
+        large = radius("large") ?: ambient.large,
+        extraLarge = radius("extraLarge") ?: ambient.extraLarge,
+    )
+}
+
+private val CornerRadiusKey: PropertyKey = PropertyKey("cornerRadius")
 
 /** The custom semantics key the declared focus position travels under, on both backends. */
 private val FocusOrderProperty: SemanticsPropertyKey<Int> = SemanticsPropertyKey("lutterFocusOrder")

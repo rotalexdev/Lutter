@@ -202,9 +202,11 @@ public final class dev/rotalex/lutter/codegen/GenPlan {
 }
 
 public final class dev/rotalex/lutter/codegen/GenPlanKt {
+	public static final fun emitsTheme (Ldev/rotalex/lutter/model/doc/ThemeDecl;)Z
 	public static final fun injectionPackage (Ljava/lang/String;)Ljava/lang/String;
 	public static final fun planDocument (Ldev/rotalex/lutter/analysis/resolved/ResolvedDocument;Ljava/lang/String;Ldev/rotalex/lutter/codegen/InjectionStrategy;)Ldev/rotalex/lutter/codegen/GenPlan;
 	public static synthetic fun planDocument$default (Ldev/rotalex/lutter/analysis/resolved/ResolvedDocument;Ljava/lang/String;Ldev/rotalex/lutter/codegen/InjectionStrategy;ILjava/lang/Object;)Ldev/rotalex/lutter/codegen/GenPlan;
+	public static final fun themePackage (Ljava/lang/String;)Ljava/lang/String;
 }
 
 public final class dev/rotalex/lutter/codegen/GeneratedFile {
@@ -1093,12 +1095,15 @@ public final class dev/rotalex/lutter/codegen/PlannedFileKind : java/lang/Enum {
 	public static final field App Ldev/rotalex/lutter/codegen/PlannedFileKind;
 	public static final field AppHost Ldev/rotalex/lutter/codegen/PlannedFileKind;
 	public static final field AppState Ldev/rotalex/lutter/codegen/PlannedFileKind;
+	public static final field AppTokens Ldev/rotalex/lutter/codegen/PlannedFileKind;
 	public static final field Component Ldev/rotalex/lutter/codegen/PlannedFileKind;
 	public static final field Injection Ldev/rotalex/lutter/codegen/PlannedFileKind;
 	public static final field Model Ldev/rotalex/lutter/codegen/PlannedFileKind;
 	public static final field Navigation Ldev/rotalex/lutter/codegen/PlannedFileKind;
 	public static final field Screen Ldev/rotalex/lutter/codegen/PlannedFileKind;
 	public static final field Store Ldev/rotalex/lutter/codegen/PlannedFileKind;
+	public static final field Theme Ldev/rotalex/lutter/codegen/PlannedFileKind;
+	public static final field TokensJson Ldev/rotalex/lutter/codegen/PlannedFileKind;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ldev/rotalex/lutter/codegen/PlannedFileKind;
 	public static fun values ()[Ldev/rotalex/lutter/codegen/PlannedFileKind;
