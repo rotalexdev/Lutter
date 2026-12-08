@@ -172,7 +172,7 @@ abstract class GenerateFixtures : DefaultTask() {
             }
             val text = file.readText()
             require(!text.contains("\"\"\"")) { "Fixture '$id' holds a triple quote, which raw strings cannot carry" }
-            texts[id] = text.replace("$", "${'$'}")
+            texts[id] = text.replace("$", "$" + "{'$'}")
             if (emitsRegistry.get()) screens[id] = firstScreen(pkg, text)
         }
         File(out, documentsObject.get() + ".kt").writeText(documentsFile(documentsObject.get(), texts))
