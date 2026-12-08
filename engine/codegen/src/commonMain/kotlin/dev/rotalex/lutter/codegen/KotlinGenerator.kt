@@ -1841,6 +1841,7 @@ public class KotlinGenerator<A : Any, T : Any>(
             is PropertyValue.Const -> stored.value
         }
         if (constant is Value.Enum) return enumLiteral(constant.entry, declared, prop.key, node, entries)
+        if (constant is Value.Plural) return pluralValue(constant, node)
         // Null for everything that is not a token, and refused for a token whose provenance is
         // gone: pass 7 attaches one to every constant token, so a null here is a lost record
         // rather than a document fault, and the printer answers a token with no provenance by
@@ -1881,6 +1882,57 @@ public class KotlinGenerator<A : Any, T : Any>(
             return null
         }
         return KtExpr.Literal(literal.text, literal.symbols)
+    }
+
+    /**
+     * A counted plural as `pluralStringResource(Res.plural.<name>, count, count)`.
+     *
+     * The count travels twice because compose-resources substitutes `%d` placeholders from
+     * the format arguments after the quantity: once to choose the form, once to print it.
+     */
+    private fun pluralValue(plural: Value.Plural, node: ResolvedNode): KtExpr? {
+        val resPackage: String = options.resources.resPackage ?: run {
+            refuse(
+                DiagnosticCodes.CodegenStrategyUnsupported,
+                node,
+                "Plural '" + plural.id + "' emits a resource reference and no resources " +
+                    "package is configured",
+            )
+            return null
+        }
+        val decl: dev.rotalex.lutter.model.doc.ResourceDecl = resources[ResourceId(plural.id)] ?: run {
+            refuse(
+                DiagnosticCodes.CodegenStrategyUnsupported,
+                node,
+                "Plural '" + plural.id + "' references a resource the document does not declare",
+            )
+            return null
+        }
+        if (decl.kind != dev.rotalex.lutter.model.doc.ResourceKind.Plural) {
+            refuse(
+                DiagnosticCodes.CodegenStrategyUnsupported,
+                node,
+                "Plural '" + plural.id + "' is a " + decl.kind.name + " resource, not a plural",
+            )
+            return null
+        }
+        val name: String = decl.name
+        if (!name.matches(Regex("[A-Za-z][A-Za-z0-9_]*"))) {
+            refuse(
+                DiagnosticCodes.CodegenStrategyUnsupported,
+                node,
+                "Resource '" + plural.id + "' has a name that is not a Kotlin identifier: '" + name + "'",
+            )
+            return null
+        }
+        return KtExpr.Snippet(
+            "pluralStringResource(Res.plurals." + name + ", " + plural.count + ", " + plural.count + ")",
+            listOf(
+                KotlinSymbol(resPackage, "Res"),
+                KotlinSymbol(resPackage, name),
+                KotlinSymbol("org.jetbrains.compose.resources", "pluralStringResource"),
+            ),
+        )
     }
 
     /**

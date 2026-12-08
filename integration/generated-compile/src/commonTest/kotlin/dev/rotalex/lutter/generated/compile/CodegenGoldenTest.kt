@@ -295,6 +295,16 @@ class CodegenGoldenTest {
     }
 
     @Test
+    fun `locale_strings generates the committed golden`() {
+        fixture("locale_strings")
+    }
+
+    @Test
+    fun `plural_items generates the committed golden`() {
+        fixture("plural_items")
+    }
+
+    @Test
     fun `theme_dark generates the committed golden`() {
         fixture("theme_dark")
     }
@@ -590,6 +600,8 @@ class CodegenGoldenTest {
             "breakpoint_adapt",
             "breakpoint_nav",
             "a11y_props",
+            "locale_strings",
+            "plural_items",
             "theme_dark",
         )
     }

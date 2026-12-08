@@ -253,6 +253,7 @@ internal fun CanvasPane(
     resources: (UiDocument) -> ResourceProvider = { ResourceProvider.Empty },
     pinnedWindowClass: EditorWindowClass? = null,
     platform: PlatformHost = PlatformHost.None,
+    locale: String = "en",
 ) {
     val theme = MaterialTheme.colorScheme
     Column(modifier.background(theme.surfaceVariant).padding(12.dp)) {
@@ -276,7 +277,7 @@ internal fun CanvasPane(
                     // across documents would draw the new page's selection ring where the old
                     // page's node used to be.
                     val bounds = remember(document) { NodeBounds() }
-                    val environment = remember(document, navigator, bounds, pinnedWindowClass, platform) {
+                    val environment = remember(document, navigator, bounds, pinnedWindowClass, platform, locale) {
                         RuntimeEnvironment(
                             navigator = navigator,
                             hooks = bounds,
@@ -285,6 +286,7 @@ internal fun CanvasPane(
                             // while the author is asking what expanded draws.
                             forcedWidthDp = pinnedWindowClass?.previewWidthDp(),
                             platform = platform,
+                            locale = locale,
                         )
                     }
                     Surface(

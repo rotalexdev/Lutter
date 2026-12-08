@@ -8,7 +8,9 @@ import dev.rotalex.lutter.codegen.NavigationCompose
 import dev.rotalex.lutter.model.doc.Qualifier
 import dev.rotalex.lutter.model.doc.ResourceDecl
 import dev.rotalex.lutter.model.doc.ResourceKind
+import dev.rotalex.lutter.model.doc.PluralCategory
 import dev.rotalex.lutter.model.doc.ResourceSource
+import dev.rotalex.lutter.model.doc.ResourceVariant
 import dev.rotalex.lutter.model.ids.ResourceId
 import dev.rotalex.lutter.schema.component.PlatformTag
 
@@ -149,10 +151,7 @@ public object ScaffoldGenerator {
             sharedBuild(spec, android, desktop, dependencies, plugins),
         )
         if (spec.resources.resPackage != null) {
-            files += GeneratedFile(
-                "$SHARED_MODULE/src/commonMain/composeResources/values/strings.xml",
-                stringsXml(resources),
-            )
+            files += stringsFiles(resources)
         }
         if (hosting) {
             files += GeneratedFile(
@@ -820,16 +819,81 @@ fun GeneratedAppRoot() {
      * Entries are sorted by name so two runs over one document emit the same bytes, which is the
      * same determinism obligation the rest of this module keeps.
      */
-    private fun stringsXml(resources: Map<ResourceId, ResourceDecl>): String {
+    /**
+     * The `strings.xml` files: the base `values/` for the locale-less variants, and one
+     * `values-<tag>/` per locale any string or plural declaration carries (D46).
+     */
+    private fun stringsFiles(resources: Map<ResourceId, ResourceDecl>): List<GeneratedFile> {
+        val base: String = "$SHARED_MODULE/src/commonMain/composeResources"
+        val files: MutableList<GeneratedFile> = mutableListOf(
+            GeneratedFile("$base/values/strings.xml", stringsXml(resources, localeTag = null)),
+        )
+        val tags: List<String> = resources.values
+            .filter { it.kind == ResourceKind.String || it.kind == ResourceKind.Plural }
+            .flatMap { decl -> decl.variants }
+            .flatMap { variant -> variant.qualifiers.filterIsInstance<Qualifier.Locale>().map { it.tag } }
+            .distinct()
+            .sorted()
+        for (tag in tags) {
+            files += GeneratedFile(
+                "$base/values-${androidQualifier(tag)}/strings.xml",
+                stringsXml(resources, localeTag = tag),
+            )
+        }
+        return files
+    }
+
+    private fun stringsXml(resources: Map<ResourceId, ResourceDecl>, localeTag: String?): String {
+        fun variantFor(decl: ResourceDecl): ResourceVariant? =
+            decl.variants.firstOrNull { variant ->
+                val locales: List<Qualifier.Locale> =
+                    variant.qualifiers.filterIsInstance<Qualifier.Locale>()
+                if (localeTag == null) {
+                    locales.isEmpty()
+                } else {
+                    locales.singleOrNull()?.tag == localeTag && variant.qualifiers.size == 1
+                }
+            }
+
         val strings: List<Pair<String, String>> =
             resources.values
                 .filter { it.kind == ResourceKind.String }
                 .sortedBy { it.name }
-                .map { decl -> decl.name to stringValue(decl) }
+                .mapNotNull { decl ->
+                    val variant: ResourceVariant = variantFor(decl) ?: run {
+                        if (localeTag == null) {
+                            throw IllegalArgumentException(
+                                "resource '${decl.id}' is a string with no unqualified variant, " +
+                                    "and the base 'values/' file has nothing to fall back to",
+                            )
+                        }
+                        return@mapNotNull null
+                    }
+                    val text = variant.source as? ResourceSource.Text
+                        ?: throw IllegalArgumentException(
+                            "resource '${decl.id}' is a string whose unqualified variant is not text, and " +
+                                "the scaffold writes only text strings",
+                        )
+                    decl.name to text.value
+                }
         val duplicated: String? =
             strings.groupBy { it.first }.entries.firstOrNull { it.value.size > 1 }?.key
         require(duplicated == null) {
             "two string resources are named '$duplicated', and compose-resources refuses a " +
+                "duplicate entry"
+        }
+        val plurals: List<Pair<String, Map<PluralCategory, String>>> =
+            resources.values
+                .filter { it.kind == ResourceKind.Plural }
+                .sortedBy { it.name }
+                .mapNotNull { decl ->
+                    val variant: ResourceVariant = variantFor(decl) ?: return@mapNotNull null
+                    decl.name to variant.plurals
+                }
+        val duplicatedPlural: String? =
+            plurals.groupBy { it.first }.entries.firstOrNull { it.value.size > 1 }?.key
+        require(duplicatedPlural == null) {
+            "two plural resources are named '$duplicatedPlural', and compose-resources refuses a " +
                 "duplicate entry"
         }
         return buildString {
@@ -838,23 +902,54 @@ fun GeneratedAppRoot() {
             for ((name, value) in strings) {
                 appendLine("    <string name=\"${escapeAttribute(name)}\">${escapeText(value)}</string>")
             }
+            for ((name, forms) in plurals) {
+                appendLine("    <plurals name=\"${escapeAttribute(name)}\">")
+                for ((category, form) in forms.entries.sortedBy { it.key.ordinal }) {
+                    appendLine(
+                        "        <item quantity=\"${categoryQuantity(category)}\">" +
+                            "${escapeText(form)}</item>",
+                    )
+                }
+                appendLine("    </plurals>")
+            }
             appendLine("</resources>")
         }
     }
 
-    /** [decl]'s unqualified text, or the refusal that says what the base file cannot carry. */
-    private fun stringValue(decl: ResourceDecl): String {
-        val variant = decl.variants.firstOrNull { it.qualifiers.isEmpty() }
-            ?: throw IllegalArgumentException(
-                "resource '${decl.id}' is a string with no unqualified variant, and the scaffold " +
-                    "writes only the base 'values/' file (locales are Phase 23's)",
-            )
-        val text = variant.source as? ResourceSource.Text
-            ?: throw IllegalArgumentException(
-                "resource '${decl.id}' is a string whose unqualified variant is not text, and " +
-                    "the scaffold writes only text strings",
-            )
-        return text.value
+    /** The Android `quantity` spelling of a CLDR category. */
+    private fun categoryQuantity(category: PluralCategory): String = when (category) {
+        PluralCategory.Zero -> "zero"
+        PluralCategory.One -> "one"
+        PluralCategory.Two -> "two"
+        PluralCategory.Few -> "few"
+        PluralCategory.Many -> "many"
+        PluralCategory.Other -> "other"
+    }
+
+    /**
+     * The Android resource qualifier for a BCP-47 [tag]: `es`, `es-rES`, or the `b+` form
+     * when the tag carries a script or further subtags a single `-r` cannot spell.
+     */
+    private fun androidQualifier(tag: String): String {
+        val parts: List<String> = tag.replace('_', '-').split('-').filter { it.isNotEmpty() }
+        if (parts.size <= 1) return parts.firstOrNull()?.lowercase() ?: tag
+        val rest: List<String> = parts.drop(1)
+        val hasScript: Boolean = rest.any { it.length == 4 && it.all(Char::isLetter) }
+        val regionLike: Boolean = rest.size == 1 &&
+            ((rest[0].length == 2 && rest[0].all(Char::isLetter)) ||
+                (rest[0].length == 3 && rest[0].all(Char::isDigit)))
+        if (!hasScript && regionLike) {
+            return parts[0].lowercase() + "-r" + rest[0].uppercase()
+        }
+        return parts.joinToString(separator = "+", prefix = "b+") { part ->
+            when {
+                part.length == 4 && part.all(Char::isLetter) ->
+                    part.lowercase().replaceFirstChar { it.titlecase() }
+                part.length == 2 && part.all(Char::isLetter) && parts.indexOf(part) > 0 ->
+                    part.uppercase()
+                else -> part.lowercase()
+            }
+        }
     }
 
     /**

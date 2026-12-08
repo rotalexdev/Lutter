@@ -155,7 +155,8 @@ Analysis requires that default variant on every String and Plural declaration, s
 ladder always has a floor. A Plural declaration's variants carry `plurals`, a map from
 CLDR category (`zero`, `one`, `two`, `few`, `many`, `other`) to form; `other` is
 required on every variant. A counted use is a `plural` value naming the declaration and
-a constant count: `{"type": "plural", "id": "r_items", "count": 2}`. Analysis rejects
+a constant count: `{"type": "plural", "id": "r_items", "count": 2}`. Forms print the
+count through the `%1$d` placeholder compose-resources substitutes. Analysis rejects
 plural forms on non-plural declarations and malformed locale tags.
 
 ## 6. Versions, migrations, and the future

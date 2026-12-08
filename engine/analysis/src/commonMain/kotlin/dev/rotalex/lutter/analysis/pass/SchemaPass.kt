@@ -298,7 +298,9 @@ internal class SchemaPass(
             val decl = document.resources.keys.firstOrNull { it.value == const.id }
             if (decl != null) {
                 val kind = document.resources.getValue(decl).kind
-                if (kind != resourceKind) {
+                val stands: Boolean = kind == resourceKind ||
+                    (resourceKind == ResourceKind.String && kind == ResourceKind.Plural)
+                if (!stands) {
                     diags += Diagnostic(
                         Severity.Error, DiagnosticCodes.ResourceKindMismatch, location(),
                         "Property '${key.value}' wants a ${resourceKind.name} resource but '${const.id}' is a ${kind.name} (node '$nodeId')",

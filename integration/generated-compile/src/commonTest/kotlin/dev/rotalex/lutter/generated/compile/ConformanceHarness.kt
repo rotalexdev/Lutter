@@ -81,6 +81,9 @@ internal object ConformanceHarness {
 
         override suspend fun stringFor(id: ResourceId, locale: String): String? =
             documents.stringFor(id, locale)
+
+        override suspend fun pluralFor(id: ResourceId, locale: String, count: Int): String? =
+            documents.pluralFor(id, locale, count)
     }
 
     /**
