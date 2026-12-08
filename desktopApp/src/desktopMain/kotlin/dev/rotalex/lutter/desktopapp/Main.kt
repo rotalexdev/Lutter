@@ -11,10 +11,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.window.Item
-import androidx.compose.ui.window.Menu
+import androidx.compose.ui.input.key.KeyShortcut
 import androidx.compose.ui.window.MenuBar
-import androidx.compose.ui.window.Shortcut
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
@@ -264,11 +262,11 @@ private const val SETTINGS_FILE: String = "settings.preferences_pb"
 private const val CRASH_FILE: String = "crash.txt"
 
 /** The shortcut [text] spells (`"ctrl+s"`), or null when it names no single key. */
-private fun parseShortcut(text: String): Shortcut? {
+private fun parseShortcut(text: String): KeyShortcut? {
     val parts: List<String> = text.lowercase().split('+').map { it.trim() }
     val keyName: String = parts.lastOrNull() ?: return null
     if (keyName.length != 1) return null
-    return Shortcut(
+    return KeyShortcut(
         key = Key(keyName[0].uppercaseChar()),
         ctrl = "ctrl" in parts || "control" in parts,
         alt = "alt" in parts,
