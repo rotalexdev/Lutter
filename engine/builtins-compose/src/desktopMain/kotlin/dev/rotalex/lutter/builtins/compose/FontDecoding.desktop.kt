@@ -9,7 +9,7 @@ import org.jetbrains.skia.FontMgr
 @OptIn(InternalComposeUiApi::class)
 internal actual fun ByteArray.toFontFamily(identity: String): FontFamily? {
     try {
-        FontMgr.default?.makeFromData(Data.makeFromBytes(this)) ?: return null
+        FontMgr.default.makeFromData(Data.makeFromBytes(this)) ?: return null
     } catch (failure: Throwable) {
         return null
     }

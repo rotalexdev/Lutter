@@ -66,6 +66,11 @@ import kotlin.test.assertTrue
 @LooperMode(LooperMode.Mode.PAUSED)
 class AndroidEditorScreenTest {
 
+    // Phase 26 warning census: the v1 factories are deprecated for the v2 pair, whose
+    // `StandardTestDispatcher` changes idle-sync semantics these activity tests lean on.
+    // Suppressed narrowly here rather than migrated blind; `RuntimeSemanticsTest` already
+    // runs the v2 rule, so the migration path is proven in this repo when it is audited.
+    @Suppress("DEPRECATION")
     @get:Rule
     val compose = createComposeRule()
 
