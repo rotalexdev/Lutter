@@ -4,6 +4,7 @@ import dev.rotalex.lutter.interpreter.EvalScope
 import dev.rotalex.lutter.interpreter.RuntimeDiagnostic
 import dev.rotalex.lutter.interpreter.constantOrNull
 import dev.rotalex.lutter.interpreter.eval.Evaluator
+import dev.rotalex.lutter.model.action.ActionSequence
 import dev.rotalex.lutter.model.action.ActionStep
 import dev.rotalex.lutter.model.expr.Expr
 import dev.rotalex.lutter.model.expr.PropertyValue
