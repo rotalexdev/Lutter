@@ -93,7 +93,7 @@ file is named because a tag is only meaningful within its union's scope.
 
 | Union (file in engine/model) | Tags |
 |---|---|
-| `Value` (value/Value.kt) | `null, bool, i32, i64, f32, f64, str, color, dp, sp, enum, url, ref, icon, token, list, obj, map` |
+| `Value` (value/Value.kt) | `null, bool, i32, i64, f32, f64, str, color, dp, sp, enum, url, ref, icon, token, plural, list, obj, map` |
 | `TypeRef` (type/TypeRef.kt) | `bool, i32, i64, f32, f64, str, color, dp, sp, url, nullable, list, map, enum, object, ref, token, icon, dimension` |
 | `TokenKind` (type/TokenKind.kt) | `color, typography, shape, dimension` |
 | `RefKind` (type/RefKind.kt) | `page, component, resource, dataModel` |
@@ -101,7 +101,7 @@ file is named because a tag is only meaningful within its union's scope.
 | `Operators` (expr/Operators.kt) | `not, neg, add, sub, mul, eq, neq, lt, le, gt, ge, and, or` |
 | `PropertyValue` (expr/PropertyValue.kt) | `const, expr` |
 | `Persistence` (doc/StateDecl.kt) | `none, saveable` |
-| Resources (doc/ResourceDecl.kt) | source: `text, bundled, remote, embedded` · kind: `string, image, font, icon, file` · qualifier: `locale, density, theme` |
+| Resources (doc/ResourceDecl.kt) | source: `text, bundled, remote, embedded` · kind: `string, image, font, icon, file, plural` · qualifier: `locale, density, theme` · plural category: `zero, one, two, few, many, other` |
 | Theme (doc/ThemeDecl.kt) | `material3` |
 | Node ownership (index/DocumentIndex.kt) | `page, component` |
 
@@ -148,6 +148,15 @@ density (dpi = round(density × 160)) and the theme variant come from the host a
 point, while locale still arrives per `stringFor` call. Matching is exact, so a density
 variant answers only at its own dpi; documents that need other densities declare the
 unqualified fallback, which always answers.
+
+Locale matching ladders (D46): the exact tag first, then its language subtag, then the
+locale-less default variant — `es-MX` reads the document's `es` before its default.
+Analysis requires that default variant on every String and Plural declaration, so the
+ladder always has a floor. A Plural declaration's variants carry `plurals`, a map from
+CLDR category (`zero`, `one`, `two`, `few`, `many`, `other`) to form; `other` is
+required on every variant. A counted use is a `plural` value naming the declaration and
+a constant count: `{"type": "plural", "id": "r_items", "count": 2}`. Analysis rejects
+plural forms on non-plural declarations and malformed locale tags.
 
 ## 6. Versions, migrations, and the future
 

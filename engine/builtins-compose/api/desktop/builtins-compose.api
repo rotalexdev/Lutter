@@ -45,6 +45,7 @@ public final class dev/rotalex/lutter/builtins/compose/DocumentResources : dev/r
 	public fun <init> (Ljava/util/Map;Ldev/rotalex/lutter/builtins/compose/BundleRoot;Ljava/util/Set;)V
 	public synthetic fun <init> (Ljava/util/Map;Ldev/rotalex/lutter/builtins/compose/BundleRoot;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun load-Lifgo-E (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun pluralFor-q7A4OEE (Ljava/lang/String;Ljava/lang/String;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun stringFor-zJRNY5A (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 

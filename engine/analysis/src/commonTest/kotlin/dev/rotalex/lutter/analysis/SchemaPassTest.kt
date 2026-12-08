@@ -8,6 +8,8 @@ import dev.rotalex.lutter.model.doc.BreakpointSet
 import dev.rotalex.lutter.model.doc.EnumTypeDecl
 import dev.rotalex.lutter.model.doc.ResourceDecl
 import dev.rotalex.lutter.model.doc.ResourceKind
+import dev.rotalex.lutter.model.doc.PluralCategory
+import dev.rotalex.lutter.model.doc.Qualifier
 import dev.rotalex.lutter.model.doc.ResourceSource
 import dev.rotalex.lutter.model.doc.ResourceVariant
 import dev.rotalex.lutter.model.doc.UiDocument
@@ -689,6 +691,89 @@ class SchemaPassTest {
         assertTrue(
             codesOf("Save", "Button").none { it == DiagnosticCodes.A11yRoleMismatch.value },
             "the spec's own role is no contradiction",
+        )
+    }
+
+    @Test
+    fun `resource declarations carry a default locale and well-formed plural forms`() {
+        fun codesOf(build: dev.rotalex.lutter.model.dsl.DocumentScope.() -> Unit): List<String> {
+            val document = buildDocument("demo") {
+                page(name = "Home", route = "home", id = PageId("p_home")) {
+                    node(TextType) { prop("text", Value.Str("Hi")) }
+                }
+                build()
+            }
+            return analyzer.analyze(document).diagnostics.map { it.code.value }
+        }
+
+        val valid: List<String> = codesOf {
+            resource("r_title", "Title", ResourceKind.String) {
+                variant(emptySet(), ResourceSource.Text("Title"))
+                variant(setOf(Qualifier.Locale("es")), ResourceSource.Text("Titulo"))
+            }
+            resource("r_items", "Items", ResourceKind.Plural) {
+                variant(
+                    emptySet(),
+                    ResourceSource.Text(""),
+                    plurals = mapOf(
+                        PluralCategory.One to "one item",
+                        PluralCategory.Other to "many items",
+                    ),
+                )
+            }
+        }
+        assertTrue(valid.none { it == DiagnosticCodes.ResourceDefaultLocaleMissing.value }, "got $valid")
+        assertTrue(valid.none { it == DiagnosticCodes.ResourcePluralOtherMissing.value }, "got $valid")
+        assertTrue(valid.none { it == DiagnosticCodes.ResourcePluralsMisplaced.value }, "got $valid")
+        assertTrue(valid.none { it == DiagnosticCodes.ResourceLocaleMalformed.value }, "got $valid")
+
+        val noDefault: List<String> = codesOf {
+            resource("r_title", "Title", ResourceKind.String) {
+                variant(setOf(Qualifier.Locale("es")), ResourceSource.Text("Titulo"))
+            }
+        }
+        assertTrue(
+            noDefault.contains(DiagnosticCodes.ResourceDefaultLocaleMissing.value),
+            "a string with only a locale variant has no floor, got $noDefault",
+        )
+
+        val noOther: List<String> = codesOf {
+            resource("r_items", "Items", ResourceKind.Plural) {
+                variant(
+                    emptySet(),
+                    ResourceSource.Text(""),
+                    plurals = mapOf(PluralCategory.One to "one item"),
+                )
+            }
+        }
+        assertTrue(
+            noOther.contains(DiagnosticCodes.ResourcePluralOtherMissing.value),
+            "a plural without other strands every unlisted count, got $noOther",
+        )
+
+        val misplaced: List<String> = codesOf {
+            resource("r_title", "Title", ResourceKind.String) {
+                variant(
+                    emptySet(),
+                    ResourceSource.Text("Title"),
+                    plurals = mapOf(PluralCategory.Other to "Titles"),
+                )
+            }
+        }
+        assertTrue(
+            misplaced.contains(DiagnosticCodes.ResourcePluralsMisplaced.value),
+            "forms on a string declaration are a second spelling, got $misplaced",
+        )
+
+        val malformed: List<String> = codesOf {
+            resource("r_title", "Title", ResourceKind.String) {
+                variant(emptySet(), ResourceSource.Text("Title"))
+                variant(setOf(Qualifier.Locale("es--MX")), ResourceSource.Text("Titulo"))
+            }
+        }
+        assertTrue(
+            malformed.contains(DiagnosticCodes.ResourceLocaleMalformed.value),
+            "a tag no platform could parse is refused where it is written, got $malformed",
         )
     }
 

@@ -29,17 +29,18 @@ import kotlinx.serialization.json.jsonPrimitive
 class ResourceRecordsTest {
 
     @Test
-    fun `the kind enum has five entries, every tag spelled, and no Color`() {
+    fun `the kind enum has six entries, every tag spelled, and no Color`() {
         val kinds = listOf(
             ResourceKind.String to "string",
             ResourceKind.Image to "image",
             ResourceKind.Font to "font",
             ResourceKind.Icon to "icon",
             ResourceKind.File to "file",
+            ResourceKind.Plural to "plural",
         )
 
-        assertEquals(5, kinds.size, "the list of kinds is not §20's")
-        assertEquals(5, ResourceKind.entries.size, "a sixth kind is a FORMAT_VERSION event")
+        assertEquals(6, kinds.size, "the list of kinds is not §20's plus D46's plural")
+        assertEquals(6, ResourceKind.entries.size, "a seventh kind is a FORMAT_VERSION event")
         val tags = kinds.map { it.second }
         assertEquals(tags.size, tags.toSet().size, "two kinds share a tag: $tags")
 

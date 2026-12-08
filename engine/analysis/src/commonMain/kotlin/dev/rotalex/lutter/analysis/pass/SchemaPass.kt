@@ -9,6 +9,9 @@ import dev.rotalex.lutter.model.doc.ModifierEntry
 import dev.rotalex.lutter.model.doc.BreakpointRow
 import dev.rotalex.lutter.model.doc.BreakpointSet
 import dev.rotalex.lutter.model.doc.ResourceKind
+import dev.rotalex.lutter.model.doc.PluralCategory
+import dev.rotalex.lutter.model.doc.Qualifier
+import dev.rotalex.lutter.model.doc.ResourceDecl
 import dev.rotalex.lutter.model.doc.ResourceSource
 import dev.rotalex.lutter.model.doc.Node
 import dev.rotalex.lutter.model.doc.UiDocument
@@ -97,6 +100,7 @@ internal class SchemaPass(
             checkModifiers(document, node, scopes(id), diags)
         }
         checkThemeDefaults(document, explicit, diags)
+        checkResources(document, diags)
         checkBreakpoints(document, diags)
         checkBreakpoints(document, diags)
         // Document-level, so unconditional: a narrowed walk is about nodes, and a plugin
@@ -288,6 +292,22 @@ internal class SchemaPass(
             }
             return
         }
+        // A plural value stands where its declaring property says `Str` (D46), the same
+        // row a resource reference stands on — with the kind the declaration must carry.
+        if (const is Value.Plural && resourceKind != null) {
+            val decl = document.resources.keys.firstOrNull { it.value == const.id }
+            if (decl != null) {
+                val kind = document.resources.getValue(decl).kind
+                if (kind != resourceKind) {
+                    diags += Diagnostic(
+                        Severity.Error, DiagnosticCodes.ResourceKindMismatch, location(),
+                        "Property '${key.value}' wants a ${resourceKind.name} resource but '${const.id}' is a ${kind.name} (node '$nodeId')",
+                        mapOf("node" to nodeId.value, "property" to key.value, "expected" to resourceKind.name, "found" to kind.name),
+                    )
+                }
+            }
+            return
+        }
         if (!acceptsValue(declared, const)) {
             diags += Diagnostic(
                 Severity.Error, DiagnosticCodes.PropTypeMismatch, location(),
@@ -379,6 +399,63 @@ internal class SchemaPass(
                 "Icon resource '" + refId + "' alias '" + (alias ?: "") + "' is not a registered set/name pair (node '" + node.id + "')",
                 mapOf("node" to node.id.value, "property" to paramName),
             )
+        }
+    }
+
+    /**
+     * The resource declarations' own shape: a default locale to fall back to (D46), plural
+     * forms only on plural declarations and always with `other`, and locale tags a platform
+     * could parse. Existence of references is `ReferencePass`'s; this is the declarations.
+     */
+    private fun checkResources(document: UiDocument, diags: MutableList<Diagnostic>) {
+        for (decl in document.resources.values) {
+            if (decl.kind == ResourceKind.String || decl.kind == ResourceKind.Plural) {
+                val hasDefault: Boolean = decl.variants.any { variant ->
+                    variant.qualifiers.none { it is Qualifier.Locale }
+                }
+                if (!hasDefault) {
+                    diags += Diagnostic(
+                        Severity.Error, DiagnosticCodes.ResourceDefaultLocaleMissing,
+                        DiagnosticLocation(),
+                        "Resource '${decl.id}' (${decl.kind.name}) declares no locale-less default variant, " +
+                            "so a locale it does not carry has nothing to fall back to",
+                        mapOf("resource" to decl.id.value, "kind" to decl.kind.name),
+                    )
+                }
+            }
+            for (variant in decl.variants) {
+                if (variant.plurals.isNotEmpty() && decl.kind != ResourceKind.Plural) {
+                    diags += Diagnostic(
+                        Severity.Error, DiagnosticCodes.ResourcePluralsMisplaced,
+                        DiagnosticLocation(),
+                        "Resource '${decl.id}' is a ${decl.kind.name} but a variant carries plural forms, " +
+                            "which only a Plural declaration may",
+                        mapOf("resource" to decl.id.value, "kind" to decl.kind.name),
+                    )
+                }
+                if (decl.kind == ResourceKind.Plural &&
+                    (variant.plurals.isEmpty() || PluralCategory.Other !in variant.plurals)
+                ) {
+                    diags += Diagnostic(
+                        Severity.Error, DiagnosticCodes.ResourcePluralOtherMissing,
+                        DiagnosticLocation(),
+                        "Plural resource '${decl.id}' has a variant without an 'other' form, " +
+                            "the form every unlisted count falls back to",
+                        mapOf("resource" to decl.id.value),
+                    )
+                }
+                for (qualifier in variant.qualifiers) {
+                    val tag: String = (qualifier as? Qualifier.Locale)?.tag ?: continue
+                    if (LocaleTagPattern.matchEntire(tag) == null) {
+                        diags += Diagnostic(
+                            Severity.Error, DiagnosticCodes.ResourceLocaleMalformed,
+                            DiagnosticLocation(),
+                            "Locale tag '$tag' on resource '${decl.id}' is not a BCP-47-shaped tag",
+                            mapOf("resource" to decl.id.value, "tag" to tag),
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -691,6 +768,9 @@ internal fun labelOf(value: Value): String = value::class.simpleName ?: "unknown
 
 /** The prop image-like specs carry their spoken description under. */
 private val ContentDescriptionKey: PropertyKey = PropertyKey("contentDescription")
+
+/** A BCP-47-shaped locale tag: a language subtag, then alphanumeric subtags. */
+private val LocaleTagPattern: Regex = Regex("[A-Za-z]{2,8}([_-][A-Za-z0-9]{1,8})*")
 
 private fun isFiniteValue(value: Value): Boolean =
     when (value) {

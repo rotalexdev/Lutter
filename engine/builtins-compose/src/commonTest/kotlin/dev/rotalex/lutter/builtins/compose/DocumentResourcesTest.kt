@@ -1,5 +1,6 @@
 package dev.rotalex.lutter.builtins.compose
 
+import dev.rotalex.lutter.model.doc.PluralCategory
 import dev.rotalex.lutter.model.doc.Qualifier
 import dev.rotalex.lutter.model.doc.ResourceDecl
 import dev.rotalex.lutter.model.doc.ResourceKind
@@ -42,6 +43,43 @@ class DocumentResourcesTest {
                 kind = ResourceKind.Image,
                 variants = listOf(ResourceVariant(emptySet(), ResourceSource.Text("not a string"))),
             ),
+            ResourceId("r_items") to ResourceDecl(
+                id = ResourceId("r_items"),
+                name = "items",
+                kind = ResourceKind.Plural,
+                variants = listOf(
+                    ResourceVariant(
+                        emptySet(),
+                        ResourceSource.Text(""),
+                        plurals = mapOf(
+                            PluralCategory.One to "1 item",
+                            PluralCategory.Other to "many items",
+                        ),
+                    ),
+                    ResourceVariant(
+                        setOf(Qualifier.Locale("ar")),
+                        ResourceSource.Text(""),
+                        plurals = mapOf(
+                            PluralCategory.Zero to "ar-zero",
+                            PluralCategory.One to "ar-one",
+                            PluralCategory.Two to "ar-two",
+                            PluralCategory.Few to "ar-few",
+                            PluralCategory.Many to "ar-many",
+                            PluralCategory.Other to "ar-other",
+                        ),
+                    ),
+                    ResourceVariant(
+                        setOf(Qualifier.Locale("ru")),
+                        ResourceSource.Text(""),
+                        plurals = mapOf(
+                            PluralCategory.One to "ru-one",
+                            PluralCategory.Few to "ru-few",
+                            PluralCategory.Many to "ru-many",
+                            PluralCategory.Other to "ru-other",
+                        ),
+                    ),
+                ),
+            ),
             ResourceId("r_home_icon") to ResourceDecl(
                 id = ResourceId("r_home_icon"),
                 name = "home_icon",
@@ -55,6 +93,30 @@ class DocumentResourcesTest {
     fun `the locale variant answers its locale and the unqualified one answers the rest`() {
         assertEquals("Hola", resources.stringOrNull(ResourceId("r_greeting"), "es"))
         assertEquals("Hello", resources.stringOrNull(ResourceId("r_greeting"), "en"))
+    }
+
+    @Test
+    fun `a regional locale ladders to its language, then to the default`() {
+        assertEquals("Hola", resources.stringOrNull(ResourceId("r_greeting"), "es-MX"))
+        assertEquals("Hello", resources.stringOrNull(ResourceId("r_greeting"), "fr"))
+    }
+
+    @Test
+    fun `plural forms follow the count across the boundary languages`() {
+        val items = ResourceId("r_items")
+        assertEquals("1 item", resources.pluralOrNull(items, "en", 1))
+        assertEquals("many items", resources.pluralOrNull(items, "en", 0))
+        assertEquals("many items", resources.pluralOrNull(items, "en", 2))
+        assertEquals("many items", resources.pluralOrNull(items, "en", 5))
+        assertEquals("ar-zero", resources.pluralOrNull(items, "ar", 0))
+        assertEquals("ar-one", resources.pluralOrNull(items, "ar-EG", 1))
+        assertEquals("ar-two", resources.pluralOrNull(items, "ar", 2))
+        assertEquals("ar-few", resources.pluralOrNull(items, "ar", 5))
+        assertEquals("ar-many", resources.pluralOrNull(items, "ar", 11))
+        assertEquals("ar-other", resources.pluralOrNull(items, "ar", 100))
+        assertEquals("ru-one", resources.pluralOrNull(items, "ru", 21))
+        assertEquals("ru-few", resources.pluralOrNull(items, "ru", 3))
+        assertEquals("ru-many", resources.pluralOrNull(items, "ru", 5))
     }
 
     @Test
@@ -119,8 +181,8 @@ class DocumentResourcesTest {
 
     @Test
     fun `a locale the document does not declare falls back to the unqualified variant`() {
-        // `es-MX` is not `es`: the match is exact, and the fallback is the document's own.
-        assertEquals("Hello", resources.stringOrNull(ResourceId("r_greeting"), "es-MX"))
+        // `fr` is on no rung: exact misses, language misses, and the document's default answers.
+        assertEquals("Hello", resources.stringOrNull(ResourceId("r_greeting"), "fr"))
     }
 
     @Test

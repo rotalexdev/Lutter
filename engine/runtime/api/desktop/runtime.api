@@ -213,11 +213,16 @@ public final class dev/rotalex/lutter/runtime/RendererRegistryBuilder {
 public abstract interface class dev/rotalex/lutter/runtime/ResourceProvider {
 	public static final field Companion Ldev/rotalex/lutter/runtime/ResourceProvider$Companion;
 	public abstract fun load-Lifgo-E (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun pluralFor-q7A4OEE (Ljava/lang/String;Ljava/lang/String;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun stringFor-zJRNY5A (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class dev/rotalex/lutter/runtime/ResourceProvider$Companion {
 	public final fun getEmpty ()Ldev/rotalex/lutter/runtime/ResourceProvider;
+}
+
+public final class dev/rotalex/lutter/runtime/ResourceProvider$DefaultImpls {
+	public static fun pluralFor-q7A4OEE (Ldev/rotalex/lutter/runtime/ResourceProvider;Ljava/lang/String;Ljava/lang/String;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class dev/rotalex/lutter/runtime/ResourceSelector {
