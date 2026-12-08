@@ -181,8 +181,8 @@ class DocumentResourcesTest {
 
     @Test
     fun `a locale the document does not declare falls back to the unqualified variant`() {
-        // `es-MX` is not `es`: the match is exact, and the fallback is the document's own.
-        assertEquals("Hello", resources.stringOrNull(ResourceId("r_greeting"), "es-MX"))
+        // `fr` is on no rung: exact misses, language misses, and the document's default answers.
+        assertEquals("Hello", resources.stringOrNull(ResourceId("r_greeting"), "fr"))
     }
 
     @Test
