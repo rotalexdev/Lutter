@@ -335,7 +335,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: smoke-screenshot
-          path: 'integration/generated-compile/build/screenshots/*.png'
+          path: |
+            integration/generated-compile/build/screenshots/*.png
+            app/editor/build/screenshots/*.png
           if-no-files-found: ignore
           retention-days: 14
 
