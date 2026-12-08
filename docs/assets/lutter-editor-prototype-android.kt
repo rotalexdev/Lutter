@@ -290,14 +290,6 @@ private fun CanvasArea(modifier: Modifier = Modifier) {
         ) {
             Text("m3.Text · r_greeting", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         }
-        Box(
-            Modifier.align(Alignment.TopEnd)
-                .clip(RoundedCornerShape(20.dp)).background(Panel)
-                .border(1.dp, Line, RoundedCornerShape(20.dp))
-                .padding(horizontal = 11.dp, vertical = 6.dp),
-        ) {
-            Text("Expanded · pinned", color = Accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-        }
     }
 }
 
