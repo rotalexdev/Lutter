@@ -35,7 +35,7 @@ class BuiltinActionSpecsTest {
         Schema.build<String, String, ActionSpec, String, String> { registerBuiltinActions() }
 
     @Test
-    fun `the seed set is the eleven ids the plan names, plus flow.await`() {
+    fun `the seed set is the eleven ids the plan names, plus the await action`() {
         assertEquals(
             MVP_IDS,
             schema.actions.all().map { it.id.value },
