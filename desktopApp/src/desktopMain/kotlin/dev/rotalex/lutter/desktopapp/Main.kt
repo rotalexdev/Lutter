@@ -266,8 +266,47 @@ private fun parseShortcut(text: String): KeyShortcut? {
     val parts: List<String> = text.lowercase().split('+').map { it.trim() }
     val keyName: String = parts.lastOrNull() ?: return null
     if (keyName.length != 1) return null
+    val key: Key = when (keyName[0].uppercaseChar()) {
+        'A' -> Key.A
+        'B' -> Key.B
+        'C' -> Key.C
+        'D' -> Key.D
+        'E' -> Key.E
+        'F' -> Key.F
+        'G' -> Key.G
+        'H' -> Key.H
+        'I' -> Key.I
+        'J' -> Key.J
+        'K' -> Key.K
+        'L' -> Key.L
+        'M' -> Key.M
+        'N' -> Key.N
+        'O' -> Key.O
+        'P' -> Key.P
+        'Q' -> Key.Q
+        'R' -> Key.R
+        'S' -> Key.S
+        'T' -> Key.T
+        'U' -> Key.U
+        'V' -> Key.V
+        'W' -> Key.W
+        'X' -> Key.X
+        'Y' -> Key.Y
+        'Z' -> Key.Z
+        '0' -> Key.Zero
+        '1' -> Key.One
+        '2' -> Key.Two
+        '3' -> Key.Three
+        '4' -> Key.Four
+        '5' -> Key.Five
+        '6' -> Key.Six
+        '7' -> Key.Seven
+        '8' -> Key.Eight
+        '9' -> Key.Nine
+        else -> return null
+    }
     return KeyShortcut(
-        key = Key(keyName[0].uppercaseChar()),
+        key = key,
         ctrl = "ctrl" in parts || "control" in parts,
         alt = "alt" in parts,
         shift = "shift" in parts,
