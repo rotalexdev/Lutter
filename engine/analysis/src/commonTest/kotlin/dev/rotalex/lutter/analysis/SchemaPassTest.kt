@@ -1,6 +1,9 @@
 package dev.rotalex.lutter.analysis
 
 import dev.rotalex.lutter.analysis.diagnostic.DiagnosticCodes
+import dev.rotalex.lutter.model.action.ActionSequence
+import dev.rotalex.lutter.model.action.ActionStep
+import dev.rotalex.lutter.model.doc.StateDecl
 import dev.rotalex.lutter.model.doc.EnumEntryDecl
 import dev.rotalex.lutter.model.doc.BreakpointClass
 import dev.rotalex.lutter.model.doc.BreakpointRow
@@ -19,6 +22,8 @@ import dev.rotalex.lutter.model.dsl.buildDocument
 import dev.rotalex.lutter.model.expr.Expr
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.expr.RefTarget
+import dev.rotalex.lutter.model.ids.ActionId
+import dev.rotalex.lutter.model.ids.StateId
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.PropertyKey
@@ -774,6 +779,77 @@ class SchemaPassTest {
         assertTrue(
             malformed.contains(DiagnosticCodes.ResourceLocaleMalformed.value),
             "a tag no platform could parse is refused where it is written, got $malformed",
+        )
+    }
+
+    @Test
+    fun `an async-bound state read in a modifier argument is refused`() {
+        // The applier evaluates synchronously with no scope to suspend in, so the read that
+        // is legal on a property would be a settled-value lie there (D47).
+        val resultId = StateId("s_result")
+        fun codesOf(readInModifier: Boolean): List<String> {
+            val document = buildDocument("demo") {
+                hostFunction("fetch", returns = TypeRef.Str, suspend = true)
+                page(
+                    name = "Home",
+                    route = "home",
+                    id = PageId("p_home"),
+                    state = listOf(
+                        StateDecl(resultId, "result", TypeRef.Str, initial = Value.Str("")),
+                        StateDecl(StateId("s_plain"), "plain", TypeRef.Float32, initial = Value.Float32(1f)),
+                    ),
+                ) {
+                    node(ColumnType) {
+                        val trigger = node(TextType) {
+                            prop("text", Value.Str("Fetch"))
+                            event(
+                                "onClick",
+                                ActionSequence(
+                                    listOf(
+                                        ActionStep(
+                                            ActionId("host.call"),
+                                            args = mapOf(
+                                                PropertyKey("name") to
+                                                    PropertyValue.Const(Value.Str("fetch")),
+                                                PropertyKey("result") to PropertyValue.Computed(
+                                                    Expr.Ref(RefTarget.State(resultId)),
+                                                ),
+                                            ),
+                                        ),
+                                    ),
+                                ),
+                            )
+                        }
+                        val read = node(TextType) {
+                            prop("text", Value.Str("Body"))
+                            if (readInModifier) {
+                                modifier(
+                                    "layout.weight",
+                                    mapOf(
+                                        PropertyKey("weight") to PropertyValue.Computed(
+                                            Expr.Ref(RefTarget.State(resultId)),
+                                        ),
+                                    ),
+                                )
+                            } else {
+                                computed("text", Expr.Ref(RefTarget.State(resultId)))
+                            }
+                        }
+                        slot("children", listOf(trigger, read))
+                    }
+                }
+            }
+            return analyzer.analyze(document).diagnostics.map { it.code.value }
+        }
+
+        val inModifier: List<String> = codesOf(readInModifier = true)
+        assertTrue(
+            inModifier.contains(DiagnosticCodes.AsyncNonSuspendRead.value),
+            "the modifier read is refused, got $inModifier",
+        )
+        assertTrue(
+            codesOf(readInModifier = false).none { it == DiagnosticCodes.AsyncNonSuspendRead.value },
+            "the same read on a property is the document's to make",
         )
     }
 
