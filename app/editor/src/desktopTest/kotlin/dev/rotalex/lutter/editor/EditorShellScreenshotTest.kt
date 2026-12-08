@@ -62,7 +62,7 @@ class EditorShellScreenshotTest {
         val output = File(OUTPUT_DIR).apply { mkdirs() }
         val schema = editorSchema()
         val session = session()
-        val preview = EditorPreview(session) { Analyzer(schema).analyze(it) }
+        val preview = EditorPreview(session, analyze = { Analyzer(schema).analyze(it) })
         val runtime = UiRuntime(
             RendererRegistryBuilder()
                 .apply {
