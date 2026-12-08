@@ -1,8 +1,8 @@
 # The forge CLI
 
-`forge` is the command-line front door of the engine. It validates UI documents and turns
-them into Kotlin source files. The tool is deliberately small: three commands, no
-configuration file, no state between runs.
+`forge` is the command-line front door of the engine. It validates UI documents, turns
+them into Kotlin source files and carries an older document to the current schema. The
+tool is deliberately small: four commands, no configuration file, no state between runs.
 
 This page describes the CLI as it exists in the code — command surface, flags, output, and
 the exit-code contract that scripts can rely on. Behavior here is pinned by tests in
@@ -162,6 +162,50 @@ Error component.unknown at nodes[3]: unknown component type 'TextCreativity'
 Each finding line names its severity, machine-readable code, source location, and message —
 the same catalog of codes the engine produces, [documented in the format specification](format-spec.md).
 
+A document written for a newer engine is the one decode failure `check` reports as a finding
+rather than a usage error, so a version mismatch is visible to a script that already reads
+diagnostics:
+
+```
+Error format.unsupported at document: schemaVersion 3 is newer than supported schemaVersion 2
+```
+
+stdout still carries the usual counts line and the exit code is `1` (`Rejected`); every other
+decode failure stays `2` (`Unusable`).
+
+### `forge migrate`
+
+```
+forge migrate <document.json> [--out <file>]
+```
+
+Reads a document at any `schemaVersion` the registered chain can reach the current one from,
+runs that chain, and writes the canonical envelope at the current version. A document that is
+already current is still rewritten canonically, so this is also the way to normalize bytes.
+
+Without `--out`, stdout carries the document and nothing else, so
+`forge migrate old.json > new.json` is a pipeline:
+
+```
+forge migrate old.json > new.json
+```
+
+The human-facing fact goes to stderr:
+
+```
+forge migrate: 'old.json' migrated from schemaVersion 1 to 2
+forge migrate: 'current.json' is already schemaVersion 2
+```
+
+With `--out`, the file is written and stdout stays empty. The command never edits its input
+in place; `forge migrate app.json --out app.json` is the explicit overwrite.
+
+Exit `0` on success and `2` when the file is missing, the JSON does not decode, or the
+document's `schemaVersion` is newer than this engine supports. A document older than the
+earliest chain entry is equally `2`: there is no path to carry it. Nothing here is
+`Rejected` — a migration is not a verdict about the document's content; `forge check` is the
+command that asks that question.
+
 ### `forge scaffold`
 
 ```
@@ -242,7 +286,7 @@ way, before any class is loaded.
 | Code | Meaning |
 |---|---|
 | `0` | Success — the operation completed. |
-| `1` | Rejected — the document is undecodable as a document or failed validation. |
+| `1` | Rejected — the document failed validation, or `check` could not evaluate it because it names a newer schema version. |
 | `2` | Unusable input — bad usage, unknown command, missing flags, or a file that cannot be read or decoded. |
 | `3` | Engine failure — the engine itself failed; not your document's fault. |
 
@@ -255,9 +299,12 @@ Concrete shapes you will meet:
 | Invocation | Result |
 |---|---|
 | `forge` with no arguments | Exit `2`; usage text on stderr. |
-| `forge lint` | Exit `2`; `unknown command 'lint' … known: generate, check`. |
+| `forge lint` | Exit `2`; `unknown command 'lint' … known: generate, check, migrate, scaffold`. |
 | `forge check missing.json` | Exit `2`; `forge check: no such file 'missing.json'`. |
 | `forge check corrupt.json` | Exit `2`; `forge check: cannot decode 'corrupt.json': <reason>`. |
+| `forge check future.json` | Exit `1`; `Error format.unsupported at document: schemaVersion 3 is newer than supported schemaVersion 2`. |
+| `forge migrate missing.json` | Exit `2`; `forge migrate: no such file 'missing.json'`. |
+| `forge migrate old.json` | Exit `0`; canonical current document on stdout, status line on stderr. |
 
 ## Argument-parsing rules
 
@@ -279,6 +326,9 @@ rules, all verified in tests:
 
 Everything the CLI does is also available programmatically: `tools/cli` is a thin shell over
 the engine modules (`model`, `schema`, `serialization`, `analysis`, `codegen`, `builtins`),
-and its command implementations (see `GenerateCommand.kt`, `CheckCommand.kt` and
-`ScaffoldCommand.kt` next to `Main.kt`) are about forty lines each. If you need check/generate semantics inside a Gradle
-task or an editor extension, those two files are the reference for composing the same calls.
+and its command implementations (see `GenerateCommand.kt`, `CheckCommand.kt`,
+`MigrateCommand.kt` and `ScaffoldCommand.kt` next to `Main.kt`) are about forty lines each.
+If you need check/generate semantics inside a Gradle task or an editor extension, those
+files are the reference for composing the same calls. The migration half is
+`serialization`'s `migrateEnvelope`, which returns the canonical text, the decoded document
+and the version it came from.
