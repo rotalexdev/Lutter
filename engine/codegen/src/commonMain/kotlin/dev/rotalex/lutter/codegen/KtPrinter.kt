@@ -353,6 +353,7 @@ public class KtPrinter(
                 " = " + renderExpr(stmt.value, indent, aliases)
             is KtStmt.When -> indentOf(indent) + renderWhen(stmt, indent, aliases)
             is KtStmt.If -> indentOf(indent) + renderIf(stmt, indent, aliases)
+            is KtStmt.Try -> indentOf(indent) + renderTry(stmt, indent, aliases)
             is KtStmt.Return -> indentOf(indent) +
                 (stmt.value?.let { "return " + renderExpr(it, indent, aliases) } ?: "return")
         }
@@ -382,6 +383,17 @@ public class KtPrinter(
         append("if (" + renderExpr(stmt.cond, indent, aliases) + ") {\n")
         for (inner in stmt.then) append(renderStmt(inner, indent + 1, aliases) + "\n")
         append(indentOf(indent) + "}")
+    }
+
+    private fun renderTry(stmt: KtStmt.Try, indent: Int, aliases: Map<String, String>): String = buildString {
+        append("try {\n")
+        for (inner in stmt.body) append(renderStmt(inner, indent + 1, aliases) + "\n")
+        append(indentOf(indent) + "}")
+        for (arm in stmt.catches) {
+            append(" catch (" + arm.name + ": " + renderExpr(arm.type, indent, aliases) + ") {\n")
+            for (inner in arm.body) append(renderStmt(inner, indent + 1, aliases) + "\n")
+            append(indentOf(indent) + "}")
+        }
     }
 
     // No `public` here: a local is not a declaration, and explicitApi governs declarations.
@@ -770,6 +782,13 @@ public class KtPrinter(
         is KtStmt.If -> {
             collectExprSymbols(stmt.cond, filePkg, seen)
             for (inner in stmt.then) collectStmtSymbols(inner, filePkg, seen)
+        }
+        is KtStmt.Try -> {
+            for (inner in stmt.body) collectStmtSymbols(inner, filePkg, seen)
+            for (arm in stmt.catches) {
+                collectExprSymbols(arm.type, filePkg, seen)
+                for (inner in arm.body) collectStmtSymbols(inner, filePkg, seen)
+            }
         }
     }
 

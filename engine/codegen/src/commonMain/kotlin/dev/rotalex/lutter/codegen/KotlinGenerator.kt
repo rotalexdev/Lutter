@@ -127,8 +127,13 @@ public class KotlinGenerator<A : Any, T : Any>(
     // are spelled from the set, and a leftover would branch the next document's screens.
     private var breakpoints: BreakpointSet? = null
 
-    private val rememberCoroutineScope: KotlinSymbol =
-        KotlinSymbol("androidx.compose.runtime", "rememberCoroutineScope")
+    private val rememberSymbol: KotlinSymbol = KotlinSymbol("androidx.compose.runtime", "remember")
+    private val DisposableEffectSymbol: KotlinSymbol =
+        KotlinSymbol("androidx.compose.runtime", "DisposableEffect")
+    private val CoroutineScopeSymbol: KotlinSymbol = KotlinSymbol("kotlinx.coroutines", "CoroutineScope")
+    private val SupervisorJobSymbol: KotlinSymbol = KotlinSymbol("kotlinx.coroutines", "SupervisorJob")
+    private val CancelSymbol: KotlinSymbol = KotlinSymbol("kotlinx.coroutines", "cancel")
+    private val DispatchersSymbol: KotlinSymbol = KotlinSymbol("kotlinx.coroutines", "Dispatchers")
 
     private val LazyItems: KotlinSymbol =
         KotlinSymbol("androidx.compose.foundation.lazy", "items")
@@ -748,7 +753,8 @@ public class KotlinGenerator<A : Any, T : Any>(
         // over. The set is written before the caller is emitted, which is what `generate`'s file
         // order exists for.
         val reads: Set<ActionReceiver> = drainReads()
-        componentReceivers[componentId] = reads.filter { receiverType(it) != null }.sortedBy { it.member }
+        componentReceivers[componentId] = withDispatcher(reads)
+            .filter { receiverType(it) != null }.sortedBy { it.member }
         val declared: List<KtParam> = componentParams(componentId, document) ?: return null
         val statements: List<KtStmt> = hoistAppState() +
             emitter.componentLocals(held).orEmpty() +
@@ -898,7 +904,7 @@ public class KotlinGenerator<A : Any, T : Any>(
      * one's screens declare.
      */
     private fun recordDemand(page: PageId, reads: Set<ActionReceiver>): Unit {
-        screenReceivers.getOrPut(page) { mutableSetOf() } += reads
+        screenReceivers.getOrPut(page) { mutableSetOf() } += withDispatcher(reads)
     }
 
     private val screenReceivers: MutableMap<PageId, MutableSet<ActionReceiver>> = mutableMapOf()
@@ -933,6 +939,7 @@ public class KotlinGenerator<A : Any, T : Any>(
         ActionReceiver.Snackbars -> KotlinSymbol(options.basePackage, ReservedCodegenNames.SnackbarHostName)
         ActionReceiver.Dialogs -> KotlinSymbol(options.basePackage, ReservedCodegenNames.DialogHostName)
         ActionReceiver.Host -> KotlinSymbol(options.basePackage, ReservedCodegenNames.AppHostName)
+        ActionReceiver.Dispatcher -> KotlinSymbol("kotlinx.coroutines", "CoroutineDispatcher")
     }
 
     /**
@@ -942,13 +949,24 @@ public class KotlinGenerator<A : Any, T : Any>(
      * otherwise be handed three it never passes, and a required parameter nothing supplies is a
      * screen its own `AppRoot` cannot call. Sorted so two runs over one document agree.
      */
-    private fun environmentParams(reads: Set<ActionReceiver>): List<KtParam> =
-        reads.sortedBy { it.member }
+    private fun environmentParams(reads: Set<ActionReceiver>): List<KtParam> {
+        val effective: Set<ActionReceiver> = withDispatcher(reads)
+        return effective.sortedBy { it.member }
             .mapNotNull { receiver ->
                 receiverType(receiver)?.let { type ->
-                    KtParam(receiver.member, KtExpr.Ref(KtSymbolRef(type)), null)
+                    val default: KtExpr? = if (receiver == ActionReceiver.Dispatcher) {
+                        KtExpr.Snippet("Dispatchers.Main", listOf(DispatchersSymbol))
+                    } else {
+                        null
+                    }
+                    KtParam(receiver.member, KtExpr.Ref(KtSymbolRef(type)), default)
                 }
             }
+    }
+
+    /** A launched sequence also reads the dispatcher its scope runs on (D47). */
+    private fun withDispatcher(reads: Set<ActionReceiver>): Set<ActionReceiver> =
+        if (ActionReceiver.Scope in reads) reads + ActionReceiver.Dispatcher else reads
 
     /**
      * `val scope = rememberCoroutineScope()` when a handler launched a coroutine.
@@ -958,13 +976,58 @@ public class KotlinGenerator<A : Any, T : Any>(
      */
     private fun actionLocals(reads: Set<ActionReceiver>): List<KtStmt> {
         if (ActionReceiver.Scope !in reads) return emptyList()
+        // The scope runs on the dispatcher's parameter (D47) and dies with the composition,
+        // the same lifetime rememberCoroutineScope gave it — leaving the page cancels what
+        // the page launched, which is the cancellation wiring on navigation.
         return listOf(
             KtStmt.LocalProperty(
                 name = ActionReceiver.Scope.member,
                 type = null,
                 mutable = false,
-                initializer = KtExpr.Call(KtExpr.Ref(KtSymbolRef(rememberCoroutineScope)), emptyList()),
+                initializer = KtExpr.Call(
+                    KtExpr.Ref(KtSymbolRef(rememberSymbol)),
+                    listOf(KtArg(null, KtExpr.Name(ActionReceiver.Dispatcher.member))),
+                    KtExpr.Lambda(
+                        emptyList(),
+                        listOf(
+                            KtStmt.Expr(
+                                KtExpr.Snippet(
+                                    "CoroutineScope(dispatcher + SupervisorJob())",
+                                    listOf(CoroutineScopeSymbol, SupervisorJobSymbol),
+                                ),
+                            ),
+                        ),
+                    ),
+                ),
                 delegate = null,
+            ),
+            KtStmt.Expr(
+                KtExpr.Call(
+                    KtExpr.Ref(KtSymbolRef(DisposableEffectSymbol)),
+                    listOf(KtArg(null, KtExpr.Name(ActionReceiver.Scope.member))),
+                    KtExpr.Lambda(
+                        emptyList(),
+                        listOf(
+                            KtStmt.Expr(
+                                KtExpr.Call(
+                                    KtExpr.Name("onDispose"),
+                                    emptyList(),
+                                    KtExpr.Lambda(
+                                        emptyList(),
+                                        listOf(
+                                            KtStmt.Expr(
+                                                KtExpr.Snippet(
+                                                    "scope.cancel()",
+                                                    listOf(CancelSymbol),
+                                                ),
+                                            ),
+                                        ),
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ),
+                ),
             ),
         )
     }
@@ -1097,6 +1160,16 @@ public class KotlinGenerator<A : Any, T : Any>(
         is KtStmt.If -> KtStmt.If(
             cond = collapseAppStateRead(statement.cond),
             then = statement.then.map { collapseAppStateRead(it) },
+        )
+        is KtStmt.Try -> KtStmt.Try(
+            body = statement.body.map { collapseAppStateRead(it) },
+            catches = statement.catches.map { arm ->
+                KtStmt.Try.Catch(
+                    arm.name,
+                    collapseAppStateRead(arm.type),
+                    arm.body.map { collapseAppStateRead(it) },
+                )
+            },
         )
     }
 
