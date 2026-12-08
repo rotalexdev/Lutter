@@ -46,8 +46,9 @@ class FreeformAcceptanceTest {
         assertIs<CommandResult.Ok>(session.moveBy(setOf(FIRST, SECOND), 40f, 24f))
         assertIs<CommandResult.Ok>(session.resizeBy(FIRST, width = 120f, height = 48f, shiftX = 0f, shiftY = 0f))
 
-        // The placement is a modifier on the node, so the document is still a v1 document and the
-        // runtime's own applier draws it — no coordinate field was added to the format.
+        // The placement is a modifier on the node, so the document is still a current
+        // (schemaVersion 2) one and the runtime's own applier draws it — no coordinate field
+        // was added to the format.
         assertEquals(40f, dp(offsetOf(session, FIRST), Placement.x))
         assertEquals(24f, dp(offsetOf(session, FIRST), Placement.y))
         assertEquals(40f, dp(offsetOf(session, SECOND), Placement.x))
