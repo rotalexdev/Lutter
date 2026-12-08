@@ -58,9 +58,9 @@ class OperatorsTest {
             eval(arithmetic(BinaryOp.Add, Value.Int32(1), Value.Float64(1.5)))
         }
 
-        val message = failure.message
-        assertTrue(message?.contains("no implicit numeric conversion") == true, message.orEmpty())
-        assertTrue(message?.contains("num.toDouble") == true, message.orEmpty())
+        val message = failure.message.orEmpty()
+        assertTrue(message.contains("no implicit numeric conversion") == true, message)
+        assertTrue(message.contains("num.toDouble") == true, message)
     }
 
     @Test
@@ -102,8 +102,8 @@ class OperatorsTest {
             eval(arithmetic(BinaryOp.Lt, Value.Str("a"), Value.Str("b")), TypeRef.Bool)
         }
 
-        val message = failure.message
-        assertTrue(message?.contains("text comparison is limited to ==") == true, message.orEmpty())
+        val message = failure.message.orEmpty()
+        assertTrue(message.contains("text comparison is limited to ==") == true, message)
     }
 
     // ---------------------------------------------------------------------------------

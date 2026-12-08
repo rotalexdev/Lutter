@@ -41,6 +41,7 @@ import dev.rotalex.lutter.schema.overlay.SchemaOverlay
  */
 public class Analyzer<A : Any, F : Any, T : Any>(
     private val schema: SchemaView<ComponentSpec, ModifierSpec, A, F, T>,
+    private val limits: PerformanceLimits = PerformanceLimits(),
 ) {
 
     /**
@@ -129,7 +130,8 @@ public class Analyzer<A : Any, F : Any, T : Any>(
         // node changing — the one exception is the structural family below — and a node finding
         // survives only when its node is outside the closure and the table still holds it.
         //
-        // `struct.*` is the exception because the structural pass does not run at all in this
+        // `struct.*` (and `perf.*`, whose metrics are graph claims the same edit cannot move
+        // either) is the exception because the structural pass does not run at all in this
         // mode: a property or modifier edit cannot add, remove, reorder or re-parent a node, so
         // every graph claim the previous run made — including the ones with no node, like a
         // missing root — is still true of this document.
@@ -137,6 +139,7 @@ public class Analyzer<A : Any, F : Any, T : Any>(
             val closure: DirtyNodes = dirtySet
             findings.filter { finding ->
                 if (finding.code.value.startsWith(STRUCTURAL_CODE_PREFIX)) return@filter true
+                if (finding.code.value.startsWith(PERF_CODE_PREFIX)) return@filter true
                 val nodeId = finding.location.nodeId ?: return@filter false
                 nodeId !in closure && document.nodes[nodeId] != null
             }
@@ -193,7 +196,7 @@ public class Analyzer<A : Any, F : Any, T : Any>(
         val passes = mutableListOf<AnalysisPass>()
         // The structural pass is the one walk whose answer a property or modifier edit cannot
         // change, so the carry path does not pay for it; its findings come across above.
-        if (!carrying) passes += StructuralPass()
+        if (!carrying) passes += StructuralPass(limits = limits)
         passes += SchemaPass(view, scopes, visit)
         passes += ReferencePass(view, visit)
         for (pass in passes) {
@@ -286,3 +289,4 @@ private class CarriedTypings(
 
 /** The diagnostic-code prefix the structural pass owns — `pass/StructuralPass.kt`'s family. */
 private const val STRUCTURAL_CODE_PREFIX: String = "struct."
+private const val PERF_CODE_PREFIX: String = "perf."

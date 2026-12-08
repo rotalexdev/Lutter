@@ -44,6 +44,16 @@ public object DiagnosticCodes {
     public val PropDefaultShadowed: DiagnosticCode = DiagnosticCode("prop.default_shadowed")
     public val ValueNonFinite: DiagnosticCode = DiagnosticCode("value.non_finite")
     public val ModifierUnknown: DiagnosticCode = DiagnosticCode("modifier.unknown")
+
+    /**
+     * A modifier the target component's `ModifierPolicy` does not accept. Distinct from
+     * `modifier.unknown` (the type is not registered at all) and from `modifier.scope_missing`
+     * (the type exists but the slot provides no scope it needs): here the modifier is known and
+     * in scope, and the component simply refuses it — up to `ModifierPolicy.None`, which is how
+     * a binding without a modifier parameter (`m3.Dialog`) states that fact in its spec rather
+     * than in prose.
+     */
+    public val ModifierNotAllowed: DiagnosticCode = DiagnosticCode("modifier.not_allowed")
     public val ModifierScopeMissing: DiagnosticCode = DiagnosticCode("modifier.scope_missing")
     public val ModifierArgInvalid: DiagnosticCode = DiagnosticCode("modifier.arg_invalid")
     public val RefDangling: DiagnosticCode = DiagnosticCode("ref.dangling")
@@ -125,4 +135,14 @@ public object DiagnosticCodes {
      * which is a fact about the type and not about the component that carries it.
      */
     public val CodegenNoTypeSpelling: DiagnosticCode = DiagnosticCode("codegen.no_type_spelling")
+
+    /**
+     * The Phase 26 scale rows (§29), emitted by pass 1 because each is a claim about the whole
+     * graph, not about one node's schema fit. Every metric carries a warning band and an error
+     * ceiling (PerformanceLimits); only the ceiling fails a document, which is what makes a
+     * thousand-child column a red CI job rather than a note on a green one.
+     */
+    public val PerfLargeColumn: DiagnosticCode = DiagnosticCode("perf.large_column")
+    public val PerfDeepNesting: DiagnosticCode = DiagnosticCode("perf.deep_nesting")
+    public val PerfNodeBudget: DiagnosticCode = DiagnosticCode("perf.node_budget")
 }

@@ -1,6 +1,7 @@
 package dev.rotalex.lutter.editor
 
 import androidx.window.core.layout.WindowSizeClass
+import androidx.window.core.layout.computeWindowSizeClass
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -17,9 +18,9 @@ class AdaptiveCapabilityTest {
 
     @Test
     fun `the window size class resolves on this target and splits the three layouts`() {
-        val compact = WindowSizeClass.compute(dpWidth = 320f, dpHeight = 500f)
-        val medium = WindowSizeClass.compute(dpWidth = 700f, dpHeight = 500f)
-        val expanded = WindowSizeClass.compute(dpWidth = 1024f, dpHeight = 768f)
+        val compact = WindowSizeClass.BREAKPOINTS_V1.computeWindowSizeClass(widthDp = 320f, heightDp = 500f)
+        val medium = WindowSizeClass.BREAKPOINTS_V1.computeWindowSizeClass(widthDp = 700f, heightDp = 500f)
+        val expanded = WindowSizeClass.BREAKPOINTS_V1.computeWindowSizeClass(widthDp = 1024f, heightDp = 768f)
 
         assertFalse(compact.isWidthAtLeastBreakpoint(600), "320dp is compact")
         assertTrue(medium.isWidthAtLeastBreakpoint(600), "700dp is at least medium")

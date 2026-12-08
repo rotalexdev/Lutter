@@ -7,6 +7,7 @@ import dev.rotalex.lutter.model.type.TypeRef
 import dev.rotalex.lutter.schema.component.Category
 import dev.rotalex.lutter.schema.component.CodegenBinding
 import dev.rotalex.lutter.schema.component.ComponentSpec
+import dev.rotalex.lutter.schema.component.EmitCase
 import dev.rotalex.lutter.schema.component.KotlinSymbol
 import dev.rotalex.lutter.schema.component.PropertySpec
 import dev.rotalex.lutter.schema.component.ValueEmit
@@ -39,8 +40,10 @@ public object ImageSpec {
     /**
      * The accessibility text for the image, or nothing.
      *
-     * Material's `contentDescription: String?` — the null spell is an omitted parameter,
-     * which is this wave's rule for optionals.
+     * Material's `contentDescription: String?`, absent when the node carries no label.
+     * Unlike most optionals the parameter cannot be omitted at the call site (Foundation's
+     * `Image` gives it no default), so the binding spells the absent label as `null` through
+     * a catch-all emission case.
      */
     public val contentDescription: PropertySpec<String> =
         prop("contentDescription", TypeRef.Str)
@@ -60,7 +63,20 @@ public object ImageSpec {
             // `painter` (spelled painterResource(Res.drawable.<name>) by the resource
             // strategy — a painter, not a bitmap), and the fit prop binds `contentScale`.
             param("painter", from = source, emit = ValueEmit.Resource)
-            param("contentDescription", from = contentDescription)
+            // Foundation's `Image(painter, contentDescription, ...)` has no default for the
+            // description, so omitting the parameter (the usual optional spelling) does not
+            // compile: the catch-all case spells the null the renderer draws instead. The
+            // fuzz batch caught exactly this on seeds whose documents label no image.
+            param(
+                "contentDescription",
+                from = contentDescription,
+                emit = ValueEmit.Cases(
+                    listOf(
+                        EmitCase(setOf(contentDescription.key), "{contentDescription}"),
+                        EmitCase(emptySet(), "null"),
+                    ),
+                ),
+            )
             param("contentScale", from = fit)
         }
     }

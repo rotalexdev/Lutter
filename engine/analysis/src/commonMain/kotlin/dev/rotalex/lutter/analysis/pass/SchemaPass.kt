@@ -35,6 +35,7 @@ import dev.rotalex.lutter.schema.component.Cardinality
 import dev.rotalex.lutter.schema.component.ChildFilter
 import dev.rotalex.lutter.schema.component.CodegenBinding
 import dev.rotalex.lutter.schema.component.ComponentSpec
+import dev.rotalex.lutter.schema.component.ModifierPolicy
 import dev.rotalex.lutter.schema.component.PropertyRule
 import dev.rotalex.lutter.schema.component.ScopeId
 import dev.rotalex.lutter.schema.component.ValueEmit
@@ -106,7 +107,7 @@ internal class SchemaPass(
             checkIcons(document, node, spec, diags)
             checkA11y(document, node, spec, diags)
             checkSlots(document, node, spec, diags)
-            checkModifiers(document, node, scopes(id), diags)
+            checkModifiers(document, node, spec, scopes(id), diags)
         }
         checkThemeDefaults(document, explicit, diags)
         checkResources(document, diags)
@@ -735,6 +736,7 @@ internal class SchemaPass(
     private fun checkModifiers(
         document: UiDocument,
         node: Node,
+        spec: ComponentSpec,
         scopes: Set<ScopeId>,
         diags: MutableList<Diagnostic>,
     ) {
@@ -746,6 +748,24 @@ internal class SchemaPass(
                     DiagnosticLocation(nodeId = node.id, modifierIndex = index),
                     "Unknown modifier type '${entry.type}' (node '${node.id}')",
                     mapOf("node" to node.id.value, "modifier" to entry.type.value),
+                )
+                continue
+            }
+            // The component's own policy first: a modifier it refuses is refused outright,
+            // whatever the modifier's arguments or scope — `m3.Dialog` (`ModifierPolicy.None`)
+            // has no modifier parameter for codegen to receive one through.
+            val allowed = when (val policy = spec.modifiers) {
+                ModifierPolicy.All -> true
+                ModifierPolicy.None -> false
+                is ModifierPolicy.Only -> entry.type in policy.types
+                is ModifierPolicy.Except -> entry.type !in policy.types
+            }
+            if (!allowed) {
+                diags += Diagnostic(
+                    Severity.Error, DiagnosticCodes.ModifierNotAllowed,
+                    DiagnosticLocation(nodeId = node.id, modifierIndex = index),
+                    "Component '${node.type}' does not accept modifier '${entry.type}' (node '${node.id}')",
+                    mapOf("node" to node.id.value, "modifier" to entry.type.value, "type" to node.type.value),
                 )
                 continue
             }

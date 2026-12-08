@@ -44,12 +44,13 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.VerticalDivider
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -221,11 +222,28 @@ public fun EditorShell(
     var sheetModel: InspectorModel? by remember { mutableStateOf(null) }
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
-    val paletteSheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val inspectorSheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val codeSheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val actionsSheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val statesSheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    // The non-deprecated spelling of the old `rememberModalBottomSheetState(skipPartiallyExpanded
+    // = true)`: hidden-or-expanded is exactly what skipping the partially expanded anchor meant.
+    val paletteSheet = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
+    val inspectorSheet = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
+    val codeSheet = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
+    val actionsSheet = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
+    val statesSheet = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
 
     // A tap on the page's margin, or a delete, can take the selection away while the inspector
     // sheet is open over the canvas. The sheet must leave the way Material says a sheet leaves —

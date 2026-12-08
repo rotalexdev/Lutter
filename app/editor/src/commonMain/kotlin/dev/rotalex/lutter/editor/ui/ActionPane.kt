@@ -228,8 +228,9 @@ internal fun ActionPane(
         }
 
         graph.selected()?.let { step ->
-            val spec = session.schema.actions[step.action] as? ActionSpec
-            if (spec != null) {
+            // `session.schema` binds the actions registry to `ActionSpec`, so the lookup is
+            // already the spec: no cast, and no second null test to warn about.
+            session.schema.actions[step.action]?.let { spec ->
                 ArgumentSection(
                     session = session,
                     document = document,

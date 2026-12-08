@@ -534,7 +534,8 @@ class EditorScreenTest {
         // `LaunchedEffect` got its turn.
         val resolved = preview.refresh()
         assertTrue(resolved is PreviewState.Refused, "the fixture must not resolve: $resolved")
-        val named = (resolved as PreviewState.Refused).diagnostics
+        // The assertTrue above smart-casts `resolved`; restating the cast is the warning -Werror caught.
+        val named = resolved.diagnostics
             .filter { it.location.nodeId == NodeId("n_go") }
         assertTrue(
             named.any { it.location.path == listOf("step0") },

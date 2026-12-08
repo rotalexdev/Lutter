@@ -1533,8 +1533,12 @@ public class KotlinGenerator<A : Any, T : Any>(
             if (present.isEmpty()) {
                 // A literal has nothing to be valueful about: it exists to name a required
                 // argument the spec declares no property for, so absence of sources is its
-                // normal shape and the parameter stays.
-                if (param.emit is ValueEmit.Literal) kept += KeptParam(param, present)
+                // normal shape and the parameter stays. A cases emission with a catch-all
+                // case (no preconditions) is the same shape from the other side: the absent
+                // sources are what the catch-all spells, as `m3.Image`'s null description.
+                val catchAll: Boolean = (param.emit as? ValueEmit.Cases)
+                    ?.cases?.any { it.whenPresent.isEmpty() } == true
+                if (param.emit is ValueEmit.Literal || catchAll) kept += KeptParam(param, present)
                 continue
             }
             if (param.omitWhenDefault && present.all { isDefault(node, it) }) continue
@@ -1915,6 +1919,32 @@ public class KotlinGenerator<A : Any, T : Any>(
         }
         if (constant is Value.Enum) return enumLiteral(constant.entry, declared, prop.key, node, entries)
         if (constant is Value.Plural) return pluralValue(constant, node)
+        // An empty list literal has no element to infer from, and what surrounds it may give
+        // it no type either (`items(listOf())` in a lazy slot is the fuzz batch's shape): the
+        // declared property type is the only spelling of the element, so an empty list spells
+        // `listOf<Element>()` whenever the property declares one.
+        if (constant is Value.ListOf && constant.items.isEmpty()) {
+            val declaredElement: TypeRef? = (declared.firstOrNull { it.key == prop.key }?.type as? TypeRef.ListOf)?.element
+            if (declaredElement != null) {
+                return when (val spelling = KotlinTypes.spellingFor(declaredElement)) {
+                    is TypeSpelling.Spelled -> KtExpr.Call(
+                        callee = KtExpr.TypeApplication(
+                            KtExpr.Ref(KtSymbolRef(KotlinSymbol("kotlin.collections", "listOf"))),
+                            listOf(spelling.expr),
+                        ),
+                        args = emptyList(),
+                    )
+                    is TypeSpelling.Unspelled -> {
+                        refuse(
+                            DiagnosticCodes.CodegenNoTypeSpelling,
+                            node,
+                            "An empty list of '" + declaredElement.serialTag + "' has no spelling: " + spelling.reason,
+                        )
+                        null
+                    }
+                }
+            }
+        }
         // Null for everything that is not a token, and refused for a token whose provenance is
         // gone: pass 7 attaches one to every constant token, so a null here is a lost record
         // rather than a document fault, and the printer answers a token with no provenance by

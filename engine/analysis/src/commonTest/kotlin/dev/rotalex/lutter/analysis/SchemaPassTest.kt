@@ -41,6 +41,7 @@ import dev.rotalex.lutter.schema.component.Cardinality
 import dev.rotalex.lutter.schema.component.SlotSpec
 import dev.rotalex.lutter.schema.component.ComponentSpec
 import dev.rotalex.lutter.schema.component.KotlinSymbol
+import dev.rotalex.lutter.schema.component.ModifierPolicy
 import dev.rotalex.lutter.schema.component.ValueEmit
 import dev.rotalex.lutter.schema.component.component
 import dev.rotalex.lutter.schema.component.componentSpec
@@ -401,6 +402,44 @@ class SchemaPassTest {
         assertTrue(codes.none { it == DiagnosticCodes.ModifierUnknown.value }, "got $codes")
         assertTrue(codes.none { it == DiagnosticCodes.ModifierScopeMissing.value }, "got $codes")
         assertTrue(codes.none { it == DiagnosticCodes.ModifierArgInvalid.value }, "got $codes")
+        assertTrue(codes.none { it == DiagnosticCodes.ModifierNotAllowed.value }, "got $codes")
+    }
+
+    @Test
+    fun `a modifier on a component that refuses modifiers reports not allowed`() {
+        val sealedType = ComponentType("test.Sealed")
+        val sealedSchema =
+            Schema.build<ComponentSpec, ModifierSpec, String, String, String> {
+                walkingSkeleton()
+                component(
+                    componentSpec(sealedType, 1) {
+                        metadata("Sealed", Category.Basic)
+                        modifiers(ModifierPolicy.None)
+                        composeCall(KotlinSymbol("test", "Sealed"))
+                    },
+                )
+            }
+        val sealedAnalyzer: Analyzer<String, String, String> = Analyzer(sealedSchema)
+
+        fun sealedCodes(withModifier: Boolean): List<String> =
+            sealedAnalyzer.analyze(
+                homeDocument {
+                    node(sealedType) {
+                        if (withModifier) {
+                            modifier(PaddingType, mapOf(PropertyKey("all") to constOf(Value.Dp(4f))))
+                        }
+                    }
+                },
+            ).diagnostics.map { it.code.value }
+
+        assertTrue(
+            sealedCodes(true).contains(DiagnosticCodes.ModifierNotAllowed.value),
+            "got ${sealedCodes(true)}",
+        )
+        assertTrue(
+            sealedCodes(false).none { it == DiagnosticCodes.ModifierNotAllowed.value },
+            "got ${sealedCodes(false)}",
+        )
     }
 
     @Test

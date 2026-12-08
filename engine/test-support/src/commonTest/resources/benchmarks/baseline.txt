@@ -16,7 +16,9 @@
 # millisecond would be worse than a missing one: the nightly alert W7 builds on this would
 # then compare against numbers that were never taken.
 #
-# To record: run the harness with -Dforge.benchmark=record and paste what it prints.
+# To record: run the harness with -Plutter.benchmark=record and paste what it prints.
+# (The system property is `lutter.benchmark`; an earlier copy of this note named a
+# `forge.benchmark` property nothing ever read.)
 #
 forge-benchmark-baseline 1
 baseSeed 1

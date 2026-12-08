@@ -68,7 +68,7 @@ class CommandLegalityTest {
 
             assertTrue(result is CommandResult.Rejected, "${case.name}: expected a rejection, got $result")
 
-            val reasons: List<Diagnostic> = (result as CommandResult.Rejected).reasons
+            val reasons: List<Diagnostic> = result.reasons
             val codes: List<DiagnosticCode> = reasons.map { it.code }
 
             assertTrue(case.expected in codes, "${case.name}: expected ${case.expected} among $codes")
@@ -104,7 +104,7 @@ class CommandLegalityTest {
         )
 
         assertTrue(rejected is CommandResult.Rejected)
-        assertEquals(EditCodes.NoParent, (rejected as CommandResult.Rejected).reasons.single().code)
+        assertEquals(EditCodes.NoParent, rejected.reasons.single().code)
     }
 
     /**
