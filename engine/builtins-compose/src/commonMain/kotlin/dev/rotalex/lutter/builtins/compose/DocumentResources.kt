@@ -158,13 +158,28 @@ public class DocumentResources(
      */
     private fun selectByLocaleLadder(declaration: ResourceDecl, locale: String): ResourceVariant? {
         val language: String = languageOf(locale)
-        val rungs: List<Set<Qualifier>> = buildList {
-            add(environmentQualifiers + Qualifier.Locale(locale))
-            if (language != locale) add(environmentQualifiers + Qualifier.Locale(language))
-            add(environmentQualifiers)
+        val rungs: List<String?> = buildList {
+            add(locale)
+            if (language != locale) add(language)
+            add(null)
         }
-        for (qualifiers in rungs) {
-            ResourceSelector.select(declaration, qualifiers)?.let { return it }
+        for (rung in rungs) {
+            val eligible: List<ResourceVariant> = declaration.variants.filter { variant ->
+                val locales: List<Qualifier.Locale> =
+                    variant.qualifiers.filterIsInstance<Qualifier.Locale>()
+                if (rung == null) {
+                    locales.isEmpty()
+                } else {
+                    locales.singleOrNull()?.tag == rung
+                }
+            }
+            if (eligible.isEmpty()) continue
+            val environment: Set<Qualifier> = if (rung == null) {
+                environmentQualifiers
+            } else {
+                environmentQualifiers + Qualifier.Locale(rung)
+            }
+            ResourceSelector.select(declaration.copy(variants = eligible), environment)?.let { return it }
         }
         return null
     }
