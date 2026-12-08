@@ -583,7 +583,10 @@ private fun StepRow(
     val down: String? = slot?.let { current ->
         graph.slots.firstOrNull { it.parent == current.parent && it.index == current.index + 1 }?.address
     }?.takeIf { graph.node(it) != null }
-    val wrapChoice: ActionChoice? = choices.firstOrNull { it.wrapBranch != null }
+    // The wrap gesture is the conditional's: flow.await also carries branches, but wrapping
+    // a step into its then arm would bury the step past the call it was meant to await.
+    val wrapChoice: ActionChoice? = choices.firstOrNull { it.id.value == "flow.if" }
+        ?: choices.firstOrNull { it.wrapBranch != null }
 
     val failed = findings.any { it.severity == Severity.Error }
 

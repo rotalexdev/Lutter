@@ -310,6 +310,11 @@ class CodegenGoldenTest {
     }
 
     @Test
+    fun `flow_await generates the committed golden`() {
+        fixture("flow_await")
+    }
+
+    @Test
     fun `theme_dark generates the committed golden`() {
         fixture("theme_dark")
     }
@@ -609,6 +614,7 @@ class CodegenGoldenTest {
             "plural_items",
             "theme_dark",
             "async_host",
+            "flow_await",
         )
     }
 }

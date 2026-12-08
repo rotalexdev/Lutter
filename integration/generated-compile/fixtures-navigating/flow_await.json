@@ -1,0 +1,115 @@
+{
+  "format": "forge.ui-document",
+  "formatVersion": 1,
+  "schemaVersion": 1,
+  "payload": {
+    "app": {"packageName": "com.example.conformance", "startPage": "p_home"},
+    "components": {},
+    "hostFunctions": [
+      {"name": "fetch", "params": [], "returns": {"type": "str"}, "suspend": true}
+    ],
+    "meta": {"name": "FlowAwait"},
+    "nodes": {
+      "n_button": {
+        "id": "n_button",
+        "events": {
+          "onClick": {
+            "steps": [
+              {
+                "action": "flow.await",
+                "branches": {
+                  "call": {
+                    "steps": [
+                      {
+                        "action": "host.call",
+                        "args": {
+                          "name": {"type": "const", "value": {"type": "str", "v": "fetch"}},
+                          "result": {
+                            "type": "expr",
+                            "expr": {"type": "ref", "target": {"type": "state", "id": "s_result"}}
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "then": {
+                    "steps": [
+                      {
+                        "action": "state.set",
+                        "args": {
+                          "target": {
+                            "type": "expr",
+                            "expr": {"type": "ref", "target": {"type": "state", "id": "s_note"}}
+                          },
+                          "value": {"type": "const", "value": {"type": "str", "v": "ok"}}
+                        }
+                      }
+                    ]
+                  },
+                  "error": {
+                    "steps": [
+                      {
+                        "action": "state.set",
+                        "args": {
+                          "target": {
+                            "type": "expr",
+                            "expr": {"type": "ref", "target": {"type": "state", "id": "s_note"}}
+                          },
+                          "value": {"type": "const", "value": {"type": "str", "v": "failed"}}
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "slots": {"content": ["n_fetch"]},
+        "type": "m3.Button"
+      },
+      "n_fetch": {
+        "id": "n_fetch",
+        "props": {"text": {"type": "const", "value": {"type": "str", "v": "Fetch"}}},
+        "type": "m3.Text"
+      },
+      "n_note": {
+        "id": "n_note",
+        "props": {
+          "text": {
+            "type": "expr",
+            "expr": {"type": "ref", "target": {"type": "state", "id": "s_note"}}
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_result": {
+        "id": "n_result",
+        "props": {
+          "text": {
+            "type": "expr",
+            "expr": {"type": "ref", "target": {"type": "state", "id": "s_result"}}
+          }
+        },
+        "type": "m3.Text"
+      },
+      "n_root": {
+        "id": "n_root",
+        "slots": {"children": ["n_button", "n_note", "n_result"]},
+        "type": "core.Column"
+      }
+    },
+    "pages": {
+      "p_home": {
+        "id": "p_home",
+        "name": "Home",
+        "root": "n_root",
+        "route": "home",
+        "state": [
+          {"id": "s_result", "name": "result", "type": {"type": "str"}, "initial": {"type": "str", "v": ""}},
+          {"id": "s_note", "name": "note", "type": {"type": "str"}, "initial": {"type": "str", "v": ""}}
+        ]
+      }
+    }
+  }
+}

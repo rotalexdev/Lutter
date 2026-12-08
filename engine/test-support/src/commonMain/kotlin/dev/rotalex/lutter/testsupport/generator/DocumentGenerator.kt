@@ -1283,10 +1283,10 @@ public class DocumentGenerator(
     }
 
     /**
-     * One action step, drawn from the eleven registers analysis can check without a runtime.
+     * One action step, drawn from the twelve registers analysis can check without a runtime.
      *
-     * Every arm is written out in full rather than half: the schema registers eleven actions —
-     * §11.4's six and §12:964's wave-two five — and all eleven are here, because an action a
+     * Every arm is written out in full rather than half: the schema registers twelve actions —
+     * §11.4's six, §12:964's wave-two five and Phase 24's await — and all twelve are here, because an action a
      * generator never writes is an action `RoundTripPropertyTest` and `PatchInversePropertyTest`
      * would only ever meet in a hand-written fixture. `nav.navigate` is the constrained one —
      * §13.1 makes the target's `ParamDecl`s the step's arguments, so it may only name a page
@@ -1392,13 +1392,34 @@ public class DocumentGenerator(
             // positional rule is checked against an empty list, so "passes nothing" reads the
             // same way for a zero-parameter function and a two-parameter one and only one of
             // them is right.
-            options += ActionStep(
+            val hostCall = ActionStep(
                 action = HOST_CALL,
                 args = mapOf(
                     PropertyKey("name") to PropertyValue.Const(Value.Str(host.name)),
                     PropertyKey("args") to PropertyValue.Const(
                         Value.ListOf(host.params.map { Value.Str("gen") }),
                     ),
+                ),
+            )
+            options += hostCall
+            // `flow.await` around the same call: the arm bodies are steps the generator can
+            // already spell, so the await takes the same constrained shapes as its neighbours.
+            options += ActionStep(
+                action = AWAIT,
+                branches = mapOf(
+                    BranchName("call") to ActionSequence(listOf(hostCall)),
+                    BranchName("then") to ActionSequence(
+                        listOf(
+                            ActionStep(
+                                action = SHOW_SNACKBAR,
+                                args = mapOf(
+                                    PropertyKey("message") to
+                                        PropertyValue.Computed(strExpression(scope, 0)),
+                                ),
+                            ),
+                        ),
+                    ),
+                    BranchName("error") to ActionSequence(listOf(ActionStep(NAV_BACK))),
                 ),
             )
         }
@@ -1580,6 +1601,7 @@ public class DocumentGenerator(
         val NAV_BACK: ActionId = ActionId("nav.back")
         val SET_STATE: ActionId = ActionId("state.set")
         val CONDITIONAL: ActionId = ActionId("flow.if")
+        val AWAIT: ActionId = ActionId("flow.await")
         val HOST_CALL: ActionId = ActionId("host.call")
         val SHOW_SNACKBAR: ActionId = ActionId("ui.showSnackbar")
         val TOGGLE: ActionId = ActionId("state.toggle")

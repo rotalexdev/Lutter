@@ -381,6 +381,7 @@ public final class dev/rotalex/lutter/builtins/WidthModifier {
 public final class dev/rotalex/lutter/builtins/actions/FlowActions {
 	public static final field INSTANCE Ldev/rotalex/lutter/builtins/actions/FlowActions;
 	public final fun getAll ()Ljava/util/List;
+	public final fun getAwait ()Ldev/rotalex/lutter/schema/action/ActionSpec;
 	public final fun getConditional ()Ldev/rotalex/lutter/schema/action/ActionSpec;
 }
 
