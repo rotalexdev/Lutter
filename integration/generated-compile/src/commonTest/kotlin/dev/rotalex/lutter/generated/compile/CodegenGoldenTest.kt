@@ -304,12 +304,6 @@ class CodegenGoldenTest {
         fixture("plural_items")
     }
 
-    /** TEMPORARY mint: dumps the generated text so the golden can be written from CI output. */
-    @Test
-    fun `mint locale and plural goldens`() {
-        fail(render(generate("locale_strings")) + render(generate("plural_items")))
-    }
-
     @Test
     fun `theme_dark generates the committed golden`() {
         fixture("theme_dark")
