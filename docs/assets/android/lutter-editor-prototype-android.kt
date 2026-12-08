@@ -1,6 +1,8 @@
 package prototype
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -24,11 +25,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -37,6 +42,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
@@ -108,63 +114,87 @@ private val FrameEdge = DarkScheme.outline
 
 /**
  * Idealised reference prototypes of the Lutter Android editor (Phase 19+24), preserved as design
- * assets — the compact siblings of `lutter-editor-prototype.kt`. Not compiled by any module
+ * assets — the compact siblings of `lutter-editor-prototype-desktop.kt`. Not compiled by any module
  * (`docs/` is not a source set); render with:
- * `fast-compose render docs/assets/lutter-editor-prototype-android.kt -o docs/assets --density 2 --wait 0`.
+ * `fast-compose render docs/assets/android/lutter-editor-prototype-android.kt -o docs/assets --density 2 --wait 0`.
  *
- * The flow `EditorShell` should take on a phone: a Projects hub first (open or create, no
- * chrome of its own), then the editor screen with no bottom bar — a Design/Code segmented
- * control and icon buttons that raise the palette, inspector and actions sheets over the canvas.
+ * The flow `EditorShell` should take on a phone: a Projects hub first — recents only, creation
+ * through the extended FAB — then either the new-project screen (a limited template row with
+ * View all, plus the Compact/Medium/Expanded size presets) or the editor screen with no bottom
+ * bar: a floating Design/Code icon toggle and icon buttons that raise the palette, inspector and
+ * actions sheets over the canvas.
  */
 @Preview(widthDp = 720, heightDp = 1080, showBackground = true)
 @Composable
 fun AndroidHomePrototype() {
-    PhoneFrame(editor = false) { modifier ->
+    PhoneFrame(bar = 0) { modifier ->
         ProjectsHome(modifier)
     }
 }
 
 @Preview(widthDp = 720, heightDp = 1080, showBackground = true)
 @Composable
+fun AndroidNewProjectPrototype() {
+    PhoneFrame(bar = 2) { modifier ->
+        NewProjectScreen(modifier)
+    }
+}
+
+@Preview(widthDp = 720, heightDp = 1080, showBackground = true)
+@Composable
 fun AndroidCanvasPrototype() {
-    PhoneFrame(editor = true) { modifier ->
-        EditorSegmented(code = false)
-        CanvasArea(modifier)
-        PaletteSheet()
+    PhoneFrame(bar = 1) { modifier ->
+        Box(modifier) {
+            Column(Modifier.fillMaxSize()) {
+                CanvasArea(Modifier.weight(1f))
+                PaletteSheet()
+            }
+            ModeToggle(code = false, modifier = Modifier.align(Alignment.TopEnd).padding(12.dp))
+        }
     }
 }
 
 @Preview(widthDp = 720, heightDp = 1080, showBackground = true)
 @Composable
 fun AndroidInspectorPrototype() {
-    PhoneFrame(editor = true) { modifier ->
-        EditorSegmented(code = false)
-        CanvasArea(modifier)
-        InspectorSheet()
+    PhoneFrame(bar = 1) { modifier ->
+        Box(modifier) {
+            Column(Modifier.fillMaxSize()) {
+                CanvasArea(Modifier.weight(1f))
+                InspectorSheet()
+            }
+            ModeToggle(code = false, modifier = Modifier.align(Alignment.TopEnd).padding(12.dp))
+        }
     }
 }
 
 @Preview(widthDp = 720, heightDp = 1080, showBackground = true)
 @Composable
 fun AndroidActionsPrototype() {
-    PhoneFrame(editor = true) { modifier ->
-        EditorSegmented(code = false)
-        CanvasArea(modifier)
-        ActionsSheet()
+    PhoneFrame(bar = 1) { modifier ->
+        Box(modifier) {
+            Column(Modifier.fillMaxSize()) {
+                CanvasArea(Modifier.weight(1f))
+                ActionsSheet()
+            }
+            ModeToggle(code = false, modifier = Modifier.align(Alignment.TopEnd).padding(12.dp))
+        }
     }
 }
 
 @Preview(widthDp = 720, heightDp = 1080, showBackground = true)
 @Composable
 fun AndroidCodePrototype() {
-    PhoneFrame(editor = true) { modifier ->
-        EditorSegmented(code = true)
-        CodeView(modifier)
+    PhoneFrame(bar = 1) { modifier ->
+        Box(modifier) {
+            CodeView(Modifier.fillMaxSize())
+            ModeToggle(code = true, modifier = Modifier.align(Alignment.TopEnd).padding(12.dp))
+        }
     }
 }
 
 @Composable
-private fun PhoneFrame(editor: Boolean, body: @Composable (Modifier) -> Unit) {
+private fun PhoneFrame(bar: Int, body: @Composable (Modifier) -> Unit) {
     MaterialTheme(
         colorScheme = DarkScheme,
     ) {
@@ -177,7 +207,11 @@ private fun PhoneFrame(editor: Boolean, body: @Composable (Modifier) -> Unit) {
                     .border(2.dp, FrameEdge, RoundedCornerShape(44.dp)),
             ) {
                 StatusBar()
-                if (editor) EditorAppBar() else HomeAppBar()
+                when (bar) {
+                    1 -> EditorAppBar()
+                    2 -> NewProjectAppBar()
+                    else -> HomeAppBar()
+                }
                 Hairline()
                 body(Modifier.weight(1f))
             }
@@ -221,17 +255,6 @@ private fun HomeAppBar() {
             Text("Projects", color = Muted, fontSize = 12.sp)
         }
         Spacer(Modifier.weight(1f))
-        Button(
-            onClick = {},
-            colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Ink),
-            shape = RoundedCornerShape(20.dp),
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-        ) {
-            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text("New", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-        }
-        Spacer(Modifier.width(4.dp))
         IconButton(onClick = {}) {
             Icon(Icons.Filled.MoreVert, contentDescription = null, tint = Muted)
         }
@@ -267,33 +290,34 @@ private fun EditorAppBar() {
     }
 }
 
-/** The editor's one mode switch: what is drawn, or the code it generates. */
+/** The editor's one mode switch: a floating icon group at the top-right, its surface matching
+ * the canvas or code it floats over. */
 @Composable
-private fun EditorSegmented(code: Boolean) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-        Row(
-            Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Panel2).padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Segment("Design", selected = !code, modifier = Modifier.weight(1f))
-            Segment("Code", selected = code, modifier = Modifier.weight(1f))
-        }
+private fun ModeToggle(code: Boolean, modifier: Modifier = Modifier) {
+    Row(
+        modifier.clip(RoundedCornerShape(28.dp))
+            .background(if (code) Color(0xFF0B0F14) else Panel2)
+            .border(1.dp, Line, RoundedCornerShape(28.dp))
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        ModeIcon(Icons.Filled.Edit, selected = !code)
+        ModeIcon(Icons.Filled.Code, selected = code)
     }
 }
 
 @Composable
-private fun Segment(label: String, selected: Boolean, modifier: Modifier = Modifier) {
+private fun ModeIcon(icon: ImageVector, selected: Boolean) {
     Box(
-        modifier.clip(RoundedCornerShape(10.dp))
-            .background(if (selected) Accent else Color.Transparent)
-            .padding(vertical = 8.dp),
+        Modifier.size(40.dp).clip(RoundedCornerShape(24.dp))
+            .background(if (selected) Accent else Color.Transparent),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            label,
-            color = if (selected) Ink else Muted,
-            fontSize = 13.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = if (selected) Ink else Muted,
+            modifier = Modifier.size(20.dp),
         )
     }
 }
@@ -354,15 +378,15 @@ private fun CanvasArea(modifier: Modifier = Modifier) {
                 }
             }
             Box(
-                Modifier.offset(x = 14.dp, y = 14.dp).size(120.dp, 54.dp)
+                Modifier.offset(x = 12.dp, y = 16.dp).size(128.dp, 44.dp)
                     .border(2.dp, Accent, RoundedCornerShape(12.dp)),
             )
             Box(
-                Modifier.offset(x = 6.dp, y = (-16).dp)
+                Modifier.offset(x = 12.dp, y = (-10).dp)
                     .clip(RoundedCornerShape(7.dp)).background(Accent)
                     .padding(horizontal = 9.dp, vertical = 4.dp),
             ) {
-                Text("m3.Text \u00b7 r_greeting", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Text("m3.Text \u00b7 r_greeting", color = Ink, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -379,49 +403,67 @@ private fun SheetHandle() {
 @Composable
 private fun PaletteSheet() {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
-            .background(Panel2).padding(horizontal = 20.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+            .background(Sheet)
+            .padding(horizontal = 20.dp, vertical = 14.dp),
     ) {
         SheetHandle()
-        Spacer(Modifier.height(12.dp))
-        Text("Components", color = OnDark, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(4.dp))
-        Text("Registry-driven, sections from the schema", color = Faint, fontSize = 12.sp)
-        Spacer(Modifier.height(12.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Chip("T", "Text", Modifier.weight(1f), selected = true)
-            Chip("B", "Button", Modifier.weight(1f))
-            Chip("C", "Column", Modifier.weight(1f))
-        }
         Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Chip("R", "Row", Modifier.weight(1f))
-            Chip("I", "Image", Modifier.weight(1f))
-            Chip("F", "Field", Modifier.weight(1f))
-        }
-        Spacer(Modifier.height(4.dp))
+        Text("Components", color = OnDark, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(2.dp))
+        Text("Registry-driven, sections from the schema", color = Muted, fontSize = 12.sp)
+        Spacer(Modifier.height(12.dp))
+        ComponentRow("T", Accent, Ink, "m3.Text", "label or heading", selected = true)
+        Spacer(Modifier.height(8.dp))
+        ComponentRow("B", DarkScheme.tertiary, Ink, "m3.Button", "primary action", selected = false)
+        Spacer(Modifier.height(8.dp))
+        ComponentRow("C", DarkScheme.primaryContainer, DarkScheme.onPrimaryContainer, "core.Column", "vertical stack", selected = false)
     }
 }
 
 @Composable
-private fun Chip(glyph: String, label: String, modifier: Modifier = Modifier, selected: Boolean = false) {
+private fun ComponentRow(
+    glyph: String,
+    tile: Color,
+    glyphColor: Color,
+    name: String,
+    detail: String,
+    selected: Boolean,
+) {
     Row(
-        modifier.clip(RoundedCornerShape(10.dp))
-            .background(if (selected) Accent else Panel)
-            .border(1.dp, if (selected) Accent else Line, RoundedCornerShape(10.dp))
-            .padding(horizontal = 10.dp, vertical = 9.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+            .background(if (selected) DarkScheme.primaryContainer else Panel)
+            .border(1.dp, if (selected) Accent else Line, RoundedCornerShape(16.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
     ) {
         Box(
-            Modifier.size(20.dp).clip(RoundedCornerShape(6.dp))
-                .background(if (selected) DarkScheme.primaryContainer else Panel2),
+            Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(tile),
             contentAlignment = Alignment.Center,
         ) {
-            Text(glyph, color = if (selected) OnDark else Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text(glyph, color = glyphColor, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }
-        Spacer(Modifier.width(8.dp))
-        Text(label, color = if (selected) Ink else Muted, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                name,
+                color = if (selected) DarkScheme.onPrimaryContainer else OnDark,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                detail,
+                color = if (selected) DarkScheme.onPrimaryContainer else Muted,
+                fontSize = 11.sp,
+            )
+        }
+        Icon(
+            Icons.Filled.Add,
+            contentDescription = null,
+            tint = if (selected) DarkScheme.onPrimaryContainer else Muted,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 
@@ -598,7 +640,6 @@ private fun CodeView(modifier: Modifier = Modifier) {
             Spacer(Modifier.width(8.dp))
             Text("App.kt", color = Faint, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
             Spacer(Modifier.weight(1f))
-            Text("generated", color = Faint, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
         }
         Spacer(Modifier.height(14.dp))
         val lines: List<List<Pair<String, Color>>> = listOf(
@@ -642,49 +683,30 @@ private fun CodeView(modifier: Modifier = Modifier) {
 /** The hub a project is opened from: recents first, templates below, no chrome of its own. */
 @Composable
 private fun ProjectsHome(modifier: Modifier = Modifier) {
-    Column(
-        modifier.fillMaxSize().background(Panel).padding(horizontal = 20.dp),
-    ) {
-        Spacer(Modifier.height(10.dp))
-        Text("Your projects", color = OnDark, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(4.dp))
-        Text("Open one to keep editing, or start something new.", color = Muted, fontSize = 13.sp)
-        Spacer(Modifier.height(18.dp))
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                .border(1.dp, Line, RoundedCornerShape(16.dp))
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Accent),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = null, tint = Ink, modifier = Modifier.size(24.dp))
-            }
-            Spacer(Modifier.width(14.dp))
-            Column {
-                Text("New project", color = OnDark, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                Text("Blank canvas or a template", color = Muted, fontSize = 12.sp)
-            }
+    Box(modifier.fillMaxSize().background(Panel)) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+            Spacer(Modifier.height(10.dp))
+            Text("Your projects", color = OnDark, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(4.dp))
+            Text("Open one to keep editing.", color = Muted, fontSize = 13.sp)
+            Spacer(Modifier.height(18.dp))
+            ProjectCard("T", Accent, Ink, "todo-list", "Edited just now · 1 page · 1 resource", editingNow = true)
+            Spacer(Modifier.height(10.dp))
+            ProjectCard("C", DarkScheme.tertiary, Ink, "counter", "Edited yesterday · 1 page", editingNow = false)
+            Spacer(Modifier.height(10.dp))
+            ProjectCard("S", DarkScheme.primaryContainer, OnDark, "settings-app", "Edited last week · 2 pages", editingNow = false)
+            Spacer(Modifier.weight(1f))
+            Text("Projects live on this device; open one to edit offline.", color = Faint, fontSize = 12.sp)
+            Spacer(Modifier.height(88.dp))
         }
-        Spacer(Modifier.height(14.dp))
-        ProjectCard("T", Accent, Ink, "todo-list", "Edited just now · 1 page · 1 resource", editingNow = true)
-        Spacer(Modifier.height(10.dp))
-        ProjectCard("C", DarkScheme.tertiary, Ink, "counter", "Edited yesterday · 1 page", editingNow = false)
-        Spacer(Modifier.height(10.dp))
-        ProjectCard("S", DarkScheme.primaryContainer, OnDark, "settings-app", "Edited last week · 2 pages", editingNow = false)
-        Spacer(Modifier.height(24.dp))
-        Text("TEMPLATES", color = Faint, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            TemplateCard("Counter", "State + button", Modifier.weight(1f))
-            TemplateCard("Settings", "List + toggles", Modifier.weight(1f))
-            TemplateCard("Blank", "Start empty", Modifier.weight(1f))
-        }
-        Spacer(Modifier.weight(1f))
-        Text("Projects live on this device; open one to edit offline.", color = Faint, fontSize = 12.sp)
-        Spacer(Modifier.height(16.dp))
+        ExtendedFloatingActionButton(
+            onClick = {},
+            modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
+            containerColor = Accent,
+            contentColor = Ink,
+            icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+            text = { Text("New project", fontWeight = FontWeight.SemiBold) },
+        )
     }
 }
 
@@ -735,14 +757,129 @@ private fun ProjectCard(
 }
 
 @Composable
-private fun TemplateCard(title: String, detail: String, modifier: Modifier = Modifier) {
+private fun TemplateCard(title: String, detail: String, selected: Boolean = false, modifier: Modifier = Modifier) {
     Column(
-        modifier.height(104.dp).clip(RoundedCornerShape(16.dp)).background(Panel)
-            .border(1.dp, Line, RoundedCornerShape(16.dp)).padding(14.dp),
+        modifier.clip(RoundedCornerShape(16.dp)).background(Panel)
+            .border(if (selected) 2.dp else 1.dp, if (selected) Accent else Line, RoundedCornerShape(16.dp))
+            .padding(14.dp),
     ) {
-        Text(title.first().uppercase(), color = Accent, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp))
-        Text(title, color = OnDark, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text(title.first().uppercase(), color = Accent, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(10.dp))
+        Text(title, color = OnDark, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(2.dp))
         Text(detail, color = Muted, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun NewProjectAppBar() {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = {}) {
+            Icon(Icons.Filled.ArrowBack, contentDescription = null, tint = OnDark)
+        }
+        Column {
+            Text("New project", color = OnDark, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Text("Template and starting size", color = Muted, fontSize = 11.sp)
+        }
+        Spacer(Modifier.weight(1f))
+        IconButton(onClick = {}) {
+            Icon(Icons.Filled.MoreVert, contentDescription = null, tint = Muted)
+        }
+    }
+}
+
+/** The create flow the hub FAB opens: a limited template row, then the size presets. */
+@Composable
+private fun NewProjectScreen(modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxSize().background(Panel).padding(horizontal = 20.dp),
+    ) {
+        Spacer(Modifier.height(14.dp))
+        Text("Start something new", color = OnDark, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(4.dp))
+        Text("Pick a template, choose a size, and create.", color = Muted, fontSize = 13.sp)
+        Spacer(Modifier.height(24.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("TEMPLATES", color = Faint, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
+            Text("View all", color = Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = Accent, modifier = Modifier.size(16.dp))
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            TemplateCard("Counter", "State + button", selected = true, modifier = Modifier.width(150.dp).height(118.dp))
+            TemplateCard("Settings", "List + toggles", modifier = Modifier.width(150.dp).height(118.dp))
+            TemplateCard("Todo list", "Tasks starter", modifier = Modifier.width(150.dp).height(118.dp))
+        }
+        Spacer(Modifier.height(26.dp))
+        Text("START SIZE", color = Faint, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(4.dp))
+        Text("The editor opens at this arrangement; you can pin another later.", color = Muted, fontSize = 12.sp)
+        Spacer(Modifier.height(10.dp))
+        SizeOption("360", "Phone", "Compact · under 600dp", selected = true)
+        Spacer(Modifier.height(8.dp))
+        SizeOption("600", "Tablet", "Medium · 600–839dp", selected = false)
+        Spacer(Modifier.height(8.dp))
+        SizeOption("840", "Desktop", "Expanded · 840dp and up", selected = false)
+        Spacer(Modifier.weight(1f))
+        Button(
+            onClick = {},
+            colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Ink),
+            shape = RoundedCornerShape(28.dp),
+            modifier = Modifier.fillMaxWidth().height(54.dp),
+        ) {
+            Text("Create project", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "Templates bring their pages, state and resources.",
+            color = Faint,
+            fontSize = 12.sp,
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+        )
+        Spacer(Modifier.height(18.dp))
+    }
+}
+
+@Composable
+private fun SizeOption(size: String, name: String, detail: String, selected: Boolean) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+            .background(if (selected) DarkScheme.primaryContainer else Panel2)
+            .border(if (selected) 2.dp else 1.dp, if (selected) Accent else Line, RoundedCornerShape(16.dp))
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(width = 52.dp, height = 40.dp).clip(RoundedCornerShape(10.dp))
+                .background(if (selected) Accent else Panel),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(size, color = if (selected) Ink else Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                name,
+                color = if (selected) DarkScheme.onPrimaryContainer else OnDark,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                detail,
+                color = if (selected) DarkScheme.onPrimaryContainer else Muted,
+                fontSize = 12.sp,
+            )
+        }
+        if (selected) {
+            Icon(Icons.Filled.Check, contentDescription = null, tint = DarkScheme.onPrimaryContainer)
+        }
     }
 }
