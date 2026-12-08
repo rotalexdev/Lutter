@@ -184,8 +184,9 @@ jobs:
         with:
           path: dist
 
-      # The names carry the counter so two promotions never overwrite each other in somebody's
-      # Downloads folder, and the extensions are predictable enough to link.
+      # The names carry the counter so a downloaded installer always says which promotion it
+      # is, and the extensions are predictable enough to link. Rotation is the next step's
+      # job: without it every promotion's files accumulate beside the previous ones.
       - name: Name the files
         run: |
           set -euo pipefail
@@ -203,6 +204,21 @@ jobs:
           cp "$deb" "publish/lutter-editor_${n}_amd64.deb"
           cp "$apk" "publish/lutter-editor-$n-debug.apk"
           ls -l publish
+
+      # One rolling release, one fresh set of installers. The counted filenames mean each
+      # promotion uploads under new names, so the previous promotion's assets are removed
+      # first; by the sixth promotion the release otherwise carries eighteen files, fifteen
+      # of them stale. The release name and body state which commit the surviving set came
+      # from, so nothing about provenance depends on the old files staying up.
+      - name: Remove the previous promotion's installers
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ids=$(gh api "repos/${{ github.repository }}/releases/tags/nightly" --jq '.assets[].id' 2>/dev/null || true)
+          for id in $ids; do
+            echo "removing previous nightly asset $id"
+            gh api -X DELETE "repos/${{ github.repository }}/releases/assets/$id"
+          done
 
       - uses: softprops/action-gh-release@v2
         with:
