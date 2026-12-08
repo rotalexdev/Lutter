@@ -327,9 +327,9 @@ public class ActionEmitter(
         // the list of arguments handed to it.
         val arguments: List<KtArg> = argumentsOf(step, rule.key, at) ?: return null
         val call: KtExpr.Call = on(ActionReceiver.Host, name, arguments)
-        val result: KtExpr? = bindingTarget(step, RESULT_KEY, at) ?: return null
-        val status: KtExpr? = bindingTarget(step, STATUS_KEY, at) ?: return null
-        val error: KtExpr? = bindingTarget(step, ERROR_KEY, at) ?: return null
+        val result: KtExpr? = if (RESULT_KEY in step.args) argument(step, RESULT_KEY, at) ?: return null else null
+        val status: KtExpr? = if (STATUS_KEY in step.args) argument(step, STATUS_KEY, at) ?: return null else null
+        val error: KtExpr? = if (ERROR_KEY in step.args) argument(step, ERROR_KEY, at) ?: return null else null
         if (result == null && status == null && error == null) {
             return Emitted(KtStmt.Expr(call), declaration.suspend)
         }
@@ -370,12 +370,6 @@ public class ActionEmitter(
             ),
         )
         return Emitted(statement, declaration.suspend)
-    }
-
-    /** The state [key] names on this step, or null when the step binds nothing there. */
-    private fun bindingTarget(step: ActionStep, key: PropertyKey, at: DiagnosticLocation): KtExpr? {
-        if (key !in step.args) return null
-        return argument(step, key, at)
     }
 
     private fun positionalRule(spec: ActionSpec, at: DiagnosticLocation): ArgRule? {
