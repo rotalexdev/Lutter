@@ -63,6 +63,7 @@ import dev.rotalex.lutter.schema.component.ChildFilter
 import dev.rotalex.lutter.schema.component.CodegenBinding
 import dev.rotalex.lutter.schema.component.ComponentSpec
 import dev.rotalex.lutter.schema.component.EventSpec
+import dev.rotalex.lutter.schema.component.ModifierPolicy
 import dev.rotalex.lutter.schema.component.PropertyRule
 import dev.rotalex.lutter.schema.component.PropertySpec
 import dev.rotalex.lutter.schema.component.ScopeId
@@ -797,7 +798,7 @@ public class DocumentGenerator(
             type = type,
             name = if (random.nextInt(3) == 0) "gen-" + smallInt(100000) else null,
             props = props,
-            modifiers = buildModifiers(available, atRoot),
+            modifiers = buildModifiers(available, atRoot, spec?.modifiers ?: ModifierPolicy.All),
             slots = slots,
             events = buildEvents(spec, scope),
         )
@@ -1196,9 +1197,19 @@ public class DocumentGenerator(
      * `available.isEmpty()` instead would delete live coverage, because an outlet and an instance
      * also pass an empty set and both sit inside the root Column's `children`.
      */
-    private fun buildModifiers(available: Set<ScopeId>, atRoot: Boolean): List<ModifierEntry> {
+    private fun buildModifiers(available: Set<ScopeId>, atRoot: Boolean, policy: ModifierPolicy): List<ModifierEntry> {
+        // The component's policy gates the draw exactly as `SchemaPass` gates acceptance: a
+        // component that refuses modifiers (`m3.Dialog`, `ModifierPolicy.None`) gets an empty
+        // chain, so the generator never writes a document its own analyzer would refuse.
+        val policyAllows: (ModifierType) -> Boolean = when (policy) {
+            ModifierPolicy.All -> { _ -> true }
+            ModifierPolicy.None -> { _ -> false }
+            is ModifierPolicy.Only -> { type -> type in policy.types }
+            is ModifierPolicy.Except -> { type -> type !in policy.types }
+        }
         val usable = modifierSpecs.filter { spec ->
-            spec.requiresScope.all { it in available } && (!atRoot || spec.emit.scopeEntries.isEmpty())
+            policyAllows(spec.type) &&
+                spec.requiresScope.all { it in available } && (!atRoot || spec.emit.scopeEntries.isEmpty())
         }
         if (usable.isEmpty() || random.nextInt(100) >= MODIFIER_PERCENT) return emptyList()
         val entries = mutableListOf<ModifierEntry>()

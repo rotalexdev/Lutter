@@ -6,9 +6,32 @@ public final class dev/rotalex/lutter/analysis/AnalysisResult {
 }
 
 public final class dev/rotalex/lutter/analysis/Analyzer {
-	public fun <init> (Ldev/rotalex/lutter/schema/SchemaView;)V
+	public fun <init> (Ldev/rotalex/lutter/schema/SchemaView;Ldev/rotalex/lutter/analysis/PerformanceLimits;)V
+	public synthetic fun <init> (Ldev/rotalex/lutter/schema/SchemaView;Ldev/rotalex/lutter/analysis/PerformanceLimits;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun analyze (Ldev/rotalex/lutter/model/doc/UiDocument;Ldev/rotalex/lutter/model/index/DirtyNodes;Ldev/rotalex/lutter/analysis/resolved/ResolvedDocument;Ljava/util/List;)Ldev/rotalex/lutter/analysis/AnalysisResult;
 	public static synthetic fun analyze$default (Ldev/rotalex/lutter/analysis/Analyzer;Ldev/rotalex/lutter/model/doc/UiDocument;Ldev/rotalex/lutter/model/index/DirtyNodes;Ldev/rotalex/lutter/analysis/resolved/ResolvedDocument;Ljava/util/List;ILjava/lang/Object;)Ldev/rotalex/lutter/analysis/AnalysisResult;
+}
+
+public final class dev/rotalex/lutter/analysis/PerformanceLimits {
+	public fun <init> (IIIIII)V
+	public synthetic fun <init> (IIIIIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun component5 ()I
+	public final fun component6 ()I
+	public final fun copy (IIIIII)Ldev/rotalex/lutter/analysis/PerformanceLimits;
+	public static synthetic fun copy$default (Ldev/rotalex/lutter/analysis/PerformanceLimits;IIIIII;ILjava/lang/Object;)Ldev/rotalex/lutter/analysis/PerformanceLimits;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getColumnErrorChildren ()I
+	public final fun getColumnWarningChildren ()I
+	public final fun getDepthError ()I
+	public final fun getDepthWarning ()I
+	public final fun getNodeError ()I
+	public final fun getNodeWarning ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/rotalex/lutter/analysis/diagnostic/DiagnosticCodes {
@@ -39,10 +62,14 @@ public final class dev/rotalex/lutter/analysis/diagnostic/DiagnosticCodes {
 	public final fun getExprUnknownFunction-a0Ipk4o ()Ljava/lang/String;
 	public final fun getExprUnresolvedRef-a0Ipk4o ()Ljava/lang/String;
 	public final fun getModifierArgInvalid-a0Ipk4o ()Ljava/lang/String;
+	public final fun getModifierNotAllowed-a0Ipk4o ()Ljava/lang/String;
 	public final fun getModifierScopeMissing-a0Ipk4o ()Ljava/lang/String;
 	public final fun getModifierUnknown-a0Ipk4o ()Ljava/lang/String;
 	public final fun getNameReserved-a0Ipk4o ()Ljava/lang/String;
 	public final fun getNavArgsMismatch-a0Ipk4o ()Ljava/lang/String;
+	public final fun getPerfDeepNesting-a0Ipk4o ()Ljava/lang/String;
+	public final fun getPerfLargeColumn-a0Ipk4o ()Ljava/lang/String;
+	public final fun getPerfNodeBudget-a0Ipk4o ()Ljava/lang/String;
 	public final fun getPluginMissing-a0Ipk4o ()Ljava/lang/String;
 	public final fun getPluginVersionMismatch-a0Ipk4o ()Ljava/lang/String;
 	public final fun getPropDefaultShadowed-a0Ipk4o ()Ljava/lang/String;

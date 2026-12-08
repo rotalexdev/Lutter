@@ -10,6 +10,7 @@ import dev.rotalex.lutter.schema.component.ComponentSpec
 import dev.rotalex.lutter.schema.component.EventSpec
 import dev.rotalex.lutter.schema.component.KotlinSymbol
 import dev.rotalex.lutter.schema.component.LambdaTarget
+import dev.rotalex.lutter.schema.component.ModifierPolicy
 import dev.rotalex.lutter.schema.component.PropertySpec
 import dev.rotalex.lutter.schema.component.SlotSpec
 import dev.rotalex.lutter.schema.component.componentSpec
@@ -37,6 +38,10 @@ public object DialogSpec {
     /** The spec renderers, validation and codegen share. */
     public val spec: ComponentSpec = componentSpec(ComponentType("m3.Dialog"), version = 1) {
         metadata(displayName = "Dialog", category = Category.Layout)
+        // The binding below passes `modifierParam = null`, and the policy now says the same
+        // thing in the spec's own vocabulary: no modifier is accepted, so validation refuses
+        // one as `modifier.not_allowed` instead of codegen failing on a chain it cannot emit.
+        modifiers(ModifierPolicy.None)
         property(visible)
         event(onDismiss)
         slot(content)
