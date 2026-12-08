@@ -208,11 +208,23 @@ public object AlignModifier {
         "BottomRight" to absolute("Right"),
     )
 
-    /** Each entry under each scope, which is the axis that scope's `align` takes. */
+    /** The box reading: both axes, every entry under its own `Alignment` name. */
+    private val box: Map<String, KotlinSymbol> =
+        AlignmentSpec.entries.associate { it.name to it.kotlin }
+
+    /**
+     * Each entry under each scope, which is the axis that scope's `align` takes.
+     *
+     * `BoxWithConstraints` reads the box table: its scope holds an `align(Alignment)` of its
+     * own, distinct from `BoxScope`'s, so without this entry codegen walked past the box
+     * scope to an outer column and spelled a `ColumnScope.align` where no column receiver
+     * exists — the shape the fuzz batch produced inside a `BoxWithConstraints`.
+     */
     public val scopeEntries: Map<ScopeId, Map<String, KotlinSymbol>> = mapOf(
         LayoutScopes.Row to vertical,
         LayoutScopes.Column to horizontal,
-        LayoutScopes.Box to AlignmentSpec.entries.associate { it.name to it.kotlin },
+        LayoutScopes.Box to box,
+        LayoutScopes.BoxWithConstraints to box,
     )
 
     public val spec: ModifierSpec = ModifierSpec(

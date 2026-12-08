@@ -1228,7 +1228,12 @@ public class DocumentGenerator(
             is ModifierPolicy.Except -> { type -> type !in policy.types }
         }
         val usable = modifierSpecs.filter { spec ->
-            policyAllows(spec.type) &&
+            // A scope-entries modifier (`layout.align`) spells through the receiver its
+            // immediate slot opens: an ancestor scope further out is not in scope at the call
+            // site, so the draw requires the overlap here rather than anywhere above.
+            val scopeFits: Boolean = spec.emit.scopeEntries.isEmpty() ||
+                spec.emit.scopeEntries.keys.any { it in available }
+            policyAllows(spec.type) && scopeFits &&
                 spec.requiresScope.all { it in available } && (!atRoot || spec.emit.scopeEntries.isEmpty())
         }
         if (usable.isEmpty() || random.nextInt(100) >= MODIFIER_PERCENT) return emptyList()

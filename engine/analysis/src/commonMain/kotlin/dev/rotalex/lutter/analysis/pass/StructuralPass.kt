@@ -209,7 +209,7 @@ internal class StructuralPass(
                 mapOf("nodes" to nodeCount.toString()),
             )
         }
-        for (parentId in document.nodes.ids().toList().sortedBy { it.value }) {
+        for (parentId in document.nodes.ids()) {
             val parent = document.nodes[parentId] ?: continue
             for ((slot, children) in parent.slots.entries.sortedBy { it.key.value }) {
                 severityFor(children.size, limits.columnWarningChildren, limits.columnErrorChildren)?.let { severity ->
