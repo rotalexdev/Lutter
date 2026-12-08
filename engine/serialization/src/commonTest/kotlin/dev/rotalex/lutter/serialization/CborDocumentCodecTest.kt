@@ -98,6 +98,9 @@ class CborDocumentCodecTest {
 
         val fromJson = JsonDocumentCodec.decode(JsonDocumentCodec.encode(document))
         assertEquals(document, fromJson.document)
+        // This document's maps were built in insertion order and the canonical JSON round
+        // trip reordered them. Equal values must still write equal bytes, so the CBOR arm
+        // applies the JSON writer's canonical order instead of the map's own.
         assertContentEquals(
             cborBytes,
             CborDocumentCodec.encode(fromJson.document),

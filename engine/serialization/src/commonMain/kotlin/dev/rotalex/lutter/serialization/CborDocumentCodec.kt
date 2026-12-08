@@ -30,6 +30,18 @@ import kotlinx.serialization.cbor.Cbor
  * decode. The strict second read then decodes the full envelope, so unknown payload keys
  * stay errors exactly as they are on JSON. Reading the header twice is cheap next to
  * producing a diagnostic from the wrong layer.
+ *
+ * ### Canonical order is the JSON writer's, and it is applied here too
+ *
+ * A `Map` carries an iteration order the model never promised: §5.3 writes `Node.props`
+ * sorted by key, and the JSON arm gets that order from [CanonicalJsonWriter], which sorts
+ * every object it writes. CBOR's `MapSerializer` would instead write whatever order the
+ * instance happens to hold, so two equal documents built differently would produce
+ * different bytes — the one thing a canonical encoding may not do. The sort is not
+ * reimplemented here: [canonical] reads the document back from its canonical JSON tree,
+ * which is the format's own definition of that order (and canonicalizes the numeric fields
+ * exactly as the JSON arm already does on the way out). Encoding a document that came from
+ * either arm is then idempotent.
  */
 @OptIn(ExperimentalSerializationApi::class)
 public object CborDocumentCodec : DocumentCodec {
@@ -53,7 +65,7 @@ public object CborDocumentCodec : DocumentCodec {
     override fun encode(document: UiDocument): ByteArray =
         strict.encodeToByteArray(
             Envelope.serializer(),
-            Envelope(FORMAT_ID, FORMAT_VERSION, CURRENT_SCHEMA_VERSION, document),
+            Envelope(FORMAT_ID, FORMAT_VERSION, CURRENT_SCHEMA_VERSION, canonical(document)),
         )
 
     /**
@@ -101,6 +113,23 @@ public object CborDocumentCodec : DocumentCodec {
         return DecodeResult(document = envelope.payload)
     }
 }
+
+/**
+ * [document] in the canonical normal form the two arms share: object keys sorted
+ * UTF-16 lexicographic at every level, arrays untouched, numerics canonicalized.
+ *
+ * A readback rather than a copy because the order is decided by [CanonicalJsonWriter] and
+ * nowhere else: a second map walk here would be a second definition to keep in step. The
+ * cost is one tree encode and one model decode per write, paid only when a document is
+ * actually written to binary.
+ */
+private fun canonical(document: UiDocument): UiDocument =
+    ForgeJson.decodeFromJsonElement(
+        UiDocument.serializer(),
+        CanonicalJsonWriter.canonicalize(
+            ForgeJson.encodeToJsonElement(UiDocument.serializer(), document),
+        ),
+    )
 
 /**
  * The four envelope fields this codec needs before it can trust the rest.

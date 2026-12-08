@@ -194,8 +194,10 @@ the same `UiDocument` payload through kotlinx-serialization-cbor:
 - `formatId` is still `"forge.ui-document"`; the four envelope fields and the model's
   `@SerialName` tags are the same contract in both encodings.
 - The encoder is deterministic: definite-length maps and arrays
-  (`useDefiniteLengthEncoding = true`), defaults omitted, and the node table written in
-  sorted id order.
+  (`useDefiniteLengthEncoding = true`), defaults omitted, map keys in canonical
+  (UTF-16 lexicographic, sorted) order at every level, and the node table written in
+  sorted id order. Equal documents therefore write equal bytes no matter how their
+  maps were built; the order is the JSON writer's, applied once and reused.
 - Polymorphic unions use kotlinx's non-JSON form — a two-element array of serial name
   and body — rather than the JSON `"type"` discriminator. The tags are the same; only
   their framing differs.
