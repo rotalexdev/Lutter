@@ -2,9 +2,13 @@ name: fuzz-batch
 
 # PLAN §28.5 / §36: a batch of random valid documents, compiled for real.
 #
-# Not a required check and not a gate. What it answers is a question `conformance` cannot: its
-# eleven documents were all chosen by somebody, so a defect that only one generated document in two
-# hundred has is invisible to it. This generates them.
+# A gate in two sizes. What it answers is a question `conformance` cannot: its eleven
+# documents were all chosen by somebody, so a defect that only one generated document in two
+# hundred has is invisible to it. This generates them. Phase 26 promoted it: a pull request
+# runs a seeded, bounded batch of 50 (seeds 1-50, deterministic, so a failure reproduces),
+# pushes to `dev` and the nightly schedule run the full 200. Making the PR job a *required*
+# check is a branch-protection setting, recorded in docs/ci-gates.md once the repo owner
+# confirms it.
 #
 # Three triggers, each with its own job. `push` to dev is the primary detector: it fires on
 # every merge rather than once a night, so a defect lands on the integration line sooner than
@@ -15,6 +19,8 @@ name: fuzz-batch
 # answered HTTP 404 under the same default-branch restriction `schedule` had, and it is
 # written down here so the next reader does not spend an afternoon finding that out again.
 on:
+  pull_request:
+    branches: [ dev ]
   push:
     branches: [ dev ]
   schedule:
@@ -62,18 +68,20 @@ jobs:
       # failing path, because a job that reports nothing about its own size is a job whose budget
       # nobody can retune.
       #
-      # The batch fails at 41 of 200 and that is the report, not a broken gate: `m3.TextField`
-      # declares an event its binding cannot receive, `m3.Button` declares one it has no handler
-      # for, and the printer refuses six `Value` variants it does not spell yet. All three are
-      # gaps in `:engine:codegen` and all three predate this job. The count stays green when the
-      # codegen gap closes and not one commit sooner.
+      # The count is the promotion's whole shape: 50 seeded documents on a pull request (the
+      # gate a change must pass before merge), the full 200 on push and nightly. Seeds are
+      # 1..count, so the PR batch is a prefix of the nightly one and a failure names the
+      # exact seed to reproduce locally.
       #
       # `if` rather than a bare command because GitHub runs bash with `-e`: a failing `gradle`
       # would abort the step and the echo below would never print, which is the one line this job
       # exists to produce.
       - name: Generate and compile the fuzz batch
+        env:
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           count=200
+          if [ "$EVENT_NAME" = "pull_request" ]; then count=50; fi
           start=$(date +%s)
           if gradle -Plutter.fuzzBatch=true -Plutter.fuzzCount="$count" :integration:generated-compile:compileKotlinDesktop; then status=0; else status=$?; fi
           echo "fuzz batch: documents=$count seeds=1-$count elapsed=$(( $(date +%s) - start ))s"
