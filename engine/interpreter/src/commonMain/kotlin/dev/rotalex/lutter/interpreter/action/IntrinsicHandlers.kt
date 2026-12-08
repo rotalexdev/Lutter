@@ -42,6 +42,7 @@ public object IntrinsicHandlers {
         ActionId("nav.back") to back,
         ActionId("state.set") to SetState(evaluator),
         ActionId("flow.if") to Conditional(evaluator),
+        ActionId("flow.await") to AwaitCall(),
         ActionId("host.call") to CallHost(evaluator),
         ActionId("ui.showSnackbar") to ShowSnackbar(evaluator),
         ActionId("state.toggle") to ToggleState(evaluator),
@@ -71,6 +72,8 @@ private val conditionArgument = PropertyKey("cond")
 private val thenArm = BranchName("then")
 
 private val elseArm = BranchName("else")
+private val callArm = BranchName("call")
+private val errorArm = BranchName("error")
 
 /** `host.call`'s callee key, and the positional list that §11.6's declaration types. */
 private val nameArgument = PropertyKey("name")
@@ -197,6 +200,42 @@ private class Conditional(private val evaluator: Evaluator) : ActionHandler {
             ?: return refusal(step, "carries no '$thenArm' arm")
 
         return run(consequent)
+    }
+}
+
+/**
+ * `flow.await`: runs its `call` arm, then `then` on success or `error` on failure.
+ *
+ * A `Failed` outcome from the call arm is the failure this action exists to route: with an
+ * `error` arm it is handled here and the sequence continues; without one it propagates, so
+ * a document that declares no handling keeps the executor's stop. Cancellation is never an
+ * error arm's business — it propagates, as everywhere.
+ */
+private class AwaitCall : ActionHandler {
+
+    override suspend fun execute(step: ActionStep, env: ActionEnv, run: SequenceRunner): ActionOutcome {
+        val call = step.branches[callArm]
+            ?: return refusal(step, "carries no '$callArm' arm")
+
+        val outcome: ActionOutcome = try {
+            run(call)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            val errorRun: ActionSequence = step.branches[errorArm]
+                ?: return ActionOutcome.Failed(
+                    RuntimeDiagnostic(
+                        "Awaited call failed: ${failure.message ?: failure::class.simpleName}",
+                    ),
+                )
+            return run(errorRun)
+        }
+        if (outcome is ActionOutcome.Failed) {
+            val errorRun: ActionSequence = step.branches[errorArm] ?: return outcome
+            return run(errorRun)
+        }
+        val thenRun: ActionSequence = step.branches[thenArm] ?: return ActionOutcome.Done
+        return run(thenRun)
     }
 }
 

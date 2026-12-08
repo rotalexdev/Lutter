@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.rotalex.lutter.model.ids.ActionId
+import dev.rotalex.lutter.model.ids.BranchName
 import dev.rotalex.lutter.model.action.ActionSequence
 import dev.rotalex.lutter.model.action.ActionStep
 import dev.rotalex.lutter.model.doc.StateDecl
@@ -42,6 +43,7 @@ class AsyncHostCallTest {
     private val statusId = StateId("s_status")
     private val resultId = StateId("s_result")
     private val errorId = StateId("s_error")
+    private val noteId = StateId("s_note")
 
     private fun stateRef(id: StateId): PropertyValue =
         PropertyValue.Computed(Expr.Ref(RefTarget.State(id)))
@@ -59,6 +61,7 @@ class AsyncHostCallTest {
     private fun screen(
         fetch: suspend (List<Value>) -> Value?,
         scheduler: TestCoroutineScheduler,
+        awaitStep: () -> ActionStep = { callStep() },
     ): @Composable () -> Unit {
         val schema = BuiltinEngine.schema()
         val document = buildDocument("Async") {
@@ -71,13 +74,14 @@ class AsyncHostCallTest {
                     StateDecl(statusId, "status", TypeRef.Str, initial = Value.Str("idle")),
                     StateDecl(resultId, "result", TypeRef.Str, initial = Value.Str("")),
                     StateDecl(errorId, "error", TypeRef.Str, initial = Value.Str("")),
+                    StateDecl(noteId, "note", TypeRef.Str, initial = Value.Str("")),
                 ),
             ) {
                 node("core.Column") {
                     val fetchButton = node("m3.Button") {
                         val label = node("m3.Text") { prop("text", Value.Str("Fetch")) }
                         slot("content", listOf(label))
-                        event(EventKey("onClick"), ActionSequence(listOf(callStep())))
+                        event(EventKey("onClick"), ActionSequence(listOf(awaitStep())))
                     }
                     val awayButton = node("m3.Button") {
                         val label = node("m3.Text") { prop("text", Value.Str("Away")) }
@@ -107,7 +111,10 @@ class AsyncHostCallTest {
                     val error = node("m3.Text") {
                         computed("text", Expr.Ref(RefTarget.State(errorId)))
                     }
-                    slot("children", listOf(fetchButton, awayButton, status, result, error))
+                    val note = node("m3.Text") {
+                        computed("text", Expr.Ref(RefTarget.State(noteId)))
+                    }
+                    slot("children", listOf(fetchButton, awayButton, status, result, error, note))
                 }
             }
             page(name = "Away", route = "away", id = PageId("p_away")) {
@@ -172,6 +179,79 @@ class AsyncHostCallTest {
 
         onNodeWithText("boom").assertExists()
         onNodeWithText("error").assertExists()
+    }
+
+    @Test
+    fun `flow await runs then on success and error on failure`() = runComposeUiTest {
+        val scheduler = TestCoroutineScheduler()
+        var failing = false
+        setContent(
+            screen(
+                fetch = {
+                    if (failing) throw RuntimeException("boom")
+                    delay(1_000)
+                    Value.Str("done")
+                },
+                scheduler = scheduler,
+                awaitStep = {
+                    ActionStep(
+                        ActionId("flow.await"),
+                        branches = mapOf(
+                            BranchName("call") to ActionSequence(
+                                listOf(
+                                    ActionStep(
+                                        ActionId("host.call"),
+                                        args = mapOf(
+                                            PropertyKey("name") to
+                                                PropertyValue.Const(Value.Str("fetch")),
+                                            PropertyKey("result") to stateRef(resultId),
+                                        ),
+                                    ),
+                                ),
+                            ),
+                            BranchName("then") to ActionSequence(
+                                listOf(
+                                    ActionStep(
+                                        ActionId("state.set"),
+                                        args = mapOf(
+                                            PropertyKey("target") to stateRef(noteId),
+                                            PropertyKey("value") to PropertyValue.Const(Value.Str("ok")),
+                                        ),
+                                    ),
+                                ),
+                            ),
+                            BranchName("error") to ActionSequence(
+                                listOf(
+                                    ActionStep(
+                                        ActionId("state.set"),
+                                        args = mapOf(
+                                            PropertyKey("target") to stateRef(noteId),
+                                            PropertyKey("value") to
+                                                PropertyValue.Const(Value.Str("failed")),
+                                        ),
+                                    ),
+                                ),
+                            ),
+                        ),
+                    )
+                },
+            ),
+        )
+
+        onNodeWithText("Fetch").performClick()
+        scheduler.runCurrent()
+        waitForIdle()
+        scheduler.advanceTimeBy(1_000)
+        scheduler.runCurrent()
+        waitForIdle()
+        onNodeWithText("ok").assertExists()
+        onNodeWithText("done").assertExists()
+
+        failing = true
+        onNodeWithText("Fetch").performClick()
+        scheduler.runCurrent()
+        waitForIdle()
+        onNodeWithText("failed").assertExists()
     }
 
     @Test
