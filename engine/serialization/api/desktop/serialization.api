@@ -98,7 +98,6 @@ public final class dev/rotalex/lutter/serialization/MigrateKt {
 
 public final class dev/rotalex/lutter/serialization/MigratedDocument {
 	public fun <init> (Ljava/lang/String;Ldev/rotalex/lutter/model/doc/UiDocument;Ljava/lang/Integer;)V
-	public synthetic fun <init> (Ljava/lang/String;Ldev/rotalex/lutter/model/doc/UiDocument;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ldev/rotalex/lutter/model/doc/UiDocument;
 	public final fun component3 ()Ljava/lang/Integer;
