@@ -813,6 +813,23 @@ public final class dev/rotalex/lutter/model/doc/PluginRequirement$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class dev/rotalex/lutter/model/doc/PluralCategory : java/lang/Enum {
+	public static final field Companion Ldev/rotalex/lutter/model/doc/PluralCategory$Companion;
+	public static final field Few Ldev/rotalex/lutter/model/doc/PluralCategory;
+	public static final field Many Ldev/rotalex/lutter/model/doc/PluralCategory;
+	public static final field One Ldev/rotalex/lutter/model/doc/PluralCategory;
+	public static final field Other Ldev/rotalex/lutter/model/doc/PluralCategory;
+	public static final field Two Ldev/rotalex/lutter/model/doc/PluralCategory;
+	public static final field Zero Ldev/rotalex/lutter/model/doc/PluralCategory;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/rotalex/lutter/model/doc/PluralCategory;
+	public static fun values ()[Ldev/rotalex/lutter/model/doc/PluralCategory;
+}
+
+public final class dev/rotalex/lutter/model/doc/PluralCategory$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public abstract interface class dev/rotalex/lutter/model/doc/Qualifier {
 	public static final field Companion Ldev/rotalex/lutter/model/doc/Qualifier$Companion;
 }
@@ -941,6 +958,7 @@ public final class dev/rotalex/lutter/model/doc/ResourceKind : java/lang/Enum {
 	public static final field Font Ldev/rotalex/lutter/model/doc/ResourceKind;
 	public static final field Icon Ldev/rotalex/lutter/model/doc/ResourceKind;
 	public static final field Image Ldev/rotalex/lutter/model/doc/ResourceKind;
+	public static final field Plural Ldev/rotalex/lutter/model/doc/ResourceKind;
 	public static final field String Ldev/rotalex/lutter/model/doc/ResourceKind;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ldev/rotalex/lutter/model/doc/ResourceKind;
@@ -1072,12 +1090,15 @@ public final class dev/rotalex/lutter/model/doc/ResourceSource$Text$Companion {
 
 public final class dev/rotalex/lutter/model/doc/ResourceVariant {
 	public static final field Companion Ldev/rotalex/lutter/model/doc/ResourceVariant$Companion;
-	public fun <init> (Ljava/util/Set;Ldev/rotalex/lutter/model/doc/ResourceSource;)V
+	public fun <init> (Ljava/util/Set;Ldev/rotalex/lutter/model/doc/ResourceSource;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/util/Set;Ldev/rotalex/lutter/model/doc/ResourceSource;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/Set;
 	public final fun component2 ()Ldev/rotalex/lutter/model/doc/ResourceSource;
-	public final fun copy (Ljava/util/Set;Ldev/rotalex/lutter/model/doc/ResourceSource;)Ldev/rotalex/lutter/model/doc/ResourceVariant;
-	public static synthetic fun copy$default (Ldev/rotalex/lutter/model/doc/ResourceVariant;Ljava/util/Set;Ldev/rotalex/lutter/model/doc/ResourceSource;ILjava/lang/Object;)Ldev/rotalex/lutter/model/doc/ResourceVariant;
+	public final fun component3 ()Ljava/util/Map;
+	public final fun copy (Ljava/util/Set;Ldev/rotalex/lutter/model/doc/ResourceSource;Ljava/util/Map;)Ldev/rotalex/lutter/model/doc/ResourceVariant;
+	public static synthetic fun copy$default (Ldev/rotalex/lutter/model/doc/ResourceVariant;Ljava/util/Set;Ldev/rotalex/lutter/model/doc/ResourceSource;Ljava/util/Map;ILjava/lang/Object;)Ldev/rotalex/lutter/model/doc/ResourceVariant;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPlurals ()Ljava/util/Map;
 	public final fun getQualifiers ()Ljava/util/Set;
 	public final fun getSource ()Ldev/rotalex/lutter/model/doc/ResourceSource;
 	public fun hashCode ()I
@@ -1457,7 +1478,8 @@ public final class dev/rotalex/lutter/model/dsl/PageScope {
 }
 
 public final class dev/rotalex/lutter/model/dsl/ResourceScope {
-	public final fun variant (Ljava/util/Set;Ldev/rotalex/lutter/model/doc/ResourceSource;)V
+	public final fun variant (Ljava/util/Set;Ldev/rotalex/lutter/model/doc/ResourceSource;Ljava/util/Map;)V
+	public static synthetic fun variant$default (Ldev/rotalex/lutter/model/dsl/ResourceScope;Ljava/util/Set;Ldev/rotalex/lutter/model/doc/ResourceSource;Ljava/util/Map;ILjava/lang/Object;)V
 }
 
 public final class dev/rotalex/lutter/model/dsl/ThemeScope {
@@ -3693,6 +3715,35 @@ public final synthetic class dev/rotalex/lutter/model/value/Value$Obj$$serialize
 }
 
 public final class dev/rotalex/lutter/model/value/Value$Obj$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/rotalex/lutter/model/value/Value$Plural : dev/rotalex/lutter/model/value/Value {
+	public static final field Companion Ldev/rotalex/lutter/model/value/Value$Plural$Companion;
+	public fun <init> (Ljava/lang/String;I)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun copy (Ljava/lang/String;I)Ldev/rotalex/lutter/model/value/Value$Plural;
+	public static synthetic fun copy$default (Ldev/rotalex/lutter/model/value/Value$Plural;Ljava/lang/String;IILjava/lang/Object;)Ldev/rotalex/lutter/model/value/Value$Plural;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCount ()I
+	public final fun getId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/rotalex/lutter/model/value/Value$Plural$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/rotalex/lutter/model/value/Value$Plural$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/rotalex/lutter/model/value/Value$Plural;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/rotalex/lutter/model/value/Value$Plural;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/rotalex/lutter/model/value/Value$Plural$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 

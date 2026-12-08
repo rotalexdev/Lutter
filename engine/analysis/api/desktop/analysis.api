@@ -54,7 +54,11 @@ public final class dev/rotalex/lutter/analysis/diagnostic/DiagnosticCodes {
 	public final fun getPropUnknown-a0Ipk4o ()Ljava/lang/String;
 	public final fun getRefDangling-a0Ipk4o ()Ljava/lang/String;
 	public final fun getRefKindMismatch-a0Ipk4o ()Ljava/lang/String;
+	public final fun getResourceDefaultLocaleMissing-a0Ipk4o ()Ljava/lang/String;
 	public final fun getResourceKindMismatch-a0Ipk4o ()Ljava/lang/String;
+	public final fun getResourceLocaleMalformed-a0Ipk4o ()Ljava/lang/String;
+	public final fun getResourcePluralOtherMissing-a0Ipk4o ()Ljava/lang/String;
+	public final fun getResourcePluralsMisplaced-a0Ipk4o ()Ljava/lang/String;
 	public final fun getResourceUnknown-a0Ipk4o ()Ljava/lang/String;
 	public final fun getStructCycle-a0Ipk4o ()Ljava/lang/String;
 	public final fun getStructDuplicateId-a0Ipk4o ()Ljava/lang/String;
