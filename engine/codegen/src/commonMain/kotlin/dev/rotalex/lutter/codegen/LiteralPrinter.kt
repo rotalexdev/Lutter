@@ -155,6 +155,7 @@ internal object LiteralPrinter {
             is Value.Enum -> null
             is Value.Token -> tokenOf(token, theme, themePackage)
             is Value.Ref -> null
+            is Value.Plural -> null
             is Value.Icon -> null
             // A list spells as the default-imported `listOf`, each element by its own kind —
             // and only when every element has a spelling: one illegible element leaves the

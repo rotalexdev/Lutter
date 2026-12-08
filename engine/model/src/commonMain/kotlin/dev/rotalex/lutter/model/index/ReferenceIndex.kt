@@ -199,6 +199,7 @@ private fun scanExpr(expr: Expr, node: NodeId, scan: Scan) {
 private fun scanValue(value: Value, node: NodeId, scan: Scan) {
     when (value) {
         is Value.Ref -> scan.reference(node, value.kind, value.id)
+        is Value.Plural -> scan.reference(node, RefKind.Resource, value.id)
         is Value.ListOf -> value.items.forEach { scanValue(it, node, scan) }
         is Value.MapOf -> {
             scanValue(value.value, node, scan)
