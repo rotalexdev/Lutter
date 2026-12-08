@@ -72,10 +72,19 @@ internal object ExitCode {
  * translating at each `catch` — is one more place per failure to get the mapping wrong, and
  * there are a dozen of them.
  *
+ * ### Why the cause is kept
+ *
+ * A command may answer one typed failure differently from the rest without duplicating the
+ * decode. `check` is the only one today: a document newer than this engine is reported as a
+ * `format.unsupported` diagnostic instead of a usage error, and the type is the only thing
+ * that tells the two apart. The message stays the whole story for every caller that does not
+ * need the type.
+ *
  * It extends [RuntimeException] because every throw site is an ordinary control-flow path for
  * a command line: a missing file is not exceptional, it is a question with an answer.
  */
 internal class CliFailure(
     val code: Int,
     override val message: String,
-) : RuntimeException(message)
+    cause: Throwable? = null,
+) : RuntimeException(message, cause)

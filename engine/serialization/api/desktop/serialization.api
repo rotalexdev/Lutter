@@ -1,3 +1,10 @@
+public final class dev/rotalex/lutter/serialization/CborDocumentCodec : dev/rotalex/lutter/serialization/DocumentCodec {
+	public static final field INSTANCE Ldev/rotalex/lutter/serialization/CborDocumentCodec;
+	public fun decode ([BLdev/rotalex/lutter/serialization/DecodeOptions;)Ldev/rotalex/lutter/serialization/DecodeResult;
+	public fun encode (Ldev/rotalex/lutter/model/doc/UiDocument;)[B
+	public fun getFormatId ()Ljava/lang/String;
+}
+
 public final class dev/rotalex/lutter/serialization/DecodeOptions {
 	public fun <init> ()V
 	public fun <init> (Z)V
@@ -74,6 +81,7 @@ public final class dev/rotalex/lutter/serialization/Envelope$Companion {
 public final class dev/rotalex/lutter/serialization/EnvelopeKt {
 	public static final field FORMAT_ID Ljava/lang/String;
 	public static final fun decodeEnvelope (Ljava/lang/String;)Ldev/rotalex/lutter/model/doc/UiDocument;
+	public static final fun decodeEnvelopeResult (Ljava/lang/String;)Ldev/rotalex/lutter/serialization/DecodeResult;
 	public static final fun encodeEnvelope (Ldev/rotalex/lutter/model/doc/UiDocument;)Ljava/lang/String;
 }
 
@@ -82,6 +90,25 @@ public final class dev/rotalex/lutter/serialization/JsonDocumentCodec : dev/rota
 	public fun decode ([BLdev/rotalex/lutter/serialization/DecodeOptions;)Ldev/rotalex/lutter/serialization/DecodeResult;
 	public fun encode (Ldev/rotalex/lutter/model/doc/UiDocument;)[B
 	public fun getFormatId ()Ljava/lang/String;
+}
+
+public final class dev/rotalex/lutter/serialization/MigrateKt {
+	public static final fun migrateEnvelope (Ljava/lang/String;)Ldev/rotalex/lutter/serialization/MigratedDocument;
+}
+
+public final class dev/rotalex/lutter/serialization/MigratedDocument {
+	public fun <init> (Ljava/lang/String;Ldev/rotalex/lutter/model/doc/UiDocument;Ljava/lang/Integer;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/rotalex/lutter/model/doc/UiDocument;
+	public final fun component3 ()Ljava/lang/Integer;
+	public final fun copy (Ljava/lang/String;Ldev/rotalex/lutter/model/doc/UiDocument;Ljava/lang/Integer;)Ldev/rotalex/lutter/serialization/MigratedDocument;
+	public static synthetic fun copy$default (Ldev/rotalex/lutter/serialization/MigratedDocument;Ljava/lang/String;Ldev/rotalex/lutter/model/doc/UiDocument;Ljava/lang/Integer;ILjava/lang/Object;)Ldev/rotalex/lutter/serialization/MigratedDocument;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDocument ()Ldev/rotalex/lutter/model/doc/UiDocument;
+	public final fun getMigratedFrom ()Ljava/lang/Integer;
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public abstract interface class dev/rotalex/lutter/serialization/Migration {

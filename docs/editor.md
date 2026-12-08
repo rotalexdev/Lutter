@@ -213,8 +213,8 @@ Positions on the canvas are *measured*, not stored: a document is a layout and i
 `NodeBounds` keeps those boxes for the overlay. Placement is therefore a **modifier**, not a
 coordinate field: a drag writes `layout.offset(x, y)` and a handle writes `layout.size(width,
 height)`, both of which the runtime's applier draws and the generator emits (D36). A document that
-places a node is still a v1 document, and a page that uses none of this renders exactly as it did
-before the canvas could place anything.
+places a node is still a current (`schemaVersion 2`) document, and a page that uses none of this
+renders exactly as it did before the canvas could place anything.
 
 **Placing a node.** A plain drag on a node commits one `layout.offset` for the whole gesture,
 added to whatever the node already carried; releasing with a multi-selection moves every selected

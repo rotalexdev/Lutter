@@ -1,12 +1,13 @@
 # Lutter format specification — envelope, canonical JSON, and the `@SerialName` catalog
 
-Status: the v1 wire contract as implemented. Where this document and the code disagree,
+Status: the wire contract as implemented. Where this document and the code disagree,
 fix the code first and then mirror it here — never the reverse. Anchors are file names
 (line numbers drift); the serializer code lives in `engine/serialization` and the
 annotated model lives in `engine/model`.
 
-Applies to `formatVersion = 1` and `schemaVersion = 1`, both frozen at MVP release, so
-this is the complete v1 surface, not a moving snapshot.
+Applies to `formatVersion = 1`, frozen with the MVP envelope layout, and
+`schemaVersion = 2`, the current payload contract. A version 1 document is read through
+the `1 → 2` chain in §6; version 2 is what an engine writes.
 
 ## 1. Envelope
 
@@ -18,7 +19,7 @@ Every encoded document is one JSON object with exactly four required fields
   "format": "forge.ui-document",
   "formatVersion": 1,
   "payload": { "…": "UiDocument" },
-  "schemaVersion": 1
+  "schemaVersion": 2
 }
 ```
 
@@ -26,7 +27,7 @@ Every encoded document is one JSON object with exactly four required fields
 |---|---|---|
 | `format` | `String`, the literal `"forge.ui-document"` (`FORMAT_ID`) | Format family id. Anything else is a decode error; additional formats arriving later speak through their own `DocumentCodec.formatId` on the same interface. |
 | `formatVersion` | `Int`, must equal `1` (`FORMAT_VERSION`) | Envelope-layout version. Strict equality — no acceptance of larger values and no migration on it. |
-| `schemaVersion` | `Int`, current `1` (`SchemaVersion.kt`) | Payload-contract version. Above the supported value throws `UnsupportedFutureVersion` (a `SerializationException`); below it refuses — the format has never had a v0. |
+| `schemaVersion` | `Int`, current `2` (`SchemaVersion.kt`) | Payload-contract version. Lower values run the registration chain (`1 → 2` today); a value above the supported one throws `UnsupportedFutureVersion` (a `SerializationException`); `0` refuses — the format has never had a v0. |
 | `payload` | `UiDocument`, required | The document; the canonical rules and the discriminator rules below apply inside it and nowhere else. |
 
 Decode semantics (`Envelope.kt`, `JsonDocumentCodec.kt`):
@@ -37,8 +38,9 @@ Decode semantics (`Envelope.kt`, `JsonDocumentCodec.kt`):
   header keys and re-decodes strictly. The payload below the header stays strict either
   way: the tools-door exists so a tool may tolerate a hand-edited header without
   relaxing anything else.
-- A successful decode returns `DecodeResult`; `migratedFrom` is null until a migration
-  chain exists (the migrations section below).
+- A successful decode returns `DecodeResult`; `migratedFrom` is the `schemaVersion` the
+  envelope named when the chain carried it forward, and `null` when the document arrived
+  at the current version (the migrations section below).
 
 ## 2. Canonical JSON rules
 
@@ -69,6 +71,9 @@ Floats and doubles serialize through `CanonicalFloat`/`CanonicalDouble` and
   ties away from zero*; at most four fractional digits, trailing zeros trimmed.
 - The text is written as an unquoted JSON literal — never via `Double.toString()` or
   locale printf — so the bytes are JVM-independent and carry no `E`/exponent spelling.
+  A binary encoder receives the same value through `encodeFloat`/`encodeDouble` instead;
+  the canonical text is still computed first, so non-finite and out-of-range values are
+  refused identically under both arms (§7).
 - Negative zero is written as positive `0`; a value that underflows to zero becomes `0`.
 - NaN and ±Infinity are refused, and absolute magnitudes above `MAX_CANONICAL_MAGNITUDE`
   (2.0e11) are refused: encoding throws rather than emitting a lossy number.
@@ -82,8 +87,9 @@ Floats and doubles serialize through `CanonicalFloat`/`CanonicalDouble` and
 One discriminator spelling: `"type"`. Every polymorphic union in the model carries its
 own `@JsonClassDiscriminator("type")`; the `ForgeJson` configuration's
 `classDiscriminator = "k"` is overridden by each union, so `"k"` does not appear on the
-v1 wire for any of them. Non-polymorphic classes serialize as flat members with no
-discriminator at all. Tag values are the catalog below.
+wire for any of them. Non-polymorphic classes serialize as flat members with no
+discriminator at all. Tag values are the catalog below. The CBOR arm ignores the JSON
+annotation and writes the same tags in kotlinx's binary framing (§7).
 
 ## 5. The `@SerialName` catalog
 
@@ -163,28 +169,60 @@ plural forms on non-plural declarations and malformed locale tags.
 
 The migration machinery (`Migrations.kt`, `Migration.kt`, engine/serialization):
 
-- The registry today is an **empty chain**: `schemaVersion` is 1 and nothing below exists,
-  so there is nothing to migrate yet — persisted v1 documents are the whole universe.
+- The registry holds one step, `1 → 2`. Phases 18–24 added only defaulted fields
+  (D44/D46), so a v1 payload is already a valid v2 payload and the step returns it
+  unchanged. The version moved so a document can claim the vocabulary; the bytes did
+  not move.
 - The v1 surface is frozen at MVP release, so any persisted-shape change after the
   freeze goes through a new schema version and a chain entry.
-- A chain, once present, routes sequentially: versions sorted ascending, contiguous, no
-  gaps; each entry is a pure `JsonElement → JsonElement` function; released entries are
-  immutable forever after they ship.
+- The chain routes sequentially: versions sorted ascending, contiguous, no gaps; each
+  entry is a pure `JsonObject → JsonObject` function; released entries are immutable
+  forever after they ship.
+- `forge migrate` reads a document at any version the chain can reach the current one
+  from and writes canonical current bytes (see `docs/cli.md`).
+- Migrations run on JSON only (ADR-006): the binary arm carries the current schema, and
+  an older binary document is refused with a message naming `forge migrate`.
 
 The envelope gates this from the outside: `formatVersion` mismatches are envelope
 errors, and the payload only ever sees chains for its own `schemaVersion`.
 
-## 7. A real wire sample
+## 7. CBOR — the binary arm
+
+`CborDocumentCodec` (`CborDocumentCodec.kt`, ADR-019) writes the same `Envelope` with
+the same `UiDocument` payload through kotlinx-serialization-cbor:
+
+- `formatId` is still `"forge.ui-document"`; the four envelope fields and the model's
+  `@SerialName` tags are the same contract in both encodings.
+- The encoder is deterministic: definite-length maps and arrays
+  (`useDefiniteLengthEncoding = true`), defaults omitted, map keys in canonical
+  (UTF-16 lexicographic, sorted) order at every level, and the node table written in
+  sorted id order. Equal documents therefore write equal bytes no matter how their
+  maps were built; the order is the JSON writer's, applied once and reused.
+- Polymorphic unions use kotlinx's non-JSON form — a two-element array of serial name
+  and body — rather than the JSON `"type"` discriminator. The tags are the same; only
+  their framing differs.
+- Canonical numerics store the IEEE value (`dp`, `sp`, `f32`, `f64`), not the canonical
+  text, because a binary number has no text to keep. Decoding canonicalizes, so a
+  document read from CBOR re-encodes to the same canonical JSON bytes.
+- CBOR carries the **current** schema only. An older `schemaVersion` is refused with a
+  message naming `forge migrate`; a newer one throws `UnsupportedFutureVersion`.
+- `DecodeOptions(lenient = true)` is the JSON tools-door and is refused by this arm
+  rather than silently relaxing unknown keys below the header.
+
+## 8. A real wire sample
 
 Reference fixtures, real bytes as committed:
 
 - `engine/serialization/src/commonTest/resources/migrations/v1.json` — a canonical v1
-  document (the sample the tests round-trip),
-- `…/migrations/v1.migrated.json` — the golden the migration test asserts a rebuilt
-  document's canonical text against (the chain is empty today; the fixture is what that
-  test will compare against once schemas move),
+  document, kept forever and never edited,
+- `…/migrations/v1.migrated.json` — what the `1 → 2` chain produces from it; it differs
+  from `v1.json` only in `schemaVersion`,
+- `…/migrations/v2.json` and `…/migrations/v2.migrated.json` — the same document
+  authored at the current version and its pass-through golden; both are byte-identical
+  to `v1.migrated.json`, which is the identity step stated as bytes,
 - and the conformance bundle under `integration/generated-compile/fixtures/` — every one
-  decodes and re-encodes canonically in CI.
+  stays at `schemaVersion 1` on disk, decodes through the `1 → 2` path, analyses clean
+  and generates the pinned bytes in CI.
 
 The sample's envelope excerpt, verbatim from `v1.json`:
 
@@ -198,10 +236,13 @@ The sample's envelope excerpt, verbatim from `v1.json`:
     "meta": { "name": "Counter" }
 ```
 
-The excerpt shows the canonical rules working unaided: four header fields, object keys sorted
-(`app` < `components` < `meta`), two-space indent, no nulls spelled.
+The excerpt is the file's opening lines, verbatim, stopping inside the payload. The canonical
+rules work unaided: `format` and `formatVersion` open the envelope, the payload's keys are
+sorted (`app` < `components` < `meta`), values use two-space indent, and no null is spelled.
+`schemaVersion` sorts after `payload`, so it closes the object on line 86, just before the
+final brace.
 
-## 8. Promised by the plan, not on the v1 wire
+## 9. Promised by the plan, not on the wire
 
 Recorded here so the spec never teaches a fiction — each bullet holds on today's tree:
 
@@ -212,5 +253,6 @@ Recorded here so the spec never teaches a fiction — each bullet holds on today
 - Set-typed values have no ordering rule — only object keys are sorted.
   `ResourceVariant.qualifiers` is the current field that notices the difference.
 - The version constants live in `engine/model`'s `SchemaVersion.kt`
-  (`dev.rotalex.lutter.model.SchemaVersion`) and are imported by the serializer; which
-  module owns them is a cosmetic choice and not part of the wire contract.
+  (`dev.rotalex.lutter.model.CURRENT_SCHEMA_VERSION` and `FORMAT_VERSION`) and are
+  imported by the serializer; which module owns them is a cosmetic choice and not part
+  of the wire contract.

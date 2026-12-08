@@ -18,23 +18,22 @@ public object JsonDocumentCodec : DocumentCodec {
         encodeEnvelope(document).encodeToByteArray()
 
     /**
-     * [DecodeResult] of [bytes], unmigrated: `migratedFrom` stays null until P3.
+     * [DecodeResult] of [bytes], reporting the schema version the document started at.
      *
      * @throws UnsupportedFutureVersion newer payload; [SerializationException] for the rest.
      */
     override fun decode(bytes: ByteArray, options: DecodeOptions): DecodeResult {
         val text = bytes.decodeToString()
-        val document = if (options.lenient) decodeLenient(text) else decodeEnvelope(text)
-        return DecodeResult(document = document)
+        return if (options.lenient) decodeLenient(text) else decodeEnvelopeResult(text)
     }
 
     // Lenient drops unknown header fields, then rejoins the strict path: one `Json` per module,
     // so the payload still decodes through the strict ForgeJson (see DecodeOptions).
-    private fun decodeLenient(text: String): UiDocument {
+    private fun decodeLenient(text: String): DecodeResult {
         val root = ForgeJson.parseToJsonElement(text)
         if (root !is JsonObject) throw SerializationException("envelope must be a JSON object")
         val stripped = JsonObject(root.filterKeys { it in ENVELOPE_HEADER_KEYS })
-        return decodeEnvelope(CanonicalJsonWriter.write(stripped))
+        return decodeEnvelopeResult(CanonicalJsonWriter.write(stripped))
     }
 }
 

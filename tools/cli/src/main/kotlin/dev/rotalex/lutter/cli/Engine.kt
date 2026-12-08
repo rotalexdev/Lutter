@@ -9,6 +9,8 @@ import dev.rotalex.lutter.builtins.registerBuiltinFunctions
 import dev.rotalex.lutter.builtins.registerBuiltinModifiers
 import dev.rotalex.lutter.builtins.registerBuiltinSpecs
 import dev.rotalex.lutter.model.diagnostic.Diagnostic
+import dev.rotalex.lutter.model.diagnostic.DiagnosticCode
+import dev.rotalex.lutter.model.diagnostic.DiagnosticLocation
 import dev.rotalex.lutter.model.diagnostic.Severity
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.schema.Schema
@@ -18,6 +20,9 @@ import dev.rotalex.lutter.schema.function.FunctionSpec
 import dev.rotalex.lutter.schema.modifier.ModifierSpec
 import dev.rotalex.lutter.schema.types.TypeSpec
 import dev.rotalex.lutter.serialization.JsonDocumentCodec
+import dev.rotalex.lutter.serialization.MigratedDocument
+import dev.rotalex.lutter.serialization.UnsupportedFutureVersion
+import dev.rotalex.lutter.serialization.migrateEnvelope
 import java.io.File
 
 /**
@@ -42,7 +47,7 @@ import java.io.File
  * | `UiDocument` | `:engine:model` | `public` |
  * | `Schema`, `SchemaBuilder`, `SchemaContribution`, `ComponentSpec`, `ModifierSpec`, `ActionSpec`, `FunctionSpec`, `TypeSpec` | `:engine:schema` | `public` |
  * | `PluginContainerReader`, `PluginContainer`, `PluginContainerException` | `:tools:plugin-container` | `public` |
- * | `JsonDocumentCodec` | `:engine:serialization` | `public` |
+ * | `JsonDocumentCodec`, `MigratedDocument`, `migrateEnvelope`, `UnsupportedFutureVersion` | `:engine:serialization` | `public` |
  *
  * Nothing in that list is `internal`, and nothing carries `@EngineInternalApi` — that annotation
  * is declared in `:engine:model` and used nowhere in the engine, so there is no opt-in to
@@ -135,12 +140,63 @@ internal object Engine {
         } catch (failure: Exception) {
             // `UnsupportedFutureVersion` arrives here too, and its own message already names
             // both version numbers; re-wrapping it would replace that with "cannot decode".
+            // The cause is kept because `check` answers that one failure as a diagnostic rather
+            // than as a usage error, and the type is the only place that branch can read.
             throw CliFailure(
                 ExitCode.Unusable,
                 "forge $command: cannot decode '${file.path}': ${failure.message}",
+                failure,
             )
         }
     }
+
+    /**
+     * [file] decoded, carried to the current schema, and re-encoded canonically.
+     *
+     * The same two refusals as [readDocument], with a message naming the migration rather
+     * than the decode: a file that is not there and a document this engine cannot read are
+     * still [ExitCode.Unusable], and a migration is not a verdict about the document's
+     * content. A document already at the current version comes back with `migratedFrom =
+     * null` and canonical bytes — the command normalizes, it does not only upgrade.
+     *
+     * @param command the command's name, for the message prefix.
+     */
+    fun migrate(file: File, command: String): MigratedDocument {
+        if (!file.isFile) {
+            throw CliFailure(ExitCode.Unusable, "forge $command: no such file '${file.path}'")
+        }
+        return try {
+            migrateEnvelope(file.readText())
+        } catch (failure: Exception) {
+            throw CliFailure(
+                ExitCode.Unusable,
+                "forge $command: cannot migrate '${file.path}': ${failure.message}",
+                failure,
+            )
+        }
+    }
+
+    /**
+     * The finding `check` reports for a document newer than this engine supports.
+     *
+     * A decode refusal is not always a usage error. A document written for a newer engine is
+     * a document this build cannot evaluate, and `check`'s contract is to report the
+     * document's findings on stderr and let the exit code carry the verdict: a script that
+     * branches on `1` versus `2` gets "this document cannot be checked here" rather than
+     * "you typed the command wrong". The location is the document itself — there is no node
+     * to point at — and the message states both numbers so it is readable without `args`.
+     */
+    fun unsupportedFormat(failure: UnsupportedFutureVersion): Diagnostic = Diagnostic(
+        severity = Severity.Error,
+        code = DiagnosticCode("format.unsupported"),
+        location = DiagnosticLocation(),
+        message = "schemaVersion ${failure.found} is newer than supported " +
+            "schemaVersion ${failure.supported}",
+        args = mapOf(
+            "found" to failure.found.toString(),
+            "supported" to failure.supported.toString(),
+        ),
+    )
 
     /** [document] analyzed against [schema]. */
     fun analyze(schema: EngineSchema, document: UiDocument): AnalysisResult =
