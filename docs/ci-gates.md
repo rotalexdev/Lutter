@@ -113,12 +113,14 @@ because it means the same document does two different things depending on how it
 ## Required checks
 
 Which of the above are *required* (merge-blocking) is a branch-protection setting on the
-repository, not something a workflow file can declare. The job names are stable —
-`Build, test and verify`, `Benchmark §29's six rows`,
-`Fuzz batch of generated documents`, `Runtime versus generated code` — so promoting the
-benchmark and fuzz jobs is a settings change against those exact names. Until that change
-is confirmed by the repository owner, treat a red benchmark or fuzz job on a pull request
-as blocking in review even though the merge button does not yet enforce it.
+repository, not something a workflow file can declare. On the integration branch the
+required set is five checks: `Build, test and verify`, `Branch type and PR title`,
+`Runtime versus generated code`, `Benchmark §29's six rows` and
+`Fuzz batch of generated documents` — the last two promoted on 2026-12-08, after the
+benchmark cache was re-seeded by a green integration-branch push, so the comparison a
+pull request is judged against is same-fleet. If that seed ever goes empirically stale
+again (every row elevated against it, integration branch included), the remedy is the
+re-seed above, never a wider tolerance and never silently dropping the requirement.
 
 ## When the meter runs out
 
