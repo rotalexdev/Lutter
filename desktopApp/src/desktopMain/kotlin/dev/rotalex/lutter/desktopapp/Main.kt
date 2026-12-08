@@ -224,6 +224,7 @@ public fun main(args: Array<String>): Unit = application {
                         ),
                         settings = Settings,
                         platform = DesktopPlatformHost,
+                        locale = java.util.Locale.getDefault().toLanguageTag(),
                         resources = { document ->
                             DocumentResources(
                                 document.resources,

@@ -44,10 +44,15 @@ internal object TextRenderer : ComponentRenderer {
     override fun Render(node: ResolvedNode, scope: RenderScope): Unit {
         val props = scope.props(node)
         val reference = resourceRef(node, TextSpec.text.key)
+        val plural = pluralValue(node, TextSpec.text.key)
         val fontReference = resourceRef(node, TextSpec.fontFamily.key)
         val fontFamily: FontFamily? = fontReference?.let { resolvedFont(scope, it) }
         Text(
-            text = if (reference != null) resolvedString(scope, reference) else props[TextSpec.text] ?: "",
+            text = when {
+                reference != null -> resolvedString(scope, reference)
+                plural != null -> resolvedPlural(scope, plural)
+                else -> props[TextSpec.text] ?: ""
+            },
             color = props[TextSpec.color]?.toCompose() ?: Color.Unspecified,
             style = props[TextSpec.style]?.let { scope.theme.textStyle(it) } ?: LocalTextStyle.current,
             fontFamily = fontFamily,
@@ -67,6 +72,25 @@ internal object TextRenderer : ComponentRenderer {
             }
         }.value
         return resolved ?: ""
+    }
+
+    /** The counted plural [plural] answers for the environment's locale, `%d` substituted. */
+    @Composable
+    private fun resolvedPlural(scope: RenderScope, plural: Value.Plural): String {
+        val locale = scope.environment.locale
+        val resolved = produceState<String?>(null, plural.id, locale, plural.count) {
+            value = withContext(Dispatchers.Default) {
+                scope.environment.resources.pluralFor(ResourceId(plural.id), locale, plural.count)
+            }
+        }.value
+        return resolved?.replace("%d", plural.count.toString()) ?: ""
+    }
+
+    /** The plural value [key] carries on [node], or null when the text is not counted. */
+    private fun pluralValue(node: ResolvedNode, key: PropertyKey): Value.Plural? {
+        val prop = node.props[key] ?: return null
+        val const = (prop.value as? PropertyValue.Const)?.value ?: return null
+        return const as? Value.Plural
     }
 
     /** The family [id] loads to, or null while it is unresolved or misses. */

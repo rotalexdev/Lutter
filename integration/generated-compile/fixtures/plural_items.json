@@ -1,0 +1,67 @@
+{
+  "format": "forge.ui-document",
+  "formatVersion": 1,
+  "schemaVersion": 1,
+  "payload": {
+    "app": {"packageName": "com.example.conformance", "startPage": "p_home"},
+    "components": {},
+    "meta": {"name": "PluralItems"},
+    "nodes": {
+      "n_count0": {
+        "id": "n_count0",
+        "props": {"text": {"type": "const", "value": {"type": "plural", "id": "r_items", "count": 0}}},
+        "type": "m3.Text"
+      },
+      "n_count1": {
+        "id": "n_count1",
+        "props": {"text": {"type": "const", "value": {"type": "plural", "id": "r_items", "count": 1}}},
+        "type": "m3.Text"
+      },
+      "n_count2": {
+        "id": "n_count2",
+        "props": {"text": {"type": "const", "value": {"type": "plural", "id": "r_items", "count": 2}}},
+        "type": "m3.Text"
+      },
+      "n_count5": {
+        "id": "n_count5",
+        "props": {"text": {"type": "const", "value": {"type": "plural", "id": "r_items", "count": 5}}},
+        "type": "m3.Text"
+      },
+      "n_root": {
+        "id": "n_root",
+        "props": {"spacing": {"type": "const", "value": {"type": "dp", "v": 8}}},
+        "slots": {"children": ["n_count0", "n_count1", "n_count2", "n_count5"]},
+        "type": "core.Column"
+      }
+    },
+    "pages": {
+      "p_home": {"id": "p_home", "name": "Home", "root": "n_root", "route": "home"}
+    },
+    "resources": {
+      "r_items": {
+        "id": "r_items",
+        "name": "items",
+        "kind": "plural",
+        "variants": [
+          {
+            "qualifiers": [],
+            "source": {"type": "text", "value": ""},
+            "plurals": {"one": "1 item", "other": "%d items"}
+          },
+          {
+            "qualifiers": [{"type": "locale", "tag": "ar"}],
+            "source": {"type": "text", "value": ""},
+            "plurals": {
+              "zero": "ar-zero",
+              "one": "ar-one",
+              "two": "ar-two",
+              "few": "ar-few",
+              "many": "ar-many",
+              "other": "ar-other"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

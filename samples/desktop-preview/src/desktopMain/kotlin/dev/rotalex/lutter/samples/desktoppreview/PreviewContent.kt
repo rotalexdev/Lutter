@@ -91,6 +91,7 @@ internal fun PreviewContent(
                     RuntimeEnvironment(
                         navigator = navigator,
                         platform = DesktopPlatformHost,
+                        locale = java.util.Locale.getDefault().toLanguageTag(),
                         resources = DocumentResources(
                             document.decoded.resources,
                             environmentQualifiers = qualifiers,

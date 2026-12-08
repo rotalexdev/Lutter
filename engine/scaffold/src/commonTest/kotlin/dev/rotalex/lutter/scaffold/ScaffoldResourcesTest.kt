@@ -2,6 +2,7 @@ package dev.rotalex.lutter.scaffold
 
 import dev.rotalex.lutter.codegen.ComposeResourceStrategy
 import dev.rotalex.lutter.codegen.GeneratedFiles
+import dev.rotalex.lutter.model.doc.PluralCategory
 import dev.rotalex.lutter.model.doc.Qualifier
 import dev.rotalex.lutter.model.doc.ResourceDecl
 import dev.rotalex.lutter.model.doc.ResourceKind
@@ -153,6 +154,67 @@ class ScaffoldResourcesTest {
 
         assertTrue(xml.contains(">Hello</string>"), xml)
         assertFalse(xml.contains("Hola"), xml)
+    }
+
+    /** A locale variant lands in its own values directory; the base file never sees it. */
+    @Test
+    fun `a locale variant lands in its own values file`() {
+        val resources = mapOf(
+            decl(
+                "r_greeting",
+                "greeting",
+                variants = listOf(
+                    variant(text("Hello")),
+                    variant(text("Hola"), Qualifier.Locale("es")),
+                    variant(text("Hola MX"), Qualifier.Locale("es-MX")),
+                ),
+            ),
+        )
+
+        val spanish: String = generate(resources = resources).files
+            .single { it.path.endsWith("values-es/strings.xml") }.content
+        assertTrue(spanish.contains(">Hola</string>"), spanish)
+        val mexican: String = generate(resources = resources).files
+            .single { it.path.endsWith("values-es-rMX/strings.xml") }.content
+        assertTrue(mexican.contains(">Hola MX</string>"), mexican)
+    }
+
+    /** A plural declaration writes its forms as quantities in every file its locales reach. */
+    @Test
+    fun `a plural declaration writes quantities in the base and locale files`() {
+        val resources = mapOf(
+            decl(
+                "r_items",
+                "items",
+                kind = ResourceKind.Plural,
+                variants = listOf(
+                    ResourceVariant(
+                        emptySet(),
+                        text(""),
+                        plurals = mapOf(
+                            PluralCategory.One to "1 item",
+                            PluralCategory.Other to "%d items",
+                        ),
+                    ),
+                    ResourceVariant(
+                        setOf(Qualifier.Locale("ar")),
+                        text(""),
+                        plurals = mapOf(
+                            PluralCategory.Zero to "ar-zero",
+                            PluralCategory.Other to "ar-other",
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        val base: String = stringsXml(resources)
+        assertTrue(base.contains("<plurals name=\"items\">"), base)
+        assertTrue(base.contains("<item quantity=\"one\">1 item</item>"), base)
+        assertTrue(base.contains("<item quantity=\"other\">%d items</item>"), base)
+        val arabic: String = generate(resources = resources).files
+            .single { it.path.endsWith("values-ar/strings.xml") }.content
+        assertTrue(arabic.contains("<item quantity=\"zero\">ar-zero</item>"), arabic)
     }
 
     /**

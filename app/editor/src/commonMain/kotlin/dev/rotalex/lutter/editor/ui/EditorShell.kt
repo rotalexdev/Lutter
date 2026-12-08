@@ -167,6 +167,7 @@ public fun EditorShell(
     settings: SettingsStore = InMemorySettingsStore(),
     resources: (UiDocument) -> ResourceProvider = { ResourceProvider.Empty },
     platform: PlatformHost = PlatformHost.None,
+    locale: String = "en",
 ) {
     val preferences: EditorSettings by settings.settings.collectAsState()
     // Off means the frame writes nothing on its own, so it must offer the write: an editor that
@@ -392,6 +393,7 @@ public fun EditorShell(
                                     preview = preview,
                                     runtime = runtime,
                                     platform = platform,
+                                    locale = locale,
                                     pinnedWindowClass = pinnedWindowClass,
                                     resources = resources,
                                     modifier = Modifier.fillMaxSize().testTag("canvas"),
@@ -403,6 +405,7 @@ public fun EditorShell(
                                     preview = preview,
                                     runtime = runtime,
                                     platform = platform,
+                                    locale = locale,
                                     pinnedWindowClass = pinnedWindowClass,
                                     resources = resources,
                                     selection = selection,
@@ -418,6 +421,7 @@ public fun EditorShell(
                                     preview = preview,
                                     runtime = runtime,
                                     platform = platform,
+                                    locale = locale,
                                     pinnedWindowClass = pinnedWindowClass,
                                     resources = resources,
                                     selection = selection,
@@ -842,6 +846,7 @@ private fun ExpandedEditor(
     preview: EditorPreview,
     runtime: UiRuntime,
     platform: PlatformHost,
+    locale: String,
     pinnedWindowClass: EditorWindowClass?,
     selection: EditorSelection,
     selected: NodeId?,
@@ -867,6 +872,7 @@ private fun ExpandedEditor(
             preview = preview,
             runtime = runtime,
             platform = platform,
+            locale = locale,
             pinnedWindowClass = pinnedWindowClass,
             resources = resources,
             modifier = Modifier.weight(1f).fillMaxHeight().testTag("canvas"),
@@ -943,6 +949,7 @@ private fun MediumEditor(
     preview: EditorPreview,
     runtime: UiRuntime,
     platform: PlatformHost,
+    locale: String,
     pinnedWindowClass: EditorWindowClass?,
     selection: EditorSelection,
     selected: NodeId?,
@@ -958,6 +965,7 @@ private fun MediumEditor(
             preview = preview,
             runtime = runtime,
             platform = platform,
+            locale = locale,
             pinnedWindowClass = pinnedWindowClass,
             resources = resources,
             modifier = Modifier.weight(1f).fillMaxHeight().testTag("canvas"),
@@ -992,6 +1000,7 @@ private fun CanvasArea(
     resources: (UiDocument) -> ResourceProvider = { ResourceProvider.Empty },
     pinnedWindowClass: EditorWindowClass? = null,
     platform: PlatformHost = PlatformHost.None,
+    locale: String = "en",
 ) {
     val rendered: PreviewState by preview.state.collectAsState()
     CanvasPane(
@@ -1003,6 +1012,7 @@ private fun CanvasArea(
         resources = resources,
         pinnedWindowClass = pinnedWindowClass,
         platform = platform,
+        locale = locale,
     )
 }
 
