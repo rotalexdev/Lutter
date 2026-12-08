@@ -98,6 +98,11 @@ Triage order when this gate fires:
 Pull requests never write the cache on success either: their medians are measured against
 the integration branch and must not become its baseline.
 
+If the gate fires on every row at once against the cache while a same-day dispatch on the
+integration branch measures within noise of the pull request, the seed is stale — the
+fleet moved since the last green integration push recorded it. The remedy is the re-seed
+that push performs, never a wider tolerance: read the numbers first, then decide.
+
 ### Runtime versus generated code, and the branch-title check
 
 The conformance and determinism gates: runtime semantics and generated code must agree,
