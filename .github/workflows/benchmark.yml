@@ -98,7 +98,8 @@ jobs:
           cp "$RUNNER_TEMP/benchmark.txt" benchmark-report.txt
           grep -E '^[[:space:]]*[a-z]+\.baselineNs [1-9][0-9]*' "$RUNNER_TEMP/benchmark.txt" \
             | sed 's/^[[:space:]]*//' > "$RUNNER_TEMP/cur.txt" || true
-          grep -E '^REGRESSION ' "$RUNNER_TEMP/benchmark.txt" > "$regressions" || true
+          # Gradle prefixes test stdout with its own logging banner, so the anchor is the word itself.
+          grep -E 'REGRESSION ' "$RUNNER_TEMP/benchmark.txt" | sed 's/.*REGRESSION /REGRESSION /' > "$regressions" || true
           mkdir -p bench-previous
           cp "$RUNNER_TEMP/cur.txt" bench-previous/baselines.txt
           count=0
