@@ -40,8 +40,9 @@ public sealed interface MigrationResult {
  * The known document steps across a version gap (PLAN §19.2).
  *
  * Steps must join with no gaps: each starts where the previous ends, always forward.
- * An empty chain supports only the current version, which is the registry's state
- * until a second schema version exists.
+ * An empty chain supports only the current version; today's registry carries the single
+ * `1 → 2` step in `Migrations.kt`, and the constructor still accepts an empty list so a
+ * future format-only release can fall back to it without a second type.
  */
 public class MigrationChain(migrations: List<Migration>) {
     /** The registered steps, frozen at construction: released migrations are immutable. */
@@ -62,17 +63,19 @@ public class MigrationChain(migrations: List<Migration>) {
 
     /**
      * [envelope] carried to the chain end. Too old has no path and throws; too new
-     * returns [MigrationResult.TooNew]. The header is checked before this runs.
+     * returns [MigrationResult.TooNew]. The envelope header is checked before this runs, and
+     * the version is settled here before the payload is read: a disagreement about versions
+     * must never surface as a complaint about the payload shape sitting next to them.
      */
     public fun migrate(envelope: JsonObject): MigrationResult {
         val from = (envelope["schemaVersion"] as? JsonPrimitive)?.intOrNull
             ?: throw SerializationException("envelope has no integer 'schemaVersion'")
-        val payload = envelope["payload"] as? JsonObject
-            ?: throw SerializationException("envelope 'payload' must be a JSON object")
         val end = migrations.lastOrNull()?.to ?: CURRENT_SCHEMA_VERSION
         if (from > end) return MigrationResult.TooNew(UnsupportedFutureVersion(found = from, supported = end))
         val start = migrations.firstOrNull()?.from ?: CURRENT_SCHEMA_VERSION
         if (from < start) throw SerializationException("no migration from schemaVersion $from (earliest $start)")
+        val payload = envelope["payload"] as? JsonObject
+            ?: throw SerializationException("envelope 'payload' must be a JSON object")
         if (from == end) return MigrationResult.Current(payload)
         var current = payload
         for (migration in migrations) {

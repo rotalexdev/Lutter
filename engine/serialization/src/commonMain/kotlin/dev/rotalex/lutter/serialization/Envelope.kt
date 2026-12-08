@@ -29,8 +29,9 @@ public data class Envelope(
 /**
  * A document newer than this engine reads (PLAN §19.2).
  *
- * Thrown, not returned: P1 has no migration chain to hand it to, and P3 reuses the type as
- * its result payload. Carries both numbers so the message never has to be parsed.
+ * [MigrationChain.migrate] returns it as a value so a caller can match instead of catching;
+ * the envelope boundary throws it because a decode has no payload to hand back. Carries both
+ * numbers so the message never has to be parsed.
  */
 public class UnsupportedFutureVersion public constructor(
     public val found: Int,
@@ -45,14 +46,43 @@ public fun encodeEnvelope(document: UiDocument): String =
     )
 
 /**
- * [UiDocument] from envelope [text].
+ * [UiDocument] from envelope [text], migrated to the current schema when older.
  *
  * The header is checked before the payload decodes, so a version disagreement fails on the
- * versions and never on a payload shape. Unknown envelope fields are errors (§19.4).
+ * versions and never on a payload shape. Unknown envelope fields are errors (§19.4). An
+ * older `schemaVersion` runs the registered [Migrations] chain; see [decodeEnvelopeResult]
+ * when the version it came from matters.
  *
  * @throws UnsupportedFutureVersion newer payload; [SerializationException] for the rest.
  */
-public fun decodeEnvelope(text: String): UiDocument {
+public fun decodeEnvelope(text: String): UiDocument = decodeEnvelopeResult(text).document
+
+/**
+ * The same decode as [decodeEnvelope], reporting the version the document started at.
+ *
+ * [DecodeResult.migratedFrom] is `null` when the envelope was already current and the
+ * version it named when the chain carried it forward. This is the side of the decode the
+ * CLI's `forge migrate` prints, and the only place a caller can tell a migrated document
+ * from one that arrived current.
+ *
+ * @throws UnsupportedFutureVersion newer payload; [SerializationException] for the rest.
+ */
+public fun decodeEnvelopeResult(text: String): DecodeResult {
+    val root = envelopeObject(text)
+    return when (val result = Migrations.migrate(root)) {
+        is MigrationResult.Current -> DecodeResult(document = decodePayload(result.payload))
+        is MigrationResult.Migrated -> DecodeResult(
+            document = decodePayload(result.payload),
+            migratedFrom = result.migratedFrom,
+        )
+        is MigrationResult.TooNew -> throw result.failure
+    }
+}
+
+// The four header keys §18.1 declares; anything else is an unknown envelope field. Parsed
+// before [Migrations] runs so an envelope with an unknown key fails on the key, not on the
+// payload shape the key happens to sit next to.
+private fun envelopeObject(text: String): JsonObject {
     val root = ForgeJson.parseToJsonElement(text)
     if (root !is JsonObject) throw SerializationException("envelope must be a JSON object")
     val unknown = root.keys - ENVELOPE_KEYS
@@ -65,19 +95,11 @@ public fun decodeEnvelope(text: String): UiDocument {
     if (formatVersion != FORMAT_VERSION) {
         throw SerializationException("unsupported formatVersion $formatVersion (supported $FORMAT_VERSION)")
     }
-    val schemaVersion = (root["schemaVersion"] as? JsonPrimitive)?.intOrNull
-        ?: throw SerializationException("envelope has no integer 'schemaVersion'")
-    if (schemaVersion > CURRENT_SCHEMA_VERSION) {
-        throw UnsupportedFutureVersion(found = schemaVersion, supported = CURRENT_SCHEMA_VERSION)
-    }
-    if (schemaVersion != CURRENT_SCHEMA_VERSION) {
-        throw SerializationException("unsupported schemaVersion $schemaVersion (supported $CURRENT_SCHEMA_VERSION)")
-    }
-    val payload = root["payload"]
-        ?: throw SerializationException("envelope has no 'payload'")
-    if (payload !is JsonObject) throw SerializationException("envelope 'payload' must be a JSON object")
-    return ForgeJson.decodeFromJsonElement(UiDocument.serializer(), payload)
+    return root
 }
+
+private fun decodePayload(payload: JsonObject): UiDocument =
+    ForgeJson.decodeFromJsonElement(UiDocument.serializer(), payload)
 
 // The four header keys §18.1 declares; anything else is an unknown envelope field.
 private val ENVELOPE_KEYS: Set<String> = setOf("format", "formatVersion", "schemaVersion", "payload")

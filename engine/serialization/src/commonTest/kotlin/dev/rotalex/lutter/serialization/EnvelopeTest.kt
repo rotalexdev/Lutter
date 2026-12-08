@@ -75,7 +75,20 @@ class EnvelopeTest {
     }
 
     @Test
-    fun `an older schema version fails with its number stated`() {
+    fun `an older schema version migrates and reports where it came from`() {
+        val text = validHeader(payloadOf(document)).replace(
+            "\"schemaVersion\": $CURRENT_SCHEMA_VERSION",
+            "\"schemaVersion\": 1",
+        )
+
+        val result = decodeEnvelopeResult(text)
+
+        assertEquals(document, result.document)
+        assertEquals(1, result.migratedFrom)
+    }
+
+    @Test
+    fun `a schema version below the chain fails with its number stated`() {
         val text = headerOf(
             "format" to JsonPrimitive(FORMAT_ID),
             "formatVersion" to JsonPrimitive(FORMAT_VERSION),
@@ -84,6 +97,29 @@ class EnvelopeTest {
         )
 
         val failure = assertFailsWith<SerializationException> { decodeEnvelope(text) }
+        assertTrue("0" in (failure.message ?: ""), "the refusal names the version: ${failure.message}")
+    }
+
+    @Test
+    fun `a schema version disagreement fails before the payload shape is examined`() {
+        // The payload is deliberately not an object: a version disagreement must surface as
+        // one, not as a complaint about the shape sitting next to it.
+        val notAPayload = JsonPrimitive("not an object")
+        val future = headerOf(
+            "format" to JsonPrimitive(FORMAT_ID),
+            "formatVersion" to JsonPrimitive(FORMAT_VERSION),
+            "schemaVersion" to JsonPrimitive(CURRENT_SCHEMA_VERSION + 1),
+            "payload" to notAPayload,
+        )
+        assertFailsWith<UnsupportedFutureVersion> { decodeEnvelope(future) }
+
+        val below = headerOf(
+            "format" to JsonPrimitive(FORMAT_ID),
+            "formatVersion" to JsonPrimitive(FORMAT_VERSION),
+            "schemaVersion" to JsonPrimitive(0),
+            "payload" to notAPayload,
+        )
+        val failure = assertFailsWith<SerializationException> { decodeEnvelope(below) }
         assertTrue("0" in (failure.message ?: ""), "the refusal names the version: ${failure.message}")
     }
 
