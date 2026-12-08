@@ -268,7 +268,7 @@ private fun SectionLabel(text: String) {
         fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
         color = Faint,
-        modifier = Modifier.padding(bottom = 6.dp),
+        modifier = Modifier.padding(bottom = 4.dp),
     )
 }
 
@@ -338,7 +338,7 @@ private fun PhoneFrame() {
     ) {
         Column {
             Text("MY TASKS", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1B5E20))
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(38.dp))
             Box {
                 Box(Modifier.border(2.dp, Accent2, RoundedCornerShape(4.dp)).padding(4.dp)) {
                     Text("Hello, Ada!", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Color(0xFF14201A))
@@ -346,7 +346,7 @@ private fun PhoneFrame() {
                 Surface(
                     shape = RoundedCornerShape(6.dp),
                     color = Accent2,
-                    modifier = Modifier.align(Alignment.TopStart).offset(y = (-14).dp),
+                    modifier = Modifier.align(Alignment.TopStart).offset(y = (-32).dp),
                 ) {
                     Text(
                         "m3.Text · text = r_greeting",
@@ -420,7 +420,7 @@ private fun NavItem(label: String, active: Boolean) {
 
 @Composable
 private fun Inspector(actionsMode: Boolean = false) {
-    Column(Modifier.width(328.dp).fillMaxHeight().background(Panel).padding(16.dp)) {
+    Column(Modifier.width(328.dp).fillMaxHeight().background(Panel).padding(horizontal = 16.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Inspector", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = OnDark)
             Spacer(Modifier.weight(1f))
@@ -428,7 +428,7 @@ private fun Inspector(actionsMode: Boolean = false) {
                 Text("m3.Text", Modifier.padding(horizontal = 9.dp, vertical = 4.dp), fontSize = 12.sp, color = Accent)
             }
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             InspectorTab("Properties", active = !actionsMode)
             InspectorTab("Actions", active = actionsMode)
@@ -439,33 +439,32 @@ private fun Inspector(actionsMode: Boolean = false) {
         Box(Modifier.fillMaxWidth().height(2.dp).background(Line)) {
             Box(Modifier.width(84.dp).height(2.dp).background(Accent2))
         }
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(10.dp))
         if (actionsMode) {
             ActionsSteps()
         } else {
         Field("text", "Hello, Ada!")
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         Surface(shape = RoundedCornerShape(9.dp), color = Panel2, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
                 Text("resource r_greeting", fontSize = 13.sp, color = OnDark)
                 Spacer(Modifier.height(2.dp))
-                Text("locale en · stringResource(Res.string.greeting)", fontSize = 11.sp, color = Muted)
+                Text("locale en · Res.string.greeting", fontSize = 11.sp, color = Muted)
             }
         }
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(12.dp))
         SectionLabel("Layout")
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("spacing", Modifier.weight(1f), fontSize = 13.sp, color = Muted)
             Text("16 dp", fontSize = 13.sp, color = OnDark)
         }
-        Slider(value = 0.65f, onValueChange = {})
+        Slider(value = 0.65f, onValueChange = {}, modifier = Modifier.height(28.dp))
         Spacer(Modifier.height(8.dp))
         ToggleRow("Saveable state", checked = true)
         ToggleRow("Enabled", checked = true)
-        ToggleRow("Show in preview", checked = false)
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(10.dp))
         SectionLabel("Accessibility")
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
         Field("a11yLabel", "Save now")
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -475,9 +474,9 @@ private fun Inspector(actionsMode: Boolean = false) {
             }
         }
         ToggleRow("a11yHidden", checked = false)
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(6.dp))
         Field("a11yFocusOrder", "2")
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(8.dp))
         SectionLabel("Tokens")
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             TokenSwatch("primary", Color(0xFF1B5E20))
@@ -486,7 +485,7 @@ private fun Inspector(actionsMode: Boolean = false) {
         }
         }
         Spacer(Modifier.weight(1f))
-        Button(
+        if (actionsMode) Button(
             onClick = {},
             modifier = Modifier.fillMaxWidth().height(42.dp),
             shape = RoundedCornerShape(10.dp),
@@ -557,23 +556,23 @@ private fun Field(label: String, value: String) {
         Text(label, fontSize = 11.sp, color = Faint)
         Spacer(Modifier.height(5.dp))
         Surface(shape = RoundedCornerShape(9.dp), color = Panel2, modifier = Modifier.fillMaxWidth()) {
-            Text(value, Modifier.padding(horizontal = 12.dp, vertical = 11.dp), fontSize = 14.sp, color = OnDark)
+            Text(value, Modifier.padding(horizontal = 12.dp, vertical = 6.dp), fontSize = 14.sp, color = OnDark)
         }
     }
 }
 
 @Composable
 private fun ToggleRow(label: String, checked: Boolean) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), fontSize = 13.sp, color = Muted)
-        Switch(checked = checked, onCheckedChange = {})
+        Switch(checked = checked, onCheckedChange = {}, modifier = Modifier.height(28.dp))
     }
 }
 
 @Composable
 private fun TokenSwatch(label: String, color: Color) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(color).border(1.dp, Line, RoundedCornerShape(10.dp)))
+        Box(Modifier.size(30.dp).clip(RoundedCornerShape(10.dp)).background(color).border(1.dp, Line, RoundedCornerShape(10.dp)))
         Spacer(Modifier.height(5.dp))
         Text(label, fontSize = 11.sp, color = Faint)
     }
@@ -581,7 +580,7 @@ private fun TokenSwatch(label: String, color: Color) {
 
 @Composable
 private fun BottomPanel() {
-    Row(Modifier.fillMaxWidth().height(208.dp).background(Panel)) {
+    Row(Modifier.fillMaxWidth().height(200.dp).background(Panel)) {
         Column(Modifier.weight(1.25f).padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Generated Kotlin", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = OnDark)
