@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import dev.rotalex.lutter.builtins.compose.DesktopPlatformHost
 import dev.rotalex.lutter.builtins.compose.DocumentResources
 import dev.rotalex.lutter.model.doc.Qualifier
 import kotlin.math.roundToInt
@@ -89,6 +90,7 @@ internal fun PreviewContent(
                     document.resolved,
                     RuntimeEnvironment(
                         navigator = navigator,
+                        platform = DesktopPlatformHost,
                         resources = DocumentResources(
                             document.decoded.resources,
                             environmentQualifiers = qualifiers,

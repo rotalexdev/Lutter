@@ -122,4 +122,6 @@ public class RuntimeEnvironment(
      * its system appearance and passes it here, and a preview may pin either scheme (§14.2).
      */
     public val darkTheme: Boolean = false,
+    /** The host services this environment may ask for; [PlatformHost.None] until a host answers. */
+    public val platform: PlatformHost = PlatformHost.None,
 )
