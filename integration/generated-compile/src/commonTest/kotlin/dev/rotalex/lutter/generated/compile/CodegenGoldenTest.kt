@@ -309,12 +309,6 @@ class CodegenGoldenTest {
         fixture("async_host")
     }
 
-    /** TEMPORARY mint: dumps the generated text so the golden can be written from CI output. */
-    @Test
-    fun `mint async_host golden`() {
-        fail(render(generate("async_host")))
-    }
-
     @Test
     fun `theme_dark generates the committed golden`() {
         fixture("theme_dark")

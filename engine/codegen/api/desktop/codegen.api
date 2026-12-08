@@ -7,6 +7,7 @@ public final class dev/rotalex/lutter/codegen/ActionEmitter {
 
 public final class dev/rotalex/lutter/codegen/ActionReceiver : java/lang/Enum {
 	public static final field Dialogs Ldev/rotalex/lutter/codegen/ActionReceiver;
+	public static final field Dispatcher Ldev/rotalex/lutter/codegen/ActionReceiver;
 	public static final field Host Ldev/rotalex/lutter/codegen/ActionReceiver;
 	public static final field Navigator Ldev/rotalex/lutter/codegen/ActionReceiver;
 	public static final field Scope Ldev/rotalex/lutter/codegen/ActionReceiver;
@@ -920,6 +921,34 @@ public final class dev/rotalex/lutter/codegen/KtStmt$Return : dev/rotalex/lutter
 	public static synthetic fun copy$default (Ldev/rotalex/lutter/codegen/KtStmt$Return;Ldev/rotalex/lutter/codegen/KtExpr;ILjava/lang/Object;)Ldev/rotalex/lutter/codegen/KtStmt$Return;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getValue ()Ldev/rotalex/lutter/codegen/KtExpr;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/rotalex/lutter/codegen/KtStmt$Try : dev/rotalex/lutter/codegen/KtStmt {
+	public fun <init> (Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;)Ldev/rotalex/lutter/codegen/KtStmt$Try;
+	public static synthetic fun copy$default (Ldev/rotalex/lutter/codegen/KtStmt$Try;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/rotalex/lutter/codegen/KtStmt$Try;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Ljava/util/List;
+	public final fun getCatches ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/rotalex/lutter/codegen/KtStmt$Try$Catch {
+	public fun <init> (Ljava/lang/String;Ldev/rotalex/lutter/codegen/KtExpr;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/rotalex/lutter/codegen/KtExpr;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ldev/rotalex/lutter/codegen/KtExpr;Ljava/util/List;)Ldev/rotalex/lutter/codegen/KtStmt$Try$Catch;
+	public static synthetic fun copy$default (Ldev/rotalex/lutter/codegen/KtStmt$Try$Catch;Ljava/lang/String;Ldev/rotalex/lutter/codegen/KtExpr;Ljava/util/List;ILjava/lang/Object;)Ldev/rotalex/lutter/codegen/KtStmt$Try$Catch;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Ljava/util/List;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getType ()Ldev/rotalex/lutter/codegen/KtExpr;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
