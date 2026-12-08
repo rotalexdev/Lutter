@@ -258,6 +258,6 @@ private fun EditorHost(
         modifier = Modifier.fillMaxSize(),
         settings = settings,
         resources = resources,
-        locale = java.util.Locale.getDefault().toLanguageTag(),
+        locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].toLanguageTag(),
     )
 }
