@@ -46,7 +46,7 @@
           {
             "qualifiers": [],
             "source": {"type": "text", "value": ""},
-            "plurals": {"one": "1 item", "other": "%d items"}
+            "plurals": {"one": "1 item", "other": "%1$d items"}
           },
           {
             "qualifiers": [{"type": "locale", "tag": "ar"}],

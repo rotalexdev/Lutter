@@ -3,6 +3,6 @@
     <string name="greeting">Hello</string>
     <plurals name="items">
         <item quantity="one">1 item</item>
-        <item quantity="other">%d items</item>
+        <item quantity="other">%1$d items</item>
     </plurals>
 </resources>

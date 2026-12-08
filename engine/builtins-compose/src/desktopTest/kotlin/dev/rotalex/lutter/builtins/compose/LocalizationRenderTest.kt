@@ -37,7 +37,7 @@ class LocalizationRenderTest {
                     ResourceSource.Text(""),
                     plurals = mapOf(
                         PluralCategory.One to "1 item",
-                        PluralCategory.Other to "%d items",
+                        PluralCategory.Other to "%1$d items",
                     ),
                 )
                 variant(

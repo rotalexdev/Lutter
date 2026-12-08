@@ -83,7 +83,7 @@ internal object TextRenderer : ComponentRenderer {
                 scope.environment.resources.pluralFor(ResourceId(plural.id), locale, plural.count)
             }
         }.value
-        return resolved?.replace("%d", plural.count.toString()) ?: ""
+        return resolved?.replace("%1$d", plural.count.toString()) ?: ""
     }
 
     /** The plural value [key] carries on [node], or null when the text is not counted. */
