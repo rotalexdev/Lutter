@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="items">
+        <item quantity="zero">ar-zero</item>
+        <item quantity="one">ar-one</item>
+        <item quantity="two">ar-two</item>
+        <item quantity="few">ar-few</item>
+        <item quantity="many">ar-many</item>
+        <item quantity="other">ar-other</item>
+    </plurals>
+</resources>
