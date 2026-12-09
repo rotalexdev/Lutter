@@ -35,7 +35,9 @@ import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.DataObject
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -124,6 +126,10 @@ private val Ink = DarkScheme.onPrimary
  * `fast-compose render docs/assets/windows/lutter-editor-prototype-windows.kt -o docs/assets --density 2 --wait 0`.
  * The phone on the canvas is the todo document the scaffold generates: its greeting is the
  * `r_greeting` string resource the selection outline names.
+ *
+ * Sync status (2026-12-09, Phase 27 audit): the top bar and the four inspector tabs now
+ * match the shipped shell. Still target-only, not built: the diagnostics drawer below,
+ * document tabs, and the projects home / new-project flow in the Android sibling.
  */
 @Preview(widthDp = 1920, heightDp = 1080, showBackground = true)
 @Composable
@@ -160,7 +166,7 @@ private fun DesktopShell(actionsMode: Boolean, newProject: Boolean = false) {
                     Inspector(actionsMode = actionsMode)
                 }
                 Hairline()
-                BottomPanel()
+                DiagnosticsDrawer()
             }
             if (newProject) NewProjectDialog()
         }
@@ -194,24 +200,26 @@ private fun TopBar() {
         Spacer(Modifier.width(6.dp))
         Text("Saved", fontSize = 12.sp, color = Muted)
         Spacer(Modifier.width(18.dp))
-        OutlinedButton(onClick = {}, modifier = Modifier.height(38.dp)) {
-            Text("Check document", fontSize = 13.sp)
-        }
-        Spacer(Modifier.width(10.dp))
-        Button(
-            onClick = {},
-            modifier = Modifier.height(38.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Accent2),
-        ) {
-            Text("Run preview", fontSize = 13.sp, color = Ink)
-        }
+        // The real editor's action set (EditorTopBar): history first, then the three
+        // right-column toggles, the command list and settings. There is no Check/Run
+        // button in the shipped shell — preview follows the canvas, and the top bar
+        // never grows a button the registry does not back.
+        UndoGlyph(tint = OnDark)
+        Spacer(Modifier.width(12.dp))
+        RedoGlyph(tint = Muted)
+        Spacer(Modifier.width(16.dp))
+        Box(Modifier.width(1.dp).height(22.dp).background(Line))
+        Spacer(Modifier.width(16.dp))
+        Icon(Icons.Filled.Code, contentDescription = "Code", tint = Muted, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(12.dp))
+        Icon(Icons.Filled.Edit, contentDescription = "Actions", tint = Muted, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(12.dp))
+        Icon(Icons.Filled.DataObject, contentDescription = "State", tint = Muted, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(12.dp))
+        Icon(Icons.Filled.Search, contentDescription = "Commands", tint = Muted, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(12.dp))
+        Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = Muted, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(14.dp))
-        Box(
-            Modifier.size(34.dp).clip(CircleShape).background(Color(0xFF334155)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text("A", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-        }
         WindowCaptionButtons()
     }
 }
@@ -897,74 +905,22 @@ private fun DesktopTemplateCard(title: String, detail: String, selected: Boolean
 }
 
 @Composable
-private fun BottomPanel() {
-    Row(Modifier.fillMaxWidth().height(200.dp).background(Panel)) {
-        Column(Modifier.weight(1.25f).padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Generated Kotlin", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = OnDark)
-                Spacer(Modifier.width(10.dp))
-                Text("App.kt · updates as you edit", fontSize = 12.sp, color = Faint)
-            }
-            Spacer(Modifier.height(12.dp))
-            CodeLine(listOf("package" to Accent2, " com.example.todo.generated" to Muted))
-            CodeLine(listOf())
-            CodeLine(
-                listOf(
-                    "@Composable" to Amber,
-                    " fun " to Accent2,
-                    "HomeScreen" to OnDark,
-                    "(state: HomeState) {" to Muted,
-                ),
-            )
-            CodeLine(
-                listOf(
-                    "    Column" to OnDark,
-                    "(Modifier.padding(" to Muted,
-                    "16" to Amber,
-                    ".dp)) {" to Muted,
-                ),
-            )
-            CodeLine(
-                listOf(
-                    "        Text" to OnDark,
-                    "(stringResource(" to Muted,
-                    "Res.string.greeting" to OnDark,
-                    "))" to Muted,
-                ),
-            )
-            CodeLine(
-                listOf(
-                    "        TaskList" to OnDark,
-                    "(tasks = " to Muted,
-                    "state.tasks" to OnDark,
-                    ")" to Muted,
-                ),
-            )
-            CodeLine(listOf("    }" to Muted))
-            CodeLine(listOf("}" to Muted))
-        }
-        Box(Modifier.width(1.dp).fillMaxHeight().background(Line))
-        Column(Modifier.weight(1f).padding(16.dp)) {
-            Text("Analysis", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = OnDark)
-            Spacer(Modifier.height(12.dp))
-            DiagRow(Green, "0 errors", "document is clean")
-            DiagRow(Amber, "1 warning", "image without contentDescription")
-            DiagRow(Accent, "r_greeting", "resolves for locale en")
-        }
+/**
+ * The diagnostics drawer (Phase 27 target, not yet built): every finding the document
+ * carries, one row each. The generated-Kotlin half of the old bottom panel moved out when
+ * the real shell made code a right-column tab beside the inspector; what remains here is
+ * the part still ahead of the implementation.
+ */
+private fun DiagnosticsDrawer() {
+    Column(Modifier.fillMaxWidth().height(150.dp).background(Panel).padding(16.dp)) {
+        Text("Diagnostics", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = OnDark)
+        Spacer(Modifier.height(12.dp))
+        DiagRow(Green, "0 errors", "document is clean")
+        DiagRow(Amber, "1 warning", "image without contentDescription")
+        DiagRow(Accent, "r_greeting", "resolves for locale en")
     }
 }
 
-@Composable
-private fun CodeLine(parts: List<Pair<String, Color>>) {
-    Row(Modifier.padding(vertical = 1.dp)) {
-        if (parts.isEmpty()) {
-            Text(" ", fontFamily = FontFamily.Monospace, fontSize = 13.sp, color = Color(0xFFC9D4E3))
-        }
-        for ((text, color) in parts) {
-            Text(text, fontFamily = FontFamily.Monospace, fontSize = 13.sp, color = color)
-        }
-    }
-}
 
 @Composable
 private fun DiagRow(dot: Color, head: String, detail: String) {

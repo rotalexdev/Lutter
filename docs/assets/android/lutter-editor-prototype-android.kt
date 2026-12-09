@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -123,6 +124,10 @@ private val FrameEdge = DarkScheme.outline
  * View all, plus the Compact/Medium/Expanded size presets) or the editor screen with no bottom
  * bar: a floating Design/Code icon toggle and icon buttons that raise the palette, inspector and
  * actions sheets over the canvas.
+ *
+ * Sync status (2026-12-09, Phase 27 audit): the editor screen's chrome (mode toggle,
+ * sheets, commands search) matches the shipped shell. Still target-only, not built: the
+ * Projects hub, the new-project flow, recents, and the platform clipboard between windows.
  */
 @Preview(widthDp = 720, heightDp = 1080, showBackground = true)
 @Composable
@@ -282,7 +287,7 @@ private fun EditorAppBar() {
             Icon(Icons.Filled.Tune, contentDescription = null, tint = Muted)
         }
         IconButton(onClick = {}) {
-            Icon(Icons.Filled.Bolt, contentDescription = null, tint = Muted)
+            Icon(Icons.Filled.Search, contentDescription = "Commands", tint = Muted)
         }
         IconButton(onClick = {}) {
             Icon(Icons.Filled.MoreVert, contentDescription = null, tint = Muted)
