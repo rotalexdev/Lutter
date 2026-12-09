@@ -20,8 +20,13 @@
 #   anything else (docs, chore, ci, ...)       -> no bump
 #
 # Squash subjects on `dev` are conventional, so after a promotion the log range
-# `<tag>..HEAD` on `main` sees every landed subject. With no stable tag yet the base
-# is 0.0.0 and the whole history votes: the first publish after this lands is v0.1.0.
+# `<tag>..HEAD` on `main` sees every landed subject — unless the promotion itself
+# landed as one squash commit, which is what this repository's merge settings now
+# require. For that shape the promotion PR title carries the computed version
+# (`promote dev to main as vX.Y.Z`, computed from `dev` before the PR opened) and
+# `promotion_version` below reads it back: the title is the only channel a squash
+# promotion leaves behind, so the title is where the version rides.
+# With no stable tag yet the base is 0.0.0 and the whole history votes.
 #
 # Split by layer so the rules are testable without git: `classify_subject` and
 # `compute_versions` are pure (scripts/test-release-version.sh drives them); only
@@ -129,9 +134,44 @@ last_stable_version() {
   echo "$best"
 }
 
+# The version a promotion title carries (`... promote dev to main as vX.Y.Z`), or empty.
+# The optional `(#N)` tail is GitHub's squash suffix, appended after this script last sees the title.
+promotion_version() {
+  local subject="$1"
+  local re='promote dev to main as v([0-9]+\.[0-9]+\.[0-9]+)( \(#[0-9]+\))?$'
+  if [[ $subject =~ $re ]]; then
+    echo "${BASH_REMATCH[1]}"
+  fi
+}
+
 main() {
   local last last_tag="" range
   last=$(last_stable_version)
+  # A squash promotion lands as one commit whose subject is the PR title; when that
+  # title carries the version computed on `dev`, it outranks the subject scan below,
+  # which would see only the promotion chore itself and bump nothing.
+  local promoted
+  promoted=$(promotion_version "$(git log -1 --format=%s)")
+  if [ -n "$promoted" ]; then
+    local bump="minor"
+    if [ -n "$last" ]; then
+      local lmaj lmin lpat pmaj pmin ppat
+      IFS=. read -r lmaj lmin lpat <<<"$last"
+      IFS=. read -r pmaj pmin ppat <<<"$promoted"
+      if [ "$pmaj" != "$lmaj" ]; then bump="major";
+      elif [ "$pmin" != "$lmin" ]; then bump="minor";
+      else bump="patch"; fi
+    fi
+    echo "last_tag=$( [ -n "$last" ] && echo "v$last" )"
+    echo "bump=$bump"
+    echo "stable_version=$promoted"
+    echo "nightly_version=$promoted-alpha.0"
+    echo "base_version=$promoted"
+    echo "effective_version=$promoted"
+    echo "publish_stable=true"
+    echo "version_code=$(git rev-list --count HEAD)"
+    return 0
+  fi
   if [ -n "$last" ]; then
     last_tag="v$last"
     range="$last_tag..HEAD"
