@@ -48,7 +48,7 @@ class EditorPaletteParityTest {
 
         assertTrue(result is CommandResult.Rejected, "the invented target refused: $result")
         assertTrue(
-            (result as CommandResult.Rejected).reasons.any { it.code == EditCodes.UndeclaredSlot },
+            result.reasons.any { it.code == EditCodes.UndeclaredSlot },
             "refusal names the undeclared slot: $result",
         )
     }
