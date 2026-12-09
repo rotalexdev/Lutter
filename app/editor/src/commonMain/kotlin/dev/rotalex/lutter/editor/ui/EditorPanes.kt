@@ -70,6 +70,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.PopupProperties
+import androidx.compose.ui.window.Popup
 import dev.rotalex.lutter.analysis.resolved.ResolvedDocument
 import dev.rotalex.lutter.editor.CommandRegistry
 import dev.rotalex.lutter.editor.EditorClipboard
@@ -159,10 +161,20 @@ public fun PalettePane(
     sections: List<PaletteSection>,
     onInsert: (PaletteEntry) -> Unit,
     modifier: Modifier = Modifier,
+    onDrop: ((PaletteEntry, Offset) -> Unit)? = null,
 ) {
     val theme = MaterialTheme.colorScheme
+    // Long-press drag state (Phase 27, T5): the entry being carried and where the pointer
+    // is in root coordinates. The ghost is a Popup so it can leave the pane's bounds —
+    // a drag that cannot be seen over the canvas cannot be aimed at it. Tap-to-insert
+    // stays the same gesture it always was; the drag is the long-press alternative and
+    // the two never fight, because a tap releases long before the long-press timeout.
+    var dragEntry: PaletteEntry? by remember { mutableStateOf(null) }
+    var dragPoint: Offset by remember { mutableStateOf(Offset.Zero) }
+    var paneOrigin: Offset by remember { mutableStateOf(Offset.Zero) }
     LazyColumn(
         modifier
+            .onGloballyPositioned { paneOrigin = it.positionInRoot() }
             .background(theme.surface)
             .padding(horizontal = 8.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -188,11 +200,32 @@ public fun PalettePane(
                 // Left-aligned and two-column: a centred `TextButton` reads as a menu, and the
                 // type on the right is the one piece of information that tells `m3.Text` from
                 // `m3.TextField` in a list of forty near-identical names.
+                var rowOrigin: Offset by remember(entry.type) { mutableStateOf(Offset.Zero) }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(8.dp))
+                        .onGloballyPositioned { rowOrigin = it.positionInRoot() }
                         .clickable { onInsert(entry) }
+                        .pointerInput(entry.type, onDrop != null) {
+                            if (onDrop != null) {
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = { down: Offset ->
+                                        dragEntry = entry
+                                        dragPoint = rowOrigin + down
+                                    },
+                                    onDrag = { change, dragAmount: Offset ->
+                                        change.consume()
+                                        dragPoint += dragAmount
+                                    },
+                                    onDragEnd = {
+                                        onDrop(entry, dragPoint)
+                                        dragEntry = null
+                                    },
+                                    onDragCancel = { dragEntry = null },
+                                )
+                            }
+                        }
                         .padding(horizontal = 8.dp, vertical = 8.dp)
                         .testTag("palette:${entry.type.value}"),
                     verticalAlignment = Alignment.CenterVertically,
@@ -208,6 +241,25 @@ public fun PalettePane(
                         color = theme.onSurfaceVariant,
                     )
                 }
+            }
+        }
+    }
+    val carried: PaletteEntry? = dragEntry
+    if (carried != null && onDrop != null) {
+        Popup(
+            alignment = Alignment.TopStart,
+            offset = IntOffset(
+                x = (dragPoint.x - paneOrigin.x).roundToInt(),
+                y = (dragPoint.y - paneOrigin.y).roundToInt(),
+            ),
+            properties = PopupProperties(focusable = false),
+        ) {
+            Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+                Text(
+                    text = carried.displayName,
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                )
             }
         }
     }

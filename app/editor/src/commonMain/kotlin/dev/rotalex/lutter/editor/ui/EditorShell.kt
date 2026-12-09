@@ -1,5 +1,8 @@
 package dev.rotalex.lutter.editor.ui
 
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.geometry.Offset
+import dev.rotalex.lutter.editing.policy.DropTarget
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -498,6 +501,7 @@ public fun EditorShell(
                                     column = column,
                                     textScale = preferences.codeTextScale,
                                     onDiagnosticSelect = onDiagnosticSelect,
+                                    measuredBoxes = measured,
                                 )
                             }
                         }
@@ -981,12 +985,31 @@ private fun ExpandedEditor(
     column: RightColumn,
     textScale: Float,
     onDiagnosticSelect: (Diagnostic) -> Unit,
+    measuredBoxes: Map<NodeId, CanvasBox>,
 ) {
+    // Where the canvas sits in root coordinates, for palette-drop hit-testing: the
+    // measured boxes are canvas pixels, so a drop point converts by subtracting this.
+    var canvasOrigin: Offset by remember { mutableStateOf(Offset.Zero) }
     Row(Modifier.fillMaxSize()) {
         PalettePane(
             sections = session.palette(),
             onInsert = { entry ->
                 val target = session.dropTargets(entry.type).firstOrNull()
+                if (target != null) session.insert(entry.type, target)
+            },
+            onDrop = { entry, point ->
+                // The innermost measured box under the pointer owns the drop; among the
+                // legal targets for that parent the planner's own enumeration has already
+                // filtered what may land there (DropTargets asks slotRejections itself),
+                // so the drop cannot be accepted here and refused there. No legible
+                // parent under the pointer falls back to the first legal target, which
+                // is exactly the tap-to-insert answer.
+                val local: Offset = point - canvasOrigin
+                val hit: NodeId? = measuredBoxes.entries
+                    .filter { (_, box) -> local.x in box.left..box.right && local.y in box.top..box.bottom }
+                    .minByOrNull { (_, box) -> box.width * box.height }?.key
+                val targets: List<DropTarget> = session.dropTargets(entry.type)
+                val target: DropTarget? = targets.firstOrNull { it.parent == hit } ?: targets.firstOrNull()
                 if (target != null) session.insert(entry.type, target)
             },
             modifier = Modifier.width(paletteWidth).fillMaxHeight().testTag("palette"),
@@ -1000,7 +1023,7 @@ private fun ExpandedEditor(
             locale = locale,
             pinnedWindowClass = pinnedWindowClass,
             resources = resources,
-            modifier = Modifier.weight(1f).fillMaxHeight().testTag("canvas"),
+            modifier = Modifier.weight(1f).fillMaxHeight().onGloballyPositioned { canvasOrigin = it.positionInRoot() }.testTag("canvas"),
             onMeasured = onMeasured,
         )
         VerticalDivider()
