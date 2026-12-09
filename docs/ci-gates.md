@@ -78,11 +78,16 @@ refusal instead of broken output, tracked as a follow-up rather than silently ac
 ### Benchmark §29's six rows
 
 The six performance rows on the 10,000-node workload, compared **run to run on the same
-fleet** against the medians the last green integration-branch push left in the cache. The
-tolerance is a documented ratio, not a coin flip: a row fails when it is more than 1.20×
-the previous median (`BenchmarkComparator`, whose synthetic two-fold self-test proves the
-gate can fail). Absolute milliseconds are never asserted — a wall-clock number is a fact
-about the machine that recorded it, and a committed baseline of zeros stays zero by design.
+fleet**. The reference is a seed, not a single run: the median of the last five
+green integration-branch recordings per row, kept in the workflow cache. The tolerance
+is a documented ratio, not a coin flip: a row fails when it is more than 1.20× the seed
+median **and** past a twentieth of its own ceiling in absolute terms
+(`BenchmarkComparator`, whose synthetic two-fold self-test proves the gate can fail) —
+the floor keeps microsecond-scale rows (Command, Incremental) from tripping on
+measurement weather alone, and the multi-run seed keeps one fast or slow host from
+freezing itself as the bar. Absolute milliseconds are never asserted — a wall-clock
+number is a fact about the machine that recorded it, and a committed baseline of zeros
+stays zero by design.
 
 Triage order when this gate fires:
 
@@ -100,8 +105,9 @@ the integration branch and must not become its baseline.
 
 If the gate fires on every row at once against the cache while a same-day dispatch on the
 integration branch measures within noise of the pull request, the seed is stale — the
-fleet moved since the last green integration push recorded it. The remedy is the re-seed
-that push performs, never a wider tolerance: read the numbers first, then decide.
+fleet moved since the recordings that formed it. The remedy is the re-seed the next
+integration pushes perform (each green push rotates one more recording into the
+window), never a wider tolerance: read the numbers first, then decide.
 
 ### Runtime versus generated code, and the branch-title check
 
