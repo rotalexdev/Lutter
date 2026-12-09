@@ -152,8 +152,16 @@ class PerformanceHarnessTest {
                 "${workload.bytes.size} canonical bytes; baseline machine '${entries["machine"]}'",
         )
 
+        // Best of two measured passes per row. A single pass's median still carries the
+        // host it landed on (the fleet's run-to-run swing is wider than the 1.20x gate),
+        // so each row is measured twice and the faster median stands: interference only
+        // ever adds time, never removes it, which makes the minimum the estimator that
+        // host noise cannot inflate. Every mode measures this way — seed recordings and
+        // comparisons alike — so both sides of the ratio share one estimator.
         val measurements: Map<Scenario, Measurement> = bodies.associate { body ->
-            body.scenario to measure(body)
+            val first: Measurement = measure(body)
+            val second: Measurement = measure(body)
+            body.scenario to if (second.medianNanos < first.medianNanos) second else first
         }
 
         println()

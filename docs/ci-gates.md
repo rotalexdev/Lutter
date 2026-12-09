@@ -78,8 +78,11 @@ refusal instead of broken output, tracked as a follow-up rather than silently ac
 ### Benchmark §29's six rows
 
 The six performance rows on the 10,000-node workload, compared **run to run on the same
-fleet**. The reference is a seed, not a single run: the median of the last five
-green integration-branch recordings per row, kept in the workflow cache. The tolerance
+fleet**. Each row is measured in two passes and the faster median stands — interference
+only ever adds time, so the minimum is the estimator host noise cannot inflate; seed
+recordings use the same estimator, so both sides of the ratio agree. The reference is a
+seed, not a single run: the median of the last five green integration-branch recordings
+per row, kept in the workflow cache. The tolerance
 is a documented ratio, not a coin flip: a row fails when it is more than 1.20× the seed
 median **and** past a twentieth of its own ceiling in absolute terms
 (`BenchmarkComparator`, whose synthetic two-fold self-test proves the gate can fail) —
