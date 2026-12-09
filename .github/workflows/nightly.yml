@@ -118,10 +118,12 @@ jobs:
           }
 
       - name: Package the editor for this operating system
+        # jpackage's MSI version is numeric or nothing, so the desktop leg takes the base
+        # semver; the full prerelease string rides in the published file names. (The comment
+        # sits above the command, not inside its line continuation: a comment line there
+        # ends the gradle invocation and runs the -P flag as a command of its own.)
         run: |
           gradle :desktopApp:createDistributable :desktopApp:packageDistributionForCurrentOS \
-            # jpackage's MSI version is numeric or nothing, so the desktop leg takes the base
-            # semver; the full prerelease string rides in the published file names.
             -PpackageVersion=${{ needs.version.outputs.base_version }}
 
       # The only step that executes the launcher. An incomplete jlink image fails here rather than
