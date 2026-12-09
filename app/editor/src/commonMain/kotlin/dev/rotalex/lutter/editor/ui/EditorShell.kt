@@ -1,6 +1,7 @@
 package dev.rotalex.lutter.editor.ui
 
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.geometry.Offset
 import dev.rotalex.lutter.editing.policy.DropTarget
 import androidx.compose.foundation.layout.Arrangement
