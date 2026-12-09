@@ -36,7 +36,7 @@ class EditorTabsTest {
             location = location,
             workspace = opened.workspace,
             session = tabSession,
-            preview = EditorPreview(tabSession) { AnalysisResult(emptyList(), null) },
+            preview = EditorPreview(tabSession, analyze = { AnalysisResult(emptyList(), null) }),
             saver = WorkspaceSaver(opened.workspace) { "t" },
             notice = opened.notice,
         )
