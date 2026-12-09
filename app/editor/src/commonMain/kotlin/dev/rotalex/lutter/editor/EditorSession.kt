@@ -362,6 +362,43 @@ public class EditorSession(
     }
 
     /**
+     * Selects whatever [diagnostic] names, so a diagnostics list can walk the document the
+     * way a person would: the node it is about, the page it belongs to, or the root of the
+     * component declaration it names.
+     *
+     * The location's own precedence is the order the checks find findings in: a node first
+     * (most findings carry one), then the page, then the component declaration — whose
+     * selection is its root node, the closest thing to pointing at a declaration the
+     * selection model has. A finding naming none of those, or naming a node this document
+     * no longer holds, selects nothing and answers false: the panel then leaves the
+     * current selection alone rather than clearing it for a finding it cannot show.
+     *
+     * @return true when the selection moved to whatever the finding names.
+     */
+    public fun selectDiagnostic(diagnostic: Diagnostic): Boolean {
+        val location: DiagnosticLocation = diagnostic.location
+        val nodeId: NodeId? = location.nodeId
+        if (nodeId != null && nodeId in document.nodes) {
+            selectionFlow.value = EditorSelection.Node(nodeId)
+            return true
+        }
+        val pageId: PageId? = location.pageId
+        if (pageId != null && pageId in document.pages) {
+            selectionFlow.value = EditorSelection.Page(pageId)
+            return true
+        }
+        val declId: dev.rotalex.lutter.model.ids.ComponentDeclId? = location.componentDeclId
+        if (declId != null) {
+            val root: NodeId? = document.components[declId]?.root
+            if (root != null && root in document.nodes) {
+                selectionFlow.value = EditorSelection.Node(root)
+                return true
+            }
+        }
+        return false
+    }
+
+    /**
      * One command, planned and applied by the controller, with the selection reconciled.
      *
      * A refused command changes nothing, and the selection is reconciled either way: a
