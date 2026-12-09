@@ -113,6 +113,25 @@ public final class dev/rotalex/lutter/editing/command/Command$InsertNode : dev/r
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/rotalex/lutter/editing/command/Command$InsertStep : dev/rotalex/lutter/editing/command/Command {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILdev/rotalex/lutter/model/action/ActionStep;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-qw1I0Vk ()Ljava/lang/String;
+	public final fun component2-S-bTLXs ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()I
+	public final fun component5 ()Ldev/rotalex/lutter/model/action/ActionStep;
+	public final fun copy-a_cSRqA (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILdev/rotalex/lutter/model/action/ActionStep;)Ldev/rotalex/lutter/editing/command/Command$InsertStep;
+	public static synthetic fun copy-a_cSRqA$default (Ldev/rotalex/lutter/editing/command/Command$InsertStep;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILdev/rotalex/lutter/model/action/ActionStep;ILjava/lang/Object;)Ldev/rotalex/lutter/editing/command/Command$InsertStep;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEvent-S-bTLXs ()Ljava/lang/String;
+	public final fun getIndex ()I
+	public final fun getInto ()Ljava/util/List;
+	public final fun getNode-qw1I0Vk ()Ljava/lang/String;
+	public final fun getStep ()Ldev/rotalex/lutter/model/action/ActionStep;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/rotalex/lutter/editing/command/Command$MoveNode : dev/rotalex/lutter/editing/command/Command {
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-qw1I0Vk ()Ljava/lang/String;
@@ -130,6 +149,36 @@ public final class dev/rotalex/lutter/editing/command/Command$MoveNode : dev/rot
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/rotalex/lutter/editing/command/Command$MoveStep : dev/rotalex/lutter/editing/command/Command {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-qw1I0Vk ()Ljava/lang/String;
+	public final fun component2-S-bTLXs ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy-pCSdTVE (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;)Ldev/rotalex/lutter/editing/command/Command$MoveStep;
+	public static synthetic fun copy-pCSdTVE$default (Ldev/rotalex/lutter/editing/command/Command$MoveStep;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/rotalex/lutter/editing/command/Command$MoveStep;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEvent-S-bTLXs ()Ljava/lang/String;
+	public final fun getFrom ()Ljava/util/List;
+	public final fun getNode-qw1I0Vk ()Ljava/lang/String;
+	public final fun getTo ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/rotalex/lutter/editing/command/Command$PutState : dev/rotalex/lutter/editing/command/Command {
+	public synthetic fun <init> (Ljava/lang/String;Ldev/rotalex/lutter/model/doc/StateDecl;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-rrQF154 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/rotalex/lutter/model/doc/StateDecl;
+	public final fun copy-yjKakfk (Ljava/lang/String;Ldev/rotalex/lutter/model/doc/StateDecl;)Ldev/rotalex/lutter/editing/command/Command$PutState;
+	public static synthetic fun copy-yjKakfk$default (Ldev/rotalex/lutter/editing/command/Command$PutState;Ljava/lang/String;Ldev/rotalex/lutter/model/doc/StateDecl;ILjava/lang/Object;)Ldev/rotalex/lutter/editing/command/Command$PutState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPage-rrQF154 ()Ljava/lang/String;
+	public final fun getState ()Ldev/rotalex/lutter/model/doc/StateDecl;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/rotalex/lutter/editing/command/Command$RemoveNode : dev/rotalex/lutter/editing/command/Command {
 	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-qw1I0Vk ()Ljava/lang/String;
@@ -137,6 +186,34 @@ public final class dev/rotalex/lutter/editing/command/Command$RemoveNode : dev/r
 	public static synthetic fun copy-D9n_bC4$default (Ldev/rotalex/lutter/editing/command/Command$RemoveNode;Ljava/lang/String;ILjava/lang/Object;)Ldev/rotalex/lutter/editing/command/Command$RemoveNode;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getId-qw1I0Vk ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/rotalex/lutter/editing/command/Command$RemoveState : dev/rotalex/lutter/editing/command/Command {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-rrQF154 ()Ljava/lang/String;
+	public final fun component2-mPR_jfw ()Ljava/lang/String;
+	public final fun copy-sEQ9uKs (Ljava/lang/String;Ljava/lang/String;)Ldev/rotalex/lutter/editing/command/Command$RemoveState;
+	public static synthetic fun copy-sEQ9uKs$default (Ldev/rotalex/lutter/editing/command/Command$RemoveState;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/rotalex/lutter/editing/command/Command$RemoveState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId-mPR_jfw ()Ljava/lang/String;
+	public final fun getPage-rrQF154 ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/rotalex/lutter/editing/command/Command$RemoveStep : dev/rotalex/lutter/editing/command/Command {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-qw1I0Vk ()Ljava/lang/String;
+	public final fun component2-S-bTLXs ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy-474G9VY (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ldev/rotalex/lutter/editing/command/Command$RemoveStep;
+	public static synthetic fun copy-474G9VY$default (Ldev/rotalex/lutter/editing/command/Command$RemoveStep;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/rotalex/lutter/editing/command/Command$RemoveStep;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAt ()Ljava/util/List;
+	public final fun getEvent-S-bTLXs ()Ljava/lang/String;
+	public final fun getNode-qw1I0Vk ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -169,6 +246,21 @@ public final class dev/rotalex/lutter/editing/command/Command$SetEventHandler : 
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/rotalex/lutter/editing/command/Command$SetModifierArgs : dev/rotalex/lutter/editing/command/Command {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-qw1I0Vk ()Ljava/lang/String;
+	public final fun component2-7JALVuA ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/Map;
+	public final fun copy-qTPGMBo (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)Ldev/rotalex/lutter/editing/command/Command$SetModifierArgs;
+	public static synthetic fun copy-qTPGMBo$default (Ldev/rotalex/lutter/editing/command/Command$SetModifierArgs;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ldev/rotalex/lutter/editing/command/Command$SetModifierArgs;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArgs ()Ljava/util/Map;
+	public final fun getNode-qw1I0Vk ()Ljava/lang/String;
+	public final fun getType-7JALVuA ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/rotalex/lutter/editing/command/Command$SetModifiers : dev/rotalex/lutter/editing/command/Command {
 	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-qw1I0Vk ()Ljava/lang/String;
@@ -197,6 +289,25 @@ public final class dev/rotalex/lutter/editing/command/Command$SetProperty : dev/
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/rotalex/lutter/editing/command/Command$SetStepArg : dev/rotalex/lutter/editing/command/Command {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ldev/rotalex/lutter/model/expr/PropertyValue;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-qw1I0Vk ()Ljava/lang/String;
+	public final fun component2-S-bTLXs ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4-ciGozWU ()Ljava/lang/String;
+	public final fun component5 ()Ldev/rotalex/lutter/model/expr/PropertyValue;
+	public final fun copy-8nc_w5Q (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ldev/rotalex/lutter/model/expr/PropertyValue;)Ldev/rotalex/lutter/editing/command/Command$SetStepArg;
+	public static synthetic fun copy-8nc_w5Q$default (Ldev/rotalex/lutter/editing/command/Command$SetStepArg;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ldev/rotalex/lutter/model/expr/PropertyValue;ILjava/lang/Object;)Ldev/rotalex/lutter/editing/command/Command$SetStepArg;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAt ()Ljava/util/List;
+	public final fun getEvent-S-bTLXs ()Ljava/lang/String;
+	public final fun getKey-ciGozWU ()Ljava/lang/String;
+	public final fun getNode-qw1I0Vk ()Ljava/lang/String;
+	public final fun getValue ()Ldev/rotalex/lutter/model/expr/PropertyValue;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/rotalex/lutter/editing/command/Command$UnwrapNode : dev/rotalex/lutter/editing/command/Command {
 	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-qw1I0Vk ()Ljava/lang/String;
@@ -204,6 +315,27 @@ public final class dev/rotalex/lutter/editing/command/Command$UnwrapNode : dev/r
 	public static synthetic fun copy-D9n_bC4$default (Ldev/rotalex/lutter/editing/command/Command$UnwrapNode;Ljava/lang/String;ILjava/lang/Object;)Ldev/rotalex/lutter/editing/command/Command$UnwrapNode;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getId-qw1I0Vk ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/rotalex/lutter/editing/command/Command$WrapInBranch : dev/rotalex/lutter/editing/command/Command {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-qw1I0Vk ()Ljava/lang/String;
+	public final fun component2-S-bTLXs ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()I
+	public final fun component5-uFxBWMg ()Ljava/lang/String;
+	public final fun component6-a1-M-Y0 ()Ljava/lang/String;
+	public final fun copy-GtJure4 (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/String;Ljava/lang/String;)Ldev/rotalex/lutter/editing/command/Command$WrapInBranch;
+	public static synthetic fun copy-GtJure4$default (Ldev/rotalex/lutter/editing/command/Command$WrapInBranch;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/rotalex/lutter/editing/command/Command$WrapInBranch;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAction-uFxBWMg ()Ljava/lang/String;
+	public final fun getBranch-a1-M-Y0 ()Ljava/lang/String;
+	public final fun getCount ()I
+	public final fun getEvent-S-bTLXs ()Ljava/lang/String;
+	public final fun getFrom ()Ljava/util/List;
+	public final fun getNode-qw1I0Vk ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -271,9 +403,17 @@ public final class dev/rotalex/lutter/editing/command/EditCodes {
 	public final fun getRootMismatch-a0Ipk4o ()Ljava/lang/String;
 	public final fun getSlotCardinality-a0Ipk4o ()Ljava/lang/String;
 	public final fun getSlotChildNotAllowed-a0Ipk4o ()Ljava/lang/String;
+	public final fun getStateName-a0Ipk4o ()Ljava/lang/String;
+	public final fun getStepPath-a0Ipk4o ()Ljava/lang/String;
+	public final fun getUndeclaredBranch-a0Ipk4o ()Ljava/lang/String;
 	public final fun getUndeclaredSlot-a0Ipk4o ()Ljava/lang/String;
+	public final fun getUnknownAction-a0Ipk4o ()Ljava/lang/String;
+	public final fun getUnknownArgument-a0Ipk4o ()Ljava/lang/String;
 	public final fun getUnknownComponent-a0Ipk4o ()Ljava/lang/String;
+	public final fun getUnknownHandler-a0Ipk4o ()Ljava/lang/String;
 	public final fun getUnknownNode-a0Ipk4o ()Ljava/lang/String;
+	public final fun getUnknownPage-a0Ipk4o ()Ljava/lang/String;
+	public final fun getUnknownState-a0Ipk4o ()Ljava/lang/String;
 }
 
 public final class dev/rotalex/lutter/editing/diff/DocumentDiff {
@@ -527,6 +667,35 @@ public final synthetic class dev/rotalex/lutter/editing/patch/PatchOp$RemoveSubt
 }
 
 public final class dev/rotalex/lutter/editing/patch/PatchOp$RemoveSubtree$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/rotalex/lutter/editing/patch/PatchOp$SetBreakpoints : dev/rotalex/lutter/editing/patch/PatchOp {
+	public static final field Companion Ldev/rotalex/lutter/editing/patch/PatchOp$SetBreakpoints$Companion;
+	public fun <init> (Ldev/rotalex/lutter/model/doc/BreakpointSet;Ldev/rotalex/lutter/model/doc/BreakpointSet;)V
+	public final fun component1 ()Ldev/rotalex/lutter/model/doc/BreakpointSet;
+	public final fun component2 ()Ldev/rotalex/lutter/model/doc/BreakpointSet;
+	public final fun copy (Ldev/rotalex/lutter/model/doc/BreakpointSet;Ldev/rotalex/lutter/model/doc/BreakpointSet;)Ldev/rotalex/lutter/editing/patch/PatchOp$SetBreakpoints;
+	public static synthetic fun copy$default (Ldev/rotalex/lutter/editing/patch/PatchOp$SetBreakpoints;Ldev/rotalex/lutter/model/doc/BreakpointSet;Ldev/rotalex/lutter/model/doc/BreakpointSet;ILjava/lang/Object;)Ldev/rotalex/lutter/editing/patch/PatchOp$SetBreakpoints;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getNew ()Ldev/rotalex/lutter/model/doc/BreakpointSet;
+	public final fun getOld ()Ldev/rotalex/lutter/model/doc/BreakpointSet;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/rotalex/lutter/editing/patch/PatchOp$SetBreakpoints$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/rotalex/lutter/editing/patch/PatchOp$SetBreakpoints$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/rotalex/lutter/editing/patch/PatchOp$SetBreakpoints;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/rotalex/lutter/editing/patch/PatchOp$SetBreakpoints;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/rotalex/lutter/editing/patch/PatchOp$SetBreakpoints$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 

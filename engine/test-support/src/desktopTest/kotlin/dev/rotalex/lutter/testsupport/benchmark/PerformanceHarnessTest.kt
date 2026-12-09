@@ -35,8 +35,11 @@ import kotlin.test.fail
 //   * `measure`      — warm up, time each row, print the table. Nothing is asserted.
 //   * `record`       — the same, and print the baseline file text to paste into
 //     `src/commonTest/resources/benchmarks/baseline.txt`.
-//   * `assert`       — the same, and fail if any row is more than [REGRESSION_RATIO] slower
+//   * `assert`       — the same, and fail if any row is more than the regression ratio slower
 //     than the committed baseline **for the same workload**.
+//   * `compare`      — the same, and fail if any row is past the ratio against the previous
+//     run's medians in the file `-Plutter.benchmarkPreviousFile` names (the CI cache on
+//     `dev`). This is the pull-request gate: shell only moves files around it.
 //
 // ### What makes an assertion here less flaky than a millisecond ceiling, and what it does not fix
 //
@@ -63,8 +66,6 @@ import kotlin.test.fail
 // the load a CI runner will have tomorrow. That is why the regression alert is W7's nightly
 // job on a dedicated runner, and why this harness does not pretend to be one.
 
-/** §29.3's ">20% regression", as a multiplier. The ceiling for [Mode.Assert]. */
-private const val REGRESSION_RATIO: Double = 1.20
 
 /** Untimed runs per row before the first sample is taken. See the file KDoc. */
 private const val WARMUP_REPEATS: Int = 3
@@ -81,8 +82,11 @@ private const val MAX_REPEATS: Int = 200
 /** The system property naming the mode. */
 private const val MODE_PROPERTY: String = "lutter.benchmark"  // a system property, not a PropertyKey
 
+/** The system property naming the previous run's medians file (`-Plutter.benchmarkPreviousFile`). */
+private const val PREVIOUS_FILE_PROPERTY: String = "lutter.benchmarkPreviousFile"
+
 /** What `-Dlutter.benchmark=` asked for. */
-private enum class Mode { Off, Measure, Record, Assert }
+private enum class Mode { Off, Measure, Record, Assert, Compare }
 
 /** One row's samples, and what this run concluded from them. */
 private class Measurement(
@@ -132,7 +136,7 @@ class PerformanceHarnessTest {
         if (mode == Mode.Off) {
             println(
                 "[lutter.benchmark] $MODE_PROPERTY is not set, so §29's six rows were not measured. " +
-                    "Set -D$MODE_PROPERTY=measure, =record or =assert to run them.",
+                    "Set -D$MODE_PROPERTY=measure, =record, =assert or =compare to run them.",
             )
             return
         }
@@ -163,9 +167,46 @@ class PerformanceHarnessTest {
             return
         }
 
+        if (mode == Mode.Compare) {
+            compareAgainstPrevious(measurements)
+            return
+        }
+
         if (mode == Mode.Assert) {
             assertAgainstBaseline(entries, measurements)
         }
+    }
+
+    /**
+     * This run against the previous run's medians, the pull-request gate.
+     *
+     * Always prints the `.baselineNs` lines first, so the workflow's cache plumbing reads the
+     * same shape whichever mode ran. A missing or empty previous file is the first run on a
+     * fleet: there is no shared clock, so nothing can regress and this run becomes the seed.
+     * Regressions also print as `REGRESSION ...` lines, which the workflow collects into the
+     * sticky issue without re-parsing the table.
+     */
+    private fun compareAgainstPrevious(measurements: Map<Scenario, Measurement>) {
+        val current: Map<Scenario, Long> = measurements.mapValues { it.value.medianNanos }
+        for (scenario in Scenario.values()) {
+            println("    ${BenchmarkBaseline.nanosKey(scenario)} ${current.getValue(scenario)}")
+        }
+        val path = System.getProperty(PREVIOUS_FILE_PROPERTY)?.trim().orEmpty()
+        val text = if (path.isEmpty()) "" else runCatching { java.io.File(path).readText() }.getOrDefault("")
+        val previous = BenchmarkComparator.parsePrevious(text)
+        if (previous.isEmpty()) {
+            println("[lutter.benchmark] compare: no previous medians at '$path'; this run seeds the next comparison")
+            return
+        }
+        val regressions = BenchmarkComparator.regressions(previous, current)
+        for (line in regressions) {
+            println("REGRESSION $line")
+        }
+        if (regressions.isEmpty()) return
+        fail(
+            "benchmark regressions against the previous run's medians:\n  " +
+                regressions.joinToString("\n  "),
+        )
     }
 
     /**
@@ -188,10 +229,10 @@ class PerformanceHarnessTest {
                 continue
             }
             val ratio = measurement.medianMillis / recorded
-            if (ratio > REGRESSION_RATIO) {
+            if (ratio > BenchmarkComparator.REGRESSION_RATIO) {
                 regressions += "${scenario.name}: " +
                     "${format(measurement.medianMillis)} ms against a recorded " +
-                    "${format(recorded)} ms is ${format(ratio)}x, over the ${format(REGRESSION_RATIO)}x §29.3 allows"
+                    "${format(recorded)} ms is ${format(ratio)}x, over the ${format(BenchmarkComparator.REGRESSION_RATIO)}x §29.3 allows"
             }
         }
         if (regressions.isEmpty()) return
@@ -239,7 +280,8 @@ private fun readMode(): Mode = when (val asked = System.getProperty(MODE_PROPERT
     "measure" -> Mode.Measure
     "record" -> Mode.Record
     "assert" -> Mode.Assert
-    else -> fail("unknown -D$MODE_PROPERTY='$asked'; use measure, record or assert")
+    "compare" -> Mode.Compare
+    else -> fail("unknown -D$MODE_PROPERTY='$asked'; use measure, record, assert or compare")
 }
 
 /**

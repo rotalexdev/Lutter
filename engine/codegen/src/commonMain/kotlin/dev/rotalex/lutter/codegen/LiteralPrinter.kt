@@ -1,11 +1,14 @@
 package dev.rotalex.lutter.codegen
 
+import dev.rotalex.lutter.analysis.resolved.ResolvedDocument
 import dev.rotalex.lutter.analysis.resolved.ResolvedToken
 import dev.rotalex.lutter.analysis.resolved.TokenSource
+import dev.rotalex.lutter.model.doc.DataModelDecl
 import dev.rotalex.lutter.model.doc.TextStyleSpec
 import dev.rotalex.lutter.model.doc.ThemeDecl
 import dev.rotalex.lutter.model.doc.TokenName
 import dev.rotalex.lutter.model.ids.PropertyKey
+import dev.rotalex.lutter.model.ids.TypeId
 import dev.rotalex.lutter.model.type.TokenKind
 import dev.rotalex.lutter.model.value.Value
 import dev.rotalex.lutter.model.value.fixedDecimalText
@@ -19,6 +22,38 @@ import dev.rotalex.lutter.schema.component.KotlinSymbol
  * elements its own kinds answer, and one illegible element leaves the whole list null.
  */
 internal data class EmittedLiteral(val text: String, val symbols: List<KotlinSymbol>)
+
+/**
+ * What a record literal needs to be spelled: the declarations it may name, keyed the way
+ * [Value.Obj] keys them, and the package they were emitted under.
+ *
+ * Absent means no record has a spelling, which is what every call site that cannot see the
+ * document's declarations passes — and a `Value.Obj` reaching one of them is refused, never
+ * guessed at, because a constructor call naming a class the module does not carry is a compile
+ * error in the consumer's tree.
+ */
+internal data class RecordSpelling(
+    val models: Map<TypeId, DataModelDecl>,
+    val packageName: String,
+)
+
+/**
+ * [document]'s models keyed the way [Value.Obj] keys them.
+ *
+ * Two callers need the map and only one of them can hold a [RecordSpelling]: the state emitter
+ * spells a record initial, and [ActionEmitter] spells a record argument. The second is a public
+ * class, so it takes the public map and derives its own spelling from the package it emits into;
+ * converting in both places would be two answers to the same question.
+ */
+internal fun declaredModels(document: ResolvedDocument): Map<TypeId, DataModelDecl> {
+    val models: MutableMap<TypeId, DataModelDecl> = LinkedHashMap()
+    for (declaration in document.dataModels.values) models[TypeId(declaration.id.value)] = declaration
+    return models
+}
+
+/** [document]'s declarations as [RecordSpelling] for a module whose models live in [packageName]. */
+internal fun recordsOf(document: ResolvedDocument, packageName: String): RecordSpelling =
+    RecordSpelling(declaredModels(document), packageName)
 
 /** §5.4's four fractional digits — the same width [textOf] writes and the same this prints. */
 private const val MAX_FRACTIONAL_DIGITS: Int = 4
@@ -93,7 +128,13 @@ internal object LiteralPrinter {
      * the consumer's tree, and a caller that cannot say where a token came from cannot say
      * whether it is there.
      */
-    fun emit(value: Value, token: ResolvedToken? = null, theme: ThemeDecl? = null): EmittedLiteral? {
+    fun emit(
+        value: Value,
+        token: ResolvedToken? = null,
+        theme: ThemeDecl? = null,
+        records: RecordSpelling? = null,
+        themePackage: String? = null,
+    ): EmittedLiteral? {
         val emitted: EmittedLiteral? = when (value) {
             is Value.Null -> EmittedLiteral("null", emptyList())
             is Value.Bool -> EmittedLiteral(if (value.v) "true" else "false", emptyList())
@@ -112,8 +153,9 @@ internal object LiteralPrinter {
             // An enum entry spells itself through the symbol its `EnumTypeSpec` declares, and
             // this printer is given nothing but the value, so the generator answers those.
             is Value.Enum -> null
-            is Value.Token -> tokenOf(token, theme)
+            is Value.Token -> tokenOf(token, theme, themePackage)
             is Value.Ref -> null
+            is Value.Plural -> null
             is Value.Icon -> null
             // A list spells as the default-imported `listOf`, each element by its own kind —
             // and only when every element has a spelling: one illegible element leaves the
@@ -122,7 +164,7 @@ internal object LiteralPrinter {
             // opening value, and a generated file that names `listOf("Alpha", "Beta")` is the
             // same fact the runtime store answers.
             is Value.ListOf ->
-                value.items.map { emit(it, token, theme) }
+                value.items.map { emit(it, token, theme, records, themePackage) }
                     .takeIf { parts -> parts.none { it == null } }
                     ?.let { parts ->
                         val present: List<EmittedLiteral> = parts.filterNotNull()
@@ -131,20 +173,58 @@ internal object LiteralPrinter {
                             present.flatMap { it.symbols }.distinct(),
                         )
                     }
-            is Value.Obj -> null
+            // A record spells as its declaration's own constructor, in the declaration's field
+            // order and with named arguments: the runtime holds a `Map`, the generated store
+            // holds a class, and §16.6's `User(name = "Ada", age = 36)` is the one shape both
+            // read the same way. A value that does not cover exactly the declared fields is
+            // refused — a missing field has no default and an extra one has nowhere to go.
+            is Value.Obj -> records?.let { objectOf(value, it, token, theme) }
             is Value.MapOf -> null
         }
         return emitted
     }
 
+    /**
+     * `User(name = "Ada", age = 36)`, or null when the declaration is unknown or the value does
+     * not cover its fields exactly.
+     *
+     * The constructor symbol is an import even when the caller already sits in that package: a
+     * duplicated import is legal Kotlin, and a missing one is not.
+     */
+    private fun objectOf(
+        value: Value.Obj,
+        records: RecordSpelling,
+        token: ResolvedToken?,
+        theme: ThemeDecl?,
+    ): EmittedLiteral? {
+        val model: DataModelDecl = records.models[value.typeId] ?: return null
+        val declared: Set<PropertyKey> = model.fields.mapTo(LinkedHashSet()) { it.name }
+        if (value.fields.keys != declared) return null
+        val parts: List<EmittedLiteral> = model.fields.map { field ->
+            val fieldValue: Value = value.fields[field.name] ?: return null
+            emit(fieldValue, token, theme, records) ?: return null
+        }
+        val arguments: String = model.fields.mapIndexed { index, field ->
+            field.name.value + " = " + parts[index].text
+        }.joinToString(", ")
+        val symbols: List<KotlinSymbol> = (
+            listOf(KotlinSymbol(records.packageName, model.name)) + parts.flatMap { it.symbols }
+            ).distinct()
+        return EmittedLiteral(model.name + "(" + arguments + ")", symbols)
+    }
+
     // §9.2's codegen column, read against the provenance analysis already decided: Material's
     // own token is a member off the matching group, and the document's is the value its theme
     // wrote down.
-    private fun tokenOf(token: ResolvedToken?, theme: ThemeDecl?): EmittedLiteral? {
+    private fun tokenOf(
+        token: ResolvedToken?,
+        theme: ThemeDecl?,
+        themePackage: String?,
+    ): EmittedLiteral? {
         if (token == null) return null
         return when (token.source) {
             TokenSource.Material -> materialToken(token)
-            TokenSource.Custom -> customToken(token, theme)
+            TokenSource.Custom -> customToken(token, theme, themePackage)
         }
     }
 
@@ -230,8 +310,45 @@ internal object LiteralPrinter {
      * gap it names is a design the engine has not built (`ThemeHandle` answers text styles
      * only), not a value this printer dropped.
      */
-    private fun customToken(token: ResolvedToken, theme: ThemeDecl?): EmittedLiteral? {
+    private fun customToken(
+        token: ResolvedToken,
+        theme: ThemeDecl?,
+        themePackage: String?,
+    ): EmittedLiteral? {
         val declared: ThemeDecl = theme ?: return null
+        // Colour and shape roles the theme declares resolve through the emitted theme: a
+        // Material role reads its scheme member, a brand role reads the tokens object the
+        // wrapper provides — the light/dark choice happens there, once, not per use site.
+        if (token.kind == TokenKind.Color && declared.colors.keys.any { it.value == token.name }) {
+            return if (token.name in ThemeEmitter.ColorRoles) {
+                EmittedLiteral(
+                    "MaterialTheme.colorScheme." + token.name,
+                    listOf(MaterialTheme),
+                )
+            } else if (themePackage != null) {
+                EmittedLiteral(
+                    "LocalAppTokens.current." + ThemeEmitter.fieldName(token.name),
+                    listOf(KotlinSymbol(themePackage, "LocalAppTokens")),
+                )
+            } else {
+                null
+            }
+        }
+        if (token.kind == TokenKind.Shape && declared.shapes.keys.any { it.value == token.name }) {
+            return if (token.name in ThemeEmitter.ShapeRoles) {
+                EmittedLiteral(
+                    "MaterialTheme.shapes." + token.name,
+                    listOf(MaterialTheme),
+                )
+            } else if (themePackage != null) {
+                EmittedLiteral(
+                    "LocalAppTokens.current." + ThemeEmitter.fieldName(token.name),
+                    listOf(KotlinSymbol(themePackage, "LocalAppTokens")),
+                )
+            } else {
+                null
+            }
+        }
         if (token.kind == TokenKind.Typography) {
             val role: TextStyleSpec = declared.typography.entries
                 .firstOrNull { it.key.value == token.name }?.value
@@ -283,7 +400,7 @@ internal object LiteralPrinter {
     // the screen runs — so the printed answer is the value drawn, [DefaultTextStyle], rather
     // than a refusal of the spelling. A key of the four left out is a different fact, and an
     // unspecified argument is what an absent one is, so the call writes only present keys.
-    private fun textStyle(spec: TextStyleSpec): EmittedLiteral {
+    internal fun textStyle(spec: TextStyleSpec): EmittedLiteral {
         val arguments = mutableListOf<String>()
         val symbols = mutableListOf<KotlinSymbol>()
         for (entry in spec.entries.sortedBy { it.key.value }) {

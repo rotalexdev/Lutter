@@ -145,6 +145,27 @@ public object WeightModifier {
 }
 
 /**
+ * `layout.offset`: absolute placement inside whatever box holds the node.
+ *
+ * Both axes are required, for the reason `layout.size` requires both: a position is a pair, and a
+ * document that writes one axis has not said where the node goes. Compose's own `offset` fills the
+ * missing axis with zero, which is the guess this refuses — an editor drag writes both, and a
+ * hand-written document says what it means.
+ */
+public object OffsetModifier {
+    public val x: PropertySpec<Float> = prop("x", TypeRef.Dp, required = true)
+
+    public val y: PropertySpec<Float> = prop("y", TypeRef.Dp, required = true)
+
+    public val spec: ModifierSpec = ModifierSpec(
+        type = ModifierType("layout.offset"),
+        metadata = ModifierMetadata("Offset", "Places the node at a distance from its box's origin"),
+        params = listOf(x, y),
+        emit = ModifierEmit(KotlinSymbol("androidx.compose.foundation.layout", "offset")),
+    )
+}
+
+/**
  * `layout.align`: where the node sits inside the axis its parent aligns.
  *
  * Ungated, because the axis belongs to the open scope rather than to the modifier: a row
@@ -187,11 +208,23 @@ public object AlignModifier {
         "BottomRight" to absolute("Right"),
     )
 
-    /** Each entry under each scope, which is the axis that scope's `align` takes. */
+    /** The box reading: both axes, every entry under its own `Alignment` name. */
+    private val box: Map<String, KotlinSymbol> =
+        AlignmentSpec.entries.associate { it.name to it.kotlin }
+
+    /**
+     * Each entry under each scope, which is the axis that scope's `align` takes.
+     *
+     * `BoxWithConstraints` reads the box table: its scope holds an `align(Alignment)` of its
+     * own, distinct from `BoxScope`'s, so without this entry codegen walked past the box
+     * scope to an outer column and spelled a `ColumnScope.align` where no column receiver
+     * exists — the shape the fuzz batch produced inside a `BoxWithConstraints`.
+     */
     public val scopeEntries: Map<ScopeId, Map<String, KotlinSymbol>> = mapOf(
         LayoutScopes.Row to vertical,
         LayoutScopes.Column to horizontal,
-        LayoutScopes.Box to AlignmentSpec.entries.associate { it.name to it.kotlin },
+        LayoutScopes.Box to box,
+        LayoutScopes.BoxWithConstraints to box,
     )
 
     public val spec: ModifierSpec = ModifierSpec(
@@ -231,6 +264,7 @@ public object LayoutModifiers {
         SizeModifier.spec,
         WidthModifier.spec,
         HeightModifier.spec,
+        OffsetModifier.spec,
         WeightModifier.spec,
         AlignModifier.spec,
     )

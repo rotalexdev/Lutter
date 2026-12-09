@@ -4,8 +4,13 @@ import dev.rotalex.lutter.generated.resources.Res
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import dev.rotalex.lutter.analysis.AnalysisResult
 import dev.rotalex.lutter.builtins.compose.BuiltinEngine
+import dev.rotalex.lutter.builtins.compose.BundleRoot
+import dev.rotalex.lutter.builtins.compose.DocumentResources
 import dev.rotalex.lutter.interpreter.env.Destination
 import dev.rotalex.lutter.interpreter.env.Navigator
+import dev.rotalex.lutter.model.doc.ResourceDecl
+import dev.rotalex.lutter.model.doc.ResourceKind
+import dev.rotalex.lutter.model.doc.ResourceSource
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.ParamName
@@ -22,6 +27,7 @@ import dev.rotalex.lutter.schema.function.FunctionSpec
 import dev.rotalex.lutter.schema.modifier.ModifierSpec
 import dev.rotalex.lutter.schema.types.TypeSpec
 import dev.rotalex.lutter.serialization.JsonDocumentCodec
+import kotlinx.coroutines.runBlocking
 
 /**
  * One assembly for the conformance tests: a schema, a runtime and a decode path.
@@ -42,12 +48,43 @@ internal object ConformanceHarness {
         schema: Schema<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec>,
     ): UiRuntime = BuiltinEngine.runtime(schema)
 
-    /** A host that records nothing: the fixtures navigate nowhere and hold no state. */
-    fun environment(): RuntimeEnvironment = RuntimeEnvironment(
+    /**
+     * A host that records nothing: the fixtures navigate nowhere and hold no state.
+     * [resources] answer string-kind texts; image loads keep the stub's decoded bitmap.
+     */
+    fun environment(
+        resources: Map<ResourceId, ResourceDecl> = emptyMap(),
+    ): RuntimeEnvironment = RuntimeEnvironment(
         navigator = TestNavigator,
         diagnostics = {},
-        resources = StubResources,
+        resources = FixtureResources(resources),
     )
+
+    /** Stub loads for images, document-backed answers for strings. */
+    private class FixtureResources(
+        private val declarations: Map<ResourceId, ResourceDecl>,
+    ) : ResourceProvider {
+        private val documents: DocumentResources = DocumentResources(
+            declarations,
+            root = BundleRoot { path -> runBlocking { runCatching { Res.readBytes(path) }.getOrNull() } },
+        )
+
+        override suspend fun load(id: ResourceId): LoadedResource {
+            val decl = declarations[id]
+            val embedded: Boolean = decl?.variants?.any { it.source is ResourceSource.Embedded } == true
+            return if (decl?.kind == ResourceKind.Font || embedded) {
+                documents.load(id)
+            } else {
+                StubResources.load(id)
+            }
+        }
+
+        override suspend fun stringFor(id: ResourceId, locale: String): String? =
+            documents.stringFor(id, locale)
+
+        override suspend fun pluralFor(id: ResourceId, locale: String, count: Int): String? =
+            documents.pluralFor(id, locale, count)
+    }
 
     /**
      * The interpreter path's resource provider: any image-kind load answers a small decoded

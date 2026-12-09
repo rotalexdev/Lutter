@@ -87,7 +87,7 @@ class KotlinTypesTest {
         val refusal = KotlinTypes.spellingFor(TypeRef.ListOf(TypeRef.Enum(TypeId("testAlignment"))))
 
         assertEquals(
-            TypeSpelling.Unspelled("no Kotlin type name is carried by it or its spec"),
+            TypeSpelling.Unspelled("no declaration in this document names enum 'testAlignment'"),
             refusal,
         )
     }
@@ -106,7 +106,7 @@ class KotlinTypesTest {
         for (typeRef in unmappable) {
             val refusal = KotlinTypes.spellingFor(typeRef)
             assertTrue(refusal is TypeSpelling.Unspelled, "$typeRef is mapped: $refusal")
-            val reason = (refusal as TypeSpelling.Unspelled).reason
+            val reason = refusal.reason
             assertTrue(reason.isNotEmpty(), typeRef.serialTag)
         }
     }
@@ -116,7 +116,7 @@ class KotlinTypesTest {
         val refusal = KotlinTypes.spellingFor(TypeRef.Enum(TypeId("testAlignment")))
 
         assertEquals(
-            TypeSpelling.Unspelled("no Kotlin type name is carried by it or its spec"),
+            TypeSpelling.Unspelled("no declaration in this document names enum 'testAlignment'"),
             refusal,
         )
     }
@@ -124,7 +124,7 @@ class KotlinTypesTest {
     private fun spelling(typeRef: TypeRef): KtExpr {
         val spelled = KotlinTypes.spellingFor(typeRef)
         assertTrue(spelled is TypeSpelling.Spelled, "$typeRef is unmapped: $spelled")
-        return (spelled as TypeSpelling.Spelled).expr
+        return spelled.expr
     }
 
     private fun type(typeRef: TypeRef): KtExpr = spelling(typeRef)

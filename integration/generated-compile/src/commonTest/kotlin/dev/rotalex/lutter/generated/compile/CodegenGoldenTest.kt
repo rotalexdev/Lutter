@@ -1,6 +1,7 @@
 package dev.rotalex.lutter.generated.compile
 
 import dev.rotalex.lutter.codegen.CodegenOptions
+import dev.rotalex.lutter.codegen.ComposeResourceStrategy
 import dev.rotalex.lutter.codegen.GeneratedFile
 import dev.rotalex.lutter.codegen.KotlinGenerator
 import dev.rotalex.lutter.model.diagnostic.Severity
@@ -81,6 +82,11 @@ class CodegenGoldenTest {
     @Test
     fun `box_align generates the committed golden`() {
         fixture("box_align")
+    }
+
+    @Test
+    fun `box_offset generates the committed golden`() {
+        fixture("box_offset")
     }
 
     @Test
@@ -194,6 +200,11 @@ class CodegenGoldenTest {
     }
 
     @Test
+    fun `record_binding generates the committed golden`() {
+        fixture("record_binding")
+    }
+
+    @Test
     fun `text_alpha generates the committed golden`() {
         fixture("text_alpha")
     }
@@ -241,6 +252,91 @@ class CodegenGoldenTest {
     @Test
     fun `navigation_rail_basic generates the committed golden`() {
         fixture("navigation_rail_basic")
+    }
+
+    @Test
+    fun `text_string_resource generates the committed golden`() {
+        fixture("text_string_resource")
+    }
+
+    @Test
+    fun `demo_desktop_showcase generates the committed golden`() {
+        fixture("demo_desktop_showcase")
+    }
+
+    @Test
+    fun `font_text generates the committed golden`() {
+        fixture("font_text")
+    }
+
+    @Test
+    fun `icon_resource generates the committed golden`() {
+        fixture("icon_resource")
+    }
+
+    @Test
+    fun `image_embedded generates the committed golden`() {
+        fixture("image_embedded")
+    }
+
+    @Test
+    fun `breakpoint_adapt generates the committed golden`() {
+        fixture("breakpoint_adapt")
+    }
+
+    @Test
+    fun `breakpoint_nav generates the committed golden`() {
+        fixture("breakpoint_nav")
+    }
+
+    @Test
+    fun `a11y_props generates the committed golden`() {
+        fixture("a11y_props")
+    }
+
+    @Test
+    fun `locale_strings generates the committed golden`() {
+        fixture("locale_strings")
+    }
+
+    @Test
+    fun `plural_items generates the committed golden`() {
+        fixture("plural_items")
+    }
+
+    @Test
+    fun `async_host generates the committed golden`() {
+        fixture("async_host")
+    }
+
+    @Test
+    fun `flow_await generates the committed golden`() {
+        fixture("flow_await")
+    }
+
+    @Test
+    fun `theme_dark generates the committed golden`() {
+        fixture("theme_dark")
+    }
+
+    /**
+     * The export and the emission agree token for token: every colour `tokens.json` publishes
+     * appears in the generated theme files, so a hand-edited export cannot drift from the code.
+     */
+    @Test
+    fun `the token export agrees with the generated theme`() {
+        val files: List<GeneratedFile> = generate("theme_dark")
+        val exported: String = files.first { it.path == "theme/tokens.json" }.content
+        val themeText: String = files.filter { it.path.startsWith("theme/") && it.path.endsWith(".kt") }
+            .joinToString("\n") { it.content }
+        val hexes: List<String> = Regex("#[0-9A-Fa-f]{8}").findAll(exported).map { it.value }.toList()
+        assertTrue(hexes.isNotEmpty(), "tokens.json published no colours: $exported")
+        for (hex in hexes) {
+            assertTrue(
+                themeText.contains("0x" + hex.substring(1).uppercase()),
+                "tokens.json publishes $hex but the generated theme does not carry it",
+            )
+        }
     }
 
     /**
@@ -366,7 +462,13 @@ class CodegenGoldenTest {
         assertTrue(result.diagnostics.isEmpty(), "fixture '$id': ${result.diagnostics}")
         val resolved = assertNotNull(result.resolved, "fixture '$id' resolved nothing")
 
-        val generated = KotlinGenerator(schema, CodegenOptions(GENERATED_PACKAGE + id))
+        val generated = KotlinGenerator(
+            schema,
+            CodegenOptions(
+                GENERATED_PACKAGE + id,
+                resources = ComposeResourceStrategy("dev.rotalex.lutter.generated.resources"),
+            ),
+        )
             .generate(resolved, result.diagnostics)
         assertTrue(
             generated.diagnostics.none { it.severity == Severity.Error },
@@ -457,6 +559,7 @@ class CodegenGoldenTest {
         /** Every fixture a row above compares, which is every fixture on disk. */
         val GOLDEN_FIXTURES: List<String> = listOf(
             "box_align",
+            "box_offset",
             "column_color",
             "column_text",
             "component_param_slot",
@@ -498,6 +601,20 @@ class CodegenGoldenTest {
             "navigation_bar_basic",
             "navigation_drawer_basic",
             "navigation_rail_basic",
+            "record_binding",
+            "text_string_resource",
+            "demo_desktop_showcase",
+            "font_text",
+            "icon_resource",
+            "image_embedded",
+            "breakpoint_adapt",
+            "breakpoint_nav",
+            "a11y_props",
+            "locale_strings",
+            "plural_items",
+            "theme_dark",
+            "async_host",
+            "flow_await",
         )
     }
 }

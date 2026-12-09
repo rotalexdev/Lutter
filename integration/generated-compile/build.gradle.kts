@@ -34,6 +34,22 @@ compose {
     }
 }
 
+// The one documented exemption from `-Werror` (which `lutter.warningsAsErrors=true` now
+// switches on through the convention): this module exists to compile GENERATED sources
+// (fixtures, strategies and the fuzz batch under `build/generated`), and Metro's
+// `SuspiciousUnusedMultibinding` diagnostic — reported in IR on the generated
+// `@DependencyGraph`, where it is neither suppressible with `@Suppress` nor configurable
+// through a severity option — would fail every compilation over code nobody hand-writes.
+// Everything here still type-checks: errors fail the build exactly as before. Hand-written
+// sources in this module lose warning-as-error along with the generated ones; that is the
+// accepted price of compiling machine output under a DI plugin, recorded here rather than
+// smuggled. `docs/ci-gates.md` and the Phase 26 census name the same exception.
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    compilerOptions.freeCompilerArgs.set(
+        compilerOptions.freeCompilerArgs.get().filterNot { it == "-Werror" },
+    )
+}
+
 dependencies {
     commonMainApi(project(":engine:model"))
     commonMainApi(project(":engine:schema"))
@@ -172,7 +188,7 @@ abstract class GenerateFixtures : DefaultTask() {
             }
             val text = file.readText()
             require(!text.contains("\"\"\"")) { "Fixture '$id' holds a triple quote, which raw strings cannot carry" }
-            texts[id] = text.replace("$", "${'$'}")
+            texts[id] = text.replace("$", "$" + "{'$'}")
             if (emitsRegistry.get()) screens[id] = firstScreen(pkg, text)
         }
         File(out, documentsObject.get() + ".kt").writeText(documentsFile(documentsObject.get(), texts))

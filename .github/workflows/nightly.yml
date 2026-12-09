@@ -10,10 +10,14 @@ name: nightly
 # away; that answers "does this branch package and launch?", which is a review question, not a
 # release.
 #
-# There is deliberately **no schedule**. The version is the commit count, so a nightly rebuild of an
-# unchanged tree would publish a new number for the same program — a release history that lies.
-# A promotion is the event that changes the artifacts; `workflow_dispatch` is how one is re-run by
-# hand after a failure.
+# There is deliberately **no schedule**. The version is semantic and derived from the
+# conventional-commit subjects since the last stable tag (`scripts/release-version.sh`:
+# breaking bumps major — minor while 0.x — `feat` bumps minor, `fix`/`perf` patch), so a
+# nightly rebuild of an unchanged tree would republish the same number for the same
+# program. A promotion is the event that changes the artifacts; `workflow_dispatch` is how
+# one is re-run by hand after a failure. Pushes whose commits bump nothing still refresh
+# the rolling `nightly` prerelease (`X.Y.Z-alpha.N`, N = commits since the tag); pushes
+# that do bump publish the stable `vX.Y.Z` release instead.
 #
 # ### Three formats, three runners, one release
 #
@@ -44,8 +48,12 @@ jobs:
     outputs:
       # Underscored on purpose: `outputs.commit-count` would read as a subtraction in an
       # expression, and it is not worth finding out how the parser feels about that.
-      commit_count: ${{ steps.count.outputs.commit_count }}
-      alpha: ${{ steps.count.outputs.alpha }}
+      stable_version: ${{ steps.version.outputs.stable_version }}
+      nightly_version: ${{ steps.version.outputs.nightly_version }}
+      base_version: ${{ steps.version.outputs.base_version }}
+      effective_version: ${{ steps.version.outputs.effective_version }}
+      publish_stable: ${{ steps.version.outputs.publish_stable }}
+      version_code: ${{ steps.version.outputs.version_code }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -53,15 +61,17 @@ jobs:
           # question every run.
           fetch-depth: 0
 
-      # The commit count and not a date: `main` only grows, so the number only grows, and an
-      # Android `versionCode` that moves forward is what lets an install replace the previous one.
-      - name: Count the commits
-        id: count
+      # The version is computed, not counted into existence: the script reads the stable
+      # tags and the conventional subjects since the newest one, and answers both the
+      # stable candidate (when a bump is warranted) and the nightly prerelease otherwise.
+      # Its own unit tests run first, on synthetic messages — a wrong bump rule must fail
+      # here, in the open, rather than mint a wrong version onto a release.
+      - name: Compute the version from conventional commits
+        id: version
         run: |
-          count=$(git rev-list --count HEAD)
-          echo "commit_count=$count" >> "$GITHUB_OUTPUT"
-          echo "alpha=0.1.0-alpha.$count" >> "$GITHUB_OUTPUT"
-          echo "this commit reports as 0.1.0-alpha.$count"
+          git fetch --tags --quiet
+          bash scripts/test-release-version.sh
+          bash scripts/release-version.sh | tee -a "$GITHUB_OUTPUT"
 
   desktop:
     name: Editor on ${{ matrix.os }}
@@ -110,7 +120,9 @@ jobs:
       - name: Package the editor for this operating system
         run: |
           gradle :desktopApp:createDistributable :desktopApp:packageDistributionForCurrentOS \
-            -PpackageVersion=0.1.0
+            # jpackage's MSI version is numeric or nothing, so the desktop leg takes the base
+            # semver; the full prerelease string rides in the published file names.
+            -PpackageVersion=${{ needs.version.outputs.base_version }}
 
       # The only step that executes the launcher. An incomplete jlink image fails here rather than
       # in somebody's hands.
@@ -163,8 +175,8 @@ jobs:
       - name: Assemble the debug APK
         run: |
           gradle :androidApp:assembleDebug \
-            -PversionCode=${{ needs.version.outputs.commit_count }} \
-            -PversionName=${{ needs.version.outputs.alpha }}
+            -PversionCode=${{ needs.version.outputs.version_code }} \
+            -PversionName=${{ needs.version.outputs.effective_version }}
 
       - name: Upload the APK
         uses: actions/upload-artifact@v4
@@ -184,12 +196,13 @@ jobs:
         with:
           path: dist
 
-      # The names carry the counter so two promotions never overwrite each other in somebody's
-      # Downloads folder, and the extensions are predictable enough to link.
+      # The names carry the counter so a downloaded installer always says which promotion it
+      # is, and the extensions are predictable enough to link. Rotation is the next step's
+      # job: without it every promotion's files accumulate beside the previous ones.
       - name: Name the files
         run: |
           set -euo pipefail
-          n='${{ needs.version.outputs.commit_count }}'
+          n='${{ needs.version.outputs.effective_version }}'
           mkdir -p publish
 
           msi=$(find dist -name '*.msi' | head -1)
@@ -204,24 +217,61 @@ jobs:
           cp "$apk" "publish/lutter-editor-$n-debug.apk"
           ls -l publish
 
-      - uses: softprops/action-gh-release@v2
+      # One rolling release, one fresh set of installers. The counted filenames mean each
+      # promotion uploads under new names, so the previous promotion's assets are removed
+      # first; by the sixth promotion the release otherwise carries eighteen files, fifteen
+      # of them stale. The release name and body state which commit the surviving set came
+      # from, so nothing about provenance depends on the old files staying up.
+      - name: Remove the previous promotion's installers
+        if: needs.version.outputs.publish_stable == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ids=$(gh api "repos/${{ github.repository }}/releases/tags/nightly" --jq '.assets[].id' 2>/dev/null || true)
+          for id in $ids; do
+            echo "removing previous nightly asset $id"
+            gh api -X DELETE "repos/${{ github.repository }}/releases/assets/$id"
+          done
+
+      # A bump-warranting push publishes the stable release for its version, tagged and
+      # named alike, and marked latest: this is the version people are pointed at.
+      - name: Publish the stable release
+        if: needs.version.outputs.publish_stable == 'true'
+        uses: softprops/action-gh-release@v2
         with:
-          # One rolling release rather than one per promotion: the download link is the same
-          # tomorrow, and `prerelease` keeps it out of "latest" so a future alpha can be the one
-          # people are pointed at.
+          tag_name: v${{ needs.version.outputs.stable_version }}
+          name: 'Lutter Editor ${{ needs.version.outputs.stable_version }}'
+          prerelease: false
+          make_latest: 'true'
+          files: publish/*
+          body: |
+            Built from `main` at ${{ github.sha }}, reporting as `${{ needs.version.outputs.effective_version }}`.
+
+            | What | File |
+            | --- | --- |
+            | Windows installer | `LutterEditor-${{ needs.version.outputs.effective_version }}.msi` |
+            | Debian/Ubuntu installer | `lutter-editor_${{ needs.version.outputs.effective_version }}_amd64.deb` |
+            | Android | `lutter-editor-${{ needs.version.outputs.effective_version }}-debug.apk` |
+
+      # Otherwise the push refreshes the one rolling nightly prerelease. `prerelease`
+      # keeps it out of "latest", so the stable above stays the one people are pointed at.
+      - name: Publish the nightly
+        if: needs.version.outputs.publish_stable == 'false'
+        uses: softprops/action-gh-release@v2
+        with:
           tag_name: nightly
-          name: 'Lutter Editor nightly — ${{ needs.version.outputs.alpha }}'
+          name: 'Lutter Editor nightly — ${{ needs.version.outputs.effective_version }}'
           prerelease: true
           make_latest: 'false'
           files: publish/*
           body: |
-            Built from `main` at ${{ github.sha }}, reporting as `${{ needs.version.outputs.alpha }}`.
+            Built from `main` at ${{ github.sha }}, reporting as `${{ needs.version.outputs.effective_version }}`.
 
             | What | File |
             | --- | --- |
-            | Windows installer | `LutterEditor-${{ needs.version.outputs.commit_count }}.msi` |
-            | Debian/Ubuntu installer | `lutter-editor_${{ needs.version.outputs.commit_count }}_amd64.deb` |
-            | Android | `lutter-editor-${{ needs.version.outputs.commit_count }}-debug.apk` |
+            | Windows installer | `LutterEditor-${{ needs.version.outputs.effective_version }}.msi` |
+            | Debian/Ubuntu installer | `lutter-editor_${{ needs.version.outputs.effective_version }}_amd64.deb` |
+            | Android | `lutter-editor-${{ needs.version.outputs.effective_version }}-debug.apk` |
 
             ### What to expect from a build that is not a release yet
 

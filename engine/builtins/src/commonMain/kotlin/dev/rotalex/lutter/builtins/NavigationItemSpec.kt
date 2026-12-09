@@ -49,6 +49,11 @@ public object NavigationItemSpec {
     public val spec: ComponentSpec = componentSpec(ComponentType("m3.NavigationItem"), version = 1) {
         metadata(displayName = "NavigationItem", category = Category.Basic)
         property(selected)
+        property(AccessibilitySpecs.label)
+        property(AccessibilitySpecs.role("Tab"))
+        property(AccessibilitySpecs.hidden)
+        property(AccessibilitySpecs.focusOrder)
+
         event(onClick)
         slot(icon)
         slot(label)

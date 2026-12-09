@@ -67,16 +67,28 @@ class ExpectActualOnlyWhereAllowedTest {
         private const val PACKAGE: String = "kotlin/dev/rotalex/lutter/testsupport"
 
         /**
-         * The three `actual`/`expect` files this repository has, and why each one is here.
+         * Every `actual`/`expect` file this repository has, and why each one is here.
          *
-         * An `expect` and its `actual`s are one decision, so all three share the reason: a reader
-         * sees one permission rather than three separate exemptions.
+         * An `expect` and its `actual`s are one decision, so they share the reason: a reader
+         * sees one permission rather than separate exemptions.
          */
         val ALLOWED_BY_PURPOSE = mapOf(
             "$HARNESS/commonMain/$PACKAGE/ClasspathGoldenSource.kt" to FILESYSTEM_SHIM,
             "$HARNESS/androidMain/$PACKAGE/ClasspathGoldenSource.android.kt" to FILESYSTEM_SHIM,
             "$HARNESS/desktopMain/$PACKAGE/ClasspathGoldenSource.desktop.kt" to FILESYSTEM_SHIM,
+            "engine/builtins-compose/src/commonMain/kotlin/dev/rotalex/lutter/builtins/compose/FontDecoding.kt" to FONT_DECODING,
+            "engine/builtins-compose/src/androidMain/kotlin/dev/rotalex/lutter/builtins/compose/FontDecoding.android.kt" to FONT_DECODING,
+            "engine/builtins-compose/src/desktopMain/kotlin/dev/rotalex/lutter/builtins/compose/FontDecoding.desktop.kt" to FONT_DECODING,
+            "engine/builtins-compose/src/commonMain/kotlin/dev/rotalex/lutter/builtins/compose/Hashing.kt" to HASHING,
+            "engine/builtins-compose/src/androidMain/kotlin/dev/rotalex/lutter/builtins/compose/Hashing.android.kt" to HASHING,
+            "engine/builtins-compose/src/desktopMain/kotlin/dev/rotalex/lutter/builtins/compose/Hashing.desktop.kt" to HASHING,
         )
+
+        const val FONT_DECODING: String =
+            "§21.3 default font resolution — bytes to a family, in builtins-compose (D44)"
+
+        const val HASHING: String =
+            "§21.3 ADR D44 — SHA-256 for embedded payloads, in builtins-compose (D44)"
 
         const val FILESYSTEM_SHIM: String =
             "§21.3 nonWebMain filesystem shim — a classpath read, in the test harness"

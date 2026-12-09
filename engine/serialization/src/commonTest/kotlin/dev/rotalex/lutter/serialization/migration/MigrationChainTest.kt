@@ -23,7 +23,8 @@ import kotlin.test.assertTrue
  * The migration contract: current passes through, steps transform, the future is a value.
  *
  * Envelopes come from [encodeEnvelope] with the version rewritten, never typed by hand.
- * The 1→2 step is synthetic: version 1 is unfrozen, so no real migration exists yet.
+ * The synthetic steps here exist to prove the chain's behavior; the registered [Migrations]
+ * chain is a separate, real entry whose contract is checked below.
  */
 class MigrationChainTest {
 
@@ -84,8 +85,23 @@ class MigrationChainTest {
     }
 
     @Test
-    fun `the registered chain starts empty`() {
-        assertTrue(Migrations.migrations.isEmpty(), "no real migration exists before a second version")
+    fun `the registered chain is contiguous and ends at the current version`() {
+        val steps = Migrations.migrations
+
+        assertTrue(steps.isNotEmpty(), "a second schema version exists, so the chain cannot be empty")
+        assertEquals(1, steps.first().from, "the first staffed version is 1")
+        assertEquals(CURRENT_SCHEMA_VERSION, steps.last().to, "the chain must reach the current version")
+        for ((previous, next) in steps.zipWithNext()) {
+            assertEquals(previous.to, next.from, "the registered chain has a gap")
+        }
+    }
+
+    @Test
+    fun `the registered 1 to 2 step carries the v1 payload unchanged`() {
+        val result = assertIs<MigrationResult.Migrated>(Migrations.migrate(envelopeOf(1)))
+
+        assertEquals(1, result.migratedFrom)
+        assertEquals(document, ForgeJson.decodeFromJsonElement(UiDocument.serializer(), result.payload))
     }
 
     @Test

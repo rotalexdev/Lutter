@@ -204,6 +204,7 @@ public object DocumentDiff {
         ops += recordOps(old, new)
         ops += componentVersionOps(old, new)
         ops += themeOps(old, new)
+        ops += breakpointsOps(old, new)
 
         return Patch(ops)
     }
@@ -616,5 +617,16 @@ public object DocumentDiff {
             emptyList()
         } else {
             listOf(PatchOp.SetTheme(old.theme, new.theme))
+        }
+
+    /**
+     * The one [PatchOp.SetBreakpoints], or nothing, whole-set like the theme selection.
+     * Runs after the record ops because rows name the nodes they write.
+     */
+    private fun breakpointsOps(old: UiDocument, new: UiDocument): List<PatchOp> =
+        if (old.breakpoints == new.breakpoints) {
+            emptyList()
+        } else {
+            listOf(PatchOp.SetBreakpoints(old.breakpoints, new.breakpoints))
         }
 }

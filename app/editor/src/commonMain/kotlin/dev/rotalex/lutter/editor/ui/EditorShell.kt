@@ -20,15 +20,20 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.DataObject
 import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,12 +44,13 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.VerticalDivider
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -56,17 +62,31 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import dev.rotalex.lutter.editor.Autosave
+import dev.rotalex.lutter.editor.EditorClipboard
+import dev.rotalex.lutter.editor.CanvasBox
+import dev.rotalex.lutter.editor.CommandRegistry
+import dev.rotalex.lutter.editor.EditorCommandState
 import dev.rotalex.lutter.editor.EditorPreview
 import dev.rotalex.lutter.editor.EditorSelection
+import dev.rotalex.lutter.editor.EditorWindowClass
 import dev.rotalex.lutter.editor.EditorSession
 import dev.rotalex.lutter.editor.InspectorModel
 import dev.rotalex.lutter.editor.PreviewState
@@ -76,7 +96,11 @@ import dev.rotalex.lutter.editor.settings.EditorSettings
 import dev.rotalex.lutter.editor.settings.InMemorySettingsStore
 import dev.rotalex.lutter.editor.settings.SettingsStore
 import dev.rotalex.lutter.editor.ui.theme.LutterSpacing
+import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.runtime.UiRuntime
+import dev.rotalex.lutter.runtime.ResourceProvider
+import dev.rotalex.lutter.runtime.PlatformHost
+import dev.rotalex.lutter.model.doc.UiDocument
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -143,6 +167,9 @@ public fun EditorShell(
     save: EditorShellSave?,
     modifier: Modifier = Modifier,
     settings: SettingsStore = InMemorySettingsStore(),
+    resources: (UiDocument) -> ResourceProvider = { ResourceProvider.Empty },
+    platform: PlatformHost = PlatformHost.None,
+    locale: String = "en",
 ) {
     val preferences: EditorSettings by settings.settings.collectAsState()
     // Off means the frame writes nothing on its own, so it must offer the write: an editor that
@@ -157,6 +184,22 @@ public fun EditorShell(
     // not redraw when one arrived — and at compact width nothing else in this body does touch
     // it. The symptom is a dock that keeps acting on the node before the one on screen.
     val selected: InspectorModel? = remember(selection, history.document) { session.inspector() }
+    // The boxes the canvas last measured. The chrome's commands are the canvas's commands, so
+    // align and distribute must be offered on the same evidence the keys use; without this the
+    // palette would grey out what the keyboard would run.
+    var measured: Map<NodeId, CanvasBox> by remember(session) { mutableStateOf(emptyMap()) }
+    val density: Float = LocalDensity.current.density
+    // The chrome asks the registry instead of the session, so a button and its shortcut cannot
+    // disagree about whether a command can run (D41).
+    val clipboard: EditorClipboard = rememberEditorClipboard()
+    val commandState: EditorCommandState =
+        remember(session, measured, density, clipboard) {
+            EditorCommandState(session, measured, pxToDp = 1f / density, clipboard = clipboard)
+        }
+    // The command palette and what it has run lately. Recents are the session's: which command a
+    // person reached for last is not a fact about the document, and it must not enter the history.
+    var commandsOpen: Boolean by remember { mutableStateOf(false) }
+    var recents: List<String> by remember { mutableStateOf(emptyList()) }
 
     // The whole of "where the app is". `rememberNavBackStack` keeps it across a configuration
     // change by serialising its keys through [EditorSavedState], which is why the routes are
@@ -166,14 +209,43 @@ public fun EditorShell(
 
     var paletteOpen: Boolean by remember { mutableStateOf(false) }
     var inspectorOpen: Boolean by remember { mutableStateOf(false) }
+    // What the column beside the canvas is showing: the properties, the Kotlin, the actions, or the
+    // state. One value for all four arrangements: a column on a desk and a sheet on a phone are the
+    // same answer to the same question (D39), so a second flag would be a second state to keep in
+    // step.
+    var column: RightColumn by remember { mutableStateOf(RightColumn.Inspector) }
+    // Null means "whatever the window is". The toolbar can pin another class so the compact
+    // sheets are reachable on a desk and a test can see an arrangement the window has no room
+    // for, which is the whole reason the class is a value and not a platform answer (D39).
+    var pinnedWindowClass: EditorWindowClass? by remember { mutableStateOf(null) }
     // What the inspector sheet is showing. Held separately from `selected` on purpose: when the
     // selection clears, the sheet still has to draw its last node for the length of the hide
     // animation, and reading `selected` there would empty it a frame before it slid away.
     var sheetModel: InspectorModel? by remember { mutableStateOf(null) }
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
-    val paletteSheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val inspectorSheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    // The non-deprecated spelling of the old `rememberModalBottomSheetState(skipPartiallyExpanded
+    // = true)`: hidden-or-expanded is exactly what skipping the partially expanded anchor meant.
+    val paletteSheet = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
+    val inspectorSheet = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
+    val codeSheet = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
+    val actionsSheet = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
+    val statesSheet = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
 
     // A tap on the page's margin, or a delete, can take the selection away while the inspector
     // sheet is open over the canvas. The sheet must leave the way Material says a sheet leaves —
@@ -193,8 +265,45 @@ public fun EditorShell(
         }
     }
 
-    BoxWithConstraints(modifier.fillMaxSize().safeDrawingPadding()) {
-        val compact: Boolean = maxWidth < CompactWidth
+    BoxWithConstraints(
+        modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            // The modifier key is chrome, not a command: it opens the list rather than acting on
+            // the document, so it is not in the registry (D41). Preview, not bubble: the canvas
+            // holds focus and its own handler must not see the press first.
+            .onPreviewKeyEvent { event ->
+                val opens = event.key == Key.K && (event.isCtrlPressed || event.isMetaPressed)
+                if (event.type == KeyEventType.KeyDown && opens) {
+                    commandsOpen = true
+                    true
+                } else {
+                    false
+                }
+            },
+    ) {
+        val windowClass: EditorWindowClass = pinnedWindowClass
+            ?: EditorWindowClass.of(maxWidth.value.toInt())
+        val compact: Boolean = windowClass == EditorWindowClass.Compact
+        // Pane widths are fractions of the window with a ceiling, not fixed widths: a pinned
+        // expanded arrangement on a phone still has to leave the canvas something to draw in.
+        val paletteWidth: Dp = minOf(240.dp, maxWidth * 0.3f)
+        val inspectorWidth: Dp = minOf(300.dp, maxWidth * 0.34f)
+        // Pinning a wider class while a sheet is open would delete it mid-animation, which is the
+        // teardown this file already refuses elsewhere: the sheet leaves the way Material says it
+        // leaves, and the arrangement changes once it is gone.
+        LaunchedEffect(windowClass) {
+            if (windowClass == EditorWindowClass.Expanded) {
+                if (paletteOpen) {
+                    paletteSheet.hide()
+                    paletteOpen = false
+                }
+                if (inspectorOpen) {
+                    inspectorSheet.hide()
+                    inspectorOpen = false
+                }
+            }
+        }
         val onEditor: Boolean = current == EditorRoute
         Row(Modifier.fillMaxSize()) {
             if (!compact) {
@@ -215,16 +324,30 @@ public fun EditorShell(
                         EditorRoute -> EditorTopBar(
                             title = session.document.meta.name,
                             subtitle = selectionCaption(selected),
-                            canUndo = history.canUndo,
-                            canRedo = history.canRedo,
-                            onUndo = { session.undo() },
-                            onRedo = { session.redo() },
+                            canUndo = CommandRegistry.enabled(UNDO, commandState),
+                            canRedo = CommandRegistry.enabled(REDO, commandState),
+                            onUndo = { CommandRegistry.run(UNDO, commandState) },
+                            onRedo = { CommandRegistry.run(REDO, commandState) },
                             onSave = if (save != null && !preferences.autosave) {
                                 saveNowAction(session = session, saver = save.saver, scope = scope)
                             } else {
                                 null
                             },
                             onSettings = { backStack.push(SettingsRoute) },
+                            onCommands = { commandsOpen = true },
+                            onCode = {
+                                column = if (column == RightColumn.Code) RightColumn.Inspector else RightColumn.Code
+                            },
+                            onActions = {
+                                column =
+                                    if (column == RightColumn.Actions) RightColumn.Inspector else RightColumn.Actions
+                            },
+                            onStates = {
+                                column =
+                                    if (column == RightColumn.States) RightColumn.Inspector else RightColumn.States
+                            },
+                            windowClass = pinnedWindowClass,
+                            onWindowClass = { pinnedWindowClass = it },
                         )
 
                         CodeRoute -> CodeTopBar(
@@ -245,8 +368,8 @@ public fun EditorShell(
                                     sheetModel = selected
                                     inspectorOpen = true
                                 },
-                                onDuplicate = { session.duplicate(selected.node) },
-                                onDelete = { session.remove(selected.node) },
+                                onDuplicate = { CommandRegistry.run(DUPLICATE, commandState) },
+                                onDelete = { CommandRegistry.run(DELETE, commandState) },
                             )
                         }
                         if (save != null) {
@@ -266,7 +389,7 @@ public fun EditorShell(
                 floatingActionButton = {
                     // The palette is already on screen when the window is wide, so a button that
                     // opened the same list twice would be the only redundant thing in the frame.
-                    if (compact && onEditor) {
+                    if (windowClass != EditorWindowClass.Expanded && onEditor) {
                         FloatingActionButton(
                             onClick = { paletteOpen = true },
                             modifier = Modifier.testTag("palette-open"),
@@ -284,19 +407,50 @@ public fun EditorShell(
                     modifier = Modifier.fillMaxSize().padding(padding),
                     entryProvider = entryProvider {
                         entry<EditorRoute> {
-                            if (compact) {
-                                CanvasArea(
+                            when (windowClass) {
+                                EditorWindowClass.Compact -> CanvasArea(
                                     session = session,
                                     preview = preview,
                                     runtime = runtime,
+                                    platform = platform,
+                                    locale = locale,
+                                    pinnedWindowClass = pinnedWindowClass,
+                                    resources = resources,
                                     modifier = Modifier.fillMaxSize().testTag("canvas"),
+                                    onMeasured = { measured = it },
                                 )
-                            } else {
-                                ExpandedEditor(
+
+                                EditorWindowClass.Medium -> MediumEditor(
                                     session = session,
                                     preview = preview,
                                     runtime = runtime,
+                                    platform = platform,
+                                    locale = locale,
+                                    pinnedWindowClass = pinnedWindowClass,
+                                    resources = resources,
                                     selection = selection,
+                                    selected = selected?.node,
+                                    inspectorWidth = inspectorWidth,
+                                    onMeasured = { measured = it },
+                                    column = column,
+                                    textScale = preferences.codeTextScale,
+                                )
+
+                                EditorWindowClass.Expanded -> ExpandedEditor(
+                                    session = session,
+                                    preview = preview,
+                                    runtime = runtime,
+                                    platform = platform,
+                                    locale = locale,
+                                    pinnedWindowClass = pinnedWindowClass,
+                                    resources = resources,
+                                    selection = selection,
+                                    selected = selected?.node,
+                                    paletteWidth = paletteWidth,
+                                    inspectorWidth = inspectorWidth,
+                                    onMeasured = { measured = it },
+                                    column = column,
+                                    textScale = preferences.codeTextScale,
                                 )
                             }
                         }
@@ -374,16 +528,73 @@ public fun EditorShell(
                 }
             }
         }
+
+        if (column == RightColumn.Actions && compact) {
+            ModalBottomSheet(
+                onDismissRequest = { dismiss(actionsSheet, scope) { column = RightColumn.Inspector } },
+                sheetState = actionsSheet,
+                dragHandle = null,
+            ) {
+                ActionPane(
+                    session = session,
+                    preview = preview,
+                    selected = selected?.node,
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 460.dp).testTag("actions-pane"),
+                )
+            }
+        }
+
+        if (column == RightColumn.States && compact) {
+            ModalBottomSheet(
+                onDismissRequest = { dismiss(statesSheet, scope) { column = RightColumn.Inspector } },
+                sheetState = statesSheet,
+                dragHandle = null,
+            ) {
+                StatePane(
+                    session = session,
+                    selected = selected?.node,
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 460.dp).testTag("states-pane"),
+                )
+            }
+        }
+
+        if (column == RightColumn.Code && compact) {
+            ModalBottomSheet(
+                onDismissRequest = { dismiss(codeSheet, scope) { column = RightColumn.Inspector } },
+                sheetState = codeSheet,
+                dragHandle = null,
+            ) {
+                CodePane(
+                    session = session,
+                    preview = preview,
+                    selected = selected?.node,
+                    textScale = preferences.codeTextScale,
+                    // The same height the inspector sheet bounds itself with: a sheet measures
+                    // its content against the window, and an unbounded pane would take the whole
+                    // phone for a file the reader only wanted to glance at.
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
+                )
+            }
+        }
+
+        // Last, and above everything: a command list that a sheet could cover would be a list a
+        // person cannot read the moment the inspector is open.
+        if (commandsOpen) {
+            CommandPalette(
+                state = commandState,
+                recents = recents,
+                onRun = { command ->
+                    if (command.run(commandState)) {
+                        recents = (listOf(command.id) + recents.filterNot { it == command.id })
+                            .take(5)
+                    }
+                    commandsOpen = false
+                },
+                onDismiss = { commandsOpen = false },
+            )
+        }
     }
 }
-
-/**
- * The width at which three panes stop being one pane and a drawer.
- *
- * 600dp is the Material 3 compact/medium boundary, and the same one `WindowSizeClass` uses:
- * below it a phone is held in one hand and a sheet is the only place a second pane can go.
- */
-private val CompactWidth = 600.dp
 
 /**
  * Dismisses [sheet] and then removes its host, in that order — or leaves both alone.
@@ -475,6 +686,9 @@ private fun saveNowAction(
     scope.launch { saver.save(document, where) }
 }
 
+/** Which pane owns the right edge: the properties, the Kotlin, the actions, or the state. */
+private enum class RightColumn { Inspector, Code, Actions, States }
+
 /** The editor's bar: what is open, the history, the deferred write and the menu. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -487,6 +701,12 @@ private fun EditorTopBar(
     onRedo: () -> Unit,
     onSave: (() -> Unit)?,
     onSettings: () -> Unit,
+    onCommands: () -> Unit,
+    onCode: () -> Unit,
+    onActions: () -> Unit,
+    onStates: () -> Unit,
+    windowClass: EditorWindowClass?,
+    onWindowClass: (EditorWindowClass?) -> Unit,
 ) {
     TopAppBar(
         windowInsets = WindowInsets(0, 0, 0, 0),
@@ -514,12 +734,32 @@ private fun EditorTopBar(
             IconButton(onClick = onRedo, enabled = canRedo) {
                 Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = "Redo")
             }
+            // The Kotlin beside the node is a place, not a command: it changes what the frame
+            // shows and never what the document is, so it is chrome rather than a registry entry.
+            IconButton(onClick = onCode, modifier = Modifier.testTag("code-toggle")) {
+                Icon(Icons.Filled.Code, contentDescription = "Code")
+            }
+            IconButton(onClick = onActions, modifier = Modifier.testTag("actions-toggle")) {
+                Icon(Icons.Filled.Edit, contentDescription = "Actions")
+            }
+            IconButton(onClick = onStates, modifier = Modifier.testTag("states-toggle")) {
+                Icon(Icons.Filled.DataObject, contentDescription = "State")
+            }
+            // The list is reachable without a keyboard, because a phone has no modifier key: the
+            // same button that opens it on a desk is the only way in on Android.
+            IconButton(onClick = onCommands, modifier = Modifier.testTag("commands-open")) {
+                Icon(Icons.Filled.Search, contentDescription = "Commands")
+            }
             if (onSave != null) {
                 IconButton(onClick = onSave, modifier = Modifier.testTag("save-now")) {
                     Icon(Icons.Filled.Save, contentDescription = "Save now")
                 }
             }
-            MoreOptions(onSettings = onSettings)
+            MoreOptions(
+                onSettings = onSettings,
+                windowClass = windowClass,
+                onWindowClass = onWindowClass,
+            )
         },
     )
 }
@@ -547,7 +787,7 @@ private fun CodeTopBar(documentName: String, onSettings: () -> Unit) {
                 )
             }
         },
-        actions = { MoreOptions(onSettings = onSettings) },
+        actions = { MoreOptions(onSettings = onSettings, showWindowClass = false) },
     )
 }
 
@@ -573,7 +813,12 @@ private fun SettingsTopBar(onBack: () -> Unit) {
  * opens over it, and a bar that listed it beside the two screens would say otherwise.
  */
 @Composable
-private fun MoreOptions(onSettings: () -> Unit) {
+private fun MoreOptions(
+    onSettings: () -> Unit,
+    windowClass: EditorWindowClass? = null,
+    onWindowClass: (EditorWindowClass?) -> Unit = {},
+    showWindowClass: Boolean = true,
+) {
     var open: Boolean by remember { mutableStateOf(false) }
     Box {
         IconButton(
@@ -583,6 +828,24 @@ private fun MoreOptions(onSettings: () -> Unit) {
             Icon(Icons.Filled.MoreVert, contentDescription = "More options")
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (showWindowClass) {
+                // The switch exists so the other two arrangements are reachable without dragging
+                // the window: a desk cannot see the compact sheets otherwise, and the arrangement
+                // that only a phone would meet would be the one nobody reviews.
+                WindowClassItem(
+                    label = "Window class: automatic",
+                    selected = windowClass == null,
+                    tag = "window-class-auto",
+                ) { open = false; onWindowClass(null) }
+                EditorWindowClass.entries.forEach { candidate ->
+                    WindowClassItem(
+                        label = "Window class: ${candidate.name.lowercase()}",
+                        selected = windowClass == candidate,
+                        tag = "window-class-${candidate.name.lowercase()}",
+                    ) { open = false; onWindowClass(candidate) }
+                }
+                HorizontalDivider()
+            }
             DropdownMenuItem(
                 text = { Text("Settings") },
                 leadingIcon = { Icon(Icons.Filled.Settings, contentDescription = null) },
@@ -602,7 +865,17 @@ private fun ExpandedEditor(
     session: EditorSession,
     preview: EditorPreview,
     runtime: UiRuntime,
+    platform: PlatformHost,
+    locale: String,
+    pinnedWindowClass: EditorWindowClass?,
     selection: EditorSelection,
+    selected: NodeId?,
+    paletteWidth: Dp,
+    inspectorWidth: Dp,
+    onMeasured: (Map<NodeId, CanvasBox>) -> Unit,
+    resources: (UiDocument) -> ResourceProvider,
+    column: RightColumn,
+    textScale: Float,
 ) {
     Row(Modifier.fillMaxSize()) {
         PalettePane(
@@ -611,20 +884,122 @@ private fun ExpandedEditor(
                 val target = session.dropTargets(entry.type).firstOrNull()
                 if (target != null) session.insert(entry.type, target)
             },
-            modifier = Modifier.width(240.dp).fillMaxHeight().testTag("palette"),
+            modifier = Modifier.width(paletteWidth).fillMaxHeight().testTag("palette"),
         )
         VerticalDivider()
         CanvasArea(
             session = session,
             preview = preview,
             runtime = runtime,
+            platform = platform,
+            locale = locale,
+            pinnedWindowClass = pinnedWindowClass,
+            resources = resources,
             modifier = Modifier.weight(1f).fillMaxHeight().testTag("canvas"),
+            onMeasured = onMeasured,
         )
         VerticalDivider()
-        InspectorPane(
+        // One column, four answers: the pane that owns the right edge shows the properties of the
+        // selection, the Kotlin it emits, the actions it runs, or the state it declares, never two
+        // of them. A second *column* would take the canvas under the compact breakpoint at the
+        // width this arrangement is built for, which is the one thing the layout may not do.
+        RightPane(
+            column = column,
+            session = session,
+            preview = preview,
+            selection = selection,
+            selected = selected,
+            textScale = textScale,
+            modifier = Modifier.width(inspectorWidth).fillMaxHeight(),
+        )
+    }
+}
+
+/** The right column's four answers, drawn the same in both arrangements that have a column. */
+@Composable
+private fun RightPane(
+    column: RightColumn,
+    session: EditorSession,
+    preview: EditorPreview,
+    selection: EditorSelection,
+    selected: NodeId?,
+    textScale: Float,
+    modifier: Modifier = Modifier,
+) {
+    when (column) {
+        RightColumn.Code -> CodePane(
+            session = session,
+            preview = preview,
+            selected = selected,
+            textScale = textScale,
+            modifier = modifier.testTag("code-pane-column"),
+        )
+
+        RightColumn.Actions -> ActionPane(
+            session = session,
+            preview = preview,
+            selected = selected,
+            modifier = modifier.testTag("actions-pane-column"),
+        )
+
+        RightColumn.States -> StatePane(
+            session = session,
+            selected = selected,
+            modifier = modifier.testTag("states-pane-column"),
+        )
+
+        RightColumn.Inspector -> InspectorPane(
             session = session,
             selection = selection,
-            modifier = Modifier.width(300.dp).fillMaxHeight().testTag("inspector"),
+            modifier = modifier.testTag("inspector"),
+        )
+    }
+}
+
+/**
+ * The canvas and the inspector, with the palette over them.
+ *
+ * This is the arrangement a small tablet window wants: the node being edited stays visible beside
+ * its properties — which is the whole reason to inspect anything — while the palette, used once at
+ * a time and then dismissed, keeps arriving as a sheet.
+ */
+@Composable
+private fun MediumEditor(
+    session: EditorSession,
+    preview: EditorPreview,
+    runtime: UiRuntime,
+    platform: PlatformHost,
+    locale: String,
+    pinnedWindowClass: EditorWindowClass?,
+    selection: EditorSelection,
+    selected: NodeId?,
+    inspectorWidth: Dp,
+    onMeasured: (Map<NodeId, CanvasBox>) -> Unit,
+    resources: (UiDocument) -> ResourceProvider,
+    column: RightColumn,
+    textScale: Float,
+) {
+    Row(Modifier.fillMaxSize()) {
+        CanvasArea(
+            session = session,
+            preview = preview,
+            runtime = runtime,
+            platform = platform,
+            locale = locale,
+            pinnedWindowClass = pinnedWindowClass,
+            resources = resources,
+            modifier = Modifier.weight(1f).fillMaxHeight().testTag("canvas"),
+            onMeasured = onMeasured,
+        )
+        VerticalDivider()
+        RightPane(
+            column = column,
+            session = session,
+            preview = preview,
+            selection = selection,
+            selected = selected,
+            textScale = textScale,
+            modifier = Modifier.width(inspectorWidth).fillMaxHeight(),
         )
     }
 }
@@ -641,9 +1016,24 @@ private fun CanvasArea(
     preview: EditorPreview,
     runtime: UiRuntime,
     modifier: Modifier = Modifier,
+    onMeasured: (Map<NodeId, CanvasBox>) -> Unit = {},
+    resources: (UiDocument) -> ResourceProvider = { ResourceProvider.Empty },
+    pinnedWindowClass: EditorWindowClass? = null,
+    platform: PlatformHost = PlatformHost.None,
+    locale: String = "en",
 ) {
     val rendered: PreviewState by preview.state.collectAsState()
-    CanvasPane(session = session, runtime = runtime, state = rendered, modifier = modifier)
+    CanvasPane(
+        session = session,
+        runtime = runtime,
+        state = rendered,
+        modifier = modifier,
+        onMeasured = onMeasured,
+        resources = resources,
+        pinnedWindowClass = pinnedWindowClass,
+        platform = platform,
+        locale = locale,
+    )
 }
 
 /**
@@ -692,6 +1082,24 @@ private fun SheetTitle(title: String, hint: String) {
     }
 }
 
+/** One row of the window-class switch: the class it pins, and whether it is the pinned one. */
+@Composable
+private fun WindowClassItem(
+    label: String,
+    selected: Boolean,
+    tag: String,
+    onClick: () -> Unit,
+) {
+    DropdownMenuItem(
+        onClick = onClick,
+        modifier = Modifier.testTag(tag),
+        leadingIcon = {
+            if (selected) Icon(Icons.Filled.Check, contentDescription = null)
+        },
+        text = { Text(label) },
+    )
+}
+
 /**
  * What the app bar says under the document's name: what is selected, or what can be selected.
  *
@@ -700,3 +1108,12 @@ private fun SheetTitle(title: String, hint: String) {
  */
 private fun selectionCaption(selected: InspectorModel?): String =
     if (selected == null) "Nothing selected" else "${selected.type.value} selected"
+
+/** The registry ids the chrome binds, named once so a rename fails here and not in a string. */
+private const val UNDO: String = "edit.undo"
+
+private const val REDO: String = "edit.redo"
+
+private const val DELETE: String = "node.delete"
+
+private const val DUPLICATE: String = "node.duplicate"

@@ -14,6 +14,7 @@ import dev.rotalex.lutter.model.doc.ResourceDecl
 import dev.rotalex.lutter.model.doc.ResourceKind
 import dev.rotalex.lutter.model.doc.ResourceSource
 import dev.rotalex.lutter.model.doc.ResourceVariant
+import dev.rotalex.lutter.model.ids.A11yPropertyKeys
 import dev.rotalex.lutter.model.ids.ResourceId
 import dev.rotalex.lutter.model.doc.FieldDecl
 import dev.rotalex.lutter.model.doc.HostFunctionDecl
@@ -62,6 +63,7 @@ import dev.rotalex.lutter.schema.component.ChildFilter
 import dev.rotalex.lutter.schema.component.CodegenBinding
 import dev.rotalex.lutter.schema.component.ComponentSpec
 import dev.rotalex.lutter.schema.component.EventSpec
+import dev.rotalex.lutter.schema.component.ModifierPolicy
 import dev.rotalex.lutter.schema.component.PropertyRule
 import dev.rotalex.lutter.schema.component.PropertySpec
 import dev.rotalex.lutter.schema.component.ScopeId
@@ -82,8 +84,8 @@ import kotlin.random.Random
  * may not carry: the schema's value check reads the reference against the document's resource
  * map, and codegen's resource spelling needs the same map to name the accessor. So the seeded
  * documents carry one declaration — deterministic, so a seed regenerates the same document —
- * and the fill arm below points every resource-kind prop at it. Image is the only resource
- * kind a registered spec declares today; a second kind needs its own declaration here.
+ * and the fill arm below points every resource-kind prop at its kind's declaration. Image and
+ * font are the kinds a registered spec declares today, one declaration each.
  */
 private val GENERATED_RESOURCE = ResourceDecl(
     id = ResourceId("gen_hero"),
@@ -93,6 +95,23 @@ private val GENERATED_RESOURCE = ResourceDecl(
         ResourceVariant(qualifiers = emptySet(), source = ResourceSource.Bundled("drawable/hero.png")),
     ),
 )
+
+// Named and pathed after the file the compile module actually carries
+// (`integration/generated-compile/src/commonMain/composeResources/font/body.ttf`): the fuzz
+// batch spells `Res.font.<name>` against that module's generated accessors, and a name with
+// no file behind it is an unresolved reference at compile time — the shape seeds 2, 19 and
+// 20 produced while this said "font".
+private val GENERATED_FONT = ResourceDecl(
+    id = ResourceId("gen_font"),
+    name = "body",
+    kind = ResourceKind.Font,
+    variants = listOf(
+        ResourceVariant(qualifiers = emptySet(), source = ResourceSource.Bundled("font/body.ttf")),
+    ),
+)
+
+private val GENERATED_RESOURCES: Map<ResourceKind, ResourceDecl> =
+    listOf(GENERATED_RESOURCE, GENERATED_FONT).associateBy { it.kind }
 
 /**
  * Builds `UiDocument`s from a seed, and reports what it meant to build.
@@ -296,7 +315,7 @@ public class DocumentGenerator(
             hostFunctions = hosts,
             themes = themes,
             theme = selection,
-            resources = mapOf(GENERATED_RESOURCE.id to GENERATED_RESOURCE),
+            resources = GENERATED_RESOURCES.values.associateBy { it.id },
         )
 
         return GeneratedDocument(seed, document, planFor(mode))
@@ -784,7 +803,7 @@ public class DocumentGenerator(
             type = type,
             name = if (random.nextInt(3) == 0) "gen-" + smallInt(100000) else null,
             props = props,
-            modifiers = buildModifiers(available, atRoot),
+            modifiers = buildModifiers(available, atRoot, spec?.modifiers ?: ModifierPolicy.All),
             slots = slots,
             events = buildEvents(spec, scope),
         )
@@ -834,6 +853,9 @@ public class DocumentGenerator(
 
         for (property in spec.properties) {
             if (property.required || property.key in wanted) continue
+            // Accessibility facts are authorial: a generated role or label is a random claim
+            // about intent, and the role check rightly refuses the random claim.
+            if (property.key in A11yPropertyKeys.all) continue
             if (random.nextInt(100) < OPTIONAL_PROPERTY_PERCENT) wanted += property.key
         }
 
@@ -853,11 +875,26 @@ public class DocumentGenerator(
         // The same logic puts a real reference on a resource-kind prop: the filler's literal
         // is a shape the value check refuses, and the declaration above is what answers it.
         val resourceFills = resourceFillsFor(spec)
+        // An iterating slot's source prop is drawn constant, never computed: codegen spells
+        // it as the lazy `items(...)` argument, which is evaluated inside `LazyListScope` —
+        // not a composable context — so a computed source reading app state would spell a
+        // composition-local read where none is legal (the shape seed 10 produced). Until
+        // codegen hoists such sources, the generator does not draw them; hand-authored
+        // documents with computed lazy sources remain a known codegen limitation.
+        val iterationSources: Map<PropertyKey, TypeRef> = spec.slots
+            .mapNotNull { it.iteration }
+            .associate { it.source to TypeRef.ListOf(it.itemType) }
         for (key in wanted) {
-            val value = iconFills?.get(key)
+            var value = iconFills?.get(key)
                 ?.let { PropertyValue.Const(Value.Str(it)) }
                 ?: resourceFills?.get(key)
                 ?: propertyValueFor(declared.getValue(key), scope, bounds[key])
+            if (value is PropertyValue.Computed) {
+                val sourceType = iterationSources[key]
+                if (sourceType != null) {
+                    value = constantFor(sourceType, scope, bounds[key])?.let { PropertyValue.Const(it) }
+                }
+            }
             if (value != null) props[key] = value
         }
         return props
@@ -882,8 +919,8 @@ public class DocumentGenerator(
     /**
      * The fill a component's resource-kind props want, when it has any.
      *
-     * Read from the component's own binding: every `ValueEmit.Resource` param gets the one
-     * reference [GENERATED_RESOURCE] answers, deterministic so a seed regenerates the same
+     * Read from the component's own binding: every `ValueEmit.Resource` param gets its kind's
+     * declaration from [GENERATED_RESOURCES], deterministic so a seed regenerates the same
      * document. Components without a resource arm get null and keep the ordinary filler.
      */
     private fun resourceFillsFor(spec: ComponentSpec): Map<PropertyKey, PropertyValue>? {
@@ -891,7 +928,15 @@ public class DocumentGenerator(
         val fills = binding.params
             .filter { it.emit is ValueEmit.Resource }
             .flatMap { param ->
-                param.from.map { key -> key to PropertyValue.Const(Value.Ref(RefKind.Resource, GENERATED_RESOURCE.id.value)) }
+                param.from.mapNotNull { key ->
+                    val kind = spec.properties.firstOrNull { it.key == key }?.resourceKind
+                    val decl = kind?.let { GENERATED_RESOURCES[it] }
+                    if (decl == null) {
+                        null
+                    } else {
+                        key to PropertyValue.Const(Value.Ref(RefKind.Resource, decl.id.value))
+                    }
+                }
             }
             .toMap()
         return if (fills.isEmpty()) null else fills
@@ -1172,9 +1217,24 @@ public class DocumentGenerator(
      * `available.isEmpty()` instead would delete live coverage, because an outlet and an instance
      * also pass an empty set and both sit inside the root Column's `children`.
      */
-    private fun buildModifiers(available: Set<ScopeId>, atRoot: Boolean): List<ModifierEntry> {
+    private fun buildModifiers(available: Set<ScopeId>, atRoot: Boolean, policy: ModifierPolicy): List<ModifierEntry> {
+        // The component's policy gates the draw exactly as `SchemaPass` gates acceptance: a
+        // component that refuses modifiers (`m3.Dialog`, `ModifierPolicy.None`) gets an empty
+        // chain, so the generator never writes a document its own analyzer would refuse.
+        val policyAllows: (ModifierType) -> Boolean = when (policy) {
+            ModifierPolicy.All -> { _ -> true }
+            ModifierPolicy.None -> { _ -> false }
+            is ModifierPolicy.Only -> { type -> type in policy.types }
+            is ModifierPolicy.Except -> { type -> type !in policy.types }
+        }
         val usable = modifierSpecs.filter { spec ->
-            spec.requiresScope.all { it in available } && (!atRoot || spec.emit.scopeEntries.isEmpty())
+            // A scope-entries modifier (`layout.align`) spells through the receiver its
+            // immediate slot opens: an ancestor scope further out is not in scope at the call
+            // site, so the draw requires the overlap here rather than anywhere above.
+            val scopeFits: Boolean = spec.emit.scopeEntries.isEmpty() ||
+                spec.emit.scopeEntries.keys.any { it in available }
+            policyAllows(spec.type) && scopeFits &&
+                spec.requiresScope.all { it in available } && (!atRoot || spec.emit.scopeEntries.isEmpty())
         }
         if (usable.isEmpty() || random.nextInt(100) >= MODIFIER_PERCENT) return emptyList()
         val entries = mutableListOf<ModifierEntry>()
@@ -1259,10 +1319,10 @@ public class DocumentGenerator(
     }
 
     /**
-     * One action step, drawn from the eleven registers analysis can check without a runtime.
+     * One action step, drawn from the twelve registers analysis can check without a runtime.
      *
-     * Every arm is written out in full rather than half: the schema registers eleven actions —
-     * §11.4's six and §12:964's wave-two five — and all eleven are here, because an action a
+     * Every arm is written out in full rather than half: the schema registers twelve actions —
+     * §11.4's six, §12:964's wave-two five and Phase 24's await — and all twelve are here, because an action a
      * generator never writes is an action `RoundTripPropertyTest` and `PatchInversePropertyTest`
      * would only ever meet in a hand-written fixture. `nav.navigate` is the constrained one —
      * §13.1 makes the target's `ParamDecl`s the step's arguments, so it may only name a page
@@ -1368,13 +1428,34 @@ public class DocumentGenerator(
             // positional rule is checked against an empty list, so "passes nothing" reads the
             // same way for a zero-parameter function and a two-parameter one and only one of
             // them is right.
-            options += ActionStep(
+            val hostCall = ActionStep(
                 action = HOST_CALL,
                 args = mapOf(
                     PropertyKey("name") to PropertyValue.Const(Value.Str(host.name)),
                     PropertyKey("args") to PropertyValue.Const(
                         Value.ListOf(host.params.map { Value.Str("gen") }),
                     ),
+                ),
+            )
+            options += hostCall
+            // `flow.await` around the same call: the arm bodies are steps the generator can
+            // already spell, so the await takes the same constrained shapes as its neighbours.
+            options += ActionStep(
+                action = AWAIT,
+                branches = mapOf(
+                    BranchName("call") to ActionSequence(listOf(hostCall)),
+                    BranchName("then") to ActionSequence(
+                        listOf(
+                            ActionStep(
+                                action = SHOW_SNACKBAR,
+                                args = mapOf(
+                                    PropertyKey("message") to
+                                        PropertyValue.Computed(strExpression(scope, 0)),
+                                ),
+                            ),
+                        ),
+                    ),
+                    BranchName("error") to ActionSequence(listOf(ActionStep(NAV_BACK))),
                 ),
             )
         }
@@ -1556,6 +1637,7 @@ public class DocumentGenerator(
         val NAV_BACK: ActionId = ActionId("nav.back")
         val SET_STATE: ActionId = ActionId("state.set")
         val CONDITIONAL: ActionId = ActionId("flow.if")
+        val AWAIT: ActionId = ActionId("flow.await")
         val HOST_CALL: ActionId = ActionId("host.call")
         val SHOW_SNACKBAR: ActionId = ActionId("ui.showSnackbar")
         val TOGGLE: ActionId = ActionId("state.toggle")

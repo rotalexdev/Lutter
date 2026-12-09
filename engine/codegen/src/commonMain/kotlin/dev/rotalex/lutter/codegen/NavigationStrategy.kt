@@ -2,6 +2,7 @@ package dev.rotalex.lutter.codegen
 
 import dev.rotalex.lutter.analysis.resolved.ResolvedDocument
 import dev.rotalex.lutter.analysis.resolved.ResolvedPage
+import dev.rotalex.lutter.model.doc.BreakpointClass
 import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.schema.component.KotlinSymbol
 
@@ -160,7 +161,20 @@ public class FileContext(
      */
     public fun appRootParameters(): List<KtParam> =
         appRootReceivers().mapNotNull { receiver ->
-            receiverType(receiver)?.let { type -> KtParam(receiver.member, KtExpr.Ref(KtSymbolRef(type)), null) }
+            receiverType(receiver)?.let { type ->
+                // The dispatcher defaults to Main so existing hosts keep compiling; a host
+                // that runs sequences elsewhere passes its own (D47), exactly the seam the
+                // interpreter's environment exposes.
+                val default: KtExpr? = if (receiver == ActionReceiver.Dispatcher) {
+                    KtExpr.Snippet(
+                        "Dispatchers.Main",
+                        listOf(KotlinSymbol("kotlinx.coroutines", "Dispatchers")),
+                    )
+                } else {
+                    null
+                }
+                KtParam(receiver.member, KtExpr.Ref(KtSymbolRef(type)), default)
+            }
         } + listOfNotNull(storeParameter) + listOf(modifierParameter())
 }
 
@@ -212,16 +226,20 @@ public data class SimpleBackStack(public val basePackage: String) : NavigationSt
      */
     override fun emitAppRoot(document: ResolvedDocument, ctx: FileContext): KtFile {
         val pages: List<ResolvedPage> = document.pages.entries.sortedBy { it.key.value }.map { it.value }
+        val dispatch: KtStmt = KtStmt.When(
+            subject = KtExpr.Member(KtExpr.Name(ActionReceiver.Navigator.member), "current"),
+            branches = pages.map { page -> screenArm(page, ctx) },
+            otherwise = null,
+        )
+        val content: KtStmt = if (document.breakpoints == null) {
+            dispatch
+        } else {
+            adaptiveChrome(document, pages, dispatch)
+        }
         val body: List<KtStmt> = if (pages.isEmpty()) {
             emptyList()
         } else {
-            ctx.rootBody(
-                KtStmt.When(
-                    subject = KtExpr.Member(KtExpr.Name(ActionReceiver.Navigator.member), "current"),
-                    branches = pages.map { page -> screenArm(page, ctx) },
-                    otherwise = null,
-                ),
-            )
+            ctx.rootBody(content)
         }
         val parameters: List<KtParam> = ctx.appRootParameters()
         return KtFile(
@@ -234,6 +252,148 @@ public data class SimpleBackStack(public val basePackage: String) : NavigationSt
                     type = null,
                     params = parameters,
                     body = body,
+                ),
+            ),
+        )
+    }
+
+    /**
+     * The route dispatch under its width chrome: a rail beside the content from the expanded
+     * row up, a bar below it. Decided here, once per strategy, because the chrome belongs to
+     * the app rather than to any page — and gated on a declared breakpoint set, so a document
+     * without one keeps the bare dispatch this strategy has always emitted.
+     */
+    private fun adaptiveChrome(
+        document: ResolvedDocument,
+        pages: List<ResolvedPage>,
+        content: KtStmt,
+    ): KtStmt {
+        val threshold: Int = document.breakpoints?.rows
+            ?.firstOrNull { it.breakpointClass == BreakpointClass.Expanded }
+            ?.minWidthDp ?: BreakpointClass.Expanded.defaultMinWidthDp
+        val rail: KtStmt = KtStmt.Expr(
+            KtExpr.Call(
+                KtExpr.Ref(KtSymbolRef(Row)),
+                emptyList(),
+                KtExpr.Lambda(
+                    emptyList(),
+                    listOf(
+                        KtStmt.Expr(
+                            KtExpr.Call(
+                                KtExpr.Ref(KtSymbolRef(NavigationRail)),
+                                emptyList(),
+                                KtExpr.Lambda(emptyList(), pages.map { item(it, rail = true) }),
+                            ),
+                        ),
+                        weighted(content),
+                    ),
+                ),
+            ),
+        )
+        val bar: KtStmt = KtStmt.Expr(
+            KtExpr.Call(
+                KtExpr.Ref(KtSymbolRef(Column)),
+                emptyList(),
+                KtExpr.Lambda(
+                    emptyList(),
+                    listOf(
+                        weighted(content),
+                        KtStmt.Expr(
+                            KtExpr.Call(
+                                KtExpr.Ref(KtSymbolRef(NavigationBar)),
+                                emptyList(),
+                                KtExpr.Lambda(emptyList(), pages.map { item(it, rail = false) }),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        )
+        val wide: KtExpr = KtExpr.Snippet(
+            "this@BoxWithConstraints.maxWidth >= $threshold.dp",
+            listOf(dpSymbol),
+        )
+        val narrow: KtExpr = KtExpr.Snippet(
+            "this@BoxWithConstraints.maxWidth < $threshold.dp",
+            listOf(dpSymbol),
+        )
+        return KtStmt.Expr(
+            KtExpr.Call(
+                KtExpr.Ref(KtSymbolRef(BoxWithConstraints)),
+                emptyList(),
+                KtExpr.Lambda(
+                    emptyList(),
+                    listOf(KtStmt.If(wide, listOf(rail)), KtStmt.If(narrow, listOf(bar))),
+                ),
+            ),
+        )
+    }
+
+    /** [content] taking the space the chrome leaves it, in whichever scope surrounds it. */
+    private fun weighted(content: KtStmt): KtStmt = KtStmt.Expr(
+        KtExpr.Call(
+            KtExpr.Ref(KtSymbolRef(Box)),
+            listOf(
+                KtArg(
+                    "modifier",
+                    KtExpr.Call(
+                        KtExpr.Member(KtExpr.Ref(KtSymbolRef(modifierClass)), "weight"),
+                        listOf(KtArg(null, KtExpr.Literal("1f"))),
+                    ),
+                ),
+            ),
+            KtExpr.Lambda(emptyList(), listOf(content)),
+        ),
+    )
+
+    /** One destination's entry in the rail or the bar chrome [adaptiveChrome] builds. */
+    private fun item(page: ResolvedPage, rail: Boolean): KtStmt {
+        val route: KtExpr = KtExpr.Ref(KtSymbolRef(KotlinSymbol(basePackage, RouteName), page.name))
+        val symbol: KotlinSymbol = if (rail) NavigationRailItem else NavigationBarItem
+        return KtStmt.Expr(
+            KtExpr.Call(
+                KtExpr.Ref(KtSymbolRef(symbol)),
+                listOf(
+                    KtArg(
+                        "selected",
+                        KtExpr.Binary(
+                            KtOp.Eq,
+                            KtExpr.Member(KtExpr.Name(ActionReceiver.Navigator.member), "current"),
+                            route,
+                        ),
+                    ),
+                    KtArg(
+                        "onClick",
+                        KtExpr.Lambda(
+                            emptyList(),
+                            listOf(
+                                KtStmt.Expr(
+                                    KtExpr.Call(
+                                        KtExpr.Member(
+                                            KtExpr.Name(ActionReceiver.Navigator.member),
+                                            "navigate",
+                                        ),
+                                        listOf(KtArg(null, route)),
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ),
+                    KtArg("icon", KtExpr.Lambda(emptyList(), emptyList())),
+                    KtArg(
+                        "label",
+                        KtExpr.Lambda(
+                            emptyList(),
+                            listOf(
+                                KtStmt.Expr(
+                                    KtExpr.Call(
+                                        KtExpr.Ref(KtSymbolRef(Text)),
+                                        listOf(KtArg(null, KtExpr.Literal("\"" + page.name + "\""))),
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ),
                 ),
             ),
         )
@@ -400,6 +560,22 @@ public data class SimpleBackStack(public val basePackage: String) : NavigationSt
         private val composable: KotlinSymbol = KotlinSymbol("androidx.compose.runtime", "Composable")
         private val stateList: KotlinSymbol =
             KotlinSymbol("androidx.compose.runtime", "mutableStateListOf")
+        private val BoxWithConstraints: KotlinSymbol =
+            KotlinSymbol("androidx.compose.foundation.layout", "BoxWithConstraints")
+        private val dpSymbol: KotlinSymbol = KotlinSymbol("androidx.compose.ui.unit", "dp")
+        private val Row: KotlinSymbol = KotlinSymbol("androidx.compose.foundation.layout", "Row")
+        private val Column: KotlinSymbol =
+            KotlinSymbol("androidx.compose.foundation.layout", "Column")
+        private val Box: KotlinSymbol = KotlinSymbol("androidx.compose.foundation.layout", "Box")
+        private val NavigationRail: KotlinSymbol =
+            KotlinSymbol("androidx.compose.material3", "NavigationRail")
+        private val NavigationRailItem: KotlinSymbol =
+            KotlinSymbol("androidx.compose.material3", "NavigationRailItem")
+        private val NavigationBar: KotlinSymbol =
+            KotlinSymbol("androidx.compose.material3", "NavigationBar")
+        private val NavigationBarItem: KotlinSymbol =
+            KotlinSymbol("androidx.compose.material3", "NavigationBarItem")
+        private val Text: KotlinSymbol = KotlinSymbol("androidx.compose.material3", "Text")
     }
 }
 

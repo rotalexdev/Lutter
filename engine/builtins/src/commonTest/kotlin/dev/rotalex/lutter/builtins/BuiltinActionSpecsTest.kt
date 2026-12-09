@@ -35,7 +35,7 @@ class BuiltinActionSpecsTest {
         Schema.build<String, String, ActionSpec, String, String> { registerBuiltinActions() }
 
     @Test
-    fun `the seed set is the eleven ids the plan names`() {
+    fun `the seed set is the eleven ids the plan names, plus the await action`() {
         assertEquals(
             MVP_IDS,
             schema.actions.all().map { it.id.value },
@@ -51,10 +51,10 @@ class BuiltinActionSpecsTest {
     }
 
     @Test
-    fun `only flow if carries arms`() {
+    fun `only the flow actions carry arms`() {
         val branched = schema.actions.all().filter { it.branches.isNotEmpty() }
 
-        assertEquals(listOf(ActionId("flow.if")), branched.map { it.id })
+        assertEquals(listOf(ActionId("flow.await"), ActionId("flow.if")), branched.map { it.id })
     }
 
     @Test
@@ -138,10 +138,17 @@ class BuiltinActionSpecsTest {
 
     @Test
     fun `a host call's arguments are positional and named by the function they call`() {
-        val rule = schema.actions.require(ActionId("host.call")).argRules.single()
+        val rules = schema.actions.require(ActionId("host.call")).argRules
 
-        assertEquals(PropertyKey("args"), rule.key)
-        assertEquals(ArgShape.Positional(PropertyKey("name")), rule.shape)
+        val positional = rules.single { it.shape is ArgShape.Positional }
+        assertEquals(PropertyKey("args"), positional.key)
+        assertEquals(ArgShape.Positional(PropertyKey("name")), positional.shape)
+        // D47's bindings ride beside it, each naming a state the call writes.
+        val stateRefs = rules.filter { it.shape == ArgShape.StateRef }.map { it.key }
+        assertEquals(
+            listOf(PropertyKey("result"), PropertyKey("status"), PropertyKey("error")),
+            stateRefs,
+        )
     }
 
     @Test
@@ -174,7 +181,7 @@ class BuiltinActionSpecsTest {
     private companion object {
         /** §11.4's MVP list plus §12:964's wave-two five, in registry key order. */
         val MVP_IDS: List<String> = listOf(
-            "flow.if", "host.call", "list.append", "list.remove", "nav.back", "nav.navigate",
+            "flow.await", "flow.if", "host.call", "list.append", "list.remove", "nav.back", "nav.navigate",
             "state.set", "state.toggle", "ui.showBottomSheet", "ui.showDialog", "ui.showSnackbar",
         )
     }

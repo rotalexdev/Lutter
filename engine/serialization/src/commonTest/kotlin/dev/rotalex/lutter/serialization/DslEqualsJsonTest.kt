@@ -509,7 +509,7 @@ private val HAND_WRITTEN_ENVELOPE: String = """
     {
       "format": "forge.ui-document",
       "formatVersion": 1,
-      "schemaVersion": 1,
+      "schemaVersion": 2,
       "payload": {
         "app": {
           "packageName": "com.example.dual",

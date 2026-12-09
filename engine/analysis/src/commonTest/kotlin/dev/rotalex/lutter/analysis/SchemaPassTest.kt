@@ -1,10 +1,18 @@
 package dev.rotalex.lutter.analysis
 
 import dev.rotalex.lutter.analysis.diagnostic.DiagnosticCodes
+import dev.rotalex.lutter.model.action.ActionSequence
+import dev.rotalex.lutter.model.action.ActionStep
+import dev.rotalex.lutter.model.doc.StateDecl
 import dev.rotalex.lutter.model.doc.EnumEntryDecl
+import dev.rotalex.lutter.model.doc.BreakpointClass
+import dev.rotalex.lutter.model.doc.BreakpointRow
+import dev.rotalex.lutter.model.doc.BreakpointSet
 import dev.rotalex.lutter.model.doc.EnumTypeDecl
 import dev.rotalex.lutter.model.doc.ResourceDecl
 import dev.rotalex.lutter.model.doc.ResourceKind
+import dev.rotalex.lutter.model.doc.PluralCategory
+import dev.rotalex.lutter.model.doc.Qualifier
 import dev.rotalex.lutter.model.doc.ResourceSource
 import dev.rotalex.lutter.model.doc.ResourceVariant
 import dev.rotalex.lutter.model.doc.UiDocument
@@ -14,10 +22,14 @@ import dev.rotalex.lutter.model.dsl.buildDocument
 import dev.rotalex.lutter.model.expr.Expr
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.expr.RefTarget
+import dev.rotalex.lutter.model.ids.ActionId
+import dev.rotalex.lutter.model.ids.StateId
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.PropertyKey
+import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.ResourceId
+import dev.rotalex.lutter.model.ids.SlotName
 import dev.rotalex.lutter.model.ids.TypeId
 import dev.rotalex.lutter.model.type.RefKind
 import dev.rotalex.lutter.model.type.TypeRef
@@ -25,8 +37,11 @@ import dev.rotalex.lutter.model.value.Value
 import dev.rotalex.lutter.schema.Schema
 import dev.rotalex.lutter.schema.action.ActionSpec
 import dev.rotalex.lutter.schema.component.Category
+import dev.rotalex.lutter.schema.component.Cardinality
+import dev.rotalex.lutter.schema.component.SlotSpec
 import dev.rotalex.lutter.schema.component.ComponentSpec
 import dev.rotalex.lutter.schema.component.KotlinSymbol
+import dev.rotalex.lutter.schema.component.ModifierPolicy
 import dev.rotalex.lutter.schema.component.ValueEmit
 import dev.rotalex.lutter.schema.component.component
 import dev.rotalex.lutter.schema.component.componentSpec
@@ -36,6 +51,7 @@ import dev.rotalex.lutter.schema.modifier.ModifierSpec
 import dev.rotalex.lutter.schema.types.IconSet
 import dev.rotalex.lutter.schema.types.TypeSpec
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Pass 3: every schema violation fails visibly, with its catalogued code. */
@@ -386,6 +402,44 @@ class SchemaPassTest {
         assertTrue(codes.none { it == DiagnosticCodes.ModifierUnknown.value }, "got $codes")
         assertTrue(codes.none { it == DiagnosticCodes.ModifierScopeMissing.value }, "got $codes")
         assertTrue(codes.none { it == DiagnosticCodes.ModifierArgInvalid.value }, "got $codes")
+        assertTrue(codes.none { it == DiagnosticCodes.ModifierNotAllowed.value }, "got $codes")
+    }
+
+    @Test
+    fun `a modifier on a component that refuses modifiers reports not allowed`() {
+        val sealedType = ComponentType("test.Sealed")
+        val sealedSchema =
+            Schema.build<ComponentSpec, ModifierSpec, String, String, String> {
+                walkingSkeleton()
+                component(
+                    componentSpec(sealedType, 1) {
+                        metadata("Sealed", Category.Basic)
+                        modifiers(ModifierPolicy.None)
+                        composeCall(KotlinSymbol("test", "Sealed"))
+                    },
+                )
+            }
+        val sealedAnalyzer: Analyzer<String, String, String> = Analyzer(sealedSchema)
+
+        fun sealedCodes(withModifier: Boolean): List<String> =
+            sealedAnalyzer.analyze(
+                homeDocument {
+                    node(sealedType) {
+                        if (withModifier) {
+                            modifier(PaddingType, mapOf(PropertyKey("all") to constOf(Value.Dp(4f))))
+                        }
+                    }
+                },
+            ).diagnostics.map { it.code.value }
+
+        assertTrue(
+            sealedCodes(true).contains(DiagnosticCodes.ModifierNotAllowed.value),
+            "got ${sealedCodes(true)}",
+        )
+        assertTrue(
+            sealedCodes(false).none { it == DiagnosticCodes.ModifierNotAllowed.value },
+            "got ${sealedCodes(false)}",
+        )
     }
 
     @Test
@@ -437,6 +491,404 @@ class SchemaPassTest {
         assertTrue(
             iconCodesOf("Ghost").contains(DiagnosticCodes.PropIconUnregistered.value),
             "got ${iconCodesOf("Ghost")}",
+        )
+    }
+
+    @Test
+    fun `an icon name reference resolves through its alias text`() {
+        // The alias carries both parts of the pair, so the registry answer is the same one
+        // the constant pair gets; a missing or malformed alias is the same refusal.
+        val setProp = schemaProp<String>("set", TypeRef.Str, required = true)
+        val nameProp = schemaProp<String>("name", TypeRef.Str, required = true, resourceKind = ResourceKind.Icon)
+        val iconType = ComponentType("test.Icon")
+        val iconSchema =
+            Schema.build<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> {
+                iconSet(
+                    IconSet(
+                        "material",
+                        mapOf("Home" to KotlinSymbol("androidx.compose.material.icons.filled", "Home")),
+                    ),
+                )
+                component(
+                    componentSpec(iconType, 1) {
+                        metadata("Icon", Category.Basic)
+                        property(setProp)
+                        property(nameProp)
+                        composeCall(KotlinSymbol("test", "Icon")) {
+                            param(
+                                "imageVector",
+                                from = listOf(setProp.key, nameProp.key),
+                                emit = ValueEmit.Icon(setProp.key, nameProp.key),
+                            )
+                        }
+                    },
+                )
+            }
+        val iconAnalyzer = Analyzer(iconSchema)
+
+        fun aliasCodesOf(aliasText: String?): List<String> {
+            val variants: List<ResourceVariant> =
+                if (aliasText == null) {
+                    emptyList()
+                } else {
+                    listOf(ResourceVariant(emptySet(), ResourceSource.Text(aliasText)))
+                }
+            val resources = mapOf(
+                ResourceId("r_home_icon") to ResourceDecl(
+                    ResourceId("r_home_icon"),
+                    "home_icon",
+                    ResourceKind.Icon,
+                    variants,
+                ),
+            )
+            return iconAnalyzer.analyze(
+                homeDocument {
+                    node(iconType) {
+                        prop("set", Value.Str("material"))
+                        prop("name", Value.Ref(RefKind.Resource, "r_home_icon"))
+                    }
+                }.copy(resources = resources),
+            ).diagnostics.map { it.code.value }
+        }
+
+        assertTrue(
+            aliasCodesOf("material/Home").none { it == DiagnosticCodes.PropIconUnregistered.value },
+            "got ${aliasCodesOf("material/Home")}",
+        )
+        assertTrue(
+            aliasCodesOf("material/Ghost").contains(DiagnosticCodes.PropIconUnregistered.value),
+            "got ${aliasCodesOf("material/Ghost")}",
+        )
+        assertTrue(
+            aliasCodesOf("Home").contains(DiagnosticCodes.PropIconUnregistered.value),
+            "got ${aliasCodesOf("Home")}",
+        )
+        assertTrue(
+            aliasCodesOf(null).contains(DiagnosticCodes.PropIconUnregistered.value),
+            "got ${aliasCodesOf(null)}",
+        )
+    }
+
+    @Test
+    fun `breakpoint rows are checked against nodes slots and properties`() {
+        // Rows reference nodes and declared slots/props; each broken reference is its own
+        // diagnostic, and a valid set is carried onto the resolved document.
+        var rootId: NodeId? = null
+        val document = homeDocument {
+            val root = node(ColumnType) {
+                prop("spacing", Value.Dp(8f))
+                val child = node(TextType) { prop("text", Value.Str("Hi")) }
+                slot("children", listOf(child))
+            }
+            rootId = root
+        }
+        val root: NodeId = rootId!!
+
+        fun codesOf(set: BreakpointSet?): List<String> =
+            analyzer.analyze(document.copy(breakpoints = set)).diagnostics.map { it.code.value }
+
+        val valid = BreakpointSet(
+            listOf(
+                BreakpointRow(
+                    BreakpointClass.Expanded,
+                    slotSelections = mapOf(root to setOf(SlotName("children"))),
+                    propertyOverrides = mapOf(
+                        root to mapOf(PropertyKey("spacing") to PropertyValue.Const(Value.Dp(16f))),
+                    ),
+                ),
+            ),
+        )
+        val validResult = analyzer.analyze(document.copy(breakpoints = valid))
+        assertTrue(
+            validResult.diagnostics.none { it.code.value.startsWith("breakpoint.") },
+            "got ${validResult.diagnostics}",
+        )
+        assertEquals(valid, validResult.resolved?.breakpoints)
+        val validCodes: List<String> = validResult.diagnostics.map { it.code.value }
+        assertTrue(validCodes.none { it == DiagnosticCodes.BreakpointRowOrder.value }, "got $validCodes")
+        assertTrue(validCodes.none { it == DiagnosticCodes.BreakpointUnknownNode.value }, "got $validCodes")
+        assertTrue(validCodes.none { it == DiagnosticCodes.BreakpointUnknownSlot.value }, "got $validCodes")
+        assertTrue(validCodes.none { it == DiagnosticCodes.BreakpointUnknownProperty.value }, "got $validCodes")
+        assertTrue(validCodes.none { it == DiagnosticCodes.BreakpointNonConstOverride.value }, "got $validCodes")
+
+        fun rowWith(
+            selections: Map<NodeId, Set<SlotName>> = emptyMap(),
+            overrides: Map<NodeId, Map<PropertyKey, PropertyValue>> = emptyMap(),
+        ): BreakpointSet = BreakpointSet(
+            listOf(
+                BreakpointRow(
+                    BreakpointClass.Expanded,
+                    slotSelections = selections,
+                    propertyOverrides = overrides,
+                ),
+            ),
+        )
+
+        assertTrue(
+            codesOf(rowWith(selections = mapOf(root to setOf(SlotName("nope")))))
+                .contains(DiagnosticCodes.BreakpointUnknownSlot.value),
+            "got ${codesOf(rowWith(selections = mapOf(root to setOf(SlotName("nope")))))}",
+        )
+        assertTrue(
+            codesOf(
+                rowWith(
+                    overrides = mapOf(
+                        root to mapOf(PropertyKey("nope") to PropertyValue.Const(Value.Dp(16f))),
+                    ),
+                ),
+            ).contains(DiagnosticCodes.BreakpointUnknownProperty.value),
+            "got ${codesOf(rowWith(overrides = mapOf(root to mapOf(PropertyKey("nope") to PropertyValue.Const(Value.Dp(16f))))))}",
+        )
+        assertTrue(
+            codesOf(
+                rowWith(
+                    overrides = mapOf(
+                        root to mapOf(
+                            PropertyKey("spacing") to PropertyValue.Computed(Expr.Const(Value.Dp(16f))),
+                        ),
+                    ),
+                ),
+            ).contains(DiagnosticCodes.BreakpointNonConstOverride.value),
+            "got ${codesOf(rowWith(overrides = mapOf(root to mapOf(PropertyKey("spacing") to PropertyValue.Computed(Expr.Const(Value.Dp(16f)))))))}",
+        )
+        assertTrue(
+            codesOf(rowWith(selections = mapOf(NodeId("n_absent") to setOf(SlotName("children")))))
+                .contains(DiagnosticCodes.BreakpointUnknownNode.value),
+            "got ${codesOf(rowWith(selections = mapOf(NodeId("n_absent") to setOf(SlotName("children")))))}",
+        )
+        val unordered = BreakpointSet(
+            listOf(BreakpointRow(BreakpointClass.Expanded), BreakpointRow(BreakpointClass.Compact)),
+        )
+        assertTrue(
+            codesOf(unordered).contains(DiagnosticCodes.BreakpointRowOrder.value),
+            "got ${codesOf(unordered)}",
+        )
+    }
+
+    @Test
+    fun `accessibility role and label are checked against the spec`() {
+        // The rule reads the expected role off the spec's own default, so a local schema with
+        // the same keys exercises it without the builtins pack.
+        val actionType = ComponentType("test.Action")
+        val glyphType = ComponentType("test.Glyph")
+        val a11ySchema =
+            Schema.build<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> {
+                component(
+                    componentSpec(actionType, 1) {
+                        metadata("Action", Category.Basic)
+                        property(schemaProp<String?>("a11yLabel", TypeRef.Nullable(TypeRef.Str)))
+                        property(
+                            schemaProp<String>(
+                                "a11yRole",
+                                TypeRef.Str,
+                                default = Value.Str("Button"),
+                            ),
+                        )
+                        slot(SlotSpec(SlotName("content"), Cardinality.Many))
+                        intrinsic()
+                    },
+                )
+                component(
+                    componentSpec(glyphType, 1) {
+                        metadata("Glyph", Category.Basic)
+                        property(
+                            schemaProp<String?>(
+                                "contentDescription",
+                                TypeRef.Nullable(TypeRef.Str),
+                            ),
+                        )
+                        intrinsic()
+                    },
+                )
+            }
+        val a11yAnalyzer = Analyzer(a11ySchema)
+
+        fun codesOf(label: String?, role: String?): List<String> {
+            val document = buildDocument("A11y") {
+                page("Home", route = "home") {
+                    node(actionType) {
+                        if (label != null) prop("a11yLabel", Value.Str(label))
+                        if (role != null) prop("a11yRole", Value.Str(role))
+                        val glyph = node(glyphType) {}
+                        slot("content", listOf(glyph))
+                    }
+                }
+            }
+            return a11yAnalyzer.analyze(document).diagnostics.map { it.code.value }
+        }
+
+        val unlabelled: List<String> = codesOf(null, null)
+        assertTrue(
+            unlabelled.contains(DiagnosticCodes.A11yLabelMissing.value),
+            "icon-only action without a label warns, got $unlabelled",
+        )
+        assertTrue(unlabelled.none { it == DiagnosticCodes.A11yRoleMismatch.value }, "got $unlabelled")
+        assertTrue(
+            codesOf("Save", null).none { it == DiagnosticCodes.A11yLabelMissing.value },
+            "an authored label answers the warning",
+        )
+        val contradicting: List<String> = codesOf("Save", "Checkbox")
+        assertTrue(
+            contradicting.contains(DiagnosticCodes.A11yRoleMismatch.value),
+            "a role the spec does not default to is an error, got $contradicting",
+        )
+        assertTrue(
+            codesOf("Save", "Button").none { it == DiagnosticCodes.A11yRoleMismatch.value },
+            "the spec's own role is no contradiction",
+        )
+    }
+
+    @Test
+    fun `resource declarations carry a default locale and well-formed plural forms`() {
+        fun codesOf(build: dev.rotalex.lutter.model.dsl.DocumentScope.() -> Unit): List<String> {
+            val document = buildDocument("demo") {
+                page(name = "Home", route = "home", id = PageId("p_home")) {
+                    node(TextType) { prop("text", Value.Str("Hi")) }
+                }
+                build()
+            }
+            return analyzer.analyze(document).diagnostics.map { it.code.value }
+        }
+
+        val valid: List<String> = codesOf {
+            resource("r_title", "Title", ResourceKind.String) {
+                variant(emptySet(), ResourceSource.Text("Title"))
+                variant(setOf(Qualifier.Locale("es")), ResourceSource.Text("Titulo"))
+            }
+            resource("r_items", "Items", ResourceKind.Plural) {
+                variant(
+                    emptySet(),
+                    ResourceSource.Text(""),
+                    plurals = mapOf(
+                        PluralCategory.One to "one item",
+                        PluralCategory.Other to "many items",
+                    ),
+                )
+            }
+        }
+        assertTrue(valid.none { it == DiagnosticCodes.ResourceDefaultLocaleMissing.value }, "got $valid")
+        assertTrue(valid.none { it == DiagnosticCodes.ResourcePluralOtherMissing.value }, "got $valid")
+        assertTrue(valid.none { it == DiagnosticCodes.ResourcePluralsMisplaced.value }, "got $valid")
+        assertTrue(valid.none { it == DiagnosticCodes.ResourceLocaleMalformed.value }, "got $valid")
+
+        val noDefault: List<String> = codesOf {
+            resource("r_title", "Title", ResourceKind.String) {
+                variant(setOf(Qualifier.Locale("es")), ResourceSource.Text("Titulo"))
+            }
+        }
+        assertTrue(
+            noDefault.contains(DiagnosticCodes.ResourceDefaultLocaleMissing.value),
+            "a string with only a locale variant has no floor, got $noDefault",
+        )
+
+        val noOther: List<String> = codesOf {
+            resource("r_items", "Items", ResourceKind.Plural) {
+                variant(
+                    emptySet(),
+                    ResourceSource.Text(""),
+                    plurals = mapOf(PluralCategory.One to "one item"),
+                )
+            }
+        }
+        assertTrue(
+            noOther.contains(DiagnosticCodes.ResourcePluralOtherMissing.value),
+            "a plural without other strands every unlisted count, got $noOther",
+        )
+
+        val misplaced: List<String> = codesOf {
+            resource("r_title", "Title", ResourceKind.String) {
+                variant(
+                    emptySet(),
+                    ResourceSource.Text("Title"),
+                    plurals = mapOf(PluralCategory.Other to "Titles"),
+                )
+            }
+        }
+        assertTrue(
+            misplaced.contains(DiagnosticCodes.ResourcePluralsMisplaced.value),
+            "forms on a string declaration are a second spelling, got $misplaced",
+        )
+
+        val malformed: List<String> = codesOf {
+            resource("r_title", "Title", ResourceKind.String) {
+                variant(emptySet(), ResourceSource.Text("Title"))
+                variant(setOf(Qualifier.Locale("es--MX")), ResourceSource.Text("Titulo"))
+            }
+        }
+        assertTrue(
+            malformed.contains(DiagnosticCodes.ResourceLocaleMalformed.value),
+            "a tag no platform could parse is refused where it is written, got $malformed",
+        )
+    }
+
+    @Test
+    fun `an async-bound state read in a modifier argument is refused`() {
+        // The applier evaluates synchronously with no scope to suspend in, so the read that
+        // is legal on a property would be a settled-value lie there (D47).
+        val resultId = StateId("s_result")
+        fun codesOf(readInModifier: Boolean): List<String> {
+            val document = buildDocument("demo") {
+                hostFunction("fetch", returns = TypeRef.Str, suspend = true)
+                page(
+                    name = "Home",
+                    route = "home",
+                    id = PageId("p_home"),
+                    state = listOf(
+                        StateDecl(resultId, "result", TypeRef.Str, initial = Value.Str("")),
+                        StateDecl(StateId("s_plain"), "plain", TypeRef.Float32, initial = Value.Float32(1f)),
+                    ),
+                ) {
+                    node(ColumnType) {
+                        val trigger = node(TextType) {
+                            prop("text", Value.Str("Fetch"))
+                            event(
+                                "onClick",
+                                ActionSequence(
+                                    listOf(
+                                        ActionStep(
+                                            ActionId("host.call"),
+                                            args = mapOf(
+                                                PropertyKey("name") to
+                                                    PropertyValue.Const(Value.Str("fetch")),
+                                                PropertyKey("result") to PropertyValue.Computed(
+                                                    Expr.Ref(RefTarget.State(resultId)),
+                                                ),
+                                            ),
+                                        ),
+                                    ),
+                                ),
+                            )
+                        }
+                        val read = node(TextType) {
+                            prop("text", Value.Str("Body"))
+                            if (readInModifier) {
+                                modifier(
+                                    "layout.weight",
+                                    mapOf(
+                                        PropertyKey("weight") to PropertyValue.Computed(
+                                            Expr.Ref(RefTarget.State(resultId)),
+                                        ),
+                                    ),
+                                )
+                            } else {
+                                computed("text", Expr.Ref(RefTarget.State(resultId)))
+                            }
+                        }
+                        slot("children", listOf(trigger, read))
+                    }
+                }
+            }
+            return analyzer.analyze(document).diagnostics.map { it.code.value }
+        }
+
+        val inModifier: List<String> = codesOf(readInModifier = true)
+        assertTrue(
+            inModifier.contains(DiagnosticCodes.AsyncNonSuspendRead.value),
+            "the modifier read is refused, got $inModifier",
+        )
+        assertTrue(
+            codesOf(readInModifier = false).none { it == DiagnosticCodes.AsyncNonSuspendRead.value },
+            "the same read on a property is the document's to make",
         )
     }
 

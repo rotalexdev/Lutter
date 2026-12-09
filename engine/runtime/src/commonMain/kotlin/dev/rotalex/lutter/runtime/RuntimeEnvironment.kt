@@ -38,6 +38,14 @@ public interface ResourceProvider {
      */
     public suspend fun stringFor(id: ResourceId, locale: String): String?
 
+    /**
+     * The counted form of [id] for [count] in [locale], or null when nothing answers.
+     *
+     * Defaults to [stringFor] so existing providers keep working untouched; a provider
+     * holding plural forms overrides it and selects by the count's CLDR category.
+     */
+    public suspend fun pluralFor(id: ResourceId, locale: String, count: Int): String? = stringFor(id, locale)
+
     public companion object {
         /** No resources. Every lookup is the loader's problem, not the renderer's. */
         public val Empty: ResourceProvider = EmptyResources
@@ -96,4 +104,39 @@ public class RuntimeEnvironment(
      * start from what it holds.
      */
     public val persistent: PersistentStore? = null,
+    /**
+     * The host's BCP-47 locale, or `en` when it does not say.
+     *
+     * It is here because a text property that references a `String` resource is resolved at
+     * render time and `stringFor` needs a tag. `en` rather than a platform lookup keeps the
+     * runtime deterministic across hosts and keeps `commonMain` free of platform calls: a host
+     * that knows better passes its own tag. The member stays an argument of [ResourceProvider.stringFor]
+     * rather than becoming the only source, because a language picker renders two locales on
+     * one screen.
+     */
+    public val locale: String = "en",
+    /**
+     * The width in dp the breakpoint rows answer for, or null to answer for the width received.
+     *
+     * A host that previews at a width other than its own — the editor pinning a window class —
+     * forces the row here rather than resizing, so layout keeps the real size while selection
+     * and overrides speak for the previewed one.
+     */
+    public val forcedWidthDp: Int? = null,
+    /**
+     * Whether the document theme's dark half draws, or null-host default light.
+     *
+     * The environment's say because the host owns the platform signal: a desktop host reads
+     * its system appearance and passes it here, and a preview may pin either scheme (§14.2).
+     */
+    public val darkTheme: Boolean = false,
+    /** The host services this environment may ask for; [PlatformHost.None] until a host answers. */
+    public val platform: PlatformHost = PlatformHost.None,
+    /**
+     * Where action sequences run; tests pass a `TestDispatcher` and advance virtual time.
+     *
+     * The composition's job still owns cancellation — leaving a page cancels its pending
+     * sequences — only the dispatcher is the environment's to choose (D47).
+     */
+    public val dispatcher: kotlinx.coroutines.CoroutineDispatcher = kotlinx.coroutines.Dispatchers.Default,
 )

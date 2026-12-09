@@ -1,6 +1,7 @@
 package dev.rotalex.lutter.editing.command
 
 import dev.rotalex.lutter.editing.template.NodeTemplate
+import dev.rotalex.lutter.model.action.ActionStep
 import dev.rotalex.lutter.model.diagnostic.Diagnostic
 import dev.rotalex.lutter.model.diagnostic.DiagnosticCode
 import dev.rotalex.lutter.model.diagnostic.Severity
@@ -11,6 +12,8 @@ import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.expr.Expr
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.expr.RefTarget
+import dev.rotalex.lutter.model.ids.ActionId
+import dev.rotalex.lutter.model.ids.BranchName
 import dev.rotalex.lutter.model.ids.ComponentDeclId
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.IdGenerator
@@ -65,7 +68,7 @@ class CommandLegalityTest {
 
             assertTrue(result is CommandResult.Rejected, "${case.name}: expected a rejection, got $result")
 
-            val reasons: List<Diagnostic> = (result as CommandResult.Rejected).reasons
+            val reasons: List<Diagnostic> = result.reasons
             val codes: List<DiagnosticCode> = reasons.map { it.code }
 
             assertTrue(case.expected in codes, "${case.name}: expected ${case.expected} among $codes")
@@ -101,7 +104,7 @@ class CommandLegalityTest {
         )
 
         assertTrue(rejected is CommandResult.Rejected)
-        assertEquals(EditCodes.NoParent, (rejected as CommandResult.Rejected).reasons.single().code)
+        assertEquals(EditCodes.NoParent, rejected.reasons.single().code)
     }
 
     /**
@@ -158,7 +161,7 @@ class CommandLegalityTest {
         val named: Set<KClass<out Command>> = REFUSED_COMMANDS + CommandPlannerRoundTripTest.PLANNED_COMMANDS
 
         assertEquals(COMMAND_VARIANTS.toSet(), named, "the two tables name ${named.size} commands")
-        assertEquals(13, COMMAND_VARIANTS.size, "§25.3 declares thirteen; this list is the thirteenth check")
+        assertEquals(21, COMMAND_VARIANTS.size, "the closed set has twenty-one variants; this list is the count check")
     }
 
     companion object {
@@ -180,7 +183,7 @@ private class RejectionCase(
 /**
  * Every code the catalogue declares, written out so that a new one fails the coverage test.
  *
- * The same eighteen members as [EditCodes], and deliberately written out rather than reflected:
+ * The same twenty-five members as [EditCodes], and deliberately written out rather than reflected:
  * `EditCodes` is an `object`, and enumerating an object's properties needs `kotlin-reflect`,
  * which this module does not carry. So the two lists are compared by hand and this one is the
  * one that fails when they drift.
@@ -204,11 +207,21 @@ private val ALL_CODES: List<DiagnosticCode> = listOf(
     EditCodes.DanglingItem,
     EditCodes.InComponentBody,
     EditCodes.OutletName,
+    EditCodes.UnknownAction,
+    EditCodes.UnknownHandler,
+    EditCodes.StepPath,
+    EditCodes.UndeclaredBranch,
+    EditCodes.UnknownArgument,
+    EditCodes.UnknownPage,
+    EditCodes.UnknownState,
+    EditCodes.StateName,
 )
 
 /**
  * §25.3's closed set, complete — `ExtractComponent` arrived in wave 2 and the story of its
- * four deferred decisions is on the variant's KDoc. Thirteen, asserted below.
+ * four deferred decisions is on the variant's KDoc; the four step commands arrived in Phase
+ * 18.7, and [Command.SetStepArg] joined them there for the argument editor. [Command.PutState]
+ * and [Command.RemoveState] arrived with the state panel. Twenty-one, asserted below.
  */
 private val COMMAND_VARIANTS: Set<KClass<out Command>> = setOf(
     Command.InsertNode::class,
@@ -219,11 +232,19 @@ private val COMMAND_VARIANTS: Set<KClass<out Command>> = setOf(
     Command.UnwrapNode::class,
     Command.SetProperty::class,
     Command.SetModifiers::class,
+    Command.SetModifierArgs::class,
     Command.SetEventHandler::class,
     Command.RenameNode::class,
     Command.AddPage::class,
     Command.ExtractComponent::class,
     Command.ApplyPatch::class,
+    Command.InsertStep::class,
+    Command.RemoveStep::class,
+    Command.MoveStep::class,
+    Command.WrapInBranch::class,
+    Command.SetStepArg::class,
+    Command.PutState::class,
+    Command.RemoveState::class,
 )
 
 private val LEGALITY_SCHEMA = plannerSchema()
@@ -706,6 +727,89 @@ private val REFUSALS: List<RejectionCase> = listOf(
         command = Command.ExtractComponent(HOTEL, "Hero"),
         ids = ::freshIds,
         expected = EditCodes.SlotChildNotAllowed,
+        only = true,
+    ),
+    // -----------------------------------------------------------------------------------
+    // Steps: what a step command can know without analysing the step it writes
+    // -----------------------------------------------------------------------------------
+    RejectionCase(
+        name = "insert a step of an action the schema does not declare",
+        document = plannerDocument(),
+        command = Command.InsertStep(ALPHA, ON_CLICK, emptyList(), 0, ActionStep(ActionId("nope.none"))),
+        ids = ::freshIds,
+        expected = EditCodes.UnknownAction,
+        only = true,
+    ),
+    RejectionCase(
+        name = "remove a step from a handler the node does not have",
+        document = plannerDocument(),
+        command = Command.RemoveStep(GAMMA, ON_CLICK, listOf("step0")),
+        ids = ::freshIds,
+        expected = EditCodes.UnknownHandler,
+        only = true,
+    ),
+    RejectionCase(
+        name = "move a step no address names",
+        document = plannerDocument(),
+        command = Command.MoveStep(ALPHA, ON_CLICK, listOf("step9"), listOf("step0")),
+        ids = ::freshIds,
+        expected = EditCodes.StepPath,
+        only = true,
+    ),
+    RejectionCase(
+        name = "remove a step no address names",
+        document = plannerDocument(),
+        command = Command.RemoveStep(ALPHA, ON_CLICK, listOf("step7")),
+        ids = ::freshIds,
+        expected = EditCodes.StepPath,
+        only = true,
+    ),
+    RejectionCase(
+        name = "write an argument the step's action does not declare",
+        document = plannerDocument(),
+        command = Command.SetStepArg(ALPHA, ON_CLICK, listOf("step0"), PropertyKey("nope"), PropertyValue.Const(Value.Bool(true))),
+        ids = ::freshIds,
+        expected = EditCodes.UnknownArgument,
+        only = true,
+    ),
+    RejectionCase(
+        name = "write an argument into a step no address names",
+        document = plannerDocument(),
+        command = Command.SetStepArg(ALPHA, ON_CLICK, listOf("step4"), PropertyKey("cond"), PropertyValue.Const(Value.Bool(true))),
+        ids = ::freshIds,
+        expected = EditCodes.StepPath,
+        only = true,
+    ),
+    RejectionCase(
+        name = "declare state on a page the document does not hold",
+        document = plannerDocument(),
+        command = Command.PutState(NEW, countDecl()),
+        ids = ::freshIds,
+        expected = EditCodes.UnknownPage,
+        only = true,
+    ),
+    RejectionCase(
+        name = "declare state whose name is not an identifier",
+        document = plannerDocument(),
+        command = Command.PutState(HOME, countDecl(name = "not an identifier")),
+        ids = ::freshIds,
+        expected = EditCodes.StateName,
+        only = true,
+    ),
+    RejectionCase(
+        name = "remove state a page does not declare",
+        document = plannerDocument(),
+        command = Command.RemoveState(HOME, COUNT_ID),
+        ids = ::freshIds,
+        expected = EditCodes.UnknownState,
+        only = true,
+    ),
+    RejectionCase(
+        name = "wrap a run in a branch the action does not declare",
+        document = plannerDocument(),
+        command = Command.WrapInBranch(ALPHA, ON_CLICK, listOf("step0"), 1, ActionId("flow.if"), BranchName("otherwise")),
+        ids = ::freshIds,
+        expected = EditCodes.UndeclaredBranch,
         only = true,
     ),
 )

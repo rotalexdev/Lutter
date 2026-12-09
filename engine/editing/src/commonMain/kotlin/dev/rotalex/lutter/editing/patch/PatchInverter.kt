@@ -151,6 +151,7 @@ public object PatchInverter {
         // re-application: `SetTheme(t_dark, null)` — the user dropping their theme — would
         // become `SetTheme(null, null)` and leave the document exactly as wrong as it was.
         is PatchOp.SetTheme -> PatchOp.SetTheme(old = op.new, new = op.old)
+        is PatchOp.SetBreakpoints -> PatchOp.SetBreakpoints(old = op.new, new = op.old)
 
         // The same swap over the same nullable pair, and the reason §19.3's undo story needs
         // this file to exist as much as it needs the op: a document that has stopped recording

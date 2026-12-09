@@ -1,0 +1,42 @@
+{
+  "format": "forge.ui-document",
+  "formatVersion": 1,
+  "schemaVersion": 1,
+  "payload": {
+    "app": {"packageName": "com.example.conformance", "startPage": "p_home"},
+    "breakpoints": {
+      "rows": [
+        {
+          "breakpointClass": "compact",
+          "minWidthDp": 0,
+          "slotSelections": {},
+          "propertyOverrides": {}
+        },
+        {
+          "breakpointClass": "expanded",
+          "minWidthDp": 840,
+          "slotSelections": {},
+          "propertyOverrides": {}
+        }
+      ]
+    },
+    "components": {},
+    "meta": {"name": "BreakpointNav"},
+    "nodes": {
+      "n_home": {
+        "id": "n_home",
+        "props": {"text": {"type": "const", "value": {"type": "str", "v": "Home page"}}},
+        "type": "m3.Text"
+      },
+      "n_settings": {
+        "id": "n_settings",
+        "props": {"text": {"type": "const", "value": {"type": "str", "v": "Settings page"}}},
+        "type": "m3.Text"
+      }
+    },
+    "pages": {
+      "p_home": {"id": "p_home", "name": "Home", "root": "n_home", "route": "home"},
+      "p_settings": {"id": "p_settings", "name": "Settings", "root": "n_settings", "route": "settings"}
+    }
+  }
+}

@@ -255,6 +255,16 @@ public sealed interface Value {
     public data class Ref(public val kind: RefKind, public val id: String) : Value
 
     /**
+     * A counted plural resource: [id] names a `Plural` declaration, [count] selects its form.
+     *
+     * The count is a constant in MVP (D46); a computed count is a later additive form, the
+     * way [ResourceSource.Embedded]'s payload arrived without a version bump.
+     */
+    @Serializable
+    @SerialName("plural")
+    public data class Plural(public val id: String, public val count: Int) : Value
+
+    /**
      * An icon, named within a set.
      *
      * `set` is not nullable, and the asymmetry with `TypeRef.Icon` — where it is — is the

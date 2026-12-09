@@ -138,6 +138,176 @@ class ScaffoldCliTest {
         assertFalse(output().exists(), "a rejected document must not create the output directory")
     }
 
+    /**
+     * A document that declares a string resource wires the project and defaults the package.
+     *
+     * The whole chain in one assertion set: the generated screen imports `Res` from the package
+     * the build generates it into, and the `values` file carries the entry the accessor reads.
+     * Each is checked because any one alone leaves a project that does not compile.
+     */
+    @Test
+    fun `a document's resources wire the project and default the package`() {
+        val document = write(RESOURCE_DOCUMENT, "resource.json")
+
+        assertEquals(
+            ExitCode.Ok,
+            forge("scaffold", "Sample App", "--out", output().path, "--document", document.path),
+        )
+
+        val shared = File(output(), "shared/build.gradle.kts").readText()
+        assertTrue(shared.contains("packageOfResClass = \"com.example.sampleapp.resources\""), shared)
+        assertTrue(shared.contains("implementation(compose.components.resources)"), shared)
+
+        val xml = File(output(), "shared/src/commonMain/composeResources/values/strings.xml").readText()
+        assertTrue(xml.contains("<string name=\"greeting\">Hello</string>"), xml)
+
+        val kotlin = File(output(), "shared/src/commonMain/kotlin").walkTopDown()
+            .filter { it.isFile }
+            .joinToString("\n") { it.readText() }
+        assertTrue(kotlin.contains("stringResource(Res.string.greeting)"), kotlin)
+        assertTrue(kotlin.contains("import com.example.sampleapp.resources.Res"), kotlin)
+    }
+
+    /** With a document, both entry points host the generated UI and carry the document. */
+    @Test
+    fun `a document's entry points host the generated app root`() {
+        val document = write(RESOURCE_DOCUMENT, "resource.json")
+
+        assertEquals(
+            ExitCode.Ok,
+            forge("scaffold", "Sample App", "--out", output().path, "--document", document.path),
+        )
+
+        val activity = File(
+            output(),
+            "androidApp/src/main/kotlin/com/example/sampleapp/androidapp/MainActivity.kt",
+        ).readText()
+        assertTrue(activity.contains("setContent { GeneratedAppRoot() }"), activity)
+
+        val main = File(
+            output(),
+            "desktopApp/src/main/kotlin/com/example/sampleapp/desktopapp/Main.kt",
+        ).readText()
+        assertTrue(main.contains("Window(onCloseRequest = ::exitApplication"), main)
+
+        val host = File(output(), "shared/src/commonMain/kotlin/GeneratedApp.kt").readText()
+        assertTrue(host.contains("AppRoot(navigator = navigator)"), host)
+        assertTrue(host.contains("remember { AppNavigator() }"), host)
+
+        val androidJson = File(output(), "androidApp/src/main/assets/document.json").readText()
+        val desktopJson = File(output(), "desktopApp/src/main/resources/document.json").readText()
+        assertEquals(androidJson, desktopJson)
+        assertTrue(androidJson.contains("ScaffoldResource"), androidJson)
+    }
+
+    /** A bundled image beside the document lands in the generated drawable directory. */
+    @Test
+    fun `a bundled image beside the document lands in the drawable directory`() {
+        File(directory, "hero.png").writeBytes("fake png bytes".encodeToByteArray())
+        val document = write(IMAGE_DOCUMENT, "image.json")
+
+        assertEquals(
+            ExitCode.Ok,
+            forge("scaffold", "Sample App", "--out", output().path, "--document", document.path),
+        )
+
+        val copied = File(
+            output(),
+            "shared/src/commonMain/composeResources/drawable/hero.png",
+        ).readBytes()
+        assertEquals("fake png bytes", copied.decodeToString())
+    }
+
+    /** A declared bundled image that is not on disk refuses the scaffold before any file. */
+    @Test
+    fun `a missing bundled image is refused before anything is written`() {
+        val document = write(IMAGE_DOCUMENT, "image.json")
+
+        assertEquals(
+            ExitCode.Unusable,
+            forge("scaffold", "Sample App", "--out", output().path, "--document", document.path),
+        )
+        assertFalse(output().exists(), "a refused scaffold must not create the output directory")
+    }
+
+    /** A bundled font beside the document lands in the generated font directory. */
+    @Test
+    fun `a bundled font beside the document lands in the font directory`() {
+        File(directory, "body.ttf").writeBytes("fake font bytes".encodeToByteArray())
+        val document = write(FONT_DOCUMENT, "font.json")
+
+        assertEquals(
+            ExitCode.Ok,
+            forge("scaffold", "Sample App", "--out", output().path, "--document", document.path),
+        )
+
+        val copied = File(
+            output(),
+            "shared/src/commonMain/composeResources/font/body.ttf",
+        ).readBytes()
+        assertEquals("fake font bytes", copied.decodeToString())
+    }
+
+    /** An embedded image payload is decoded, verified and copied like a bundled file. */
+    @Test
+    fun `an embedded image payload lands in the drawable directory`() {
+        val document = write(embeddedImageDocument(), "embedded.json")
+
+        assertEquals(
+            ExitCode.Ok,
+            forge("scaffold", "Sample App", "--out", output().path, "--document", document.path),
+        )
+
+        val copied = File(
+            output(),
+            "shared/src/commonMain/composeResources/drawable/hero.png",
+        ).readBytes()
+        assertTrue(
+            copied.contentEquals(
+                java.util.Base64.getDecoder().decode(
+                    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=",
+                ),
+            ),
+            "the scaffolded drawable is not the embedded payload",
+        )
+    }
+
+    /** A payload whose hash lies is refused before anything is written. */
+    @Test
+    fun `a corrupted embedded payload is refused before anything is written`() {
+        val document = write(embeddedImageDocument(corrupt = true), "corrupt.json")
+
+        assertEquals(
+            ExitCode.Unusable,
+            forge("scaffold", "Sample App", "--out", output().path, "--document", document.path),
+        )
+        assertFalse(output().exists(), "a refused scaffold must not create the output directory")
+    }
+
+    private fun embeddedImageDocument(corrupt: Boolean = false): String {
+        val hash: String = if (corrupt) {
+            "0000000000000000000000000000000000000000000000000000000000000000"
+        } else {
+            "155412fe85a0c2ada29621a09e9b7a9bdedf09ce0ecd7ac3e44da103f3564b6d"
+        }
+        return IMAGE_DOCUMENT.replace(
+            """{"type": "bundled", "path": "hero.png"}""",
+            """{"type": "embedded", "hash": "$hash", "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII="}""",
+        )
+    }
+
+    /** `--resources-package` overrides the scaffold's own choice, and reaches the build file. */
+    @Test
+    fun `--resources-package is the package the project wires`() {
+        assertEquals(
+            ExitCode.Ok,
+            forge("scaffold", "Sample App", "--resources-package", "org.acme.resources", "--out", output().path),
+        )
+
+        val shared = File(output(), "shared/build.gradle.kts").readText()
+        assertTrue(shared.contains("packageOfResClass = \"org.acme.resources\""), shared)
+    }
+
     // -------------------------------------------------------------------------------------
     // The strategies
     // -------------------------------------------------------------------------------------
@@ -297,5 +467,148 @@ class ScaffoldCliTest {
 
         /** [VALID] with a component nobody registered, which `SchemaPass` rejects. */
         val UNKNOWN_COMPONENT: String = VALID.replace("core.Column", "acme.Nope")
+
+        /**
+         * [VALID] with one string resource and a `m3.Text` that references it.
+         *
+         * The literal is replaced by a `Value.Ref`, which is what makes this document exercise
+         * the resource path end to end: analysis accepts it (`TextSpec.text` declares a `String`
+         * resource kind), codegen spells `stringResource(Res.string.greeting)`, and the scaffold
+         * has to write both the entry and the package that accessor resolves through.
+         */
+        /** One bundled font beside the document, referenced from a text. */
+        val FONT_DOCUMENT: String = """
+            {
+              "format": "forge.ui-document",
+              "formatVersion": 1,
+              "schemaVersion": 1,
+              "payload": {
+                "app": {"packageName": "com.example.cli", "startPage": "p_home"},
+                "components": {},
+                "meta": {"name": "ScaffoldFont"},
+                "nodes": {
+                  "n_display": {
+                    "id": "n_display",
+                    "type": "m3.Text",
+                    "props": {
+                      "fontFamily": {
+                        "type": "const",
+                        "value": {"type": "ref", "kind": "resource", "id": "r_body"}
+                      },
+                      "text": {"type": "const", "value": {"type": "str", "v": "Display"}}
+                    }
+                  },
+                  "n_root": {
+                    "id": "n_root",
+                    "type": "core.Column",
+                    "slots": {"children": ["n_display"]}
+                  }
+                },
+                "pages": {
+                  "p_home": {"id": "p_home", "name": "Home", "route": "home", "root": "n_root"}
+                },
+                "resources": {
+                  "r_body": {
+                    "id": "r_body",
+                    "name": "body",
+                    "kind": "font",
+                    "variants": [
+                      {"qualifiers": [], "source": {"type": "bundled", "path": "body.ttf"}}
+                    ]
+                  }
+                }
+              }
+            }
+        """.trimIndent()
+
+        /** One bundled image beside the document, referenced from a page. */
+        val IMAGE_DOCUMENT: String = """
+            {
+              "format": "forge.ui-document",
+              "formatVersion": 1,
+              "schemaVersion": 1,
+              "payload": {
+                "app": {"packageName": "com.example.cli", "startPage": "p_home"},
+                "components": {},
+                "meta": {"name": "ScaffoldImage"},
+                "nodes": {
+                  "n_hero": {
+                    "id": "n_hero",
+                    "type": "m3.Image",
+                    "props": {
+                      "source": {
+                        "type": "const",
+                        "value": {"type": "ref", "kind": "resource", "id": "r_hero"}
+                      },
+                      "contentDescription": {"type": "const", "value": {"type": "str", "v": "Hero image"}}
+                    }
+                  },
+                  "n_root": {
+                    "id": "n_root",
+                    "type": "core.Column",
+                    "props": {"spacing": {"type": "const", "value": {"type": "dp", "v": 8}}},
+                    "slots": {"children": ["n_hero"]}
+                  }
+                },
+                "pages": {
+                  "p_home": {"id": "p_home", "name": "Home", "route": "home", "root": "n_root"}
+                },
+                "resources": {
+                  "r_hero": {
+                    "id": "r_hero",
+                    "name": "hero",
+                    "kind": "image",
+                    "variants": [
+                      {"qualifiers": [], "source": {"type": "bundled", "path": "hero.png"}}
+                    ]
+                  }
+                }
+              }
+            }
+        """.trimIndent()
+
+        val RESOURCE_DOCUMENT: String = """
+            {
+              "format": "forge.ui-document",
+              "formatVersion": 1,
+              "schemaVersion": 1,
+              "payload": {
+                "app": {"packageName": "com.example.cli", "startPage": "p_home"},
+                "components": {},
+                "meta": {"name": "ScaffoldResource"},
+                "nodes": {
+                  "n_greeting": {
+                    "id": "n_greeting",
+                    "type": "m3.Text",
+                    "props": {
+                      "text": {
+                        "type": "const",
+                        "value": {"type": "ref", "kind": "resource", "id": "r_greeting"}
+                      }
+                    }
+                  },
+                  "n_root": {
+                    "id": "n_root",
+                    "type": "core.Column",
+                    "props": {"spacing": {"type": "const", "value": {"type": "dp", "v": 8}}},
+                    "slots": {"children": ["n_greeting"]}
+                  }
+                },
+                "pages": {
+                  "p_home": {"id": "p_home", "name": "Home", "route": "home", "root": "n_root"}
+                },
+                "resources": {
+                  "r_greeting": {
+                    "id": "r_greeting",
+                    "name": "greeting",
+                    "kind": "string",
+                    "variants": [
+                      {"qualifiers": [], "source": {"type": "text", "value": "Hello"}}
+                    ]
+                  }
+                }
+              }
+            }
+        """.trimIndent()
     }
 }

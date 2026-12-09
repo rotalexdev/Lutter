@@ -99,6 +99,7 @@ internal class TypeChecker(
         is Value.Icon -> ExprType.Of(TypeRef.Icon(value.set))
         is Value.Ref -> ExprType.Of(TypeRef.Ref(value.kind))
         is Value.Token -> ExprType.Of(TypeRef.Token(value.kind))
+        is Value.Plural -> ExprType.Of(TypeRef.Str)
         is Value.Obj -> ExprType.Of(TypeRef.Object(value.typeId))
         is Value.Enum -> fromDeclaration(expected, { it as? TypeRef.Enum }, ctx, "An enum entry")
         is Value.ListOf -> fromDeclaration(expected, { it as? TypeRef.ListOf }, ctx, "A list literal")

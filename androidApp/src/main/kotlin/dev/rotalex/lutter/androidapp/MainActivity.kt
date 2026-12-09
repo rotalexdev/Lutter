@@ -20,8 +20,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import dev.rotalex.lutter.builtins.compose.BuiltinEngine
+import dev.rotalex.lutter.builtins.compose.AssetsBundleRoot
+import dev.rotalex.lutter.builtins.compose.DocumentResources
 import dev.rotalex.lutter.editor.EditorPreview
 import dev.rotalex.lutter.editor.EditorSession
 import dev.rotalex.lutter.editor.EditorSessionRecord
@@ -30,15 +34,19 @@ import dev.rotalex.lutter.editor.Opened
 import dev.rotalex.lutter.editor.WorkspaceSaver
 import dev.rotalex.lutter.editor.open
 import dev.rotalex.lutter.editor.settings.EditorSettings
+import dev.rotalex.lutter.editor.settings.ThemeChoice
 import dev.rotalex.lutter.editor.settings.SettingsStore
 import dev.rotalex.lutter.editor.ui.CrashReportScreen
 import dev.rotalex.lutter.editor.ui.EditorShell
 import dev.rotalex.lutter.editor.ui.EditorShellSave
 import dev.rotalex.lutter.editor.ui.theme.LutterTheme
 import dev.rotalex.lutter.model.doc.UiDocument
+import dev.rotalex.lutter.model.doc.Qualifier
 import dev.rotalex.lutter.runtime.UiRuntime
+import dev.rotalex.lutter.runtime.ResourceProvider
 import dev.rotalex.lutter.serialization.JsonDocumentCodec
 import java.io.File
+import kotlin.math.roundToInt
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -105,12 +113,27 @@ public class MainActivity : ComponentActivity() {
                             },
                         )
                     } else {
+                        val densityDpi: Int = (LocalDensity.current.density * 160).roundToInt()
+                        val dark: Boolean = when (preferences.theme) {
+                            ThemeChoice.System -> isSystemInDarkTheme()
+                            ThemeChoice.Light -> false
+                            ThemeChoice.Dark -> true
+                        }
+                        val qualifiers: Set<Qualifier> =
+                            setOf(Qualifier.Density(densityDpi), Qualifier.Theme(if (dark) "dark" else "light"))
                         EditorHost(
                             runtime = runtime,
                             documentLocation = documentLocation,
                             recordLocation = recordLocation,
                             settings = settings,
                             seed = { readDocument() },
+                            resources = { document ->
+                                DocumentResources(
+                                    document.resources,
+                                    root = AssetsBundleRoot(assets),
+                                    environmentQualifiers = qualifiers,
+                                )
+                            },
                         )
                     }
                 }
@@ -160,6 +183,7 @@ private fun EditorHost(
     recordLocation: String,
     settings: SettingsStore,
     seed: () -> UiDocument,
+    resources: (UiDocument) -> ResourceProvider,
 ) {
     // Built here rather than passed in: `analyze` takes the concrete `Schema`, and a parameter
     // typed as the `SchemaView` supertype would erase exactly the thing it is needed for.
@@ -233,5 +257,7 @@ private fun EditorHost(
         save = save,
         modifier = Modifier.fillMaxSize(),
         settings = settings,
+        resources = resources,
+        locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].toLanguageTag(),
     )
 }

@@ -100,6 +100,7 @@ internal class ReferencePass(
                 const.fields.values.forEach { scanValue(document, nodeId, key, modifierIndex, it, diags) }
             }
             is Value.Token -> checkToken(document, const, location(), diags)
+            is Value.Plural -> checkPlural(document, const, location(), diags)
             is Value.Null, is Value.Bool, is Value.Int32, is Value.Int64, is Value.Float32,
             is Value.Float64, is Value.Str, is Value.Color, is Value.Dp, is Value.Sp,
             is Value.Enum, is Value.Url, is Value.Icon -> Unit
@@ -142,6 +143,23 @@ internal class ReferencePass(
                 Severity.Error, DiagnosticCodes.RefDangling, location,
                 "Object of type '${obj.typeId}' names an undeclared data model",
                 mapOf("id" to obj.typeId.value),
+            )
+        }
+    }
+
+    /** A plural value names a declaration the way a reference does; existence is asked once, here. */
+    private fun checkPlural(
+        document: UiDocument,
+        plural: Value.Plural,
+        location: DiagnosticLocation,
+        diags: MutableList<Diagnostic>,
+    ) {
+        val known: Boolean = document.resources.keys.any { it.value == plural.id }
+        if (!known) {
+            diags += Diagnostic(
+                Severity.Error, DiagnosticCodes.ResourceUnknown, location,
+                "Plural resource '${plural.id}' is not declared by the document",
+                mapOf("id" to plural.id),
             )
         }
     }

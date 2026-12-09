@@ -42,6 +42,26 @@ public object FlowActions {
         emit = ActionEmit.Intrinsic,
     )
 
+    /**
+     * `flow.await`: runs its `call` arm awaits it, then continues in `then`, or in `error`
+     * when the call fails (Phase 24).
+     *
+     * Arms rather than arguments because the awaited work is a sequence, and sequences live
+     * in branches (§11.2): `call` is required because an await with nothing to await is a
+     * `then` arm wearing a costume.
+     */
+    public val await: ActionSpec = ActionSpec(
+        id = ActionId("flow.await"),
+        metadata = ActionMetadata("Await", description = "Runs call, then then on success or error on failure"),
+        params = emptyList(),
+        branches = listOf(
+            BranchSpec(BranchName("call"), required = true),
+            BranchSpec(BranchName("then")),
+            BranchSpec(BranchName("error")),
+        ),
+        emit = ActionEmit.Intrinsic,
+    )
+
     /** Every spec here, in §11.4's order. */
-    public val all: List<ActionSpec> = listOf(conditional)
+    public val all: List<ActionSpec> = listOf(conditional, await)
 }

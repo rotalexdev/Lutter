@@ -15,7 +15,17 @@ public class KtPrinter(
     private val formatting: FormattingOptions = FormattingOptions(),
 ) {
     /** Full source text of [file], ending in exactly one newline. */
-    public fun print(file: KtFile): String = buildString {
+    public fun print(file: KtFile): String = printTraced(file).first
+
+    /**
+     * [file]'s text and the range each traced call occupies in it.
+     *
+     * One renderer, not two: the markers a traced call wraps itself in are stripped here, so the
+     * text this returns is byte-identical to [print]'s and a golden that pins one pins both.
+     */
+    internal fun printTraced(file: KtFile): Pair<String, List<EmitSpan>> = extractSpans(render(file))
+
+    private fun render(file: KtFile): String = buildString {
         if (file.header != null) appendLine(file.header)
         appendLine("package " + file.pkg)
         appendLine()
@@ -77,6 +87,7 @@ public class KtPrinter(
         is KtDeclaration.Class -> declaration.name
         is KtDeclaration.Interface -> declaration.name
         is KtDeclaration.Object -> declaration.name
+        is KtDeclaration.Enum -> declaration.name
     }
 
     // Alias from the owning package's last segment: `material.Text` becomes `MaterialText`.
@@ -104,6 +115,7 @@ public class KtPrinter(
         is KtDeclaration.Class -> renderClass(declaration, indent, aliases)
         is KtDeclaration.Interface -> renderInterface(declaration, indent, aliases)
         is KtDeclaration.Object -> renderObject(declaration, indent, aliases)
+        is KtDeclaration.Enum -> renderEnum(declaration, indent, aliases)
     }
 
     /** One `@` line per annotation, sorted by name so two runs over one tree agree. */
@@ -156,10 +168,16 @@ public class KtPrinter(
     }
 
     /**
-     * `val`/`var`, an optional type, then `=`, `by` or `get()`.
+     * `val`/`var`, an optional type, then `=`, `by` or `get()` — at file scope, as a class member,
+     * or in a primary constructor.
      *
      * The three sources of a value are separate fields because Kotlin spells them differently
      * and accepts only one: a node carrying an initializer and a delegate is refused.
+     *
+     * `public` is written even in a constructor, where §16.6's example omits it: the generated
+     * module builds with explicitApi, and a primary-constructor property without a visibility is
+     * a compile error there. An explicit [KtDeclaration.Property.visibility] replaces it —
+     * `private val backStack` is the one this module emits.
      */
     private fun renderProperty(
         property: KtDeclaration.Property,
@@ -196,7 +214,7 @@ public class KtPrinter(
         aliases: Map<String, String>,
     ): String = buildString {
         append(renderAnnotations(clazz.annotations, indent, aliases))
-        append(indentOf(indent) + "public class " + clazz.name)
+        append(indentOf(indent) + "public " + (if (clazz.data) "data " else "") + "class " + clazz.name)
         val annotation: KotlinSymbol? = clazz.constructorAnnotation
         if (annotation != null) {
             append(" @" + refOf(KtSymbolRef(annotation), aliases) + " constructor")
@@ -206,7 +224,34 @@ public class KtPrinter(
         // `class X(private val y: Int) : Base()`. Its own parentheses are empty because the
         // platform types a holder extends all have a no-argument constructor.
         clazz.supertype?.let { append(" : " + refOf(KtSymbolRef(it), aliases) + "()") }
-        appendMembers(clazz.members, indent, aliases, this)
+        // A data class with no members closes on its constructor: `data class User(val name: String)`
+        // is the whole declaration, and the braces §16.6's example omits would be noise.
+        if (!(clazz.data && clazz.members.isEmpty())) {
+            appendMembers(clazz.members, indent, aliases, this)
+        }
+    }
+
+    /**
+     * `public enum class Role { Admin, User }` — one entry per line with a trailing comma, the
+     * shape §16.3 writes for a declaration list.
+     *
+     * An entry is a name and nothing else: §16.6 gives a document enum's entry its own name as
+     * the symbol, so there is no constructor call to render.
+     */
+    private fun renderEnum(
+        declaration: KtDeclaration.Enum,
+        indent: Int,
+        aliases: Map<String, String>,
+    ): String = buildString {
+        append(renderAnnotations(declaration.annotations, indent, aliases))
+        append(indentOf(indent) + "public enum class " + declaration.name)
+        if (declaration.entries.isEmpty()) {
+            append(" {}")
+        } else {
+            append(" {\n")
+            for (entry in declaration.entries) append(indentOf(indent + 1) + entry + ",\n")
+            append(indentOf(indent) + "}")
+        }
     }
 
     /**
@@ -308,6 +353,7 @@ public class KtPrinter(
                 " = " + renderExpr(stmt.value, indent, aliases)
             is KtStmt.When -> indentOf(indent) + renderWhen(stmt, indent, aliases)
             is KtStmt.If -> indentOf(indent) + renderIf(stmt, indent, aliases)
+            is KtStmt.Try -> indentOf(indent) + renderTry(stmt, indent, aliases)
             is KtStmt.Return -> indentOf(indent) +
                 (stmt.value?.let { "return " + renderExpr(it, indent, aliases) } ?: "return")
         }
@@ -337,6 +383,17 @@ public class KtPrinter(
         append("if (" + renderExpr(stmt.cond, indent, aliases) + ") {\n")
         for (inner in stmt.then) append(renderStmt(inner, indent + 1, aliases) + "\n")
         append(indentOf(indent) + "}")
+    }
+
+    private fun renderTry(stmt: KtStmt.Try, indent: Int, aliases: Map<String, String>): String = buildString {
+        append("try {\n")
+        for (inner in stmt.body) append(renderStmt(inner, indent + 1, aliases) + "\n")
+        append(indentOf(indent) + "}")
+        for (arm in stmt.catches) {
+            append(" catch (" + arm.name + ": " + renderExpr(arm.type, indent, aliases) + ") {\n")
+            for (inner in arm.body) append(renderStmt(inner, indent + 1, aliases) + "\n")
+            append(indentOf(indent) + "}")
+        }
     }
 
     // No `public` here: a local is not a declaration, and explicitApi governs declarations.
@@ -371,7 +428,11 @@ public class KtPrinter(
                 operand(expr.receiver, indent, aliases, KtBinding.Postfix) + access + expr.name
             }
             is KtExpr.Ref -> refOf(expr.symbol, aliases)
-            is KtExpr.Call -> renderCall(expr, indent, aliases)
+            is KtExpr.Call -> {
+                val rendered: String = renderCall(expr, indent, aliases)
+                val trace: EmitTrace? = expr.trace
+                if (trace == null) rendered else traceMarker(trace) + rendered + TraceEnd
+            }
             is KtExpr.PatternCall -> renderPatternCall(expr, indent, aliases)
             is KtExpr.Delegate -> renderExpr(expr.holder, indent, aliases)
             is KtExpr.Chain -> renderChain(expr, indent, aliases)
@@ -449,7 +510,7 @@ public class KtPrinter(
         val single: KtArg = call.args.singleOrNull() ?: return expandedCall(callee, call, indent, aliases)
         if (single.name == null && trailing == null) {
             val value: String = renderExpr(single.value, indent, aliases)
-            if (!value.contains('\n') && value.length <= formatting.shortArgWidth) {
+            if (!value.contains('\n') && visibleLength(value) <= formatting.shortArgWidth) {
                 return callee + "(" + value + ")"
             }
         }
@@ -573,7 +634,7 @@ public class KtPrinter(
     private fun renderKtCall(call: KtCall, indent: Int, aliases: Map<String, String>): String {
         val name: String = aliases[call.function.fqn()] ?: call.function.name
         val inline: String = call.args.joinToString(", ") { renderChainArg(it, indent, aliases) }
-        if (!inline.contains('\n') && inline.length <= formatting.lineWidth) {
+        if (!inline.contains('\n') && visibleLength(inline) <= formatting.lineWidth) {
             return name + "(" + inline + ")"
         }
         return buildString {
@@ -722,6 +783,13 @@ public class KtPrinter(
             collectExprSymbols(stmt.cond, filePkg, seen)
             for (inner in stmt.then) collectStmtSymbols(inner, filePkg, seen)
         }
+        is KtStmt.Try -> {
+            for (inner in stmt.body) collectStmtSymbols(inner, filePkg, seen)
+            for (arm in stmt.catches) {
+                collectExprSymbols(arm.type, filePkg, seen)
+                for (inner in arm.body) collectStmtSymbols(inner, filePkg, seen)
+            }
+        }
     }
 
     private fun collectOptional(
@@ -782,6 +850,9 @@ public class KtPrinter(
                 for (supertype in declaration.supertypes) collectExprSymbols(supertype, filePkg, seen)
                 for (member in declaration.members) collectDeclarationSymbols(member, filePkg, seen)
             }
+            // An enum's entries are names in this file's own package, so the only symbol an enum
+            // can carry is an annotation's.
+            is KtDeclaration.Enum -> recordAnnotations(declaration.annotations, filePkg, seen)
         }
     }
 

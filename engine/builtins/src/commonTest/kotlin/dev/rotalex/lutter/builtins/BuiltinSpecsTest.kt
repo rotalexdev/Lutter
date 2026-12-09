@@ -4,6 +4,7 @@ import dev.rotalex.lutter.builtins.enums.HorizontalArrangementSpec
 import dev.rotalex.lutter.builtins.enums.VerticalArrangementSpec
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.EventKey
+import dev.rotalex.lutter.model.doc.ResourceKind
 import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.model.ids.SlotName
 import dev.rotalex.lutter.model.ids.TypeId
@@ -38,14 +39,15 @@ class BuiltinSpecsTest {
         assertEquals(1, TextSpec.spec.version)
         assertEquals(Category.Basic, TextSpec.spec.metadata.category)
         assertEquals(
-            listOf(PropertyKey("text"), PropertyKey("color"), PropertyKey("style")),
+            listOf(PropertyKey("text"), PropertyKey("color"), PropertyKey("style"), PropertyKey("fontFamily")),
             TextSpec.spec.properties.map { it.key },
         )
         assertEquals(true, TextSpec.text.required)
+        assertEquals(ResourceKind.Font, TextSpec.fontFamily.resourceKind)
 
         val call = assertIs<CodegenBinding.ComposeCall>(TextSpec.spec.codegen)
         assertEquals(KotlinSymbol("androidx.compose.material3", "Text"), call.function)
-        assertEquals(listOf("text", "color", "style"), call.params.map { it.param })
+        assertEquals(listOf("text", "color", "style", "fontFamily"), call.params.map { it.param })
         assertEquals(Positional.WhenSole, call.params.first().positional)
     }
 
@@ -197,7 +199,12 @@ class BuiltinSpecsTest {
     fun `button is one label slot and one press a binding receives`() {
         assertEquals(ComponentType("m3.Button"), ButtonSpec.spec.type)
         assertEquals(Category.Basic, ButtonSpec.spec.metadata.category)
-        assertEquals(emptyList(), ButtonSpec.spec.properties.map { it.key })
+        assertEquals(listOf(
+            PropertyKey("a11yLabel"),
+            PropertyKey("a11yRole"),
+            PropertyKey("a11yHidden"),
+            PropertyKey("a11yFocusOrder"),
+        ), ButtonSpec.spec.properties.map { it.key })
         assertEquals(Cardinality.ExactlyOne, ButtonSpec.content.cardinality)
         assertEquals(setOf(LayoutScopes.Row), ButtonSpec.content.provides)
         assertEquals(listOf(EventKey("onClick")), ButtonSpec.spec.events.map { it.key })
@@ -213,7 +220,12 @@ class BuiltinSpecsTest {
     fun `textfield declares its edit as the event a handler is`() {
         assertEquals(ComponentType("m3.TextField"), TextFieldSpec.spec.type)
         assertEquals(Category.Input, TextFieldSpec.spec.metadata.category)
-        assertEquals(listOf(PropertyKey("value")), TextFieldSpec.spec.properties.map { it.key })
+        assertEquals(listOf(PropertyKey("value")) + listOf(
+            PropertyKey("a11yLabel"),
+            PropertyKey("a11yRole"),
+            PropertyKey("a11yHidden"),
+            PropertyKey("a11yFocusOrder"),
+        ), TextFieldSpec.spec.properties.map { it.key })
         assertEquals(true, TextFieldSpec.value.required)
 
         val handler = TextFieldSpec.spec.events.single()
@@ -410,7 +422,12 @@ class BuiltinSpecsTest {
     fun `navigation item is a required selection a press and two bare slots`() {
         assertEquals(ComponentType("m3.NavigationItem"), NavigationItemSpec.spec.type)
         assertEquals(Category.Basic, NavigationItemSpec.spec.metadata.category)
-        assertEquals(listOf(PropertyKey("selected")), NavigationItemSpec.spec.properties.map { it.key })
+        assertEquals(listOf(PropertyKey("selected")) + listOf(
+            PropertyKey("a11yLabel"),
+            PropertyKey("a11yRole"),
+            PropertyKey("a11yHidden"),
+            PropertyKey("a11yFocusOrder"),
+        ), NavigationItemSpec.spec.properties.map { it.key })
         assertEquals(TypeRef.Bool, NavigationItemSpec.selected.type)
         assertEquals(true, NavigationItemSpec.selected.required)
         // The press is the shape `Button` binds: Material's nav item hands its handler no

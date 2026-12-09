@@ -1,3 +1,11 @@
+public final class dev/rotalex/lutter/builtins/AccessibilitySpecs {
+	public static final field INSTANCE Ldev/rotalex/lutter/builtins/AccessibilitySpecs;
+	public final fun getFocusOrder ()Ldev/rotalex/lutter/schema/component/PropertySpec;
+	public final fun getHidden ()Ldev/rotalex/lutter/schema/component/PropertySpec;
+	public final fun getLabel ()Ldev/rotalex/lutter/schema/component/PropertySpec;
+	public final fun role (Ljava/lang/String;)Ldev/rotalex/lutter/schema/component/PropertySpec;
+}
+
 public final class dev/rotalex/lutter/builtins/AlignModifier {
 	public static final field INSTANCE Ldev/rotalex/lutter/builtins/AlignModifier;
 	public final fun getAlignment ()Ldev/rotalex/lutter/schema/component/PropertySpec;
@@ -249,6 +257,13 @@ public final class dev/rotalex/lutter/builtins/NavigationRailSpec {
 	public final fun getSpec ()Ldev/rotalex/lutter/schema/component/ComponentSpec;
 }
 
+public final class dev/rotalex/lutter/builtins/OffsetModifier {
+	public static final field INSTANCE Ldev/rotalex/lutter/builtins/OffsetModifier;
+	public final fun getSpec ()Ldev/rotalex/lutter/schema/modifier/ModifierSpec;
+	public final fun getX ()Ldev/rotalex/lutter/schema/component/PropertySpec;
+	public final fun getY ()Ldev/rotalex/lutter/schema/component/PropertySpec;
+}
+
 public final class dev/rotalex/lutter/builtins/PaddingModifier {
 	public static final field INSTANCE Ldev/rotalex/lutter/builtins/PaddingModifier;
 	public final fun getAll ()Ldev/rotalex/lutter/schema/component/PropertySpec;
@@ -345,6 +360,7 @@ public final class dev/rotalex/lutter/builtins/TextFieldSpec {
 public final class dev/rotalex/lutter/builtins/TextSpec {
 	public static final field INSTANCE Ldev/rotalex/lutter/builtins/TextSpec;
 	public final fun getColor ()Ldev/rotalex/lutter/schema/component/PropertySpec;
+	public final fun getFontFamily ()Ldev/rotalex/lutter/schema/component/PropertySpec;
 	public final fun getSpec ()Ldev/rotalex/lutter/schema/component/ComponentSpec;
 	public final fun getStyle ()Ldev/rotalex/lutter/schema/component/PropertySpec;
 	public final fun getText ()Ldev/rotalex/lutter/schema/component/PropertySpec;
@@ -365,6 +381,7 @@ public final class dev/rotalex/lutter/builtins/WidthModifier {
 public final class dev/rotalex/lutter/builtins/actions/FlowActions {
 	public static final field INSTANCE Ldev/rotalex/lutter/builtins/actions/FlowActions;
 	public final fun getAll ()Ljava/util/List;
+	public final fun getAwait ()Ldev/rotalex/lutter/schema/action/ActionSpec;
 	public final fun getConditional ()Ldev/rotalex/lutter/schema/action/ActionSpec;
 }
 

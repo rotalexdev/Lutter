@@ -2,6 +2,7 @@ package dev.rotalex.lutter.generated.compile
 
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsConfiguration
 import androidx.compose.ui.semantics.SemanticsNode
@@ -88,14 +89,18 @@ class RuntimeSemanticsTest {
     @Test
     fun `the runtime renders every fixture under the Android runner`() {
         val runtime = ConformanceHarness.runtime(ConformanceHarness.schema())
-        val environment = ConformanceHarness.environment()
         val resolved: Map<String, ResolvedDocument> =
             FixtureDocuments.ids.associateWith { id -> resolve(id) }
 
         val current = mutableStateOf(resolved.keys.first())
         rule.setContent {
             key(current.value) {
-                UiScreen(runtime, resolved.getValue(current.value), HOME, environment)
+                UiScreen(
+                    runtime,
+                    resolved.getValue(current.value),
+                    HOME,
+                    ConformanceHarness.environment(resolved.getValue(current.value).resources),
+                )
             }
         }
         for (id in FixtureDocuments.ids) {
@@ -103,6 +108,27 @@ class RuntimeSemanticsTest {
             rule.waitForIdle()
             assertTrue(texts().isNotEmpty(), "fixture '$id'")
         }
+    }
+
+    @Test
+    fun `the runtime answers a string resource under the Android runner`() {
+        val resolved = resolve("text_string_resource")
+        rule.setContent {
+            UiScreen(
+                ConformanceHarness.runtime(ConformanceHarness.schema()),
+                resolved,
+                HOME,
+                ConformanceHarness.environment(resolved.resources),
+            )
+        }
+        rule.waitUntil(timeoutMillis = 5_000L) { texts().count { it == "Hello" } == 2 }
+        assertEquals(listOf("Hello", "Hello"), texts())
+    }
+
+    @Test
+    fun `the generated string resource screen renders under the Android runner`() {
+        rule.setContent { GeneratedFixtures.all.getValue("text_string_resource")(Modifier) }
+        assertEquals(listOf("Hello", "Hello"), texts())
     }
 
     /**

@@ -3,24 +3,36 @@ package dev.rotalex.lutter.editing.command
 import dev.rotalex.lutter.editing.patch.Patch
 import dev.rotalex.lutter.editing.template.NodeTemplate
 import dev.rotalex.lutter.model.action.ActionSequence
+import dev.rotalex.lutter.model.action.ActionStep
 import dev.rotalex.lutter.model.doc.ModifierEntry
 import dev.rotalex.lutter.model.doc.Page
+import dev.rotalex.lutter.model.doc.StateDecl
 import dev.rotalex.lutter.model.expr.PropertyValue
+import dev.rotalex.lutter.model.ids.ActionId
+import dev.rotalex.lutter.model.ids.BranchName
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.EventKey
+import dev.rotalex.lutter.model.ids.ModifierType
 import dev.rotalex.lutter.model.ids.NodeId
+import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.model.ids.SlotName
+import dev.rotalex.lutter.model.ids.StateId
 
 /**
  * What the user asked for, before the engine has worked out how to do it.
  *
  * PLAN §25.3 declares a closed set and this is that set with the plan's names and the plan's
- * fields, in the plan's order. Thirteen variants: [ExtractComponent] arrived last, in wave 2
- * where §25.3's own line deferred it, and the story of the four decisions that had to wait
- * for that wave is on the variant's KDoc.
+ * fields, in the plan's order. Fourteen node and record variants: [ExtractComponent] arrived
+ * last of those, in wave 2 where §25.3's own line deferred it, and the story of the four
+ * decisions that had to wait for that wave is on the variant's KDoc. [InsertStep], [RemoveStep],
+ * [MoveStep], [WrapInBranch] and [SetStepArg] joined in Phase 18.7, when the editor grew a surface for
+ * handlers: a step is edited through [SetEventHandler]'s op like any other field of a node, so
+ * they are commands without being a second mutation path. [PutState] and [RemoveState] followed
+ * when the state panel arrived, and they are the first pair whose container is a page's *own*
+ * list rather than a map of its own — [PutState]'s KDoc says what that costs.
  *
- * Every one of the thirteen now plans. [AddPage] did not until D30 added the op that made it
+ * Every one of the twenty-one now plans. [AddPage] did not until D30 added the op that made it
  * expressible, and the refusal that stood in its place carried a code — `edit.unrepresentable`
  * — that no longer exists, because there is nothing left for it to be true of.
  *
@@ -42,12 +54,12 @@ import dev.rotalex.lutter.model.ids.SlotName
  * to a collaborating editor or replayed in a test. This interface is not, and does not need
  * to be. §26.3's own rule is that history is *"editor session state; it is not persisted in
  * the document"* — so a command is the same kind of thing. A wire format for commands is a
- * decision for whoever wants one, and adding `@Serializable` to a closed set of twelve is
+ * decision for whoever wants one, and adding `@Serializable` to a closed set of twenty-one is
  * cheaper to do later than to take back.
  *
  * ### What the closed set buys
  *
- * [CommandPlanner]'s dispatch is a `when` over this interface with no `else`, so a thirteenth
+ * [CommandPlanner]'s dispatch is a `when` over this interface with no `else`, so a twenty-second
  * command does not compile until it has been given a planner — which is a far stronger prompt
  * than a reviewer noticing. It is the same argument [PatchApplier.applyOne] makes for the op
  * set, and the reason both sets are closed is the same one: every addition is paid for twice,
@@ -219,6 +231,29 @@ public sealed interface Command {
     ) : Command
 
     /**
+     * One modifier's arguments, with the rest of the chain left where it is.
+     *
+     * The chain is a list and its order is the meaning, so "set one entry" is a read-modify-write
+     * of that list rather than a new op: an entry of the same type keeps its position, an absent
+     * one is appended, and `null` args remove it. The planner emits the same `SetModifiers` op the
+     * whole-chain command does, which is what keeps the patch vocabulary closed while a drag and
+     * a resize can each write their own arguments.
+     *
+     * The alternative — every caller computing the whole list itself — would put the ordering
+     * rule in each call site, and the editor has four by the end of §32 Phase 18.5.
+     */
+    public data class SetModifierArgs(
+        /** The node whose chain changes. */
+        public val node: NodeId,
+
+        /** Which modifier, matched by type. */
+        public val type: ModifierType,
+
+        /** The arguments to write, or `null` to remove the entry. */
+        public val args: Map<PropertyKey, PropertyValue>?,
+    ) : Command
+
+    /**
      * One event handler on a node set or cleared.
      *
      * [actions] is nullable and `null` removes the handler, for the same reason [value] is on
@@ -233,6 +268,221 @@ public sealed interface Command {
 
         /** The sequence to write, or `null` to remove the handler. */
         public val actions: ActionSequence?,
+    ) : Command
+
+    /**
+     * A step inserted into one handler, at one insertion point.
+     *
+     * ### Why a path, and not a step address of its own
+     *
+     * [into] is the analysis path of the *sequence* the step joins — empty at the handler's top
+     * level, and otherwise [ActionPass]'s own spelling: `step0`, `then`, `step1` for a step inside
+     * a `then` arm. Using the path the analysis already computes is what lets the graph, the
+     * finding highlight and this command agree about where a step is without a mapping table
+     * (D43's argument, applied to steps). [index] is the position inside that sequence, so
+     * `index == size` appends and there is no separate "add at the end" command.
+     *
+     * ### Why the whole step, and not just its action
+     *
+     * A step is an action plus its arguments plus its branches, and the three are written by
+     * different surfaces (the graph adds the step, the argument editor fills it, a later insert
+     * nests it). Carrying the whole [ActionStep] means the insert can also be the reverse of a
+     * remove — an undo re-inserts the same step rather than an empty one — and it keeps this
+     * command free of a second "then set the arguments" round trip that would put two entries in
+     * the undo stack for one user action (D40's rule about gestures, applied to steps).
+     *
+     * A handler that did not exist is created by an insert at the top level, which is the
+     * ordinary "make this button do something" path: [PatchOp.SetHandler] carries the absent
+     * `old`, so undoing it removes the handler again rather than leaving an empty one.
+     */
+    public data class InsertStep(
+        /** The node whose handler gains a step. */
+        public val node: NodeId,
+
+        /** Which handler. */
+        public val event: EventKey,
+
+        /** The sequence the step joins, as an analysis path; empty for the handler itself. */
+        public val into: List<String>,
+
+        /** The position inside [into] the step takes; `size` appends. */
+        public val index: Int,
+
+        /** The step to insert, with its arguments and branches. */
+        public val step: ActionStep,
+    ) : Command
+
+    /**
+     * One step removed from a handler, and everything under it.
+     *
+     * A step owns branches, and a branch is a sequence, so removing a step removes the whole
+     * subtree below it — which is why this is one command and not a "clear then remove" pair.
+     * Removing the last step leaves an empty sequence rather than an absent handler: "this button
+     * runs nothing" and "this button has no handler" are different facts about the node, and
+     * clearing the second is [SetEventHandler] with `null`.
+     */
+    public data class RemoveStep(
+        /** The node whose handler loses a step. */
+        public val node: NodeId,
+
+        /** Which handler. */
+        public val event: EventKey,
+
+        /** The step to remove, as an analysis path such as `step0.then.step1`. */
+        public val at: List<String>,
+    ) : Command
+
+    /**
+     * One step moved to another insertion point, possibly in another branch.
+     *
+     * [to] is the address the moved step will own *after* the move, so moving the first step of
+     * three to the end is `["step2"]`, and moving it into the `then` arm of the step now at index
+     * one is `["step0", "then", "step0"]`. Naming a position is what keeps the caller from having
+     * to reason about the removal shifting the list; the graph knows every index and does that
+     * translation when a drop lands on a slot. The step keeps its arguments and its branches: a
+     * move re-parents, it never rewrites.
+     *
+     * A move into the moved step's own subtree is refused as [EditCodes.Cycle], because inserting
+     * a step into a branch it carries is the same unbounded recursion the node planners refuse.
+     */
+    public data class MoveStep(
+        /** The node whose handler is edited. */
+        public val node: NodeId,
+
+        /** Which handler. */
+        public val event: EventKey,
+
+        /** The step being moved, as an analysis path. */
+        public val from: List<String>,
+
+        /** The address the step will own after the move, branch segments included. */
+        public val to: List<String>,
+    ) : Command
+
+    /**
+     * A run of consecutive steps wrapped in a branch of a new step.
+     *
+     * The run is `[from]` and the [count] steps after it in the same sequence, and the wrapper is
+     * one step of [action] whose [branch] holds the run. `flow.if`'s `then` is the ordinary case —
+     * "make these two things happen only when …" — but the action and the branch are parameters so
+     * a plugin action with its own branch names is wrappable without a second command.
+     *
+     * [action] must be declared by the schema and must declare [branch]; both are checked here
+     * rather than left to pass 6, because a wrapper that names a branch its action does not have
+     * is a step analysis would reject immediately, and a command that knowingly plans an invalid
+     * document is what §25.3 exists to prevent.
+     */
+    public data class WrapInBranch(
+        /** The node whose handler is edited. */
+        public val node: NodeId,
+
+        /** Which handler. */
+        public val event: EventKey,
+
+        /** The first step of the run, as an analysis path. */
+        public val from: List<String>,
+
+        /** How many consecutive steps the run holds; at least one. */
+        public val count: Int,
+
+        /** The action of the wrapper step. */
+        public val action: ActionId,
+
+        /** The branch of that action the run moves into. */
+        public val branch: BranchName,
+    ) : Command
+
+    /**
+     * One argument of one step written, replaced or cleared.
+     *
+     * ### Why a step's argument is a command of its own
+     *
+     * A step is a value inside a handler, and the handler is written whole by `SetHandler`; without
+     * this command the only way to change one argument would be to rebuild the entire sequence at
+     * the call site, which is the ordering rule the four step commands exist to keep in one place.
+     * The planner emits the same `SetHandler` op, so undo needs no knowledge of arguments — the
+     * entry carries the handler before and after, exactly as an insert does.
+     *
+     * [value] is the argument as written, and `null` removes it: an optional argument that is
+     * absent and one that was cleared are the same document, so "clear" is not a third case.
+     * Whether the value fits the action's declared type is pass 6's question, not this command's —
+     * what is refused here is a key the action does not declare, because no analysis can make that
+     * one meaningful.
+     */
+    public data class SetStepArg(
+        /** The node whose handler is edited. */
+        public val node: NodeId,
+
+        /** Which handler. */
+        public val event: EventKey,
+
+        /** The step, as an analysis path. */
+        public val at: List<String>,
+
+        /** Which argument of that step. */
+        public val key: PropertyKey,
+
+        /** The value to write, or `null` to remove the argument. */
+        public val value: PropertyValue?,
+    ) : Command
+
+    /**
+     * One state declaration written into a page's list, or the one it replaces.
+     *
+     * ### Why a page's list is a `PutRecord` of the page
+     *
+     * §12.1 puts state at three scopes and only `appState` is a container of its own; a page's
+     * declarations live *inside* the `Page` record, so there is no reference that addresses one
+     * — `RecordRef.State` names `appState` and nothing else, and its KDoc says so. Writing the
+     * declaration is therefore writing the page, and the op carries both versions of it.
+     *
+     * **An id the page already holds replaces that entry where it stands**, which is what makes
+     * one command cover "add", "change the initial value" and "change the type": the editor
+     * holds the declaration it read, copies the field it edited, and writes it back. An id the
+     * page does not hold is appended, the way `SetProperty` treats a key the node has not
+     * spelled.
+     *
+     * ### What is refused, and what is left to analysis
+     *
+     * A page the document does not hold (`edit.unknown_page`), a [StateDecl.name] that is not a
+     * Kotlin identifier or that a sibling already uses (`edit.state_name`), and an id that
+     * `appState` already holds (`edit.duplicate_id`) — the third because `statesOf` in the
+     * analysis pass resolves app state first and page state second, so a page declaration
+     * reusing an app id would *shadow* it rather than fail, and a shadowed value is exactly the
+     * kind of silent wrong answer a planner exists to refuse.
+     *
+     * Nothing here judges `initial`'s type or whether a `derived` expression parses: that is
+     * pass 6's `state.type_mismatch` and pass 5's expression typing, and a planner that
+     * duplicated either would own a second copy of a rule the engine already states.
+     */
+    public data class PutState(
+        /** The page whose list the declaration belongs to. */
+        public val page: PageId,
+
+        /** The declaration to write. An id the page holds replaces that entry in place. */
+        public val state: StateDecl,
+    ) : Command
+
+    /**
+     * One state declaration removed from a page's list.
+     *
+     * A separate command rather than a `PutState` with a null, for the reason
+     * [Command.SetProperty]'s KDoc gives about `null` values: "write this declaration" and
+     * "there is no declaration here" are two facts, and a command that carried both would make
+     * the planner guess which one a caller meant. A `null` declaration is also not a
+     * [StateDecl], so the alternative would be a nullable field whose absence means removal —
+     * one field with two meanings and no way to tell a mistake from an intention.
+     *
+     * A declaration the page does not hold is refused (`edit.state_unknown`), because removing
+     * one that is not there would either be a no-op reported as success or an index arithmetic
+     * accident; a caller that names it is wrong and should hear so.
+     */
+    public data class RemoveState(
+        /** The page whose list the declaration belongs to. */
+        public val page: PageId,
+
+        /** The declaration to remove. */
+        public val id: StateId,
     ) : Command
 
     /**

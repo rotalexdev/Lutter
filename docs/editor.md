@@ -95,14 +95,32 @@ The routes and the three list operations (`switchTo`, `push`, `pop`) live in
 `ui/EditorRoutes.kt` and are asserted in `EditorRoutesTest` without a window: what a phone draws
 is the composition's business, and what the stack holds afterwards is the file's.
 
-**Two arrangements, chosen by width.** Under 600dp — the Material 3 compact boundary — a
-`NavigationBar` sits at the bottom edge and one pane gets the window: the canvas, or the generated
-code, with the palette behind a floating button and the inspector behind the selection's
-`Properties` action, both as `ModalBottomSheet`s. At or above 600dp a `NavigationRail` takes the
-leading edge instead. The
-platform's sheet brings its own dismissal, drag handle, back navigation and screen-reader focus
-order; a hand-rolled overlay would have to re-earn all four. At or above 600dp the palette, the
-canvas and the inspector sit side by side in one row, which is the desktop window's arrangement.
+**Three arrangements, chosen by `EditorWindowClass`.** The class is a value with Material's own
+boundaries — under 600dp compact, 600 to 839dp medium, 840dp and above expanded — and the frame
+asks it once instead of comparing `maxWidth` wherever a decision is needed.
+
+- **Compact** is a phone held in one hand: a `NavigationBar` at the bottom edge, one pane in the
+  window, the palette behind a floating button, the inspector behind the selection's
+  `Properties` action and the code beside the node behind the bar's code button, all as
+  `ModalBottomSheet`s. The platform's sheet brings its own dismissal,
+  drag handle, back navigation and screen-reader focus order; a hand-rolled overlay would have to
+  re-earn all four.
+- **Medium** is a small tablet window: the canvas and the inspector side by side, so the node being
+  edited stays visible beside its properties — which is the only reason to inspect anything — and
+  the palette still arrives as a sheet, because it is used once and dismissed.
+- **Expanded** is a desk: the palette, the canvas and the inspector in one row.
+
+**The right column holds one of two panes.** The inspector and the code pane answer the same
+question from two sides — what the selected node *is* and what it *becomes* — so the bar's code
+button swaps which one the column shows instead of adding a fourth column. At the width the
+expanded arrangement is built for, a fourth column would leave the canvas under the compact
+breakpoint; the canvas keeps the width it had, which is what "fits the pane" has to mean.
+
+**The switch is for review, not for resizing.** The app bar's overflow offers *automatic*,
+*compact*, *medium* and *expanded*; pinning one shows that arrangement at the current window size.
+It exists because the compact sheets are otherwise unreachable on the only host with a desk, so the
+arrangement a phone meets would be the one nobody looks at. Pane widths are fractions of the window
+with a ceiling, so pinning *expanded* on a phone still leaves the canvas something to draw in.
 
 **Settings is an action, not a tab.** The app bar's "more options" (⋮) button opens a
 `DropdownMenu` with `Settings`; the settings destination has a back arrow and no navigation suite,
@@ -116,6 +134,33 @@ taken back does not need a confirmation. Undo and redo go through `EditorSession
 rather than the controller, so the selection is reconciled with them: stepping back over an
 insert leaves nothing selected, instead of leaving an inspector open on a node that no longer
 exists.
+
+## One command set, three views
+
+`CommandRegistry` lists every capability the editor has as an `EditorCommand`: an `id`, a `title`,
+the `Shortcut`s that run it, an `enabled(state)` predicate and a `run(state)` that returns whether
+it acted. `Shortcut` is a key plus exact modifiers — a press with an extra modifier held does not
+match, so one entry cannot silently swallow another's press — and carries the label the palette
+prints.
+
+Three surfaces read that one list: the canvas's key handler looks a press up and runs the command
+it names; the palette (`CommandPalette`) lists the same entries, fuzzy-matches titles, keeps the
+last five run and prints the reason a disabled entry gives; and the app bar's undo/redo and the
+selection dock's duplicate/delete ask the same `enabled` predicate, so a button and its shortcut
+cannot disagree about whether the command can run. A command that cannot run stays *listed* with
+its reason rather than vanishing: an entry that explains the state it waits for is what teaches the
+state.
+
+`EditorCommandState` is what the predicates read — the session, the boxes the canvas last measured
+and the current density — because alignment and distribution need the same evidence the keys use.
+Measurement reaches it through the internal `CanvasPane` overload that hands `bounds` back; the
+public composable keeps its signature, so a seam the frame owns does not move the module's ABI.
+
+**Adding a command is one line and one test.** Append it to `CommandRegistry.all` (which is
+declared last, so the list reads top-down) and `CommandRegistryTest` fails if the entry has no
+title, no shortcut or would shadow one already bound; the palette and the keymap pick it up with
+no second edit. Chrome that changes what the frame shows — opening the palette, swapping the right
+column — is deliberately *not* in the registry: it acts on the view, never on the document.
 
 ## The three panes
 
@@ -165,8 +210,59 @@ under the node being moved.
 
 Positions on the canvas are *measured*, not stored: a document is a layout and its nodes have no
 `x`/`y`. `RenderHooks.onNodeMeasured` reports each node's box from `:engine:runtime`, and
-`NodeBounds` keeps those boxes for the overlay. Free positioning therefore is not a missing
-feature but a different document format, and nothing in the editor pretends otherwise.
+`NodeBounds` keeps those boxes for the overlay. Placement is therefore a **modifier**, not a
+coordinate field: a drag writes `layout.offset(x, y)` and a handle writes `layout.size(width,
+height)`, both of which the runtime's applier draws and the generator emits (D36). A document that
+places a node is still a current (`schemaVersion 2`) document, and a page that uses none of this
+renders exactly as it did before the canvas could place anything.
+
+**Placing a node.** A plain drag on a node commits one `layout.offset` for the whole gesture,
+added to whatever the node already carried; releasing with a multi-selection moves every selected
+root by the same delta inside one transaction, so one undo takes back the whole gesture. The
+arithmetic lives in `EditorSession.moveBy`, not in a composable, and `Placement` names the
+modifier types the canvas looks for.
+
+**Snapping.** While a drag is in flight `Snapping.snap` collects the measured boxes of the node's
+siblings, tries their edges, their centres and the equal gaps between them on each axis, and
+returns the correction with the lowest weighted distance under a hysteresis band — plus the guide
+lines and the gaps in dp to draw. A grid fallback catches the case where no sibling is near. The
+correction is what the release commits, computed from the same values the preview shows, so the
+canvas cannot promise a place the commit does not take.
+
+**Resizing.** Eight grips, each asking `Resizing.apply` for the new size from the box the runtime
+measured; the grip decides which axes it may touch, an aspect lock keeps a square square, and a
+minimum size stops a node from being dragged to nothing. Pulling a left or top grip also moves the
+origin, so the opposite edge stays where the author put it, and a size and an offset committed in
+the same transaction stay one undo step.
+
+**Marquee and groups.** A plain drag that starts on the page's margin draws a marquee and selects
+every node whose box it crosses — the deepest ones only, so a selected container does not also
+select its children, and page roots excluded, because selecting the page is what "select nothing"
+means. The selection is `EditorSelection.Nodes(ids, primary)`: the primary is what the inspector
+and the dock act on, and the set is normalised so none, one and several have one representation
+each.
+
+**The viewport.** Wheel and pinch zoom about the pointer, and a second finger pans; `EditorViewport`
+owns the one transform and its inverse, so a hit test under zoom is arithmetic rather than a second
+implementation. The preview is transformed with `graphicsLayer`, which is why a pan redraws the
+layer and not the composition.
+
+**The keyboard.** The canvas takes focus on arrival and again on any tap, because a canvas that
+needs a click on its background before the arrows do anything reads as broken. Arrows nudge the
+selection by 1 dp and shift-arrows by 8 dp — the smallest step a document can express, and the
+distance a deliberate drag would cover — and a multi-selection moves as one group, one undo step
+per press. `Alt` plus an arrow aligns the selection to that edge of its own bounding box
+(`Alt+Left` start, `Alt+Right` end, `Alt+Up` top, `Alt+Down` bottom) and `Alt+Shift` plus an arrow
+distributes it along that axis, keeping the outer two where they are; both are one transaction,
+so one undo takes the whole arrangement back. `Escape` selects the parent and clears at the page
+root, `Enter` drills into the selected container's first child, and `Tab`/`shift-Tab` walk the
+siblings and wrap. Each of those answers whether it acted, so a press the canvas cannot use is
+left for whatever else wants it — which is what keeps `Tab` able to leave the canvas.
+
+**Motion.** `Physics` holds the two closed forms a release owes: an exponential decay for a fling
+and a critically damped spring for a zoom step, both functions of elapsed time rather than
+per-frame accumulations, so 60 and 120 Hz land in the same place. A new press cancels whichever is
+running.
 
 ### Inspector
 
@@ -200,6 +296,75 @@ gets no inspector rows rather than an empty panel. The canvas is where that diag
 already visible, so the panel says nothing instead of claiming the component has no
 properties.
 
+### Actions
+
+`actionGraph(event, sequence)` flattens a handler into addressable nodes: `step0` is its first
+step, `step0.then.step1` the second step of that step's `then` arm. The address **is** the analysis
+path joined with `.` — the same strings pass 6 puts in a `DiagnosticLocation` — so there is no
+mapping table between what the analysis names and what the pane draws, and a finding lands on its
+step by construction.
+
+The pane is rows, not a node-and-wire graph. A handler is an ordered sequence with named arms and
+the interpreter runs it in that order; a free graph would draw edges the interpreter does not have
+and would need an execution model invented to justify them. So the picture is the sequence: rows
+top to bottom, an arm's rows indented under the step that owns them, and a `+` in every gap — the
+top of the handler, between steps, and inside each arm the document declares. Clicking a row
+selects it, and the selected step is the one whose arguments are shown.
+
+Every edit is one of the engine's four step commands — `InsertStep`, `MoveStep`, `RemoveStep`,
+`WrapInBranch` — dispatched through `EditorSession.dispatch` like every other edit. The pane adds
+no mutation path: the undo entry, the patch and the refusal message are the ones the rest of the
+editor produces. **Wrapping is how an arm is made.** A branch the document does not have has no
+rows, so it cannot be filled directly; a run of steps is wrapped into `then` (or the action's first
+declared branch), and the rows that appear are the arm's. The optional `else` of `flow.if` cannot
+be materialised from the canvas yet — a declared-but-absent arm needs an `AddBranch` command the
+engine does not have, and until it exists the emitter answers a missing alternative with an empty
+one.
+
+The event chips are the union of what the component's spec declares and what the document already
+binds, so a handler for an event the schema does not list stays editable instead of hidden.
+
+**Arguments are read off the spec, not written per action.** `argFields(spec, step.args)` turns
+`ActionSpec.params` (typed by a `TypeRef`) and `ActionSpec.argRules` (`StateRef`, `TargetValue`,
+`ElementValue`, `Positional`) into the controls that can write them: a literal field, a picker over
+the page's own state declarations, or a list of positional values. Committing parses with
+`PropertyText` — the inspector's own grammar — and dispatches `SetStepArg`; blank is refused rather
+than read as absence, because clearing an argument is `clearStepArg`, a different edit. A test
+walks the installed schema, so an action added to the builtins fails the day it is added if the
+pane would show it with no fields.
+
+**Findings are drawn where they point.** A pass-6 diagnostic whose `DiagnosticLocation` names a
+`nodeId`, an `event` and a `path` is drawn under that step, one line per step joined with `; ` and
+tinted by the worst severity it carries. Only the editing session's own diagnostics are offered: a
+render built from watched bytes describes *that* file, and an address is positional, so its
+findings would highlight a step of the document being edited. A finding deeper than a step but
+inside its subtree belongs to the deepest enclosing step; one that names no step of this handler is
+dropped rather than guessed onto the first row.
+
+### State
+
+`StateEditor` is the panel's arithmetic: the rows (`name`, declared type, opening value as
+canonical text), the ids it mints, and the page it edits. The page is not a separate selection — it
+is the page that owns the selected node, because that is the screen the author is looking at; with
+nothing selected the first page is the answer. A declaration belongs to exactly one page, and a
+page's state is not writable through `RecordRef.State`, which addresses `appState` only: the
+planner writes it as a `PutRecord` of `RecordRef.Page`, which is why the panel and a `state.set`
+step agree about which declaration they are changing.
+
+**The type picker is a bound, not the whole type system.** A declaration the panel creates needs an
+opening value `PropertyText` can spell, so `StateEditor.types` is `Bool`, `Int32`, `Int64`,
+`Float64`, `Str`, `Color` and `Dp`; the composite arms are declarations the DSL spells rather than
+a picker. A type outside that list is still *editable* — the panel renders the one the document
+holds, it just cannot create one.
+
+The name becomes an id once, when the declaration is added (`s_` plus the name's letters, digits
+and underscores, made unique against the page's existing ids), because an id is what a `state.set`
+step refers to and renaming it silently would break every handler that read it. The opening value
+uses the inspector's literal editor, so it commits on focus loss or the keyboard's **Done** and
+refuses text that does not parse rather than storing an empty value. Removing a declaration is one
+command, and it is the row's own button rather than a delete key, because a declaration is shared
+by every handler on the page.
+
 ## The Code screen
 
 `generatedCode(schema, resolved, packageName)` calls the same `KotlinGenerator` the CLI and the
@@ -223,6 +388,31 @@ Read-only is the design, not a missing feature. The document is the source and K
 projection of it (ADR-011), so an edit made here would be lost at the next regeneration. When the
 generator refuses a document it returns no files *and* its diagnostics; the screen shows the
 reason rather than an empty list.
+
+### The code pane
+
+The same generator runs in a second mode for the frame's right column: `generateTraced` marks each
+call while the printer writes it and scans the markers off at the end, so the text is byte-identical
+to what `generate` returns and every file arrives with a half-open `EmitSpan` per node
+(`EmitTrace`). `TracedFile` answers the three questions a text pane has — `spanOf(node)`,
+`nodeAt(offset)` and `lineOf(span)` — and `codeMirror` turns them into what the composable draws:
+which file, its lines, and the range the selection owns.
+
+The ranges are filled rather than searched for. Finding "the lines this node produced" by looking
+for its label in the output breaks the moment two nodes share a label, the node's id is not emitted
+at all, or the emitter renames the declaration — the mirror would highlight the wrong function and
+the editor would lie about what it will generate. The emitter already knows which node it is
+writing for, so the range is recorded at the moment of writing (D43).
+
+The pane follows the selection and the pane's own size. A narrower column wraps a long line onto
+more rows, so re-anchoring on the measured size is what "follows a resize" means for a wrapped
+pane; no wrapping would trade the bug for clipped code. Lines are numbered, the selection's range
+is tinted, and the file's path is printed above them, because a document emits several files and
+"which one" is the visible half of the answer.
+
+Read-only, for the Code screen's reason: the document is the source and a two-way mirror would need
+a parser back into `Node`s, which this phase deliberately does not build. A document the generator
+refuses shows its diagnostics in the pane instead of an empty column.
 
 ## The session
 
@@ -351,9 +541,25 @@ what was being looked at and starts a fresh history.
 
 ## What the editor does not do yet
 
-- **No page or state authoring.** The session edits nodes and their properties; creating a
-  page, declaring state or editing actions is not in this phase. A document that needs a second
-  page is authored as JSON for now.
+- **No hover.** `Enter` drills into the selected container rather than into the container under
+  the pointer: `pointerMoveFilter` is a desktop-only API, so a hover target would be one host's
+  behaviour wearing the editor's name.
+- **No pane for modifiers or functions.** `layout.offset` and `layout.size` are authored by the
+  canvas's own gestures and there is no list that adds a modifier by hand yet; actions have their
+  pane, functions do not.
+- **No mouse drag-to-pan.** A second finger pans and the wheel zooms; `PointerButtons` has no
+  common `isTertiaryPressed` in Compose 1.12, so a middle-button drag cannot live in shared code
+  yet. The gap is recorded rather than hidden.
+- **The marquee gesture is reviewed, not tested.** Its model, the group move and the rings are
+  covered headlessly; the drag-to-rectangle binding depends on where a fixture's boxes land, and a
+  swipe from a guessed margin would assert on the guess.
+- **No page authoring.** The session edits nodes, their properties, their handlers and the page's
+  state; creating a page is not in this phase, so a document that needs a second one is authored as
+  JSON for now.
+- **No declared-but-absent arm.** The actions pane can wrap a run of steps into an arm, but it
+  cannot materialise an arm the document does not have, so `flow.if`'s optional `else` is reachable
+  only by authoring the JSON. The missing piece is a `Command.AddBranch`; the emitter already
+  answers a missing alternative with an empty one.
 - **No plugin-driven palette without a host.** The palette reads `schema`, so a plugin's
   components appear when the host installs it — the hosts build the builtin engine only.
 - **No dex payload.** A plugin container's `android-only` and `full` builds are declared and
@@ -374,3 +580,37 @@ The generation half runs on the builtin schema, because codegen bindings are per
 spec and the module's synthetic fixture schema deliberately carries none. A separate test
 round-trips the expression field through `ExprParser`/`ExprPrinter` for each family of
 expression the field can hold.
+
+Phase 18.5's acceptance, `FreeformAcceptanceTest`, asks the session what the gestures ask and reads
+the document back: a group move and a resize write `layout.offset` and `layout.size` on the nodes,
+the bytes survive the codec, and stepping back once takes back the resize while the group move —
+its own transaction — is still there. `CapabilityCoverageTest` holds the panes to the installed
+schema instead of to a list: every registered component has a palette entry or a recorded reason,
+and every palette entry's inspector shows exactly the properties its spec declares.
+
+Phase 18.6 is proven by what reads the one registry: `CommandRegistryTest` fails on a command with
+no title, no shortcut or a shortcut bound twice, and a desktop test runs a palette entry and asserts
+the same `layout.offset` the arrow key writes, so the two surfaces cannot drift. `EmitTrace` has its
+own scans (`EmitTraceTest`) and a coverage test per conformance fixture: every reachable node is
+traced exactly once, a library component's span opens with the binding's own function name, spans
+are disjoint or nested, and the traced text equals the plain text byte for byte. The pane itself is
+asserted on both hosts — a desktop test opens it from the bar, selects the first and the last of
+sixty texts and finds each one's generated call on screen (the file's first line is gone from the
+composition in between), and an Android test at 320dp opens the same pane as a sheet and finds the
+selected node's call.
+
+The keyboard is proven the same way, and in two places: `AlignmentTest` and
+`EditorNavigationTest` prove the arithmetic, the tree walk and the batch transaction headlessly, and
+one desktop test presses a real arrow key at the focused canvas and asserts the document gained its
+`layout.offset` — the half a headless test cannot reach.
+
+Phase 18.7 splits the same way. `ActionGraphTest` and `ActionGraphFindingsTest` prove the walk, the
+addresses and the finding-to-step mapping headlessly; `StateEditorTest` proves the panel's rows,
+ids and opening values; `ActionArgumentsTest` walks the installed schema so an action with no
+editor fails where it is added. `HandlerAcceptanceTest` is the phase's acceptance in the place
+generation can be compared: it builds a conditional through the same three commands the pane
+dispatches — insert, wrap, type the condition — and asserts the generated files equal the ones a
+hand-written sequence produces, including the emitted `if (true) { navigator.back() }`. Both hosts
+then prove a person can reach it: a desktop test builds the same handler by clicking and reads the
+conditional out of the code pane, and the Android test builds it inside a 320dp sheet and does the
+same.

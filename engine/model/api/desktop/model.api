@@ -177,6 +177,88 @@ public final class dev/rotalex/lutter/model/doc/AppSpec$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class dev/rotalex/lutter/model/doc/BreakpointClass : java/lang/Enum {
+	public static final field Compact Ldev/rotalex/lutter/model/doc/BreakpointClass;
+	public static final field Companion Ldev/rotalex/lutter/model/doc/BreakpointClass$Companion;
+	public static final field Expanded Ldev/rotalex/lutter/model/doc/BreakpointClass;
+	public static final field Medium Ldev/rotalex/lutter/model/doc/BreakpointClass;
+	public final fun getDefaultMinWidthDp ()I
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/rotalex/lutter/model/doc/BreakpointClass;
+	public static fun values ()[Ldev/rotalex/lutter/model/doc/BreakpointClass;
+}
+
+public final class dev/rotalex/lutter/model/doc/BreakpointClass$Companion {
+	public final fun of (I)Ldev/rotalex/lutter/model/doc/BreakpointClass;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/rotalex/lutter/model/doc/BreakpointRow {
+	public static final field Companion Ldev/rotalex/lutter/model/doc/BreakpointRow$Companion;
+	public fun <init> (Ldev/rotalex/lutter/model/doc/BreakpointClass;ILjava/util/Map;Ljava/util/Map;)V
+	public synthetic fun <init> (Ldev/rotalex/lutter/model/doc/BreakpointClass;ILjava/util/Map;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/rotalex/lutter/model/doc/BreakpointClass;
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/util/Map;
+	public final fun component4 ()Ljava/util/Map;
+	public final fun copy (Ldev/rotalex/lutter/model/doc/BreakpointClass;ILjava/util/Map;Ljava/util/Map;)Ldev/rotalex/lutter/model/doc/BreakpointRow;
+	public static synthetic fun copy$default (Ldev/rotalex/lutter/model/doc/BreakpointRow;Ldev/rotalex/lutter/model/doc/BreakpointClass;ILjava/util/Map;Ljava/util/Map;ILjava/lang/Object;)Ldev/rotalex/lutter/model/doc/BreakpointRow;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBreakpointClass ()Ldev/rotalex/lutter/model/doc/BreakpointClass;
+	public final fun getMinWidthDp ()I
+	public final fun getPropertyOverrides ()Ljava/util/Map;
+	public final fun getSlotSelections ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/rotalex/lutter/model/doc/BreakpointRow$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/rotalex/lutter/model/doc/BreakpointRow$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/rotalex/lutter/model/doc/BreakpointRow;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/rotalex/lutter/model/doc/BreakpointRow;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/rotalex/lutter/model/doc/BreakpointRow$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/rotalex/lutter/model/doc/BreakpointSet {
+	public static final field Companion Ldev/rotalex/lutter/model/doc/BreakpointSet$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Ldev/rotalex/lutter/model/doc/BreakpointSet;
+	public static synthetic fun copy$default (Ldev/rotalex/lutter/model/doc/BreakpointSet;Ljava/util/List;ILjava/lang/Object;)Ldev/rotalex/lutter/model/doc/BreakpointSet;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRows ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun propertyOverride-P1mFJUc (Ljava/lang/String;Ljava/lang/String;I)Ldev/rotalex/lutter/model/expr/PropertyValue;
+	public final fun rowFor (I)Ldev/rotalex/lutter/model/doc/BreakpointRow;
+	public final fun slotSelection-owchrTU (Ljava/lang/String;I)Ljava/util/Set;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/rotalex/lutter/model/doc/BreakpointSet$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/rotalex/lutter/model/doc/BreakpointSet$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/rotalex/lutter/model/doc/BreakpointSet;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/rotalex/lutter/model/doc/BreakpointSet;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/rotalex/lutter/model/doc/BreakpointSet$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class dev/rotalex/lutter/model/doc/ColorRole {
 	public static final field Companion Ldev/rotalex/lutter/model/doc/ColorRole$Companion;
 	public static final synthetic fun box-impl (Ljava/lang/String;)Ldev/rotalex/lutter/model/doc/ColorRole;
@@ -731,6 +813,23 @@ public final class dev/rotalex/lutter/model/doc/PluginRequirement$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class dev/rotalex/lutter/model/doc/PluralCategory : java/lang/Enum {
+	public static final field Companion Ldev/rotalex/lutter/model/doc/PluralCategory$Companion;
+	public static final field Few Ldev/rotalex/lutter/model/doc/PluralCategory;
+	public static final field Many Ldev/rotalex/lutter/model/doc/PluralCategory;
+	public static final field One Ldev/rotalex/lutter/model/doc/PluralCategory;
+	public static final field Other Ldev/rotalex/lutter/model/doc/PluralCategory;
+	public static final field Two Ldev/rotalex/lutter/model/doc/PluralCategory;
+	public static final field Zero Ldev/rotalex/lutter/model/doc/PluralCategory;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/rotalex/lutter/model/doc/PluralCategory;
+	public static fun values ()[Ldev/rotalex/lutter/model/doc/PluralCategory;
+}
+
+public final class dev/rotalex/lutter/model/doc/PluralCategory$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public abstract interface class dev/rotalex/lutter/model/doc/Qualifier {
 	public static final field Companion Ldev/rotalex/lutter/model/doc/Qualifier$Companion;
 }
@@ -859,6 +958,7 @@ public final class dev/rotalex/lutter/model/doc/ResourceKind : java/lang/Enum {
 	public static final field Font Ldev/rotalex/lutter/model/doc/ResourceKind;
 	public static final field Icon Ldev/rotalex/lutter/model/doc/ResourceKind;
 	public static final field Image Ldev/rotalex/lutter/model/doc/ResourceKind;
+	public static final field Plural Ldev/rotalex/lutter/model/doc/ResourceKind;
 	public static final field String Ldev/rotalex/lutter/model/doc/ResourceKind;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ldev/rotalex/lutter/model/doc/ResourceKind;
@@ -906,11 +1006,14 @@ public final class dev/rotalex/lutter/model/doc/ResourceSource$Companion {
 
 public final class dev/rotalex/lutter/model/doc/ResourceSource$Embedded : dev/rotalex/lutter/model/doc/ResourceSource {
 	public static final field Companion Ldev/rotalex/lutter/model/doc/ResourceSource$Embedded$Companion;
-	public fun <init> (Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;)Ldev/rotalex/lutter/model/doc/ResourceSource$Embedded;
-	public static synthetic fun copy$default (Ldev/rotalex/lutter/model/doc/ResourceSource$Embedded;Ljava/lang/String;ILjava/lang/Object;)Ldev/rotalex/lutter/model/doc/ResourceSource$Embedded;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/rotalex/lutter/model/doc/ResourceSource$Embedded;
+	public static synthetic fun copy$default (Ldev/rotalex/lutter/model/doc/ResourceSource$Embedded;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/rotalex/lutter/model/doc/ResourceSource$Embedded;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getData ()Ljava/lang/String;
 	public final fun getHash ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -987,12 +1090,15 @@ public final class dev/rotalex/lutter/model/doc/ResourceSource$Text$Companion {
 
 public final class dev/rotalex/lutter/model/doc/ResourceVariant {
 	public static final field Companion Ldev/rotalex/lutter/model/doc/ResourceVariant$Companion;
-	public fun <init> (Ljava/util/Set;Ldev/rotalex/lutter/model/doc/ResourceSource;)V
+	public fun <init> (Ljava/util/Set;Ldev/rotalex/lutter/model/doc/ResourceSource;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/util/Set;Ldev/rotalex/lutter/model/doc/ResourceSource;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/Set;
 	public final fun component2 ()Ldev/rotalex/lutter/model/doc/ResourceSource;
-	public final fun copy (Ljava/util/Set;Ldev/rotalex/lutter/model/doc/ResourceSource;)Ldev/rotalex/lutter/model/doc/ResourceVariant;
-	public static synthetic fun copy$default (Ldev/rotalex/lutter/model/doc/ResourceVariant;Ljava/util/Set;Ldev/rotalex/lutter/model/doc/ResourceSource;ILjava/lang/Object;)Ldev/rotalex/lutter/model/doc/ResourceVariant;
+	public final fun component3 ()Ljava/util/Map;
+	public final fun copy (Ljava/util/Set;Ldev/rotalex/lutter/model/doc/ResourceSource;Ljava/util/Map;)Ldev/rotalex/lutter/model/doc/ResourceVariant;
+	public static synthetic fun copy$default (Ldev/rotalex/lutter/model/doc/ResourceVariant;Ljava/util/Set;Ldev/rotalex/lutter/model/doc/ResourceSource;Ljava/util/Map;ILjava/lang/Object;)Ldev/rotalex/lutter/model/doc/ResourceVariant;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPlurals ()Ljava/util/Map;
 	public final fun getQualifiers ()Ljava/util/Set;
 	public final fun getSource ()Ldev/rotalex/lutter/model/doc/ResourceSource;
 	public fun hashCode ()I
@@ -1229,12 +1335,13 @@ public final class dev/rotalex/lutter/model/doc/TokenName$Companion {
 
 public final class dev/rotalex/lutter/model/doc/UiDocument {
 	public static final field Companion Ldev/rotalex/lutter/model/doc/UiDocument$Companion;
-	public synthetic fun <init> (Ldev/rotalex/lutter/model/doc/DocumentMeta;Ldev/rotalex/lutter/model/doc/AppSpec;Ljava/util/Map;Ljava/util/Map;Ldev/rotalex/lutter/model/doc/NodeTable;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;Ljava/util/List;Ljava/util/Map;Ljava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ldev/rotalex/lutter/model/doc/DocumentMeta;Ldev/rotalex/lutter/model/doc/AppSpec;Ljava/util/Map;Ljava/util/Map;Ldev/rotalex/lutter/model/doc/NodeTable;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;Ljava/util/List;Ljava/util/Map;Ljava/lang/String;Ljava/util/Map;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ldev/rotalex/lutter/model/doc/DocumentMeta;Ldev/rotalex/lutter/model/doc/AppSpec;Ljava/util/Map;Ljava/util/Map;Ldev/rotalex/lutter/model/doc/NodeTable;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;Ljava/util/List;Ljava/util/Map;Ljava/lang/String;Ljava/util/Map;Ldev/rotalex/lutter/model/doc/BreakpointSet;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ldev/rotalex/lutter/model/doc/DocumentMeta;Ldev/rotalex/lutter/model/doc/AppSpec;Ljava/util/Map;Ljava/util/Map;Ldev/rotalex/lutter/model/doc/NodeTable;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;Ljava/util/List;Ljava/util/Map;Ljava/lang/String;Ljava/util/Map;Ldev/rotalex/lutter/model/doc/BreakpointSet;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ldev/rotalex/lutter/model/doc/DocumentMeta;
 	public final fun component10 ()Ljava/util/Map;
 	public final fun component11-sdq1k4o ()Ljava/lang/String;
 	public final fun component12 ()Ljava/util/Map;
+	public final fun component13 ()Ldev/rotalex/lutter/model/doc/BreakpointSet;
 	public final fun component2 ()Ldev/rotalex/lutter/model/doc/AppSpec;
 	public final fun component3 ()Ljava/util/Map;
 	public final fun component4 ()Ljava/util/Map;
@@ -1243,11 +1350,12 @@ public final class dev/rotalex/lutter/model/doc/UiDocument {
 	public final fun component7 ()Ljava/util/Map;
 	public final fun component8 ()Ljava/util/Map;
 	public final fun component9 ()Ljava/util/List;
-	public final fun copy-ANJITio (Ldev/rotalex/lutter/model/doc/DocumentMeta;Ldev/rotalex/lutter/model/doc/AppSpec;Ljava/util/Map;Ljava/util/Map;Ldev/rotalex/lutter/model/doc/NodeTable;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;Ljava/util/List;Ljava/util/Map;Ljava/lang/String;Ljava/util/Map;)Ldev/rotalex/lutter/model/doc/UiDocument;
-	public static synthetic fun copy-ANJITio$default (Ldev/rotalex/lutter/model/doc/UiDocument;Ldev/rotalex/lutter/model/doc/DocumentMeta;Ldev/rotalex/lutter/model/doc/AppSpec;Ljava/util/Map;Ljava/util/Map;Ldev/rotalex/lutter/model/doc/NodeTable;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;Ljava/util/List;Ljava/util/Map;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ldev/rotalex/lutter/model/doc/UiDocument;
+	public final fun copy-QBpXD9A (Ldev/rotalex/lutter/model/doc/DocumentMeta;Ldev/rotalex/lutter/model/doc/AppSpec;Ljava/util/Map;Ljava/util/Map;Ldev/rotalex/lutter/model/doc/NodeTable;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;Ljava/util/List;Ljava/util/Map;Ljava/lang/String;Ljava/util/Map;Ldev/rotalex/lutter/model/doc/BreakpointSet;)Ldev/rotalex/lutter/model/doc/UiDocument;
+	public static synthetic fun copy-QBpXD9A$default (Ldev/rotalex/lutter/model/doc/UiDocument;Ldev/rotalex/lutter/model/doc/DocumentMeta;Ldev/rotalex/lutter/model/doc/AppSpec;Ljava/util/Map;Ljava/util/Map;Ldev/rotalex/lutter/model/doc/NodeTable;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;Ljava/util/List;Ljava/util/Map;Ljava/lang/String;Ljava/util/Map;Ldev/rotalex/lutter/model/doc/BreakpointSet;ILjava/lang/Object;)Ldev/rotalex/lutter/model/doc/UiDocument;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getApp ()Ldev/rotalex/lutter/model/doc/AppSpec;
 	public final fun getAppState ()Ljava/util/List;
+	public final fun getBreakpoints ()Ldev/rotalex/lutter/model/doc/BreakpointSet;
 	public final fun getComponents ()Ljava/util/Map;
 	public final fun getDataModels ()Ljava/util/Map;
 	public final fun getEnums ()Ljava/util/Map;
@@ -1277,6 +1385,18 @@ public final class dev/rotalex/lutter/model/doc/UiDocument$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class dev/rotalex/lutter/model/dsl/BreakpointRowScope {
+	public final fun replace-JRZvf1E (Ljava/lang/String;Ljava/lang/String;Ldev/rotalex/lutter/model/value/Value;)V
+	public final fun replace-P1mFJUc (Ljava/lang/String;Ljava/lang/String;Ldev/rotalex/lutter/model/value/Value;)V
+	public final fun select-VdKmHJU (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun select-owchrTU (Ljava/lang/String;Ljava/lang/String;)V
+}
+
+public final class dev/rotalex/lutter/model/dsl/BreakpointSetScope {
+	public final fun row (Ldev/rotalex/lutter/model/doc/BreakpointClass;ILkotlin/jvm/functions/Function1;)V
+	public static synthetic fun row$default (Ldev/rotalex/lutter/model/dsl/BreakpointSetScope;Ldev/rotalex/lutter/model/doc/BreakpointClass;ILkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+}
+
 public final class dev/rotalex/lutter/model/dsl/ComponentDefaultScope {
 	public final fun prop (Ljava/lang/String;Ldev/rotalex/lutter/model/value/Value;)V
 	public final fun prop-GGxHel8 (Ljava/lang/String;Ldev/rotalex/lutter/model/value/Value;)V
@@ -1294,6 +1414,7 @@ public final class dev/rotalex/lutter/model/dsl/DocumentBuilderKt {
 
 public final class dev/rotalex/lutter/model/dsl/DocumentScope {
 	public final fun appState (Ljava/util/List;)V
+	public final fun breakpoints (Lkotlin/jvm/functions/Function1;)V
 	public final fun component-0witn48 (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/functions/Function1;)Ljava/lang/String;
 	public static synthetic fun component-0witn48$default (Ldev/rotalex/lutter/model/dsl/DocumentScope;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/String;
 	public final fun dataModel-Qfgg8io (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ljava/lang/String;
@@ -1357,7 +1478,8 @@ public final class dev/rotalex/lutter/model/dsl/PageScope {
 }
 
 public final class dev/rotalex/lutter/model/dsl/ResourceScope {
-	public final fun variant (Ljava/util/Set;Ldev/rotalex/lutter/model/doc/ResourceSource;)V
+	public final fun variant (Ljava/util/Set;Ldev/rotalex/lutter/model/doc/ResourceSource;Ljava/util/Map;)V
+	public static synthetic fun variant$default (Ldev/rotalex/lutter/model/dsl/ResourceScope;Ljava/util/Set;Ldev/rotalex/lutter/model/doc/ResourceSource;Ljava/util/Map;ILjava/lang/Object;)V
 }
 
 public final class dev/rotalex/lutter/model/dsl/ThemeScope {
@@ -1901,6 +2023,15 @@ public final class dev/rotalex/lutter/model/expr/UnaryOp : java/lang/Enum {
 
 public final class dev/rotalex/lutter/model/expr/UnaryOp$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/rotalex/lutter/model/ids/A11yPropertyKeys {
+	public static final field INSTANCE Ldev/rotalex/lutter/model/ids/A11yPropertyKeys;
+	public final fun getAll ()Ljava/util/Set;
+	public final fun getFocusOrder-ciGozWU ()Ljava/lang/String;
+	public final fun getHidden-ciGozWU ()Ljava/lang/String;
+	public final fun getLabel-ciGozWU ()Ljava/lang/String;
+	public final fun getRole-ciGozWU ()Ljava/lang/String;
 }
 
 public final class dev/rotalex/lutter/model/ids/ActionId {
@@ -3584,6 +3715,35 @@ public final synthetic class dev/rotalex/lutter/model/value/Value$Obj$$serialize
 }
 
 public final class dev/rotalex/lutter/model/value/Value$Obj$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/rotalex/lutter/model/value/Value$Plural : dev/rotalex/lutter/model/value/Value {
+	public static final field Companion Ldev/rotalex/lutter/model/value/Value$Plural$Companion;
+	public fun <init> (Ljava/lang/String;I)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun copy (Ljava/lang/String;I)Ldev/rotalex/lutter/model/value/Value$Plural;
+	public static synthetic fun copy$default (Ldev/rotalex/lutter/model/value/Value$Plural;Ljava/lang/String;IILjava/lang/Object;)Ldev/rotalex/lutter/model/value/Value$Plural;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCount ()I
+	public final fun getId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/rotalex/lutter/model/value/Value$Plural$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/rotalex/lutter/model/value/Value$Plural$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/rotalex/lutter/model/value/Value$Plural;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/rotalex/lutter/model/value/Value$Plural;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/rotalex/lutter/model/value/Value$Plural$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 

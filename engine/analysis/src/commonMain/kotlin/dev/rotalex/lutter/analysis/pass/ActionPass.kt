@@ -31,6 +31,7 @@ import dev.rotalex.lutter.schema.action.ArgRule
 import dev.rotalex.lutter.schema.action.ArgShape
 import dev.rotalex.lutter.schema.component.ComponentSpec
 import dev.rotalex.lutter.schema.modifier.ModifierSpec
+import dev.rotalex.lutter.schema.types.ObjectTypeSpec
 
 /**
  * Pass 6: every step of every handler against the `ActionSpec` that describes it (§17.1).
@@ -100,7 +101,7 @@ private class Walk(
     fun handler(sequence: ActionSequence, event: EventKey, path: List<String>) {
         val scope = base.copy(eventArgs = eventArgs(event))
         for ((position, step) in sequence.steps.withIndex()) {
-            visit(step, event, scope, path + "step" + position.toString())
+            visit(step, event, scope, path + ("step" + position.toString()))
             for ((branch, nested) in step.branches) handler(nested, event, path + branch.value)
         }
     }
@@ -328,6 +329,8 @@ private class Walk(
                         "Argument '${rule.key.value}' of action '${step.action}' must name a state",
                         mapOf("action" to step.action.value, "property" to rule.key.value),
                     )
+                } else {
+                    checkAsyncBinding(step, rule.key, actual, host, at, event)
                 }
             }
 
@@ -420,6 +423,63 @@ private class Walk(
             mapOf("kind" to "HostFunction", "id" to name.v, "property" to callee.value),
         )
         return null
+    }
+
+    /**
+     * D47's bindings, checked where the declaration is in reach: the `result` state must
+     * admit what the callee returns, and `status`/`error` must be the Str states the
+     * interpreter writes its vocabulary into. Keyed on a resolved callee, which only a
+     * host call carries, so no action id is read here.
+     */
+    private fun checkAsyncBinding(
+        step: ActionStep,
+        key: PropertyKey,
+        actual: PropertyValue,
+        host: HostFunctionDecl?,
+        at: DiagnosticLocation,
+        event: EventKey,
+    ) {
+        val decl: HostFunctionDecl = host ?: return
+        val id: StateId = stateNamed(actual) ?: return
+        val target: StateDecl = states[id] ?: return
+        fun unwrapped(type: TypeRef): TypeRef = (type as? TypeRef.Nullable)?.inner ?: type
+        when (key) {
+            ResultKey -> {
+                val returns: TypeRef = decl.returns ?: run {
+                    found += refusal(
+                        at, event, DiagnosticCodes.ActionArgInvalid,
+                        "Host function '${decl.name}' returns nothing, so argument 'result' has nothing to bind",
+                        mapOf("action" to step.action.value, "property" to key.value, "function" to decl.name),
+                    )
+                    return
+                }
+                if (unwrapped(target.type) != unwrapped(returns)) {
+                    found += refusal(
+                        at, event, DiagnosticCodes.ActionArgInvalid,
+                        "State '${target.name}' is ${labelOf(target.type)} but host function " +
+                            "'${decl.name}' returns ${labelOf(returns)}",
+                        mapOf(
+                            "action" to step.action.value,
+                            "property" to key.value,
+                            "function" to decl.name,
+                            "expected" to labelOf(returns),
+                            "found" to labelOf(target.type),
+                        ),
+                    )
+                }
+            }
+
+            StatusKey, ErrorKey -> {
+                if (unwrapped(target.type) != TypeRef.Str) {
+                    found += refusal(
+                        at, event, DiagnosticCodes.ActionArgInvalid,
+                        "Argument '${key.value}' must name a Str state: the interpreter writes " +
+                            "the status vocabulary and failure messages as strings",
+                        mapOf("action" to step.action.value, "property" to key.value),
+                    )
+                }
+            }
+        }
     }
 
     /**
@@ -563,7 +623,48 @@ private class Walk(
                 "Argument '${key.value}' expects ${labelOf(typeRef)} but found ${labelOf(value)}",
                 mapOf("property" to key.value, "expected" to labelOf(typeRef), "found" to labelOf(value)),
             )
+            return
         }
+        // The kind answered the id; the shape is a question only the declaration can answer, and
+        // the pass holding the document is the one that asks it. §17.3 has one type row, so the
+        // code is the mismatch's and the message carries the field sets — the same split the
+        // enum-entry rule makes for a name that is not in its enum.
+        val shape: Pair<String, String> = recordShape(typeRef, value) ?: return
+        found += refusal(
+            at, event, DiagnosticCodes.PropTypeMismatch,
+            "Argument '${key.value}' expects ${shape.first} but found ${shape.second}",
+            mapOf("property" to key.value, "expected" to shape.first, "found" to shape.second),
+        )
+    }
+
+    /**
+     * A record literal's fields against the declaration it names: both labels, or null when the
+     * literal is the declared shape.
+     *
+     * `ObjectValueKind` compares the `TypeId` and stops, because a kind has no declaration to
+     * read — so before this rule a `Value.Obj` with a field the model does not declare passed
+     * analysis and was refused later by the generator, and the interpreted app dropped the field
+     * instead of refusing it. Both directions are refused here: an extra field has nowhere to go
+     * and a missing one has no value to write.
+     *
+     * Two sources, the same pair [SchemaPass]'s `enumEntries` reads and for the same reason: a
+     * plugin's `ObjectTypeSpec` and the document's own `dataModels` are both declarations, and a
+     * literal must not be judged by which one answered. Null is "nothing to compare against" —
+     * a dangling id is the resolver's finding, not a shape one.
+     */
+    private fun recordShape(declared: TypeRef, value: Value): Pair<String, String>? {
+        val id = (declared as? TypeRef.Object)?.id ?: return null
+        val literal: Value.Obj = value as? Value.Obj ?: return null
+        val model = document.dataModels.values.firstOrNull { it.id.value == id.value }
+        val fields: List<PropertyKey> = (schema.types[id] as? ObjectTypeSpec)?.fields?.map { it.name }
+            ?: model?.fields?.map { it.name }
+            ?: return null
+        val expected: Set<PropertyKey> = fields.toSet()
+        if (literal.fields.keys == expected) return null
+        val name: String = model?.name ?: id.value
+        val wanted: String = name + "{" + fields.joinToString(", ") { it.value } + "}"
+        val written: String = name + "{" + literal.fields.keys.joinToString(", ") { it.value } + "}"
+        return wanted to written
     }
 
     /**
@@ -594,3 +695,8 @@ private class Walk(
         mapOf("node" to node.id.value, "event" to event.value) + args,
     )
 }
+
+/** `host.call`'s D47 binding keys, read off the step rather than spelled by the spec here. */
+private val ResultKey: PropertyKey = PropertyKey("result")
+private val StatusKey: PropertyKey = PropertyKey("status")
+private val ErrorKey: PropertyKey = PropertyKey("error")

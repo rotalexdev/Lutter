@@ -14,6 +14,7 @@ import dev.rotalex.lutter.model.diagnostic.DiagnosticCode
 import dev.rotalex.lutter.model.doc.ModifierEntry
 import dev.rotalex.lutter.model.doc.Node
 import dev.rotalex.lutter.model.doc.Page
+import dev.rotalex.lutter.model.doc.StateDecl
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.ActionId
@@ -23,6 +24,7 @@ import dev.rotalex.lutter.model.ids.IdGenerator
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.PropertyKey
+import dev.rotalex.lutter.model.ids.StateId
 import dev.rotalex.lutter.model.index.DocumentIndex
 import dev.rotalex.lutter.model.value.Value
 import dev.rotalex.lutter.schema.Schema
@@ -35,6 +37,7 @@ import dev.rotalex.lutter.schema.modifier.ModifierSpec
 import dev.rotalex.lutter.schema.overlay.SchemaOverlay
 import dev.rotalex.lutter.schema.registry.Registry
 import dev.rotalex.lutter.schema.types.TypeSpec
+import dev.rotalex.lutter.model.type.TypeRef
 import dev.rotalex.lutter.testsupport.generator.DocumentGenerator
 import dev.rotalex.lutter.testsupport.generator.generatorSchema
 import kotlin.random.Random
@@ -49,9 +52,9 @@ import kotlin.test.assertTrue
  *
  * ### What "all commands" is taken to mean here, stated before the results
  *
- * §25.3 declares thirteen commands, and wave 2 built the thirteenth, `ExtractComponent`, out
- * of the four decisions its own KDoc records. **"all commands" here means: every one of the
- * thirteen is planned against every generated
+ * §25.3 declared thirteen commands; the set is fifteen now, wave 2 having built the thirteenth,
+ * `ExtractComponent`, and Phase 18.7 the two state commands. **"all commands" here means: every
+ * one of the fifteen is planned against every generated
  * document, and every planning that the planner accepts is checked.** It does *not* mean every
  * *instance* of every command — a document with forty nodes has forty `RemoveNode`s and about
  * eleven thousand `MoveNode`s, and §36 asks for a thousand documents, not for the cross product.
@@ -77,7 +80,7 @@ import kotlin.test.assertTrue
  *
  * The census is not decoration, it is the second half of the proof. **A loop whose every
  * instance is refused is a loop that asserts nothing while passing**, so the test refuses to go
- * green until all thirteen command families have produced at least one accepted patch — and
+ * green until all fifteen command families have produced at least one accepted patch — and
  * compares that set against `CommandPlannerRoundTripTest.PLANNED_COMMANDS`, which
  * `CommandLegalityTest` already proves equal to §25.3's closed set. In the other direction, the
  * test also refuses to go green when *nothing* was refused, because a corpus that never meets a
@@ -87,7 +90,7 @@ import kotlin.test.assertTrue
  *
  * Honestly, because the corpus is generated rather than written and the differences matter:
  *
- *  * **All thirteen are reachable, and all thirteen are reached** — the coverage assertion above is
+ *  * **All fifteen are reachable, and all fifteen are reached** — the coverage assertion above is
  *    what says so rather than this sentence.
  *  * **`InsertNode` carries a real subtree**, captured out of the document itself and remapped
  *    through [IdRemapper], so the `InsertNodes`/`RemoveSubtree` pair is exercised on more than
@@ -133,7 +136,7 @@ import kotlin.test.assertTrue
  * seed — because W0 established what happens when that is not true.
  *
  * On the number: the *categories* here saturate early, exactly as the generator's own coverage
- * test says for its corpus. What a thousand buys is thirteen thousand independent attempts at
+ * test says for its corpus. What a thousand buys is fifteen thousand independent attempts at
  * the same categories, and the failures worth catching in a patch layer are position-dependent
  * — a `MoveNode` within one slot, a removal that empties a slot, a wrap's two ops interacting —
  * rather than categorical. Each is decided per command instance, so a thinner corpus has a
@@ -148,7 +151,7 @@ class PatchInversePropertyTest {
      * The coverage assertions come **before** the round trip is reported, and the reason is
      * this file's whole subject. If every `UnwrapNode` in a thousand documents were refused, the
      * loop below would record zero failures and this test would pass having proved nothing
-     * about unwrapping. So the corpus is asked to account for all thirteen families first, and
+     * about unwrapping. So the corpus is asked to account for all sixteen families first, and
      * only then is a failure rendered.
      */
     @Test
@@ -161,7 +164,7 @@ class PatchInversePropertyTest {
         var replays = 0
 
         for (seed in seeds(PROPERTY_SEED_COUNT)) {
-            val document = DocumentGenerator(propertySchema, seed).generate().document
+            val document = withSeedState(DocumentGenerator(propertySchema, seed).generate().document, seed)
             val index = DocumentIndex(document)
             val registry = componentsOf(document)
             val ids = TestIds(seed.toString())
@@ -566,7 +569,7 @@ private class Candidate(val kind: String, val command: Command)
  * A generated document holds tens of nodes, and the instances available for `MoveNode` alone are
  * the product of "which nodes" and "which targets" and "which slots" and "which indices" —
  * thousands. §36 asks for a thousand *documents*, and a corpus of a thousand documents crossed
- * with every instance of thirteen commands would be a million patches and a test nobody runs.
+ * with every instance of fifteen commands would be a million patches and a test nobody runs.
  * One instance per family per document is the reading that keeps both halves of the sentence,
  * and the number of families that produce an accepted patch is asserted rather than assumed.
  *
@@ -581,7 +584,7 @@ private class Candidate(val kind: String, val command: Command)
  * The draws are made in a fixed order inside fixed functions, so a seed names one script. That
  * is a weaker guarantee than an independent stream per command — a change to one builder's draw
  * count would move every later builder's choice — and it is the same trade `DocumentGenerator`
- * makes, taken for the same reason: one reproducible script per seed is worth more than thirteen
+ * makes, taken for the same reason: one reproducible script per seed is worth more than fifteen
  * independent ones that a reader cannot line up with a seed.
  */
 private fun plannedCommands(
@@ -602,10 +605,13 @@ private fun plannedCommands(
     unwrapCommand(document, random)?.let { commands += Candidate("unwrap", it) }
     setPropertyCommand(document, registry, random)?.let { commands += Candidate("setProperty", it) }
     setModifiersCommand(document, random)?.let { commands += Candidate("setModifiers", it) }
+    setModifierArgsCommand(document, random)?.let { commands += Candidate("setModifierArgs", it) }
     setEventCommand(document, registry, random)?.let { commands += Candidate("setHandler", it) }
     renameCommand(document, random)?.let { commands += Candidate("rename", it) }
     extractComponentCommand(document, random)?.let { commands += Candidate("extract", it) }
     commands += Candidate("addPage", addPageCommand(ids, seed))
+    putStateCommand(document, seed)?.let { commands += Candidate("putState", it) }
+    removeStateCommand(document)?.let { commands += Candidate("removeState", it) }
 
     return commands
 }
@@ -674,6 +680,55 @@ private fun removeCommand(document: UiDocument, random: Random): Command? {
  * row, not a failure. The interior rows of the same draw feed the accepted arm, which is the
  * family's whole point: lift a body out of a page and leave an instance behind.
  */
+/**
+ * The generator's documents declare no state, and that is a fact about the generator rather than
+ * about the corpus this file wants. `PutState` is admitted by a page whatever it already holds,
+ * but `RemoveState` needs a declaration to remove, so a corpus of stateless documents would leave
+ * one command family unreachable and the coverage assertion would — rightly — fail.
+ *
+ * One declaration under `s_w1_<seed>` on the first page makes removal possible. The underscore
+ * is outside `IdMint`'s alphabet, exactly as [addPageCommand]'s page id is, so it cannot collide
+ * with an id the generator minted; and the name is drawn from the same seed, so one seed still
+ * names one document.
+ */
+private fun withSeedState(document: UiDocument, seed: Long): UiDocument {
+    val page = document.pages.values.firstOrNull() ?: return document
+    val declared = StateDecl(
+        id = StateId("s_w1_$seed"),
+        name = "w1_$seed",
+        type = TypeRef.Int32,
+        initial = Value.Int32(0),
+    )
+    return document.copy(pages = document.pages + (page.id to page.copy(state = listOf(declared))))
+}
+
+/**
+ * `PutState` of a declaration the page does not hold, under an id the seeded one cannot own.
+ *
+ * `s_w2_<seed>` rather than a capture of [withSeedState]'s declaration because a put that
+ * *replaced* the seeded one would still be accepted while telling the round trip nothing about
+ * insertion — and the two state commands are exercises in exactly the two shapes: append when
+ * absent, replace when present.
+ */
+private fun putStateCommand(document: UiDocument, seed: Long): Command? {
+    val page = document.pages.values.firstOrNull() ?: return null
+    return Command.PutState(
+        page.id,
+        StateDecl(
+            id = StateId("s_w2_$seed"),
+            name = "w2_$seed",
+            type = TypeRef.Int32,
+            initial = Value.Int32(1),
+        ),
+    )
+}
+
+/** `RemoveState` of the declaration [withSeedState] put there, so the pair is planned against one page. */
+private fun removeStateCommand(document: UiDocument): Command? {
+    val page = document.pages.values.firstOrNull { it.state.isNotEmpty() } ?: return null
+    return Command.RemoveState(page.id, page.state.first().id)
+}
+
 private fun extractComponentCommand(document: UiDocument, random: Random): Command? {
     val ids = document.nodes.ids().toList()
     if (ids.isEmpty()) return null
@@ -824,6 +879,30 @@ private fun setPropertyCommand(
  * empty registry would throw, so the empty case is the fallback and the node's own chain is
  * never silently discarded.
  */
+/**
+ * `SetModifierArgs` over a type the schema declares, with args, without them, or removing the
+ * entry.
+ *
+ * The three arms are the command's whole semantics, and the corpus reaches all three by drawing
+ * one of them at random: a plan that only ever replaced an existing entry would never exercise
+ * the append, and one that never removed would never exercise the deletion the inverse restores.
+ */
+private fun setModifierArgsCommand(document: UiDocument, random: Random): Command? {
+    val ids = document.nodes.ids().toList()
+    if (ids.isEmpty() || MODIFIER_TYPES.isEmpty()) return null
+
+    val id = ids[random.nextInt(ids.size)]
+    val type = MODIFIER_TYPES[random.nextInt(MODIFIER_TYPES.size)]
+    val args: Map<PropertyKey, PropertyValue>? = when (random.nextInt(3)) {
+        0 -> null
+        1 -> emptyMap()
+        else -> mapOf(
+            PropertyKey("all") to PropertyValue.Const(Value.Dp(random.nextInt(32).toFloat())),
+        )
+    }
+    return Command.SetModifierArgs(id, type, args)
+}
+
 private fun setModifiersCommand(document: UiDocument, random: Random): Command? {
     val ids = document.nodes.ids().toList()
     if (ids.isEmpty()) return null

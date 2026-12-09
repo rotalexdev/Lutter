@@ -1,0 +1,60 @@
+{
+  "format": "forge.ui-document",
+  "formatVersion": 1,
+  "schemaVersion": 1,
+  "payload": {
+    "app": {"packageName": "com.example.sample", "startPage": "p_home"},
+    "components": {},
+    "meta": {"name": "ScaffoldDocument"},
+    "nodes": {
+      "n_greeting": {
+        "id": "n_greeting",
+        "type": "m3.Text",
+        "props": {
+          "text": {
+            "type": "const",
+            "value": {"type": "ref", "kind": "resource", "id": "r_greeting"}
+          }
+        }
+      },
+      "n_hero": {
+        "id": "n_hero",
+        "type": "m3.Image",
+        "props": {
+          "source": {
+            "type": "const",
+            "value": {"type": "ref", "kind": "resource", "id": "r_hero"}
+          },
+          "contentDescription": {"type": "const", "value": {"type": "str", "v": "Hero image"}}
+        }
+      },
+      "n_root": {
+        "id": "n_root",
+        "type": "core.Column",
+        "props": {"spacing": {"type": "const", "value": {"type": "dp", "v": 8}}},
+        "slots": {"children": ["n_greeting", "n_hero"]}
+      }
+    },
+    "pages": {
+      "p_home": {"id": "p_home", "name": "Home", "route": "home", "root": "n_root"}
+    },
+    "resources": {
+      "r_greeting": {
+        "id": "r_greeting",
+        "name": "greeting",
+        "kind": "string",
+        "variants": [
+          {"qualifiers": [], "source": {"type": "text", "value": "Hello"}}
+        ]
+      },
+      "r_hero": {
+        "id": "r_hero",
+        "name": "hero",
+        "kind": "image",
+        "variants": [
+          {"qualifiers": [], "source": {"type": "bundled", "path": "hero.png"}}
+        ]
+      }
+    }
+  }
+}

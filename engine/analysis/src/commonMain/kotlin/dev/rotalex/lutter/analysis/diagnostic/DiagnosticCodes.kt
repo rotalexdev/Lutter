@@ -28,6 +28,13 @@ public object DiagnosticCodes {
     public val PropRange: DiagnosticCode = DiagnosticCode("prop.range")
     public val PropNotBindable: DiagnosticCode = DiagnosticCode("prop.not_bindable")
     public val PropIconUnregistered: DiagnosticCode = DiagnosticCode("prop.icon_unregistered")
+    public val BreakpointRowOrder: DiagnosticCode = DiagnosticCode("breakpoint.row_order")
+    public val BreakpointUnknownNode: DiagnosticCode = DiagnosticCode("breakpoint.unknown_node")
+    public val BreakpointUnknownSlot: DiagnosticCode = DiagnosticCode("breakpoint.unknown_slot")
+    public val BreakpointUnknownProperty: DiagnosticCode = DiagnosticCode("breakpoint.unknown_property")
+    public val BreakpointNonConstOverride: DiagnosticCode = DiagnosticCode("breakpoint.non_const_override")
+    public val A11yLabelMissing: DiagnosticCode = DiagnosticCode("a11y.label_missing")
+    public val A11yRoleMismatch: DiagnosticCode = DiagnosticCode("a11y.role_mismatch")
 
     /**
      * A theme default shadowed by an explicit value. A warning, not an error: the document is
@@ -37,6 +44,16 @@ public object DiagnosticCodes {
     public val PropDefaultShadowed: DiagnosticCode = DiagnosticCode("prop.default_shadowed")
     public val ValueNonFinite: DiagnosticCode = DiagnosticCode("value.non_finite")
     public val ModifierUnknown: DiagnosticCode = DiagnosticCode("modifier.unknown")
+
+    /**
+     * A modifier the target component's `ModifierPolicy` does not accept. Distinct from
+     * `modifier.unknown` (the type is not registered at all) and from `modifier.scope_missing`
+     * (the type exists but the slot provides no scope it needs): here the modifier is known and
+     * in scope, and the component simply refuses it — up to `ModifierPolicy.None`, which is how
+     * a binding without a modifier parameter (`m3.Dialog`) states that fact in its spec rather
+     * than in prose.
+     */
+    public val ModifierNotAllowed: DiagnosticCode = DiagnosticCode("modifier.not_allowed")
     public val ModifierScopeMissing: DiagnosticCode = DiagnosticCode("modifier.scope_missing")
     public val ModifierArgInvalid: DiagnosticCode = DiagnosticCode("modifier.arg_invalid")
     public val RefDangling: DiagnosticCode = DiagnosticCode("ref.dangling")
@@ -44,6 +61,11 @@ public object DiagnosticCodes {
     public val TokenUnknown: DiagnosticCode = DiagnosticCode("token.unknown")
     public val ResourceUnknown: DiagnosticCode = DiagnosticCode("resource.unknown")
     public val ResourceKindMismatch: DiagnosticCode = DiagnosticCode("resource.kind_mismatch")
+    public val ResourceDefaultLocaleMissing: DiagnosticCode = DiagnosticCode("resource.default_locale_missing")
+    public val ResourcePluralOtherMissing: DiagnosticCode = DiagnosticCode("resource.plural_other_missing")
+    public val ResourcePluralsMisplaced: DiagnosticCode = DiagnosticCode("resource.plurals_misplaced")
+    public val ResourceLocaleMalformed: DiagnosticCode = DiagnosticCode("resource.locale_malformed")
+    public val AsyncNonSuspendRead: DiagnosticCode = DiagnosticCode("async.non_suspend_read")
 
     /**
      * The theme's `componentDefaults` rows (§14.2), where the pass that owns a theme's shape
@@ -113,4 +135,14 @@ public object DiagnosticCodes {
      * which is a fact about the type and not about the component that carries it.
      */
     public val CodegenNoTypeSpelling: DiagnosticCode = DiagnosticCode("codegen.no_type_spelling")
+
+    /**
+     * The Phase 26 scale rows (§29), emitted by pass 1 because each is a claim about the whole
+     * graph, not about one node's schema fit. Every metric carries a warning band and an error
+     * ceiling (PerformanceLimits); only the ceiling fails a document, which is what makes a
+     * thousand-child column a red CI job rather than a note on a green one.
+     */
+    public val PerfLargeColumn: DiagnosticCode = DiagnosticCode("perf.large_column")
+    public val PerfDeepNesting: DiagnosticCode = DiagnosticCode("perf.deep_nesting")
+    public val PerfNodeBudget: DiagnosticCode = DiagnosticCode("perf.node_budget")
 }

@@ -328,6 +328,19 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      # The generated-compile smoke test paints the string-resource fixture's first page to a
+      # PNG, so a reviewer can see what the generated `AppRoot` actually draws.
+      - name: Upload the smoke screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-screenshot
+          path: |
+            integration/generated-compile/build/screenshots/*.png
+            app/editor/build/screenshots/*.png
+          if-no-files-found: ignore
+          retention-days: 14
+
       # A `.lutterplugin` is a file format, and a format is easier to trust when it can be
       # opened. `:integration:fixture-plugin` writes one as a side effect of its own tests
       # (`lutterPluginContainer` is a `dependsOn` of that module's `Test`), so this repository
@@ -417,12 +430,15 @@ jobs:
       # `run` rather than an installed distribution: `installDist` names its launcher script
       # after the Gradle project, so the Windows invocation would be `.bat` and the POSIX one
       # would not. One command both platforms understand is worth more than the seconds.
+      # `--document` because hosting the generated `AppRoot` is the scaffold's claim since
+      # Phase 19: the fixture carries one string resource, so the build also proves `Res`.
       - name: Scaffold a project outside the checkout
         shell: bash
         env:
           OUT: ${{ runner.temp }}/scaffolded
+          DOC: ${{ github.workspace }}/.github/scaffold-fixture/document.json
         run: |
-          gradle -q :tools:cli:run --args="scaffold 'Sample App' --package com.example.sample --out '$OUT'"
+          gradle -q :tools:cli:run --args="scaffold 'Sample App' --package com.example.sample --out '$OUT' --document '$DOC'"
 
       # Before Gradle gets a turn: a missing file is a scaffold defect, and finding it here
       # costs a second instead of a three-minute build that fails on a resolution error three
@@ -433,8 +449,14 @@ jobs:
           OUT: ${{ runner.temp }}/scaffolded
         run: |
           for relative in settings.gradle.kts build.gradle.kts gradle.properties gradle/libs.versions.toml \
-                          shared/build.gradle.kts androidApp/build.gradle.kts \
-                          androidApp/src/main/AndroidManifest.xml desktopApp/build.gradle.kts; do
+                          shared/build.gradle.kts shared/src/commonMain/kotlin/GeneratedApp.kt \
+                          shared/src/commonMain/composeResources/drawable/hero.png \
+                          androidApp/build.gradle.kts androidApp/src/main/AndroidManifest.xml \
+                          androidApp/src/main/kotlin/com/example/sample/androidapp/MainActivity.kt \
+                          androidApp/src/main/assets/document.json \
+                          desktopApp/build.gradle.kts \
+                          desktopApp/src/main/kotlin/com/example/sample/desktopapp/Main.kt \
+                          desktopApp/src/main/resources/document.json; do
             if [ ! -f "$OUT/$relative" ]; then
               echo "::error::the scaffold did not write '$relative'"
               ls -R "$OUT" || true

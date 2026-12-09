@@ -102,10 +102,10 @@ class ForgeCliTest {
     /**
      * A command the usage names is a command that exists, and a command that exists is named.
      *
-     * The old usage advertised `validate`, `diff` and `migrate`, and all three answered
-     * `unknown command` — the worst possible answer to a user who had just read the help. The
-     * set comparison is what makes the claim total in both directions; a substring check would
-     * pass with a missing row and a line-count check would be asserting on layout.
+     * The old usage advertised `validate`, `diff` and `migrate`, and none of the three was
+     * dispatchable at the time — the worst possible answer to a user who had just read the
+     * help. `migrate` has since become a real command; the set comparison below is what
+     * keeps the claim true in both directions for the commands that exist.
      */
     @Test
     fun `the usage names exactly the commands that are implemented`() {

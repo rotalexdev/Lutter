@@ -1,0 +1,38 @@
+{
+  "format": "forge.ui-document",
+  "formatVersion": 1,
+  "schemaVersion": 1,
+  "payload": {
+    "app": {"packageName": "com.example.conformance", "startPage": "p_home"},
+    "components": {},
+    "meta": {"name": "LocaleStrings"},
+    "nodes": {
+      "n_root": {
+        "id": "n_root",
+        "props": {"spacing": {"type": "const", "value": {"type": "dp", "v": 8}}},
+        "slots": {"children": ["n_greeting"]},
+        "type": "core.Column"
+      },
+      "n_greeting": {
+        "id": "n_greeting",
+        "props": {"text": {"type": "const", "value": {"type": "ref", "kind": "resource", "id": "r_greeting"}}},
+        "type": "m3.Text"
+      }
+    },
+    "pages": {
+      "p_home": {"id": "p_home", "name": "Home", "root": "n_root", "route": "home"}
+    },
+    "resources": {
+      "r_greeting": {
+        "id": "r_greeting",
+        "name": "greeting",
+        "kind": "string",
+        "variants": [
+          {"qualifiers": [], "source": {"type": "text", "value": "Hello"}},
+          {"qualifiers": [{"type": "locale", "tag": "es"}], "source": {"type": "text", "value": "Hola"}},
+          {"qualifiers": [{"type": "locale", "tag": "es-MX"}], "source": {"type": "text", "value": "Hola MX"}}
+        ]
+      }
+    }
+  }
+}

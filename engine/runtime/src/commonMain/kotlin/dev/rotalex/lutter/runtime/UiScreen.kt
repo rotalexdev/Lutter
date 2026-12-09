@@ -1,21 +1,49 @@
 package dev.rotalex.lutter.runtime
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.rotalex.lutter.analysis.resolved.ResolvedDocument
 import dev.rotalex.lutter.analysis.resolved.ResolvedNode
 import dev.rotalex.lutter.analysis.resolved.ResolvedProp
+import dev.rotalex.lutter.analysis.resolved.ResolvedPage
+import dev.rotalex.lutter.analysis.resolved.PropOrigin
+import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.analysis.resolved.ResolvedTheme
 import dev.rotalex.lutter.analysis.resolved.materialRoleOf
 import dev.rotalex.lutter.interpreter.EvalScope
@@ -26,12 +54,16 @@ import dev.rotalex.lutter.interpreter.constantOrNull
 import dev.rotalex.lutter.interpreter.env.Destination
 import dev.rotalex.lutter.interpreter.eval.Evaluator
 import dev.rotalex.lutter.model.doc.TextStyleSpec
+import dev.rotalex.lutter.model.doc.BreakpointClass
+import dev.rotalex.lutter.model.doc.BreakpointSet
+import dev.rotalex.lutter.model.doc.BreakpointRow
 import dev.rotalex.lutter.model.doc.ThemeDecl
 import dev.rotalex.lutter.model.doc.TokenName
 import dev.rotalex.lutter.model.expr.TypedExpr
 import dev.rotalex.lutter.model.ids.ComponentDeclId
 import dev.rotalex.lutter.model.ids.EventKey
 import dev.rotalex.lutter.model.ids.NodeId
+import dev.rotalex.lutter.model.ids.A11yPropertyKeys
 import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.ParamName
 import dev.rotalex.lutter.model.ids.PropertyKey
@@ -43,6 +75,8 @@ import dev.rotalex.lutter.schema.kind.ValueKinds
 import dev.rotalex.lutter.schema.overlay.documentDeclIdOf
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
@@ -63,7 +97,73 @@ public fun UiApp(
     modifier: Modifier = Modifier,
 ): Unit {
     val destination: Destination = environment.navigator.current
-    UiScreen(runtime, document, destination.page, environment, destination.args, modifier)
+    val breakpoints: BreakpointSet? = document.breakpoints
+    if (breakpoints == null) {
+        UiScreen(runtime, document, destination.page, environment, destination.args, modifier)
+    } else {
+        AdaptiveChrome(runtime, document, environment, destination, breakpoints, modifier)
+    }
+}
+
+/**
+ * The destination under its width chrome: a rail beside the content from the expanded row up,
+ * a bar below it — the runtime twin of the generated app root's chrome, gated on the same
+ * declared set so a document without breakpoints renders with no chrome at all.
+ */
+@Composable
+private fun AdaptiveChrome(
+    runtime: UiRuntime,
+    document: ResolvedDocument,
+    environment: RuntimeEnvironment,
+    destination: Destination,
+    breakpoints: BreakpointSet,
+    modifier: Modifier,
+): Unit {
+    val pages: List<ResolvedPage> =
+        document.pages.entries.sortedBy { it.key.value }.map { it.value }
+    val threshold: Int = breakpoints.rows
+        .firstOrNull { it.breakpointClass == BreakpointClass.Expanded }
+        ?.minWidthDp ?: BreakpointClass.Expanded.defaultMinWidthDp
+    BoxWithConstraints(modifier) {
+        val content: @Composable () -> Unit = {
+            UiScreen(runtime, document, destination.page, environment, destination.args)
+        }
+        val forcedWidth: Int? = environment.forcedWidthDp
+        val wide: Boolean = if (forcedWidth != null) {
+            forcedWidth >= threshold
+        } else {
+            maxWidth >= threshold.dp
+        }
+        if (wide) {
+            Row {
+                NavigationRail(Modifier.testTag("nav-rail")) {
+                    for (page in pages) {
+                        NavigationRailItem(
+                            selected = destination.page == page.id,
+                            onClick = { environment.navigator.navigate(page.id, emptyMap()) },
+                            icon = {},
+                            label = { Text(page.name) },
+                        )
+                    }
+                }
+                Box(Modifier.weight(1f)) { content() }
+            }
+        } else {
+            Column {
+                Box(Modifier.weight(1f)) { content() }
+                NavigationBar(Modifier.testTag("nav-bar")) {
+                    for (page in pages) {
+                        NavigationBarItem(
+                            selected = destination.page == page.id,
+                            onClick = { environment.navigator.navigate(page.id, emptyMap()) },
+                            icon = {},
+                            label = { Text(page.name) },
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 /**
@@ -110,7 +210,15 @@ public fun UiScreen(
             expressions = expressions,
             // Material's press is a plain lambda, so dispatch cannot be composable and needs a
             // scope held here rather than remembered per call.
-            coroutines = rememberCoroutineScope(),
+            coroutines = run {
+                // Keyed on the page as well as the dispatcher: navigating reuses this call
+                // site with a new page, and the old page's pending sequences must die with it.
+                val scope = remember(environment.dispatcher, resolved.id) {
+                    CoroutineScope(environment.dispatcher + SupervisorJob())
+                }
+                DisposableEffect(scope) { onDispose { scope.cancel() } }
+                scope
+            },
             // §8.4's declarations, lowered by pass 7: an instance renders one of these rather
             // than anything the renderer registry carries.
             declarations = document.components,
@@ -123,7 +231,26 @@ public fun UiScreen(
         )
         key(resolved.root.id) {
             environment.hooks.Decorate(resolved.root) {
-                RenderNode(runtime, resolved.root, scope)
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides layoutDirectionFor(environment.locale),
+                ) {
+                DocumentTheme(document.theme.theme, environment.darkTheme) {
+                    val breakpoints = document.breakpoints
+                    if (breakpoints == null) {
+                        RenderNode(runtime, resolved.root, scope)
+                    } else {
+                        BoxWithConstraints {
+                            val forced: Int? = environment.forcedWidthDp
+                            val row = if (forced != null) {
+                                breakpoints.rowFor(forced)
+                            } else {
+                                breakpoints.rowFor(maxWidth.value.toInt())
+                            }
+                            RenderNode(runtime, resolved.root, scope.withBreakpointRow(row))
+                        }
+                    }
+                }
+                }
             }
         }
     }
@@ -207,10 +334,13 @@ internal class ExpressionSource(
 internal class MapPropertyReader(
     private val props: Map<PropertyKey, ResolvedProp>,
     private val expressions: ExpressionSource?,
+    private val overrides: Map<PropertyKey, PropertyValue> = emptyMap(),
 ) : PropertyReader {
     @Suppress("UNCHECKED_CAST")
     override fun <T> get(spec: PropertySpec<T>): T? {
-        val prop = props[spec.key] ?: return null
+        val prop: ResolvedProp = overrides[spec.key]
+            ?.let { ResolvedProp(spec.key, it, PropOrigin.Specified, null) }
+            ?: props[spec.key] ?: return null
         val const = prop.value.constantOrNull()
         val value = if (const != null) {
             const
@@ -376,6 +506,7 @@ internal class DefaultRenderScope(
     private val opened: List<ComponentDeclId> = emptyList(),
     private val instanceRoot: NodeId? = null,
     private val instanceModifier: Modifier = Modifier,
+    override val breakpointRow: BreakpointRow? = null,
 ) : RenderScope {
 
     /**
@@ -389,7 +520,8 @@ internal class DefaultRenderScope(
         val sequence = node.events[event] ?: return
         coroutines.launch { runtime.runActions(sequence, actionEnv(args), environment) }
     }
-    override fun props(node: ResolvedNode): PropertyReader = MapPropertyReader(node.props, expressions)
+    override fun props(node: ResolvedNode): PropertyReader =
+        MapPropertyReader(node.props, expressions, breakpointRow?.propertyOverrides?.get(node.id).orEmpty())
 
     override val instance: ResolvedNode? get() = open?.node
 
@@ -401,12 +533,37 @@ internal class DefaultRenderScope(
      * on a node the document wrote. The root's own modifiers follow, which is the order the
      * modifier list would have had if the two bodies were one node.
      */
+    /**
+     * This chain plus the one semantics segment for the accessibility props [node] authors.
+     *
+     * Specified-origin only, mirroring the generated chain: a default-filled role grows no
+     * segment the author did not ask for, and a breakpoint override (synthesized Specified)
+     * does. Focus order rides a custom property because Compose has no numeric one.
+     */
+    private fun Modifier.withA11ySemantics(node: ResolvedNode): Modifier {
+        fun authored(key: PropertyKey): Value? =
+            (node.props[key]?.takeIf { it.origin == PropOrigin.Specified }?.value as? PropertyValue.Const)?.value
+
+        val label: String? = (authored(A11yPropertyKeys.Label) as? Value.Str)?.v
+        val role: Role? = (authored(A11yPropertyKeys.Role) as? Value.Str)?.v?.let { roleNamed(it) }
+        val hidden: Boolean = (authored(A11yPropertyKeys.Hidden) as? Value.Bool)?.v == true
+        val focusOrder: Int? = (authored(A11yPropertyKeys.FocusOrder) as? Value.Int32)?.v
+        if (label == null && role == null && !hidden && focusOrder == null) return this
+        return semantics {
+            if (label != null) contentDescription = label
+            if (role != null) this.role = role
+            if (hidden) hideFromAccessibility()
+            if (focusOrder != null) set(FocusOrderProperty, focusOrder)
+        }
+    }
+
     override fun modifierFor(node: ResolvedNode): Modifier {
         var current: Modifier = if (node.id == instanceRoot) instanceModifier else Modifier
         for (entry in node.modifiers) {
             val applier = runtime.modifiers[entry.type] ?: continue
             current = applier.apply(current, entry.args, ScopeBag(node.scopes, handle))
         }
+        current = current.withA11ySemantics(node)
         // The editor's one measurement hook, and the reason it is appended here rather than by
         // wrapping the renderer's output: `Modifier.weight` on a slot child is parent data a `Row`
         // reads from its own child, so an extra `Box` between the two would silently drop it and
@@ -428,6 +585,8 @@ internal class DefaultRenderScope(
 
     @Composable
     override fun RenderSlot(node: ResolvedNode, slot: SlotName): Unit {
+        val selection: Set<SlotName>? = breakpointRow?.slotSelections?.get(node.id)
+        if (selection != null && slot !in selection) return
         val children = node.slots[slot] ?: return
         for (child in children) {
             key(child.id) {
@@ -515,6 +674,7 @@ internal class DefaultRenderScope(
         opened: List<ComponentDeclId> = this.opened,
         instanceRoot: NodeId? = this.instanceRoot,
         instanceModifier: Modifier = this.instanceModifier,
+        breakpointRow: BreakpointRow? = this.breakpointRow,
     ): DefaultRenderScope = DefaultRenderScope(
         environment,
         theme,
@@ -528,7 +688,11 @@ internal class DefaultRenderScope(
         opened,
         instanceRoot,
         instanceModifier,
+        breakpointRow,
     )
+
+    /** This scope under [row], for the subtree a width branch renders. */
+    internal fun withBreakpointRow(row: BreakpointRow?): DefaultRenderScope = copy(breakpointRow = row)
 }
 
 /**
@@ -553,3 +717,149 @@ internal class Expanded(
  * Model colour to compose colour. Same packed layout, so a reinterpretation.
  */
 public fun ColorArgb.toCompose(): Color = Color(argb)
+
+/**
+ * The layout direction [locale] reads in: right-to-left for its RTL languages, else LTR.
+ *
+ * Decided here, once, from the environment's locale rather than per component: a row
+ * mirrors because the language does, and every renderer inherits the one answer.
+ */
+private fun layoutDirectionFor(locale: String): LayoutDirection {
+    val language: String = locale.replace('_', '-').substringBefore('-').lowercase()
+    return if (language in RtlLanguages) LayoutDirection.Rtl else LayoutDirection.Ltr
+}
+
+private val RtlLanguages: Set<String> = setOf(
+    "ar", "fa", "he", "ur", "ps", "sd", "ug", "dv", "yi", "ckb", "nqo", "syr",
+)
+
+/**
+ * The document's own theme over the host's, §14.2's runtime row.
+ *
+ * Installed only when the selected theme declares colours, shapes or typography: a
+ * theme-less document keeps the host's ambient theme untouched, exactly as it rendered
+ * before this wrap existed.
+ */
+@Composable
+private fun DocumentTheme(decl: ThemeDecl?, dark: Boolean, content: @Composable () -> Unit): Unit {
+    if (decl == null || (decl.colors.isEmpty() && decl.shapes.isEmpty() && decl.custom.isEmpty())) {
+        content()
+        return
+    }
+    val ambientShapes: Shapes = MaterialTheme.shapes
+    MaterialTheme(
+        colorScheme = colorSchemeOf(decl, dark),
+        typography = typographyOf(decl),
+        shapes = shapesOf(decl, ambientShapes),
+    ) {
+        content()
+    }
+}
+
+/** The scheme [decl] declares over Material's baseline, in the half [dark] selects. */
+private fun colorSchemeOf(decl: ThemeDecl, dark: Boolean): ColorScheme {
+    val base: ColorScheme = if (dark) darkColorScheme() else lightColorScheme()
+    fun picked(role: String, fallback: Color): Color =
+        decl.colors.entries.firstOrNull { it.key.value == role }
+            ?.let { (if (dark) it.value.dark ?: it.value.light else it.value.light).toCompose() }
+            ?: fallback
+    return base.copy(
+        primary = picked("primary", base.primary),
+        onPrimary = picked("onPrimary", base.onPrimary),
+        primaryContainer = picked("primaryContainer", base.primaryContainer),
+        onPrimaryContainer = picked("onPrimaryContainer", base.onPrimaryContainer),
+        inversePrimary = picked("inversePrimary", base.inversePrimary),
+        secondary = picked("secondary", base.secondary),
+        onSecondary = picked("onSecondary", base.onSecondary),
+        secondaryContainer = picked("secondaryContainer", base.secondaryContainer),
+        onSecondaryContainer = picked("onSecondaryContainer", base.onSecondaryContainer),
+        tertiary = picked("tertiary", base.tertiary),
+        onTertiary = picked("onTertiary", base.onTertiary),
+        tertiaryContainer = picked("tertiaryContainer", base.tertiaryContainer),
+        onTertiaryContainer = picked("onTertiaryContainer", base.onTertiaryContainer),
+        background = picked("background", base.background),
+        onBackground = picked("onBackground", base.onBackground),
+        surface = picked("surface", base.surface),
+        onSurface = picked("onSurface", base.onSurface),
+        surfaceVariant = picked("surfaceVariant", base.surfaceVariant),
+        onSurfaceVariant = picked("onSurfaceVariant", base.onSurfaceVariant),
+        surfaceTint = picked("surfaceTint", base.surfaceTint),
+        inverseSurface = picked("inverseSurface", base.inverseSurface),
+        inverseOnSurface = picked("inverseOnSurface", base.inverseOnSurface),
+        error = picked("error", base.error),
+        onError = picked("onError", base.onError),
+        errorContainer = picked("errorContainer", base.errorContainer),
+        onErrorContainer = picked("onErrorContainer", base.onErrorContainer),
+        outline = picked("outline", base.outline),
+        outlineVariant = picked("outlineVariant", base.outlineVariant),
+        scrim = picked("scrim", base.scrim),
+        surfaceBright = picked("surfaceBright", base.surfaceBright),
+        surfaceContainer = picked("surfaceContainer", base.surfaceContainer),
+        surfaceContainerHigh = picked("surfaceContainerHigh", base.surfaceContainerHigh),
+        surfaceContainerHighest = picked("surfaceContainerHighest", base.surfaceContainerHighest),
+        surfaceContainerLow = picked("surfaceContainerLow", base.surfaceContainerLow),
+        surfaceContainerLowest = picked("surfaceContainerLowest", base.surfaceContainerLowest),
+        surfaceDim = picked("surfaceDim", base.surfaceDim),
+    )
+}
+
+/** [decl]'s typography over the ambient one: a declared role wins, the rest stand. */
+@Composable
+private fun typographyOf(decl: ThemeDecl): Typography {
+    val ambient: Typography = MaterialTheme.typography
+    fun style(role: String, fallback: TextStyle): TextStyle {
+        val spec = decl.typography.entries.firstOrNull { it.key.value == role }?.value ?: return fallback
+        return textStyleOf(spec) ?: fallback
+    }
+    return Typography(
+        displayLarge = style("displayLarge", ambient.displayLarge),
+        displayMedium = style("displayMedium", ambient.displayMedium),
+        displaySmall = style("displaySmall", ambient.displaySmall),
+        headlineLarge = style("headlineLarge", ambient.headlineLarge),
+        headlineMedium = style("headlineMedium", ambient.headlineMedium),
+        headlineSmall = style("headlineSmall", ambient.headlineSmall),
+        titleLarge = style("titleLarge", ambient.titleLarge),
+        titleMedium = style("titleMedium", ambient.titleMedium),
+        titleSmall = style("titleSmall", ambient.titleSmall),
+        bodyLarge = style("bodyLarge", ambient.bodyLarge),
+        bodyMedium = style("bodyMedium", ambient.bodyMedium),
+        bodySmall = style("bodySmall", ambient.bodySmall),
+        labelLarge = style("labelLarge", ambient.labelLarge),
+        labelMedium = style("labelMedium", ambient.labelMedium),
+        labelSmall = style("labelSmall", ambient.labelSmall),
+    )
+}
+
+/** [decl]'s shape roles over [ambient], each read from its `cornerRadius` dimension. */
+private fun shapesOf(decl: ThemeDecl, ambient: Shapes): Shapes {
+    fun radius(role: String): RoundedCornerShape? {
+        val spec = decl.shapes.entries.firstOrNull { it.key.value == role }?.value ?: return null
+        val value: Value.Dp = spec[CornerRadiusKey] as? Value.Dp ?: return null
+        return RoundedCornerShape(value.v.dp)
+    }
+    return Shapes(
+        extraSmall = radius("extraSmall") ?: ambient.extraSmall,
+        small = radius("small") ?: ambient.small,
+        medium = radius("medium") ?: ambient.medium,
+        large = radius("large") ?: ambient.large,
+        extraLarge = radius("extraLarge") ?: ambient.extraLarge,
+    )
+}
+
+private val CornerRadiusKey: PropertyKey = PropertyKey("cornerRadius")
+
+/** The custom semantics key the declared focus position travels under, on both backends. */
+private val FocusOrderProperty: SemanticsPropertyKey<Int> = SemanticsPropertyKey("lutterFocusOrder")
+
+/** The Compose role [name] spells, or null when it names none of them. */
+private fun roleNamed(name: String): Role? = when (name) {
+    "Button" -> Role.Button
+    "Checkbox" -> Role.Checkbox
+    "DropdownList" -> Role.DropdownList
+    "Image" -> Role.Image
+    "RadioButton" -> Role.RadioButton
+    "Switch" -> Role.Switch
+    "Tab" -> Role.Tab
+    else -> null
+}
+

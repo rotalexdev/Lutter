@@ -6,13 +6,26 @@ import dev.rotalex.lutter.model.diagnostic.Diagnostic
 import dev.rotalex.lutter.model.diagnostic.DiagnosticLocation
 import dev.rotalex.lutter.model.diagnostic.Severity
 import dev.rotalex.lutter.model.doc.ModifierEntry
+import dev.rotalex.lutter.model.action.ActionSequence
+import dev.rotalex.lutter.model.action.ActionStep
+import dev.rotalex.lutter.model.doc.BreakpointRow
+import dev.rotalex.lutter.model.doc.BreakpointSet
 import dev.rotalex.lutter.model.doc.ResourceKind
+import dev.rotalex.lutter.model.doc.PluralCategory
+import dev.rotalex.lutter.model.doc.Qualifier
+import dev.rotalex.lutter.model.doc.ResourceDecl
+import dev.rotalex.lutter.model.doc.ResourceSource
 import dev.rotalex.lutter.model.doc.Node
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.expr.PropertyValue
+import dev.rotalex.lutter.model.expr.Expr
+import dev.rotalex.lutter.model.expr.RefTarget
+import dev.rotalex.lutter.model.ids.A11yPropertyKeys
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.PropertyKey
+import dev.rotalex.lutter.model.ids.ResourceId
+import dev.rotalex.lutter.model.ids.StateId
 import dev.rotalex.lutter.model.ids.TypeId
 import dev.rotalex.lutter.model.type.RefKind
 import dev.rotalex.lutter.model.type.TypeRef
@@ -22,6 +35,7 @@ import dev.rotalex.lutter.schema.component.Cardinality
 import dev.rotalex.lutter.schema.component.ChildFilter
 import dev.rotalex.lutter.schema.component.CodegenBinding
 import dev.rotalex.lutter.schema.component.ComponentSpec
+import dev.rotalex.lutter.schema.component.ModifierPolicy
 import dev.rotalex.lutter.schema.component.PropertyRule
 import dev.rotalex.lutter.schema.component.ScopeId
 import dev.rotalex.lutter.schema.component.ValueEmit
@@ -44,10 +58,14 @@ internal class SchemaPass(
     private val scopesOf: ((NodeId) -> Set<ScopeId>)? = null,
     private val visit: ((NodeId) -> Boolean)? = null,
 ) : AnalysisPass {
+
+    /** States a host call binds (D47), for this run; recomputed at its head. */
+    private var asyncBoundStates: Set<StateId> = emptySet()
     override val name: String = "schema"
     override val blocking: Boolean = false
 
     override fun run(document: UiDocument): List<Diagnostic> {
+        asyncBoundStates = asyncBoundStatesOf(document)
         val diags = mutableListOf<Diagnostic>()
         // A caller inside the incremental path hands over its own lookup (one node at a time);
         // with none, the full map is built once and every ask answers from it, as before.
@@ -86,11 +104,15 @@ internal class SchemaPass(
             }
             checkProps(document, node, spec, diags)
             checkRules(node, spec, diags)
-            checkIcons(node, spec, diags)
+            checkIcons(document, node, spec, diags)
+            checkA11y(document, node, spec, diags)
             checkSlots(document, node, spec, diags)
-            checkModifiers(document, node, scopes(id), diags)
+            checkModifiers(document, node, spec, scopes(id), diags)
         }
         checkThemeDefaults(document, explicit, diags)
+        checkResources(document, diags)
+        checkBreakpoints(document, diags)
+        checkBreakpoints(document, diags)
         // Document-level, so unconditional: a narrowed walk is about nodes, and a plugin
         // requirement is a statement about the document as a whole.
         checkPlugins(document, diags)
@@ -249,6 +271,20 @@ internal class SchemaPass(
         fun location(): DiagnosticLocation =
             DiagnosticLocation(nodeId = nodeId, property = key, modifierIndex = modifierIndex)
 
+        // A modifier argument evaluates synchronously in the applier, with no scope to
+        // suspend in — an async-bound state read there would be a settled-value lie (D47).
+        if (modifierIndex != null && actual is PropertyValue.Computed) {
+            val target = (actual.expr as? Expr.Ref)?.target as? RefTarget.State
+            if (target != null && target.id in asyncBoundStates) {
+                diags += Diagnostic(
+                    Severity.Error, DiagnosticCodes.AsyncNonSuspendRead, location(),
+                    "Modifier argument reads async-bound state '${target.id}', whose value only " +
+                        "settles when a host call completes; appliers evaluate synchronously",
+                    mapOf("node" to nodeId.value, "property" to key.value, "state" to target.id.value),
+                )
+                return
+            }
+        }
         val const = (actual as? PropertyValue.Const)?.value
         if (const == null) {
             // A computed value on a property that refuses bindings; typing is pass 5.
@@ -271,6 +307,24 @@ internal class SchemaPass(
             if (decl != null) {
                 val kind = document.resources.getValue(decl).kind
                 if (kind != resourceKind) {
+                    diags += Diagnostic(
+                        Severity.Error, DiagnosticCodes.ResourceKindMismatch, location(),
+                        "Property '${key.value}' wants a ${resourceKind.name} resource but '${const.id}' is a ${kind.name} (node '$nodeId')",
+                        mapOf("node" to nodeId.value, "property" to key.value, "expected" to resourceKind.name, "found" to kind.name),
+                    )
+                }
+            }
+            return
+        }
+        // A plural value stands where its declaring property says `Str` (D46), the same
+        // row a resource reference stands on — with the kind the declaration must carry.
+        if (const is Value.Plural && resourceKind != null) {
+            val decl = document.resources.keys.firstOrNull { it.value == const.id }
+            if (decl != null) {
+                val kind = document.resources.getValue(decl).kind
+                val stands: Boolean = kind == resourceKind ||
+                    (resourceKind == ResourceKind.String && kind == ResourceKind.Plural)
+                if (!stands) {
                     diags += Diagnostic(
                         Severity.Error, DiagnosticCodes.ResourceKindMismatch, location(),
                         "Property '${key.value}' wants a ${resourceKind.name} resource but '${const.id}' is a ${kind.name} (node '$nodeId')",
@@ -322,10 +376,15 @@ internal class SchemaPass(
     // generator resolves, so validation and emission cannot disagree about which pair names an
     // icon. Constant strings only: a computed name is pass 5's business, and unresolvable ones
     // are refused there with the same registry.
-    private fun checkIcons(node: Node, spec: ComponentSpec, diags: MutableList<Diagnostic>) {
+    private fun checkIcons(document: UiDocument, node: Node, spec: ComponentSpec, diags: MutableList<Diagnostic>) {
         val binding = spec.codegen as? CodegenBinding.ComposeCall ?: return
         for (param in binding.params) {
             val emit = param.emit as? ValueEmit.Icon ?: continue
+            val refId: String? = constRef(node, emit.nameKey)
+            if (refId != null) {
+                checkIconAlias(document, node, emit, param.param, refId, diags)
+                continue
+            }
             val setValue: String = constString(node, emit.setKey) ?: continue
             val nameValue: String = constString(node, emit.nameKey) ?: continue
             if (schema.icons[setValue]?.get(nameValue) == null) {
@@ -339,9 +398,239 @@ internal class SchemaPass(
         }
     }
 
+    /**
+     * A `name` reference resolves through its declaration's alias text (`set/name`).
+     * A missing declaration is `resource.unknown`'s business; a missing or malformed
+     * alias is this pass's, with the same code the constant pair uses.
+     */
+    private fun checkIconAlias(
+        document: UiDocument,
+        node: Node,
+        emit: ValueEmit.Icon,
+        paramName: String,
+        refId: String,
+        diags: MutableList<Diagnostic>,
+    ) {
+        val decl = document.resources[ResourceId(refId)] ?: return
+        if (decl.kind != ResourceKind.Icon) return
+        val alias: String? = decl.variants.firstOrNull { it.qualifiers.isEmpty() }
+            ?.let { it.source as? ResourceSource.Text }?.value
+        val parts: List<String> = alias?.split('/', limit = 2).orEmpty()
+        val setName: String? = parts.getOrNull(0)?.takeIf { it.isNotBlank() }
+        val iconName: String? = parts.getOrNull(1)?.takeIf { it.isNotBlank() }
+        if (setName == null || iconName == null || schema.icons[setName]?.get(iconName) == null) {
+            diags += Diagnostic(
+                Severity.Error, DiagnosticCodes.PropIconUnregistered,
+                DiagnosticLocation(nodeId = node.id, property = emit.nameKey),
+                "Icon resource '" + refId + "' alias '" + (alias ?: "") + "' is not a registered set/name pair (node '" + node.id + "')",
+                mapOf("node" to node.id.value, "property" to paramName),
+            )
+        }
+    }
+
+    /**
+     * The resource declarations' own shape: a default locale to fall back to (D46), plural
+     * forms only on plural declarations and always with `other`, and locale tags a platform
+     * could parse. Existence of references is `ReferencePass`'s; this is the declarations.
+     */
+    private fun checkResources(document: UiDocument, diags: MutableList<Diagnostic>) {
+        for (decl in document.resources.values) {
+            if (decl.kind == ResourceKind.String || decl.kind == ResourceKind.Plural) {
+                val hasDefault: Boolean = decl.variants.any { variant ->
+                    variant.qualifiers.none { it is Qualifier.Locale }
+                }
+                if (!hasDefault) {
+                    diags += Diagnostic(
+                        Severity.Error, DiagnosticCodes.ResourceDefaultLocaleMissing,
+                        DiagnosticLocation(),
+                        "Resource '${decl.id}' (${decl.kind.name}) declares no locale-less default variant, " +
+                            "so a locale it does not carry has nothing to fall back to",
+                        mapOf("resource" to decl.id.value, "kind" to decl.kind.name),
+                    )
+                }
+            }
+            for (variant in decl.variants) {
+                if (variant.plurals.isNotEmpty() && decl.kind != ResourceKind.Plural) {
+                    diags += Diagnostic(
+                        Severity.Error, DiagnosticCodes.ResourcePluralsMisplaced,
+                        DiagnosticLocation(),
+                        "Resource '${decl.id}' is a ${decl.kind.name} but a variant carries plural forms, " +
+                            "which only a Plural declaration may",
+                        mapOf("resource" to decl.id.value, "kind" to decl.kind.name),
+                    )
+                }
+                if (decl.kind == ResourceKind.Plural &&
+                    (variant.plurals.isEmpty() || PluralCategory.Other !in variant.plurals)
+                ) {
+                    diags += Diagnostic(
+                        Severity.Error, DiagnosticCodes.ResourcePluralOtherMissing,
+                        DiagnosticLocation(),
+                        "Plural resource '${decl.id}' has a variant without an 'other' form, " +
+                            "the form every unlisted count falls back to",
+                        mapOf("resource" to decl.id.value),
+                    )
+                }
+                for (qualifier in variant.qualifiers) {
+                    val tag: String = (qualifier as? Qualifier.Locale)?.tag ?: continue
+                    if (LocaleTagPattern.matchEntire(tag) == null) {
+                        diags += Diagnostic(
+                            Severity.Error, DiagnosticCodes.ResourceLocaleMalformed,
+                            DiagnosticLocation(),
+                            "Locale tag '$tag' on resource '${decl.id}' is not a BCP-47-shaped tag",
+                            mapOf("resource" to decl.id.value, "tag" to tag),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    /** Every state a `host.call` binds (D47), collected from every event sequence. */
+    private fun asyncBoundStatesOf(document: UiDocument): Set<StateId> {
+        val bound = mutableSetOf<StateId>()
+        fun visit(sequence: ActionSequence) {
+            for (step in sequence.steps) {
+                if (step.action.value == "host.call") {
+                    for (key in listOf("result", "status", "error")) {
+                        val named = step.args[PropertyKey(key)]
+                        val id = ((named as? PropertyValue.Computed)?.expr as? Expr.Ref)
+                            ?.let { it.target as? RefTarget.State }?.id
+                        if (id != null) bound += id
+                    }
+                }
+                for (nested in step.branches.values) visit(nested)
+            }
+        }
+        for (id in document.nodes.ids()) {
+            val node: Node = document.nodes[id] ?: continue
+            for (sequence in node.events.values) visit(sequence)
+        }
+        return bound
+    }
+
+    /**
+     * The document's breakpoint rows against the schema: rows ascend, selections name
+     * declared slots of existing nodes, overrides name constants for declared properties.
+     */
+    private fun checkBreakpoints(document: UiDocument, diags: MutableList<Diagnostic>) {
+        val set: BreakpointSet = document.breakpoints ?: return
+        val rows: List<BreakpointRow> = set.rows
+        val ascending: Boolean = rows.zipWithNext().all { (a, b) -> a.minWidthDp < b.minWidthDp }
+        val classesUnique: Boolean = rows.map { it.breakpointClass }.distinct().size == rows.size
+        if (!ascending || !classesUnique) {
+            diags += Diagnostic(
+                Severity.Error, DiagnosticCodes.BreakpointRowOrder, DiagnosticLocation(),
+                "Breakpoint rows must ascend by minimum width with one row per class: " +
+                    rows.joinToString(", ") { "${it.breakpointClass.name}@${it.minWidthDp}" },
+                mapOf("rows" to rows.joinToString(",") { it.breakpointClass.name }),
+            )
+        }
+        for (row in rows) {
+            for ((nodeId, slots) in row.slotSelections) {
+                val node: Node? = document.nodes[nodeId]
+                if (node == null) {
+                    diags += Diagnostic(
+                        Severity.Error, DiagnosticCodes.BreakpointUnknownNode,
+                        DiagnosticLocation(nodeId = nodeId),
+                        "Breakpoint ${row.breakpointClass.name} selects slots of unknown node '$nodeId'",
+                        mapOf("node" to nodeId.value, "class" to row.breakpointClass.name),
+                    )
+                    continue
+                }
+                val spec: ComponentSpec? = schema.components[node.type]
+                for (slot in slots) {
+                    if (spec != null && spec.slots.none { it.name == slot }) {
+                        diags += Diagnostic(
+                            Severity.Error, DiagnosticCodes.BreakpointUnknownSlot,
+                            DiagnosticLocation(nodeId = nodeId),
+                            "Breakpoint ${row.breakpointClass.name} selects slot '${slot.value}' that node '$nodeId' does not declare",
+                            mapOf("node" to nodeId.value, "slot" to slot.value, "class" to row.breakpointClass.name),
+                        )
+                    }
+                }
+            }
+            for ((nodeId, overrides) in row.propertyOverrides) {
+                val node: Node? = document.nodes[nodeId]
+                if (node == null) {
+                    diags += Diagnostic(
+                        Severity.Error, DiagnosticCodes.BreakpointUnknownNode,
+                        DiagnosticLocation(nodeId = nodeId),
+                        "Breakpoint ${row.breakpointClass.name} overrides properties of unknown node '$nodeId'",
+                        mapOf("node" to nodeId.value, "class" to row.breakpointClass.name),
+                    )
+                    continue
+                }
+                val spec: ComponentSpec? = schema.components[node.type]
+                for ((key, value) in overrides) {
+                    if (value !is PropertyValue.Const) {
+                        diags += Diagnostic(
+                            Severity.Error, DiagnosticCodes.BreakpointNonConstOverride,
+                            DiagnosticLocation(nodeId = nodeId, property = key),
+                            "Breakpoint ${row.breakpointClass.name} override of '${key.value}' on node '$nodeId' is not a constant",
+                            mapOf("node" to nodeId.value, "property" to key.value, "class" to row.breakpointClass.name),
+                        )
+                    } else if (spec != null && spec.properties.none { it.key == key }) {
+                        diags += Diagnostic(
+                            Severity.Error, DiagnosticCodes.BreakpointUnknownProperty,
+                            DiagnosticLocation(nodeId = nodeId, property = key),
+                            "Breakpoint ${row.breakpointClass.name} overrides property '${key.value}' that node '$nodeId' does not declare",
+                            mapOf("node" to nodeId.value, "property" to key.value, "class" to row.breakpointClass.name),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun constRef(node: Node, key: PropertyKey): String? {
+        val prop = node.props[key] as? PropertyValue.Const ?: return null
+        val ref = prop.value as? Value.Ref ?: return null
+        return ref.id.takeIf { ref.kind == RefKind.Resource }
+    }
+
     private fun constString(node: Node, key: PropertyKey): String? {
         val prop = node.props[key] as? PropertyValue.Const ?: return null
         return (prop.value as? Value.Str)?.v
+    }
+
+    /**
+     * The accessibility pair: an authored role that contradicts the role the spec defaults to
+     * is an error (the spec's own default is the expected one, so this pass learns no type
+     * names), and a labelled-by-nobody control — every child a described image — warns.
+     */
+    private fun checkA11y(document: UiDocument, node: Node, spec: ComponentSpec, diags: MutableList<Diagnostic>) {
+        val roleSpec = spec.properties.firstOrNull { it.key == A11yPropertyKeys.Role }
+        val authoredRole: PropertyValue? = node.props[A11yPropertyKeys.Role]
+        if (roleSpec != null && authoredRole is PropertyValue.Const) {
+            val expected: String? = (roleSpec.default as? Value.Str)?.v
+            val actual: String? = (authoredRole.value as? Value.Str)?.v
+            if (actual != null && actual != expected) {
+                diags += Diagnostic(
+                    Severity.Error, DiagnosticCodes.A11yRoleMismatch,
+                    DiagnosticLocation(nodeId = node.id),
+                    "Accessibility role '$actual' contradicts the role '${node.type}' carries" +
+                        if (expected != null) " ('$expected')" else " (none)",
+                    mapOf("type" to node.type.value, "role" to actual),
+                )
+            }
+        }
+        if (spec.properties.none { it.key == A11yPropertyKeys.Label }) return
+        if (A11yPropertyKeys.Label in node.props) return
+        val children: List<NodeId> = node.slots.values.flatten()
+        if (children.isEmpty()) return
+        val described: Boolean = children.all { childId ->
+            val child: Node? = document.nodes[childId]
+            child != null &&
+                schema.components[child.type]?.properties?.any { it.key == ContentDescriptionKey } == true
+        }
+        if (described) {
+            diags += Diagnostic(
+                Severity.Warning, DiagnosticCodes.A11yLabelMissing,
+                DiagnosticLocation(nodeId = node.id),
+                "Interactive node '${node.id}' shows only described imagery and declares no accessibility label",
+                mapOf("type" to node.type.value, "node" to node.id.value),
+            )
+        }
     }
 
     private fun checkRules(node: Node, spec: ComponentSpec, diags: MutableList<Diagnostic>) {
@@ -447,6 +736,7 @@ internal class SchemaPass(
     private fun checkModifiers(
         document: UiDocument,
         node: Node,
+        spec: ComponentSpec,
         scopes: Set<ScopeId>,
         diags: MutableList<Diagnostic>,
     ) {
@@ -458,6 +748,24 @@ internal class SchemaPass(
                     DiagnosticLocation(nodeId = node.id, modifierIndex = index),
                     "Unknown modifier type '${entry.type}' (node '${node.id}')",
                     mapOf("node" to node.id.value, "modifier" to entry.type.value),
+                )
+                continue
+            }
+            // The component's own policy first: a modifier it refuses is refused outright,
+            // whatever the modifier's arguments or scope — `m3.Dialog` (`ModifierPolicy.None`)
+            // has no modifier parameter for codegen to receive one through.
+            val allowed = when (val policy = spec.modifiers) {
+                ModifierPolicy.All -> true
+                ModifierPolicy.None -> false
+                is ModifierPolicy.Only -> entry.type in policy.types
+                is ModifierPolicy.Except -> entry.type !in policy.types
+            }
+            if (!allowed) {
+                diags += Diagnostic(
+                    Severity.Error, DiagnosticCodes.ModifierNotAllowed,
+                    DiagnosticLocation(nodeId = node.id, modifierIndex = index),
+                    "Component '${node.type}' does not accept modifier '${entry.type}' (node '${node.id}')",
+                    mapOf("node" to node.id.value, "modifier" to entry.type.value, "type" to node.type.value),
                 )
                 continue
             }
@@ -525,6 +833,12 @@ internal fun acceptsValue(declared: TypeRef, value: Value): Boolean {
 internal fun labelOf(type: TypeRef): String = type::class.simpleName ?: "unknown"
 
 internal fun labelOf(value: Value): String = value::class.simpleName ?: "unknown"
+
+/** The prop image-like specs carry their spoken description under. */
+private val ContentDescriptionKey: PropertyKey = PropertyKey("contentDescription")
+
+/** A BCP-47-shaped locale tag: a language subtag, then alphanumeric subtags. */
+private val LocaleTagPattern: Regex = Regex("[A-Za-z]{2,8}([_-][A-Za-z0-9]{1,8})*")
 
 private fun isFiniteValue(value: Value): Boolean =
     when (value) {

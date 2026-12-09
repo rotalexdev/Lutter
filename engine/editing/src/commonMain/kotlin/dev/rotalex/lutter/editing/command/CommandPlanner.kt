@@ -5,13 +5,21 @@ import dev.rotalex.lutter.editing.command.planners.planApplyPatch
 import dev.rotalex.lutter.editing.command.planners.planDuplicateNode
 import dev.rotalex.lutter.editing.command.planners.planExtractComponent
 import dev.rotalex.lutter.editing.command.planners.planInsertNode
+import dev.rotalex.lutter.editing.command.planners.planInsertStep
 import dev.rotalex.lutter.editing.command.planners.planMoveNode
+import dev.rotalex.lutter.editing.command.planners.planMoveStep
+import dev.rotalex.lutter.editing.command.planners.planPutState
 import dev.rotalex.lutter.editing.command.planners.planRemoveNode
+import dev.rotalex.lutter.editing.command.planners.planRemoveStep
+import dev.rotalex.lutter.editing.command.planners.planRemoveState
 import dev.rotalex.lutter.editing.command.planners.planRenameNode
 import dev.rotalex.lutter.editing.command.planners.planSetEventHandler
+import dev.rotalex.lutter.editing.command.planners.planSetModifierArgs
 import dev.rotalex.lutter.editing.command.planners.planSetModifiers
 import dev.rotalex.lutter.editing.command.planners.planSetProperty
+import dev.rotalex.lutter.editing.command.planners.planSetStepArg
 import dev.rotalex.lutter.editing.command.planners.planUnwrapNode
+import dev.rotalex.lutter.editing.command.planners.planWrapInBranch
 import dev.rotalex.lutter.editing.command.planners.planWrapNode
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.ids.ComponentType
@@ -103,7 +111,7 @@ public object CommandPlanner {
     ): CommandResult {
         val components: Registry<ComponentType, ComponentSpec> = componentRegistry(document, schema)
 
-        // Exhaustive with no `else`, which is the point: a thirteenth `Command` does not
+        // Exhaustive with no `else`, which is the point: a fourteenth `Command` does not
         // compile until it has been given a planner, and the prompt arrives at the one place
         // the variant has to mean something.
         return when (command) {
@@ -115,7 +123,15 @@ public object CommandPlanner {
             is Command.UnwrapNode -> planUnwrapNode(command, document, components, ids, indexOf)
             is Command.SetProperty -> planSetProperty(command, document, components, ids)
             is Command.SetModifiers -> planSetModifiers(command, document, components, ids)
+            is Command.SetModifierArgs -> planSetModifierArgs(command, document, components, ids)
             is Command.SetEventHandler -> planSetEventHandler(command, document, components, ids)
+            is Command.InsertStep -> planInsertStep(command, document, schema)
+            is Command.RemoveStep -> planRemoveStep(command, document)
+            is Command.MoveStep -> planMoveStep(command, document)
+            is Command.WrapInBranch -> planWrapInBranch(command, document, schema)
+            is Command.SetStepArg -> planSetStepArg(command, document, schema)
+            is Command.PutState -> planPutState(command, document, components, ids)
+            is Command.RemoveState -> planRemoveState(command, document, components, ids)
             is Command.RenameNode -> planRenameNode(command, document, components, ids)
             is Command.AddPage -> planAddPage(command, document, components, ids)
             is Command.ExtractComponent -> planExtractComponent(command, document, components, ids, indexOf)

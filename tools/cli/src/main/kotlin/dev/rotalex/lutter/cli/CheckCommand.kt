@@ -1,5 +1,6 @@
 package dev.rotalex.lutter.cli
 
+import dev.rotalex.lutter.serialization.UnsupportedFutureVersion
 import java.io.File
 
 /**
@@ -60,7 +61,15 @@ internal object CheckCommand {
 
     internal fun run(line: CommandLine, out: Appendable, err: Appendable): Int {
         val input: String = line.positional("document.json")
-        val document = Engine.readDocument(File(input), spec.name)
+        val document = try {
+            Engine.readDocument(File(input), spec.name)
+        } catch (failure: CliFailure) {
+            // A document newer than this engine is a finding, not a usage error. Everything
+            // else stays `Unusable`: a corrupt file says nothing about a document's content,
+            // while a future version says this build cannot evaluate it at all.
+            val unsupported = failure.cause as? UnsupportedFutureVersion ?: throw failure
+            return reportUnsupported(input, unsupported, out, err)
+        }
         val plugins = PluginHost.load(
             line.values("--plugin").map(::File),
             spec.name,
@@ -82,5 +91,31 @@ internal object CheckCommand {
         // `AnalysisResult.hasErrors` is the engine's own statement of the rule this command
         // exits on, so a warning never changes the verdict and the CLI never restates the test.
         return if (analysis.hasErrors) ExitCode.Rejected else ExitCode.Ok
+    }
+
+    /**
+     * The one decode failure that is a verdict: a document written for a newer engine.
+     *
+     * It goes through the same three channels as every other finding — the diagnostic on
+     * stderr, one line of counts on stdout, `Rejected` from the exit code — so a script that
+     * already reads `check` needs no second branch. The counts are built from the one
+     * diagnostic by `Engine.counts`, not hand-written, because a summary that disagreed with
+     * the line above it would be a second source for one fact.
+     */
+    private fun reportUnsupported(
+        input: String,
+        failure: UnsupportedFutureVersion,
+        out: Appendable,
+        err: Appendable,
+    ): Int {
+        val diagnostics = listOf(Engine.unsupportedFormat(failure))
+        Engine.report(diagnostics, err)
+
+        val counts = Engine.counts(diagnostics)
+        out.appendLine(
+            "forge ${spec.name}: ${counts.errors} errors, ${counts.warnings} warnings, " +
+                "${counts.info} info in '$input'",
+        )
+        return ExitCode.Rejected
     }
 }

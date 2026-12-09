@@ -8,12 +8,15 @@ import dev.rotalex.lutter.model.diagnostic.Diagnostic
 import dev.rotalex.lutter.model.diagnostic.DiagnosticCode
 import dev.rotalex.lutter.model.diagnostic.DiagnosticLocation
 import dev.rotalex.lutter.model.diagnostic.Severity
+import dev.rotalex.lutter.model.doc.DataModelDecl
 import dev.rotalex.lutter.model.doc.HostFunctionDecl
 import dev.rotalex.lutter.model.expr.Expr
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.ActionId
+import dev.rotalex.lutter.model.ids.BranchName
 import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.PropertyKey
+import dev.rotalex.lutter.model.ids.TypeId
 import dev.rotalex.lutter.model.type.RefKind
 import dev.rotalex.lutter.model.type.TypeRef
 import dev.rotalex.lutter.model.value.Value
@@ -54,7 +57,19 @@ public class ActionEmitter(
     private val host: HostDecl,
     private val options: CodegenOptions,
     private val found: MutableList<Diagnostic>,
+    models: Map<TypeId, DataModelDecl> = emptyMap(),
 ) {
+
+    /**
+     * What a record argument spells through: the declarations [models] carries, under the package
+     * `model/Models.kt` is written into.
+     *
+     * Empty by default, because a caller that cannot see the document must refuse a record
+     * argument rather than name a class the module does not carry — the same rule the state
+     * emitter's record initial follows.
+     */
+    private val records: RecordSpelling =
+        RecordSpelling(models, modelPackage(options.basePackage))
 
     /**
      * What a `Template` action's pattern needs imported, for a caller that wants it.
@@ -71,6 +86,9 @@ public class ActionEmitter(
     private val reads: MutableSet<ActionReceiver> = mutableSetOf()
 
     private val launch: KotlinSymbol = KotlinSymbol("kotlinx.coroutines", "launch")
+    private val CancellationExceptionSymbol: KotlinSymbol =
+        KotlinSymbol("kotlinx.coroutines", "CancellationException")
+    private val ExceptionSymbol: KotlinSymbol = KotlinSymbol("kotlin", "Exception")
 
     /**
      * Every receiver the sequences emitted since the last drain ran against, emptied by reading.
@@ -103,15 +121,21 @@ public class ActionEmitter(
      * outside it would not compile.
      */
     public fun emit(sequence: ActionSequence, at: DiagnosticLocation): List<KtStmt>? {
+        val (statements, suspends) = emitRaw(sequence, at) ?: return null
+        return if (suspends) listOf(launched(statements)) else statements
+    }
+
+    /** [sequence] as bare statements plus whether they suspend, for arms an action wraps itself. */
+    private fun emitRaw(sequence: ActionSequence, at: DiagnosticLocation): Pair<List<KtStmt>, Boolean>? {
         val statements: MutableList<KtStmt> = mutableListOf()
         var suspends: Boolean = false
         for ((position, step) in sequence.steps.withIndex()) {
-            val here: DiagnosticLocation = at.copy(path = at.path + "step" + position.toString())
+            val here: DiagnosticLocation = at.copy(path = at.path + ("step" + position.toString()))
             val emitted: Emitted = stepOf(step, here) ?: return null
             statements += emitted.statement
             suspends = suspends || emitted.suspends
         }
-        return if (suspends) listOf(launched(statements)) else statements
+        return statements to suspends
     }
 
     // The spec says how a step emits: its own pattern, or the engine's table for the id.
@@ -143,6 +167,7 @@ public class ActionEmitter(
             ActionKind.Back -> Emitted(KtStmt.Expr(on(ActionReceiver.Navigator, "back")))
             ActionKind.WriteState -> writeState(step, spec, at)
             ActionKind.Conditional -> conditional(step, spec, at)
+            ActionKind.AwaitFlow -> awaitFlow(step, spec, at)
             ActionKind.CallHost -> callHost(step, spec, at)
             ActionKind.ShowSnackbar -> snackbar(step, spec, at)
             ActionKind.ToggleState -> toggleState(step, spec, at)
@@ -290,6 +315,58 @@ public class ActionEmitter(
         return key
     }
 
+    /**
+     * `flow.await`: the call arm in a try, `then` after it, `error` in the catch (D47's
+     * sibling in the flow family).
+     *
+     * The arms emit raw rather than through [emit]: a launched arm would escape the try, and
+     * the sequence wrapper owns the launch when any arm suspends. Cancellation is rethrown
+     * ahead of the generic arm, exactly as the interpreter routes it.
+     */
+    private fun awaitFlow(step: ActionStep, spec: ActionSpec, at: DiagnosticLocation): Emitted? {
+        val call: ActionSequence = step.branches[BranchName("call")] ?: run {
+            refuse(
+                DiagnosticCodes.CodegenStrategyUnsupported,
+                at,
+                "Action 'flow.await' carries no 'call' arm",
+            )
+            return null
+        }
+        val (callStatements, callSuspends) = emitRaw(
+            call,
+            at.copy(path = at.path + "call"),
+        ) ?: return null
+        val (thenStatements, thenSuspends) = emitRaw(
+            step.branches[BranchName("then")] ?: ActionSequence(emptyList()),
+            at.copy(path = at.path + "then"),
+        ) ?: return null
+        val (errorStatements, errorSuspends) = emitRaw(
+            step.branches[BranchName("error")] ?: ActionSequence(emptyList()),
+            at.copy(path = at.path + "error"),
+        ) ?: return null
+        val failureBody: List<KtStmt> = if (errorStatements.isEmpty()) {
+            listOf(KtStmt.Expr(KtExpr.Snippet("throw e", emptyList())))
+        } else {
+            errorStatements
+        }
+        val statement: KtStmt = KtStmt.Try(
+            callStatements + thenStatements,
+            listOf(
+                KtStmt.Try.Catch(
+                    "e",
+                    KtExpr.Ref(KtSymbolRef(CancellationExceptionSymbol)),
+                    listOf(KtStmt.Expr(KtExpr.Snippet("throw e", emptyList()))),
+                ),
+                KtStmt.Try.Catch(
+                    "e",
+                    KtExpr.Ref(KtSymbolRef(ExceptionSymbol)),
+                    failureBody,
+                ),
+            ),
+        )
+        return Emitted(statement, callSuspends || thenSuspends || errorSuspends)
+    }
+
     private fun arm(step: ActionStep, branch: BranchSpec, at: DiagnosticLocation): List<KtStmt>? {
         val nested: ActionSequence = step.branches[branch.name] ?: return emptyList()
         return emit(nested, at.copy(path = at.path + branch.name.value))
@@ -309,7 +386,50 @@ public class ActionEmitter(
         // The rule's own key, not the shape's `callee`: the callee names the function, this names
         // the list of arguments handed to it.
         val arguments: List<KtArg> = argumentsOf(step, rule.key, at) ?: return null
-        return Emitted(KtStmt.Expr(on(ActionReceiver.Host, name, arguments)), declaration.suspend)
+        val call: KtExpr.Call = on(ActionReceiver.Host, name, arguments)
+        val result: KtExpr? = if (RESULT_KEY in step.args) argument(step, RESULT_KEY, at) ?: return null else null
+        val status: KtExpr? = if (STATUS_KEY in step.args) argument(step, STATUS_KEY, at) ?: return null else null
+        val error: KtExpr? = if (ERROR_KEY in step.args) argument(step, ERROR_KEY, at) ?: return null else null
+        if (result == null && status == null && error == null) {
+            return Emitted(KtStmt.Expr(call), declaration.suspend)
+        }
+        // D47's slots, spelled the way the interpreter writes them: pending before the call,
+        // the answer and idle after it, the message and error when it fails. Cancellation
+        // restores idle and propagates — it is not a failure the document asked to see.
+        val body: MutableList<KtStmt> = mutableListOf()
+        if (status != null) body += KtStmt.Assign(status, KtExpr.Literal("\"pending\""))
+        body += if (result != null) KtStmt.Assign(result, call) else KtStmt.Expr(call)
+        if (status != null) body += KtStmt.Assign(status, KtExpr.Literal("\"idle\""))
+        val cancelledBody: MutableList<KtStmt> = mutableListOf()
+        if (status != null) cancelledBody += KtStmt.Assign(status, KtExpr.Literal("\"idle\""))
+        cancelledBody += KtStmt.Expr(KtExpr.Snippet("throw e", emptyList()))
+        val failedBody: MutableList<KtStmt> = mutableListOf()
+        if (error != null) {
+            failedBody += KtStmt.Assign(
+                error,
+                KtExpr.Snippet("e.message ?: \"host call failed\"", emptyList()),
+            )
+        }
+        if (status != null) failedBody += KtStmt.Assign(status, KtExpr.Literal("\"error\""))
+        if (error == null && status == null) {
+            failedBody += KtStmt.Expr(KtExpr.Snippet("throw e", emptyList()))
+        }
+        val statement: KtStmt = KtStmt.Try(
+            body,
+            listOf(
+                KtStmt.Try.Catch(
+                    "e",
+                    KtExpr.Ref(KtSymbolRef(CancellationExceptionSymbol)),
+                    cancelledBody,
+                ),
+                KtStmt.Try.Catch(
+                    "e",
+                    KtExpr.Ref(KtSymbolRef(ExceptionSymbol)),
+                    failedBody,
+                ),
+            ),
+        )
+        return Emitted(statement, declaration.suspend)
     }
 
     private fun positionalRule(spec: ActionSpec, at: DiagnosticLocation): ArgRule? {
@@ -566,7 +686,7 @@ public class ActionEmitter(
         }
 
     private fun literal(value: Value, key: PropertyKey, at: DiagnosticLocation): KtExpr? {
-        val emitted: EmittedLiteral? = LiteralPrinter.emit(value)
+        val emitted: EmittedLiteral? = LiteralPrinter.emit(value, records = records)
         if (emitted == null) {
             refuse(
                 DiagnosticCodes.CodegenStrategyUnsupported,
@@ -652,6 +772,7 @@ internal object IntrinsicActions {
         ActionId("nav.back") to ActionKind.Back,
         ActionId("state.set") to ActionKind.WriteState,
         ActionId("flow.if") to ActionKind.Conditional,
+        ActionId("flow.await") to ActionKind.AwaitFlow,
         ActionId("host.call") to ActionKind.CallHost,
         ActionId("ui.showSnackbar") to ActionKind.ShowSnackbar,
         ActionId("state.toggle") to ActionKind.ToggleState,
@@ -671,6 +792,7 @@ internal enum class ActionKind {
     Back,
     WriteState,
     Conditional,
+    AwaitFlow,
     CallHost,
     ShowSnackbar,
     ToggleState,
@@ -695,6 +817,7 @@ public enum class ActionReceiver(public val member: String) {
     Dialogs("dialogs"),
     Host("host"),
     Scope("scope"),
+    Dispatcher("dispatcher"),
 }
 
 /** One step's statement, and whether reaching that statement suspends. */
@@ -710,3 +833,8 @@ private class Emitted(
     val suspends: Boolean = false,
     val symbols: List<KotlinSymbol> = emptyList(),
 )
+
+/** `host.call`'s D47 binding keys, matching the spec's rules in `:engine:builtins`. */
+private val RESULT_KEY: PropertyKey = PropertyKey("result")
+private val STATUS_KEY: PropertyKey = PropertyKey("status")
+private val ERROR_KEY: PropertyKey = PropertyKey("error")

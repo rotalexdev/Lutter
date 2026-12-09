@@ -17,6 +17,7 @@ class ActionRegistryTest {
     fun `the assembly schema carries the six MVP and five wave-two action ids`() {
         assertEquals(
             listOf(
+                "flow.await",
                 "flow.if",
                 "host.call",
                 "list.append",

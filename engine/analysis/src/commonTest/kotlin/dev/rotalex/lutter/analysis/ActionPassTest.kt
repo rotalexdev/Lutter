@@ -27,6 +27,7 @@ import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.ParamName
 import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.model.ids.StateId
+import dev.rotalex.lutter.model.ids.TypeId
 import dev.rotalex.lutter.model.type.RefKind
 import dev.rotalex.lutter.model.type.TypeRef
 import dev.rotalex.lutter.model.value.Value
@@ -62,6 +63,83 @@ class ActionPassTest {
 
         assertEquals(listOf(DiagnosticCodes.ActionUnknown.value), findings.map { it.code.value })
         assertEquals(ChangeEvent, findings.single().location.event)
+    }
+
+    @Test
+    fun `a finding in a handler carries the step address in one segment`() {
+        // The address is what the editor draws a finding on, and it is the same grammar the step
+        // commands take: `step0` names the first step, `step0.then.step1` the second of its arm.
+        // Appending `"step"` and the position separately would make `[step, 0]` — two segments
+        // nothing else in the pipeline speaks, so the pane would find no step to highlight.
+        val finding = analyzer.analyze(field { handler(step("vendor.track")) }).diagnostics.single()
+
+        assertEquals(listOf("step0"), finding.location.path)
+    }
+
+    // ---------------------------------------------------------------------------------
+    // §12.3's element rule, against a declared model
+    // ---------------------------------------------------------------------------------
+
+    @Test
+    fun `a record literal fits a list whose element is the declared model`() {
+        assertClean(recordList { constOf(user("Ada", 36)) })
+    }
+
+    @Test
+    fun `a record literal of another model does not fit the list`() {
+        // The id is what a `Value.Obj` says about its own type, so an append of the wrong model
+        // is a kind mismatch and is refused before any field is looked at: `ObjectValueKind`
+        // compares the ids, and the fields are only meaningful once the id agrees.
+        val finding = findingOf(
+            DiagnosticCodes.PropTypeMismatch,
+            recordList { constOf(Value.Obj(TypeId("dm_tag"), mapOf(PropertyKey("label") to Value.Str("kotlin")))) },
+        )
+
+        assertEquals("value", finding.args["property"])
+        assertEquals("Object", finding.args["expected"])
+        assertEquals("Obj", finding.args["found"])
+    }
+
+    @Test
+    fun `a record literal missing a field the model declares is refused`() {
+        // The id agrees, so the kind is satisfied; the shape is not, and only a pass holding the
+        // declaration can say so. Left to the generator, the interpreted app would write a record
+        // with no `age` instead of refusing the document.
+        val finding = findingOf(
+            DiagnosticCodes.PropTypeMismatch,
+            recordList {
+                constOf(Value.Obj(TypeId("dm_user"), mapOf(PropertyKey("name") to Value.Str("Ada"))))
+            },
+        )
+
+        assertEquals("value", finding.args["property"])
+        assertEquals("User{name, age}", finding.args["expected"])
+        assertEquals("User{name}", finding.args["found"])
+    }
+
+    @Test
+    fun `a record literal naming a field the model does not declare is refused`() {
+        // The other direction, and the one a generator cannot save: an extra field has nowhere to
+        // be written, so a document that carries one must not reach a running app at all.
+        val finding = findingOf(
+            DiagnosticCodes.PropTypeMismatch,
+            recordList {
+                constOf(
+                    Value.Obj(
+                        TypeId("dm_user"),
+                        mapOf(
+                            PropertyKey("name") to Value.Str("Ada"),
+                            PropertyKey("age") to Value.Int32(36),
+                            PropertyKey("nickname") to Value.Str("A"),
+                        ),
+                    ),
+                )
+            },
+        )
+
+        assertEquals("value", finding.args["property"])
+        assertEquals("User{name, age}", finding.args["expected"])
+        assertEquals("User{name, age, nickname}", finding.args["found"])
     }
 
     @Test
@@ -615,6 +693,42 @@ class ActionPassTest {
         homeDocument(state) { node(FieldType) { prop("value", Value.Str("x")); block() } }
 
     /**
+     * A page declaring two models and a list state whose element is the first one, with [value]
+     * appended to it. Two models rather than one, because the mismatch test needs a second id
+     * that resolves to a declared shape — an unknown id would be a dangling reference instead of
+     * the type disagreement under test.
+     */
+    private fun recordList(value: () -> PropertyValue): UiDocument {
+        val users = StateDecl(
+            USERS,
+            "users",
+            TypeRef.ListOf(TypeRef.Object(TypeId("dm_user"))),
+            Value.ListOf(emptyList()),
+        )
+        return buildDocument("demo") {
+            dataModel("dm_user", "User") {
+                field("name", TypeRef.Str)
+                field("age", TypeRef.Int32)
+            }
+            dataModel("dm_tag", "Tag") {
+                field("label", TypeRef.Str)
+            }
+            page(name = "Home", route = "home", id = home, state = listOf(users)) {
+                node(FieldType) {
+                    prop("value", Value.Str("x"))
+                    handler(append(users.id, value()))
+                }
+            }
+        }
+    }
+
+    /** A well formed `User`, as the document writes one. */
+    private fun user(name: String, age: Int): Value = Value.Obj(
+        TypeId("dm_user"),
+        mapOf(PropertyKey("name") to Value.Str(name), PropertyKey("age") to Value.Int32(age)),
+    )
+
+    /**
      * Two pages: home holds the handler and profile is the destination a `nav.navigate` names,
      * carrying the one route parameter the navigation rules need to be exercised against.
      */
@@ -766,6 +880,9 @@ class ActionPassTest {
 
         /** A held list, so the two element rules have a legal target and an illegal one beside it. */
         val ITEMS: StateId = StateId("s_items")
+
+        /** The list of records the model element rule appends to. */
+        val USERS: StateId = StateId("s_users")
 
         val items: StateDecl = StateDecl(
             ITEMS, "items", TypeRef.ListOf(TypeRef.Str),

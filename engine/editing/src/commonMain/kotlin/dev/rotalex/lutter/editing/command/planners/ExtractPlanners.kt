@@ -201,7 +201,7 @@ internal fun planExtractComponent(
 }
 
 /** The shape a component name must already have: it is emitted as a composable's name. */
-private val IDENTIFIER = Regex("[A-Za-z][A-Za-z0-9_]*")
+private val IDENTIFIER: Regex = KOTLIN_IDENTIFIER
 
 /** The outlet node's type, and the property that names the slot it draws. */
 private val SLOT_OUTLET = ComponentType("core.SlotOutlet")

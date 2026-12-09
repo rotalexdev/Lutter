@@ -116,7 +116,7 @@ class DocumentControllerRulesTest {
         val refused: CommandResult = controller.dispatch(Command.RemoveNode(ROOT))
 
         assertTrue(refused is CommandResult.Rejected, "expected a rejection, got $refused")
-        assertEquals(EditCodes.NoParent, (refused as CommandResult.Rejected).reasons.single().code)
+        assertEquals(EditCodes.NoParent, refused.reasons.single().code)
 
         assertSameDocument(pristine, controller.state.value.document, "a refusal mutated the document")
         assertEquals(0L, controller.state.value.revision, "a refusal advanced the revision")

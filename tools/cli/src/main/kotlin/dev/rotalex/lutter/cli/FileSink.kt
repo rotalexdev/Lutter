@@ -12,7 +12,12 @@ public object FileSink {
             val target = File(outDir, generated.path)
             check(!target.exists() || target.isFile) { "Not a file: '${target.path}'" }
             target.parentFile?.mkdirs()
-            target.writeText(generated.content)
+            val bytes: ByteArray? = generated.bytes
+            if (bytes != null) {
+                target.writeBytes(bytes)
+            } else {
+                target.writeText(generated.content)
+            }
             written += target
         }
         return written

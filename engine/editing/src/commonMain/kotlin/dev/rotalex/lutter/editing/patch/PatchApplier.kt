@@ -173,6 +173,7 @@ public object PatchApplier {
         is PatchOp.SetNodeName -> applySetNodeName(op, document)
         is PatchOp.PutRecord -> applyPutRecord(op, document)
         is PatchOp.SetTheme -> applySetTheme(op, document)
+        is PatchOp.SetBreakpoints -> document.copy(breakpoints = op.new)
         is PatchOp.SetComponentVersion -> applySetComponentVersion(op, document)
     }
 

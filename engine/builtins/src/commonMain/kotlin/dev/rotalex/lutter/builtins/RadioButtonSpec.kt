@@ -32,6 +32,11 @@ public object RadioButtonSpec {
     public val spec: ComponentSpec = componentSpec(ComponentType("m3.RadioButton"), version = 1) {
         metadata(displayName = "RadioButton", category = Category.Input)
         property(selected)
+        property(AccessibilitySpecs.label)
+        property(AccessibilitySpecs.role("RadioButton"))
+        property(AccessibilitySpecs.hidden)
+        property(AccessibilitySpecs.focusOrder)
+
         event(onClick)
         composeCall(KotlinSymbol("androidx.compose.material3", "RadioButton")) {
             param("selected", from = selected)

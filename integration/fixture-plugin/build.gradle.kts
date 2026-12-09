@@ -71,3 +71,17 @@ tasks.withType<Test>().configureEach {
     inputs.file(container).withPropertyName("pluginContainer").withPathSensitivity(PathSensitivity.NONE)
     systemProperty("lutter.plugin.container", container.get().asFile.absolutePath)
 }
+
+// Phase 26 warning census: the shared JVM convention injects `-Xcontext-parameters` and
+// `-Xexplicit-backing-fields`, which Kotlin 2.4 itself then warns are redundant for language
+// version 2.4. This module cannot edit the shared plugin, so it strips the two flags at the
+// task level (registered after the plugin's `configureEach`, so it runs after them) and adds
+// the same conditional `-Werror` the engine convention wires from `lutter.warningsAsErrors`.
+val warningsAsErrors = providers.gradleProperty("lutter.warningsAsErrors").orNull.toBoolean()
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    val kept = compilerOptions.freeCompilerArgs.get().filterNot {
+        it == "-Xcontext-parameters" || it == "-Xexplicit-backing-fields"
+    }
+    compilerOptions.freeCompilerArgs.set(if (warningsAsErrors) kept + "-Werror" else kept)
+}
+
