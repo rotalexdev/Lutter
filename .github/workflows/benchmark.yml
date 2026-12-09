@@ -57,7 +57,7 @@ jobs:
         with:
           gradle-version: '9.5.0'
 
-      # The previous green run's medians, restored from the cache. On a pull request the
+      # The seed — the last five green runs' medians per row, restored from the cache. On a pull request the
       # cache scope includes the base branch (`dev`), so this is `dev`'s latest green
       # measurement; `restore-keys` takes the most recent entry under the prefix.
       - name: Restore the previous run's medians
@@ -101,7 +101,16 @@ jobs:
           # Gradle prefixes test stdout with its own logging banner, so the anchor is the word itself.
           grep -E 'REGRESSION ' "$RUNNER_TEMP/benchmark.txt" | sed 's/.*REGRESSION /REGRESSION /' > "$regressions" || true
           mkdir -p bench-previous
-          cp "$RUNNER_TEMP/cur.txt" bench-previous/baselines.txt
+          # The seed is a median, not the last run: append this run to the restored
+          # history and keep the last five recordings per row, so one fast or slow host
+          # cannot freeze itself as the bar every later run must clear (BenchmarkComparator).
+          merged="$RUNNER_TEMP/merged.txt"; : > "$merged"
+          if [ -s bench-previous/baselines.txt ]; then cat bench-previous/baselines.txt >> "$merged"; fi
+          cat "$RUNNER_TEMP/cur.txt" >> "$merged"
+          : > bench-previous/baselines.txt
+          for key in $(awk '{print $1}' "$merged" | sort -u); do
+            grep "^$key " "$merged" | tail -5 >> bench-previous/baselines.txt || true
+          done
           count=0
           if [ -s "$regressions" ]; then count=$(wc -l < "$regressions"); fi
           echo "regressions=$count" >> "$GITHUB_OUTPUT"

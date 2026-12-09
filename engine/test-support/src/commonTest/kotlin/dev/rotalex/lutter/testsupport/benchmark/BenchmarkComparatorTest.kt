@@ -53,8 +53,34 @@ class BenchmarkComparatorTest {
 
         val parsed = BenchmarkComparator.parsePrevious(text)
 
-        // The trailing zero line overwrites Decode's parsed value in the map the parser
-        // builds, so Decode drops out rather than comparing against a zero clock.
-        assertEquals(base - Scenario.Decode, parsed)
+        // The trailing zero line is dropped as unrecorded; Decode seeds from its real
+        // recorded run, so every row is present at the same value.
+        assertEquals(base, parsed)
+    }
+
+    @Test
+    fun `the seed is the median across recorded runs, not the last one`() {
+        // Five seeded runs for Decode with one fast and one slow outlier: the seed is the
+        // middle value, so neither outlier sets the bar the next run must clear.
+        val text = listOf(100L, 1_000L, 200L, 300L, 2_000L).joinToString("\n") { nanos ->
+            "decode.baselineNs $nanos"
+        }
+
+        val parsed = BenchmarkComparator.parsePrevious(text)
+
+        assertEquals(mapOf(Scenario.Decode to 300L), parsed)
+    }
+
+    @Test
+    fun `a ratio excursion inside the noise floor does not trip the gate`() {
+        // The command row at microsecond scale: twice the seed is past the ratio and
+        // still nowhere near a twentieth of its 15 ms ceiling.
+        val previous = mapOf(Scenario.Command to 2_000L)
+        val current = mapOf(Scenario.Command to 4_000L)
+
+        assertTrue(BenchmarkComparator.regressions(previous, current).isEmpty())
+        // Past the floor, the same 2x trips as before.
+        val slow = mapOf(Scenario.Command to 2_000_000L)
+        assertEquals(1, BenchmarkComparator.regressions(previous, slow).size)
     }
 }
