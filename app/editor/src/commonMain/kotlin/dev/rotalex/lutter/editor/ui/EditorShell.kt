@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -84,6 +85,8 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import dev.rotalex.lutter.editor.Autosave
 import dev.rotalex.lutter.editor.EditorClipboard
+import dev.rotalex.lutter.editor.findings
+import dev.rotalex.lutter.model.diagnostic.Diagnostic
 import dev.rotalex.lutter.editor.documentLabel
 import dev.rotalex.lutter.editor.EditorTab
 import dev.rotalex.lutter.editor.EditorTabs
@@ -223,7 +226,6 @@ public fun EditorShell(
         remember(session, measured, density, clipboard) {
             EditorCommandState(session, measured, pxToDp = 1f / density, clipboard = clipboard)
         }
-    // The command palette and what it has run lately. Recents are the session's: which command a
     // person reached for last is not a fact about the document, and it must not enter the history.
     var commandsOpen: Boolean by remember { mutableStateOf(false) }
     var recents: List<String> by remember { mutableStateOf(emptyList()) }
@@ -241,6 +243,13 @@ public fun EditorShell(
     // same answer to the same question (D39), so a second flag would be a second state to keep in
     // step.
     var column: RightColumn by remember { mutableStateOf(RightColumn.Inspector) }
+
+    // A diagnostics row click selects what the finding names and shows the inspector on
+    // it; a finding naming nothing this document holds leaves both alone.
+    val onDiagnosticSelect: (Diagnostic) -> Unit = { diagnostic ->
+        if (session.selectDiagnostic(diagnostic)) column = RightColumn.Inspector
+    }
+    // The command palette and what it has run lately. Recents are the session's: which command a
     // Null means "whatever the window is". The toolbar can pin another class so the compact
     // sheets are reachable on a desk and a test can see an arrangement the window has no room
     // for, which is the whole reason the class is a value and not a platform answer (D39).
@@ -373,6 +382,11 @@ public fun EditorShell(
                                 column =
                                     if (column == RightColumn.States) RightColumn.Inspector else RightColumn.States
                             },
+                            onDiagnostics = {
+                                column =
+                                    if (column == RightColumn.Diagnostics) RightColumn.Inspector else RightColumn.Diagnostics
+                            },
+                            compact = compact,
                             windowClass = pinnedWindowClass,
                             onWindowClass = { pinnedWindowClass = it },
                         )
@@ -465,6 +479,7 @@ public fun EditorShell(
                                     onMeasured = { measured = it },
                                     column = column,
                                     textScale = preferences.codeTextScale,
+                                    onDiagnosticSelect = onDiagnosticSelect,
                                 )
 
                                 EditorWindowClass.Expanded -> ExpandedEditor(
@@ -482,6 +497,7 @@ public fun EditorShell(
                                     onMeasured = { measured = it },
                                     column = column,
                                     textScale = preferences.codeTextScale,
+                                    onDiagnosticSelect = onDiagnosticSelect,
                                 )
                             }
                         }
@@ -766,7 +782,7 @@ private fun saveNowAction(
 }
 
 /** Which pane owns the right edge: the properties, the Kotlin, the actions, or the state. */
-private enum class RightColumn { Inspector, Code, Actions, States }
+private enum class RightColumn { Inspector, Code, Actions, States, Diagnostics }
 
 /** The editor's bar: what is open, the history, the deferred write and the menu. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -784,6 +800,8 @@ private fun EditorTopBar(
     onCode: () -> Unit,
     onActions: () -> Unit,
     onStates: () -> Unit,
+    onDiagnostics: () -> Unit,
+    compact: Boolean,
     windowClass: EditorWindowClass?,
     onWindowClass: (EditorWindowClass?) -> Unit,
 ) {
@@ -823,6 +841,13 @@ private fun EditorTopBar(
             }
             IconButton(onClick = onStates, modifier = Modifier.testTag("states-toggle")) {
                 Icon(Icons.Filled.DataObject, contentDescription = "State")
+            }
+            // Compact has no right column for the panel to open in, and its bar is already
+            // full: one more action there pushes the overflow menu off-screen entirely.
+            if (!compact) {
+                IconButton(onClick = onDiagnostics, modifier = Modifier.testTag("diagnostics-toggle")) {
+                    Icon(Icons.Filled.Warning, contentDescription = "Diagnostics")
+                }
             }
             // The list is reachable without a keyboard, because a phone has no modifier key: the
             // same button that opens it on a desk is the only way in on Android.
@@ -955,6 +980,7 @@ private fun ExpandedEditor(
     resources: (UiDocument) -> ResourceProvider,
     column: RightColumn,
     textScale: Float,
+    onDiagnosticSelect: (Diagnostic) -> Unit,
 ) {
     Row(Modifier.fillMaxSize()) {
         PalettePane(
@@ -978,7 +1004,7 @@ private fun ExpandedEditor(
             onMeasured = onMeasured,
         )
         VerticalDivider()
-        // One column, four answers: the pane that owns the right edge shows the properties of the
+        // One column, five answers: the pane that owns the right edge shows the properties of the
         // selection, the Kotlin it emits, the actions it runs, or the state it declares, never two
         // of them. A second *column* would take the canvas under the compact breakpoint at the
         // width this arrangement is built for, which is the one thing the layout may not do.
@@ -989,12 +1015,13 @@ private fun ExpandedEditor(
             selection = selection,
             selected = selected,
             textScale = textScale,
+            onDiagnosticSelect = onDiagnosticSelect,
             modifier = Modifier.width(inspectorWidth).fillMaxHeight(),
         )
     }
 }
 
-/** The right column's four answers, drawn the same in both arrangements that have a column. */
+/** The right column's five answers, drawn the same in both arrangements that have a column. */
 @Composable
 private fun RightPane(
     column: RightColumn,
@@ -1003,6 +1030,7 @@ private fun RightPane(
     selection: EditorSelection,
     selected: NodeId?,
     textScale: Float,
+    onDiagnosticSelect: (Diagnostic) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when (column) {
@@ -1026,6 +1054,15 @@ private fun RightPane(
             selected = selected,
             modifier = modifier.testTag("states-pane-column"),
         )
+
+        RightColumn.Diagnostics -> {
+            val previewState: PreviewState by preview.state.collectAsState()
+            DiagnosticsPane(
+                diagnostics = previewState.findings(),
+                onSelect = onDiagnosticSelect,
+                modifier = modifier.testTag("diagnostics-pane-column"),
+            )
+        }
 
         RightColumn.Inspector -> InspectorPane(
             session = session,
@@ -1057,6 +1094,7 @@ private fun MediumEditor(
     resources: (UiDocument) -> ResourceProvider,
     column: RightColumn,
     textScale: Float,
+    onDiagnosticSelect: (Diagnostic) -> Unit,
 ) {
     Row(Modifier.fillMaxSize()) {
         CanvasArea(
@@ -1078,6 +1116,7 @@ private fun MediumEditor(
             selection = selection,
             selected = selected,
             textScale = textScale,
+            onDiagnosticSelect = onDiagnosticSelect,
             modifier = Modifier.width(inspectorWidth).fillMaxHeight(),
         )
     }
