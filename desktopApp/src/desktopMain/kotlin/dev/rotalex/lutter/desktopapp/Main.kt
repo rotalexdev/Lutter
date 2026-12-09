@@ -21,6 +21,8 @@ import dev.rotalex.lutter.builtins.compose.DesktopPlatformHost
 import dev.rotalex.lutter.builtins.compose.DirectoryBundleRoot
 import dev.rotalex.lutter.builtins.compose.DocumentResources
 import dev.rotalex.lutter.serialization.storage.FileDocumentStorage
+import dev.rotalex.lutter.editor.EditorTabs
+import dev.rotalex.lutter.editor.EditorTab
 import dev.rotalex.lutter.editor.EditorPreview
 import dev.rotalex.lutter.editor.EditorSession
 import dev.rotalex.lutter.editor.ui.CrashReportScreen
@@ -115,12 +117,18 @@ public fun readDocument(path: String): UiDocument {
 public fun main(args: Array<String>): Unit = application {
     // A path the caller named must exist; silently opening something else would be the window
     // answering a question nobody asked.
-    val named: String? = args.firstOrNull()
-    if (named != null && !File(named).isFile) {
-        error(
-            "No document at '${File(named).absolutePath}'. Pass an existing file, or no " +
-                "argument at all to open the starter document.",
-        )
+    // Every named argument is a document to open, in argument order, one tab each. A path
+    // the caller named must exist; silently opening something else would be the window
+    // answering a question nobody asked. Naming nothing opens the starter alone.
+    val namedLocations: List<String> = args.map { arg ->
+        val file = File(arg)
+        if (!file.isFile) {
+            error(
+                "No document at '${file.absolutePath}'. Pass existing files, or no " +
+                    "argument at all to open the starter document.",
+            )
+        }
+        file.absolutePath
     }
 
     // The schema is what the engine is built from and what the palette and the inspector read;
@@ -128,34 +136,52 @@ public fun main(args: Array<String>): Unit = application {
     val schema = BuiltinEngine.schema()
     val runtime = BuiltinEngine.runtime(schema)
 
-    val seed: UiDocument = readDocument(named ?: DEFAULT_DOCUMENT)
     val directory: File = workspaceDirectory()
     // A named document is edited where it lives; otherwise the workspace holds the working copy.
-    val location: String =
-        named?.let { File(it).absolutePath } ?: File(directory, WORKING_COPY).path
+    val locations: List<String> =
+        namedLocations.ifEmpty { listOf(File(directory, WORKING_COPY).path) }
+    val location: String = locations.first()
 
     // Before the window exists: an editor that paints the starter and swaps it a frame later is
-    // an editor that shows the user a document they are not editing.
-    val opened: Opened = runBlocking {
-        EditorWorkspace.open(
-            documentLocation = location,
-            recordLocation = File(directory, SESSION_FILE).path,
+    // an editor that shows the user a document they are not editing. Each tab opens its own
+    // workspace, session, preview and saver; the first tab keeps the session record file the
+    // single-document editor always used, the rest get one named from their location.
+    fun openTab(tabLocation: String, primary: Boolean): EditorTab = runBlocking {
+        val seed: UiDocument = readDocument(if (tabLocation in namedLocations) tabLocation else DEFAULT_DOCUMENT)
+        val recordLocation: String = if (primary) {
+            File(directory, SESSION_FILE).path
+        } else {
+            File(directory, "session-" + tabLocation.hashCode().toUInt().toString(16) + ".json").path
+        }
+        val opened: Opened = EditorWorkspace.open(
+            documentLocation = tabLocation,
+            recordLocation = recordLocation,
             seed = seed,
             storage = FileDocumentStorage(),
         )
+        val tabSession: EditorSession = EditorSession.open(
+            document = opened.document,
+            schema = schema,
+            record = opened.record ?: EditorSessionRecord(documentLocation = tabLocation),
+        )
+        EditorTab(
+            location = tabLocation,
+            workspace = opened.workspace,
+            session = tabSession,
+            preview = EditorPreview(
+                session = tabSession,
+                analyze = { BuiltinEngine.analyze(schema, it) },
+            ),
+            saver = WorkspaceSaver(opened.workspace) { LocalTime.now().withNano(0).toString() },
+            notice = opened.notice,
+        )
     }
-    val session: EditorSession = EditorSession.open(
-        document = opened.document,
-        schema = schema,
-        record = opened.record ?: EditorSessionRecord(documentLocation = location),
-    )
-    val preview = EditorPreview(
-        session = session,
-        analyze = { BuiltinEngine.analyze(schema, it) },
-    )
-    val saver = remember(opened.workspace) {
-        WorkspaceSaver(opened.workspace) { LocalTime.now().withNano(0).toString() }
+    val tabs: EditorTabs = EditorTabs(openTab(locations.first(), primary = true)).also { holder ->
+        for (extra in locations.drop(1)) holder.open(openTab(extra, primary = false))
     }
+    val session: EditorSession = tabs.active.value.session
+    val preview: EditorPreview = tabs.active.value.preview
+    val saver: WorkspaceSaver = tabs.active.value.saver
 
     // Installed before the window exists, so a crash in the first composition is recorded too.
     // A packaged launch has no terminal: the file is the only record, and the window shows it on
@@ -165,7 +191,13 @@ public fun main(args: Array<String>): Unit = application {
 
     Window(
         onCloseRequest = {
-            runBlocking { saver.save(session.document, session.selection.value) }
+            // Every open document gets its final write, not only the active one: a tab
+            // switched away from mid-keystroke still owes its last edit to disk.
+            runBlocking {
+                for (tab in tabs.tabs.value) {
+                    tab.saver.save(tab.session.document, tab.session.selection.value)
+                }
+            }
             exitApplication()
         },
         title = DesktopPlatformHost.window.title ?: "Lutter Editor — ${File(location).name}",
@@ -220,11 +252,12 @@ public fun main(args: Array<String>): Unit = application {
                         runtime = runtime,
                         save = EditorShellSave(
                             saver = saver,
-                            location = opened.workspace.documentLocation,
-                            notice = opened.notice,
+                            location = tabs.active.value.location,
+                            notice = tabs.active.value.notice,
                         ),
                         settings = Settings,
                         platform = DesktopPlatformHost,
+                        tabs = tabs,
                         locale = java.util.Locale.getDefault().toLanguageTag(),
                         resources = { document ->
                             DocumentResources(
