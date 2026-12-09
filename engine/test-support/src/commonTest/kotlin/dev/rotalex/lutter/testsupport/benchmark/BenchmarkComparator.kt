@@ -63,7 +63,7 @@ internal object BenchmarkComparator {
             }
             .groupBy({ it.first }, { it.second })
         return Scenario.values().mapNotNull { scenario ->
-            val values: List<Long> = byKey[BenchmarkBaseline.nanosKey(scenario)]?.sorted()
+            val values: List<Long>? = byKey[BenchmarkBaseline.nanosKey(scenario)]?.sorted()
             if (values.isNullOrEmpty()) null else scenario to values[values.size / 2]
         }.toMap()
     }
