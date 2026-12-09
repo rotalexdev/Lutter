@@ -2,7 +2,7 @@ package dev.rotalex.lutter.editor
 
 import dev.rotalex.lutter.editing.template.NodeTemplate
 import dev.rotalex.lutter.model.doc.Node
-import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
@@ -68,11 +68,16 @@ public object EditorClipboardPayload {
 
     private val json: Json = Json { ignoreUnknownKeys = true }
 
-    private val serializer: ListSerializer<Node> = ListSerializer(Node.serializer())
+    // A wrapper record rather than a bare list serializer: the payload is one object with
+    // one field, so the format reads as such and gains a place for future fields without a
+    // shape change. (The public list serializer is not on this module's classpath in the
+    // serialization version pinned here.)
+    @Serializable
+    private data class Payload(val nodes: List<Node>)
 
     /** [template] as clipboard text. An empty template encodes to an empty list. */
     public fun encode(template: NodeTemplate): String =
-        PREFIX + json.encodeToString(serializer, template.nodes)
+        PREFIX + json.encodeToString(Payload.serializer(), Payload(template.nodes))
 
     /**
      * The template [text] carries, or null when it carries none: wrong marker, undecodable
@@ -81,7 +86,7 @@ public object EditorClipboardPayload {
     public fun decode(text: String?): NodeTemplate? {
         if (text == null || !text.startsWith(PREFIX)) return null
         val nodes: List<Node> = runCatching {
-            json.decodeFromString(serializer, text.removePrefix(PREFIX))
+            json.decodeFromString(Payload.serializer(), text.removePrefix(PREFIX)).nodes
         }.getOrNull() ?: return null
         if (nodes.isEmpty()) return null
         val ids: Set<dev.rotalex.lutter.model.ids.NodeId> = nodes.map { it.id }.toSet()
