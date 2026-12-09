@@ -11,7 +11,7 @@ name: nightly
 # release.
 #
 # There is deliberately **no schedule**. The version is semantic and derived from the
-# conventional-commit subjects since the last stable tag (`scripts/release_version.py`:
+# conventional-commit subjects since the last stable tag (`scripts/release-version.sh`:
 # breaking bumps major — minor while 0.x — `feat` bumps minor, `fix`/`perf` patch), so a
 # nightly rebuild of an unchanged tree would republish the same number for the same
 # program. A promotion is the event that changes the artifacts; `workflow_dispatch` is how
@@ -70,8 +70,8 @@ jobs:
         id: version
         run: |
           git fetch --tags --quiet
-          python3 scripts/test_release_version.py
-          python3 scripts/release_version.py | tee -a "$GITHUB_OUTPUT"
+          bash scripts/test-release-version.sh
+          bash scripts/release-version.sh | tee -a "$GITHUB_OUTPUT"
 
   desktop:
     name: Editor on ${{ matrix.os }}
