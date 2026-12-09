@@ -45,6 +45,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 
 /**
  * The Lutter MCP server: the editing API as protocol tools, over the same public surface
@@ -91,7 +92,7 @@ internal object LutterMcp {
             name = "open",
             description = "Opens a document file (JSON, migrations applied) as the server's current document.",
             inputSchema = ToolSchema(
-                properties = McpSchemas.pathSchema("Path to the document JSON to open.").let { it["properties"] },
+                properties = (McpSchemas.pathSchema("Path to the document JSON to open.")["properties"] as? JsonObject),
                 required = listOf("path"),
             ),
             toolAnnotations = ToolAnnotations(readOnlyHint = true),
@@ -116,7 +117,7 @@ internal object LutterMcp {
         server.addTool(
             name = "validate",
             description = "Analyzes the open document (or the file at path) and returns every diagnostic.",
-            inputSchema = ToolSchema(properties = McpSchemas.pathSchema("Optional path; defaults to the open document.")["properties"]),
+            inputSchema = ToolSchema(properties = (McpSchemas.pathSchema("Optional path; defaults to the open document.")["properties"] as? JsonObject)),
             toolAnnotations = ToolAnnotations(readOnlyHint = true),
         ) { request ->
             runTool {
@@ -137,7 +138,7 @@ internal object LutterMcp {
         server.addTool(
             name = "generate",
             description = "Generates Kotlin sources for the open document (or the file at path), byte-identical to the CLI's generate.",
-            inputSchema = ToolSchema(properties = McpSchemas.pathSchema("Optional path; defaults to the open document.")["properties"]),
+            inputSchema = ToolSchema(properties = (McpSchemas.pathSchema("Optional path; defaults to the open document.")["properties"] as? JsonObject)),
             toolAnnotations = ToolAnnotations(readOnlyHint = true),
         ) { request ->
             runTool {
@@ -160,10 +161,11 @@ internal object LutterMcp {
                                 result.files.files.map { file: GeneratedFile ->
                                     buildJsonObject {
                                         put("path", file.path)
-                                        if (file.bytes == null) {
+                                        val bytes: ByteArray? = file.bytes
+                                        if (bytes == null) {
                                             put("content", file.content)
                                         } else {
-                                            put("bytes", file.bytes.size)
+                                            put("bytes", bytes.size)
                                         }
                                     }
                                 },
@@ -178,7 +180,7 @@ internal object LutterMcp {
             name = "plan",
             description = "Plans one intent (move, remove, setProperty, insert) against the open document and returns the Patch it would apply, with its inverse. Plans never mutate.",
             inputSchema = ToolSchema(
-                properties = McpSchemas.planIntentSchema(schema)["properties"],
+                properties = (McpSchemas.planIntentSchema(schema)["properties"] as? JsonObject),
                 required = listOf("kind"),
             ),
         ) { request ->
