@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.dp
 import dev.rotalex.lutter.builtins.compose.BuiltinEngine
 import dev.rotalex.lutter.builtins.compose.AssetsBundleRoot
 import dev.rotalex.lutter.builtins.compose.DocumentResources
+import dev.rotalex.lutter.editor.EditorTabs
+import dev.rotalex.lutter.editor.EditorTab
 import dev.rotalex.lutter.editor.EditorPreview
 import dev.rotalex.lutter.editor.EditorSession
 import dev.rotalex.lutter.editor.EditorSessionRecord
@@ -250,11 +252,27 @@ private fun EditorHost(
         )
     }
 
+    // One document today, behind the tabs holder anyway: the shell's multi-document
+    // path is then the same code the desktop runs, and a second document becomes a
+    // holder entry rather than a second shell.
+    val tab: EditorTab = remember(current, session, preview, saver) {
+        EditorTab(
+            location = current.workspace.documentLocation,
+            workspace = current.workspace,
+            session = session,
+            preview = preview,
+            saver = saver,
+            notice = current.notice,
+        )
+    }
+    val tabs: EditorTabs = remember(tab) { EditorTabs(tab) }
+
     EditorShell(
         session = session,
         preview = preview,
         runtime = runtime,
         save = save,
+        tabs = tabs,
         modifier = Modifier.fillMaxSize(),
         settings = settings,
         resources = resources,

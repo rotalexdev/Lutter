@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -19,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Code
@@ -81,6 +83,8 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import dev.rotalex.lutter.editor.Autosave
 import dev.rotalex.lutter.editor.EditorClipboard
+import dev.rotalex.lutter.editor.EditorTab
+import dev.rotalex.lutter.editor.EditorTabs
 import dev.rotalex.lutter.editor.CanvasBox
 import dev.rotalex.lutter.editor.CommandRegistry
 import dev.rotalex.lutter.editor.EditorCommandState
@@ -170,11 +174,32 @@ public fun EditorShell(
     resources: (UiDocument) -> ResourceProvider = { ResourceProvider.Empty },
     platform: PlatformHost = PlatformHost.None,
     locale: String = "en",
+    tabs: EditorTabs? = null,
 ) {
+    // With tabs, the active tab supplies session, preview and save state for everything
+    // below: the parameters stay the host's first tab (kept for callers that never open a
+    // second document), and switching tabs re-keys the `remember(session)` blocks under
+    // this line onto the newly active document. The unbounded parameters remain the
+    // fallback when no holder is passed.
+    val activeTab: EditorTab? = tabs?.active?.collectAsState()?.value
+    val session: EditorSession = activeTab?.session ?: session
+    val preview: EditorPreview = activeTab?.preview ?: preview
+    val save: EditorShellSave? = activeTab?.let { tab ->
+        EditorShellSave(saver = tab.saver, location = tab.location, notice = tab.notice)
+    } ?: save
     val preferences: EditorSettings by settings.settings.collectAsState()
     // Off means the frame writes nothing on its own, so it must offer the write: an editor that
     // silently stopped saving would be losing work with a switch's worth of ceremony.
-    if (save != null && preferences.autosave) Autosave(session = session, saver = save.saver)
+    // With tabs every open document autosaves on its own subscription, active or not —
+    // switching away must not strand the previous document unwritten in memory.
+    if (tabs != null) {
+        val allTabs: List<EditorTab> by tabs.tabs.collectAsState()
+        if (preferences.autosave) {
+            for (tab in allTabs) Autosave(session = tab.session, saver = tab.saver)
+        }
+    } else if (save != null && preferences.autosave) {
+        Autosave(session = session, saver = save.saver)
+    }
     FollowPreview(preview)
 
     val selection: EditorSelection by session.selection.collectAsState()
@@ -399,12 +424,16 @@ public fun EditorShell(
                     }
                 },
             ) { padding ->
+                Column(Modifier.fillMaxSize().padding(padding)) {
+                if (tabs != null) {
+                    DocumentTabBar(tabs = tabs)
+                }
                 NavDisplay(
                     backStack = backStack,
                     // Back at the root returns `false` and the platform closes the window; the
                     // frame never pops its own last entry.
                     onBack = { backStack.pop() },
-                    modifier = Modifier.fillMaxSize().padding(padding),
+                    modifier = Modifier.weight(1f),
                     entryProvider = entryProvider {
                         entry<EditorRoute> {
                             when (windowClass) {
@@ -473,6 +502,7 @@ public fun EditorShell(
                         }
                     },
                 )
+                }
             }
         }
 
@@ -630,6 +660,53 @@ internal fun removesHostAfter(cause: Throwable?, visible: Boolean): Boolean =
 
 /** The leading-edge navigation a window with a desk under it shows. */
 @Composable
+/**
+ * The open documents, one chip each, above the panes.
+ *
+ * A chip is the document's file name (the status line's own spelling, [documentLabel]) and
+ * a close cross when more than one document is open — the last tab cannot close, because
+ * the workspace model always has exactly one answer to "where does this save" (see
+ * [EditorTabs.close]). The active chip carries the secondary container, the same filled
+ * treatment the mockups draw for a selected tab.
+ */
+@Composable
+private fun DocumentTabBar(tabs: EditorTabs) {
+    val all: List<EditorTab> by tabs.tabs.collectAsState()
+    val active: EditorTab by tabs.active.collectAsState()
+    Row(
+        modifier = Modifier.fillMaxWidth().testTag("editor-tabs").padding(horizontal = 8.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        for (tab in all) {
+            val selected: Boolean = tab.location == active.location
+            Surface(
+                onClick = { tabs.activate(tab.location) },
+                shape = RoundedCornerShape(8.dp),
+                color = if (selected) {
+                    MaterialTheme.colorScheme.secondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceVariant
+                },
+                modifier = Modifier.testTag("tab:${tab.location}"),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = documentLabel(tab.location),
+                        modifier = Modifier.padding(start = 10.dp, end = if (all.size > 1) 2.dp else 10.dp, top = 6.dp, bottom = 6.dp),
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                    )
+                    if (all.size > 1) {
+                        IconButton(onClick = { tabs.close(tab.location) }, modifier = Modifier.size(28.dp)) {
+                            Icon(Icons.Filled.Close, contentDescription = "Close ${documentLabel(tab.location)}", modifier = Modifier.size(16.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 private fun PrimaryRail(current: NavKey, onSelect: (NavKey) -> Unit) {
     NavigationRail(modifier = Modifier.fillMaxHeight()) {
         Spacer(Modifier.height(LutterSpacing.sm))
