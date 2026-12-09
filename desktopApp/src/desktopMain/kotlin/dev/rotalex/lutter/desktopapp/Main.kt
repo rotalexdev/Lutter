@@ -173,7 +173,7 @@ public fun main(args: Array<String>): Unit = application {
                 analyze = { BuiltinEngine.analyze(schema, it) },
             ),
             saver = WorkspaceSaver(opened.workspace) { LocalTime.now().withNano(0).toString() },
-            notice = tabs.active.value.notice,
+            notice = opened.notice,
         )
     }
     val tabs: EditorTabs = EditorTabs(openTab(locations.first(), primary = true)).also { holder ->
