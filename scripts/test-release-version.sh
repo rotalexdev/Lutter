@@ -65,5 +65,9 @@ out=$(compute_versions "0.1.0" 640 2 feat)
 assert_eq "0.2.0-alpha.2" "$(field nightly_version "$out")" "nightly over candidate"
 assert_eq "0.2.0" "$(field base_version "$out")" "base is candidate"
 
+# promotion_version: the squash-title channel
+assert_eq "0.1.0" "$(promotion_version 'chore(release): promote dev to main as v0.1.0 (#309)')" "token read from title"
+assert_eq "" "$(promotion_version 'chore(release): promote dev to main (#309)')" "no token, no version"
+
 echo "release-version: $checks checks, $failures failures"
 [ "$failures" -eq 0 ]
