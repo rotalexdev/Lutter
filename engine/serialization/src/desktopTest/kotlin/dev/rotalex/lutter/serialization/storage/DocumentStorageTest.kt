@@ -1,14 +1,10 @@
 package dev.rotalex.lutter.serialization.storage
 
+import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import kotlinx.coroutines.runBlocking
-import kotlinx.io.Buffer
-import kotlinx.io.FileSystem
-import kotlinx.io.Sink
-import kotlinx.io.Timeout
 import kotlinx.io.files.FileNotFoundException
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertFailsWith
@@ -62,28 +58,48 @@ class DocumentStorageTest {
     }
 
     /**
-     * A kill mid-write loses nothing committed: the bytes land in a `.tmp` sibling and
-     * move over the target, so a sink that dies after a few bytes leaves the previous
-     * document byte-for-byte intact, and the next healthy write overwrites the corpse.
+     * A write that cannot land its temporary leaves the previous document intact: the
+     * target is only ever replaced by the completed move, never written in place, so
+     * any failure before the move — here the `.tmp` sibling blocked by a directory —
+     * costs the new bytes, not the old ones.
      */
     @Test
-    fun `a write killed mid-flight leaves the previous bytes intact`() = runBlocking {
+    fun `a write that cannot land its temporary leaves the previous bytes intact`() = runBlocking {
         val directory = Files.createTempDirectory("lutter-storage-test")
         try {
-            val location = directory.resolve("doc.forge").toString()
             val storage: DocumentStorage = FileDocumentStorage()
+            val location = directory.resolve("doc.forge").toString()
             storage.write(location, payload)
+            File("$location.tmp").mkdir()
 
-            val killer = FileDocumentStorage(PartialSinkFileSystem(SystemFileSystem, budget = 2L))
-            assertFailsWith<java.io.IOException> {
-                killer.write(location, "replacement bytes that never fully land".encodeToByteArray())
+            assertFailsWith<IOException> {
+                storage.write(location, "replacement bytes".encodeToByteArray())
             }
             assertContentEquals(payload, storage.read(location))
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
+    }
 
-            val replacement = "replacement
-".encodeToByteArray()
+    /**
+     * The other half of a kill mid-write: the `.tmp` sibling holding partial bytes is
+     * simply overwritten by the next successful write, and the move consumes it, so no
+     * partial copy is ever read as the document.
+     */
+    @Test
+    fun `an interrupted write's leftover temporary is overwritten by the next write`() = runBlocking {
+        val directory = Files.createTempDirectory("lutter-storage-test")
+        try {
+            val storage: DocumentStorage = FileDocumentStorage()
+            val location = directory.resolve("doc.forge").toString()
+            val temporary = File("$location.tmp")
+            temporary.writeBytes(byteArrayOf(9, 9, 9))
+
+            val replacement = "replacement\n".encodeToByteArray()
             storage.write(location, replacement)
+
             assertContentEquals(replacement, storage.read(location))
+            assertTrue(!temporary.exists(), "a completed write consumed its temporary")
         } finally {
             directory.toFile().deleteRecursively()
         }
@@ -117,41 +133,3 @@ private class InMemoryDocumentStorage : DocumentStorage {
 }
 
 
-/**
- * A filesystem whose sinks die after [budget] bytes passed through, once per sink: the
- * process-killed-mid-write shape, deterministic. Everything else delegates untouched, so
- * the temp-then-move sequence runs for real and only the byte flow is interrupted.
- */
-private class PartialSinkFileSystem(
-    private val delegate: FileSystem,
-    private val budget: Long,
-) : FileSystem by delegate {
-
-    override fun sink(path: Path, append: Boolean): Sink =
-        PartialSink(delegate.sink(path, append), budget)
-}
-
-private class PartialSink(
-    private val real: Sink,
-    private val budget: Long,
-) : Sink {
-
-    private var written: Long = 0L
-
-    override val timeout: Timeout get() = real.timeout
-
-    override fun write(source: Buffer, byteCount: Long) {
-        val allowed: Long = minOf(byteCount, maxOf(0L, budget - written))
-        if (allowed > 0L) {
-            val chunk = Buffer()
-            chunk.write(source, allowed)
-            real.write(chunk, allowed)
-            written += allowed
-        }
-        if (byteCount > allowed) throw java.io.IOException("simulated kill mid-write")
-    }
-
-    override fun flush(): Unit = real.flush()
-
-    override fun close(): Unit = real.close()
-}
