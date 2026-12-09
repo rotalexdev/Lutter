@@ -386,6 +386,7 @@ public fun EditorShell(
                                 column =
                                     if (column == RightColumn.Diagnostics) RightColumn.Inspector else RightColumn.Diagnostics
                             },
+                            compact = compact,
                             windowClass = pinnedWindowClass,
                             onWindowClass = { pinnedWindowClass = it },
                         )
@@ -800,6 +801,7 @@ private fun EditorTopBar(
     onActions: () -> Unit,
     onStates: () -> Unit,
     onDiagnostics: () -> Unit,
+    compact: Boolean,
     windowClass: EditorWindowClass?,
     onWindowClass: (EditorWindowClass?) -> Unit,
 ) {
@@ -840,8 +842,12 @@ private fun EditorTopBar(
             IconButton(onClick = onStates, modifier = Modifier.testTag("states-toggle")) {
                 Icon(Icons.Filled.DataObject, contentDescription = "State")
             }
-            IconButton(onClick = onDiagnostics, modifier = Modifier.testTag("diagnostics-toggle")) {
-                Icon(Icons.Filled.Warning, contentDescription = "Diagnostics")
+            // Compact has no right column for the panel to open in, and its bar is already
+            // full: one more action there pushes the overflow menu off-screen entirely.
+            if (!compact) {
+                IconButton(onClick = onDiagnostics, modifier = Modifier.testTag("diagnostics-toggle")) {
+                    Icon(Icons.Filled.Warning, contentDescription = "Diagnostics")
+                }
             }
             // The list is reachable without a keyboard, because a phone has no modifier key: the
             // same button that opens it on a desk is the only way in on Android.
