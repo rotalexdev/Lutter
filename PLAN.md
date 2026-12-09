@@ -3020,7 +3020,7 @@ The MVP is complete only when **all** items are demonstrably true (CI evidence i
 
 - [x] Generated code is byte-identical across runs, across operating systems, and across the engine targets (Desktop, Android) for all golden fixtures (`DeterminismTest`, `check`).
 - [x] Permutation tests (different construction orders) yield identical bytes/diagnostics/generated files (`PermutationTest`).
-- [ ] Generated code **compiles** for every conformance fixture as a real Gradle module compile, and the nightly fuzz batch of ≥ 200 random valid documents compiles with zero errors (`:integration:generated-compile:desktopTest`, nightly job).
+- [x] Generated code **compiles** for every conformance fixture as a real Gradle module compile, and the nightly fuzz batch of ≥ 200 random valid documents compiles with zero errors (`:integration:generated-compile:desktopTest`, nightly job; first scheduled green 2026-12-09 on the promoted `main`, run 48345877333).
 - [x] Runtime and generated code have the same semantics: semantics dumps equal for all conformance fixtures, interaction scripts produce equal dumps, and Desktop pixel comparison has zero difference (`ConformanceTest` — its pixel row compares raw `IntArray` bytes over every fixture).
 - [x] The expression corpus (≥ 150 cases) passes in the interpreter and in compiled generated code (`ExpressionCorpusTest`).
 - [x] Coverage checks pass: every `ComponentSpec` has a renderer and a valid binding; every enum entry has a runtime mapping and Kotlin symbol; every `FunctionSpec` has an impl; every `ActionSpec` has a handler and an emitter (`CoverageTests`).
