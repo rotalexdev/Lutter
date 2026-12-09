@@ -6,6 +6,7 @@ import dev.rotalex.lutter.editor.EditorWorkspace
 import dev.rotalex.lutter.editor.Opened
 import dev.rotalex.lutter.editor.toRecord
 import dev.rotalex.lutter.model.doc.UiDocument
+import dev.rotalex.lutter.serialization.storage.FileDocumentStorage
 import dev.rotalex.lutter.serialization.JsonDocumentCodec
 import java.io.File
 import java.nio.file.Files
@@ -52,7 +53,7 @@ class EditorWorkspaceTest {
         documentLocation = document,
         recordLocation = record,
         seed = seed(),
-        storage = AtomicDocumentStorage(),
+        storage = FileDocumentStorage(),
     )
 
     @Test
