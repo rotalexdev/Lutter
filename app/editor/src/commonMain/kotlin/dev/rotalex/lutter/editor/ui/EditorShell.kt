@@ -226,12 +226,6 @@ public fun EditorShell(
         remember(session, measured, density, clipboard) {
             EditorCommandState(session, measured, pxToDp = 1f / density, clipboard = clipboard)
         }
-    // A diagnostics row click selects what the finding names and shows the inspector on
-    // it; a finding naming nothing this document holds leaves both alone.
-    val onDiagnosticSelect: (Diagnostic) -> Unit = { diagnostic ->
-        if (session.selectDiagnostic(diagnostic)) column = RightColumn.Inspector
-    }
-    // The command palette and what it has run lately. Recents are the session's: which command a
     // person reached for last is not a fact about the document, and it must not enter the history.
     var commandsOpen: Boolean by remember { mutableStateOf(false) }
     var recents: List<String> by remember { mutableStateOf(emptyList()) }
@@ -249,6 +243,13 @@ public fun EditorShell(
     // same answer to the same question (D39), so a second flag would be a second state to keep in
     // step.
     var column: RightColumn by remember { mutableStateOf(RightColumn.Inspector) }
+
+    // A diagnostics row click selects what the finding names and shows the inspector on
+    // it; a finding naming nothing this document holds leaves both alone.
+    val onDiagnosticSelect: (Diagnostic) -> Unit = { diagnostic ->
+        if (session.selectDiagnostic(diagnostic)) column = RightColumn.Inspector
+    }
+    // The command palette and what it has run lately. Recents are the session's: which command a
     // Null means "whatever the window is". The toolbar can pin another class so the compact
     // sheets are reachable on a desk and a test can see an arrangement the window has no room
     // for, which is the whole reason the class is a value and not a platform answer (D39).
