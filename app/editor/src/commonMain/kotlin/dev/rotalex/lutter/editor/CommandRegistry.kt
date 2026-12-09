@@ -1,5 +1,7 @@
 package dev.rotalex.lutter.editor
 
+import dev.rotalex.lutter.editing.command.CommandResult
+
 import androidx.compose.ui.input.key.Key
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.index.DocumentIndex
@@ -84,6 +86,33 @@ internal object CommandRegistry {
         enabled = { it.canRedo },
         reason = { "There is nothing to redo." },
         run = { state -> state.session.redo() },
+    )
+
+    private val copySelection: EditorCommand = EditorCommand(
+        id = "edit.copy",
+        title = "Copy selection",
+        shortcuts = listOf(Shortcut(Key.C, ctrl = true), Shortcut(Key.C, meta = true)),
+        enabled = { it.targets.isNotEmpty() },
+        reason = { "Select a node to copy." },
+        run = { state -> state.session.copySelection(state.clipboard) },
+    )
+
+    private val cutSelection: EditorCommand = EditorCommand(
+        id = "edit.cut",
+        title = "Cut selection",
+        shortcuts = listOf(Shortcut(Key.X, ctrl = true), Shortcut(Key.X, meta = true)),
+        enabled = { it.targets.isNotEmpty() },
+        reason = { "Select a node to cut." },
+        run = { state -> state.session.cutSelection(state.clipboard) is CommandResult.Ok },
+    )
+
+    private val pasteClipboard: EditorCommand = EditorCommand(
+        id = "edit.paste",
+        title = "Paste",
+        shortcuts = listOf(Shortcut(Key.V, ctrl = true), Shortcut(Key.V, meta = true)),
+        enabled = { EditorClipboardPayload.decode(it.clipboard.readText()) != null },
+        reason = { "The clipboard holds no editor subtree to paste." },
+        run = { state -> state.session.paste(state.clipboard) is CommandResult.Ok },
     )
 
     private val deleteSelection: EditorCommand = EditorCommand(
@@ -276,6 +305,9 @@ internal object CommandRegistry {
     val all: List<EditorCommand> = listOf(
         undo,
         redo,
+        copySelection,
+        cutSelection,
+        pasteClipboard,
         deleteSelection,
         duplicateSelection,
         nudgeLeft,

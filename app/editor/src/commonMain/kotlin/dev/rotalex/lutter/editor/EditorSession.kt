@@ -3,6 +3,7 @@ package dev.rotalex.lutter.editor
 import dev.rotalex.lutter.editing.DocumentController
 import dev.rotalex.lutter.editing.command.Command
 import dev.rotalex.lutter.editing.command.CommandResult
+import dev.rotalex.lutter.editing.command.EditCodes
 import dev.rotalex.lutter.editing.patch.Patch
 import dev.rotalex.lutter.editing.patch.PatchOp
 import dev.rotalex.lutter.editing.policy.DropTarget
@@ -10,6 +11,8 @@ import dev.rotalex.lutter.editing.policy.DropTargets
 import dev.rotalex.lutter.editing.template.IdRemapper
 import dev.rotalex.lutter.editing.template.NodeTemplate
 import dev.rotalex.lutter.model.diagnostic.Diagnostic
+import dev.rotalex.lutter.model.diagnostic.Severity
+import dev.rotalex.lutter.model.diagnostic.DiagnosticLocation
 import dev.rotalex.lutter.model.doc.StateDecl
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.expr.PropertyValue
@@ -234,6 +237,108 @@ public class EditorSession(
         reconcile()
         return outcome
     }
+
+    /**
+     * The selected nodes that still exist, in selection order: what copy and cut capture.
+     *
+     * Filtered against the table for the same reason [selectNodes] filters: a selection is a
+     * snapshot, and by the time a command runs its nodes may be gone.
+     */
+    private fun selectionIds(): List<NodeId> = when (val current = selectionFlow.value) {
+        is EditorSelection.Node -> listOf(current.id)
+        is EditorSelection.Nodes -> current.ids.toList()
+        else -> emptyList()
+    }.filter { it in document.nodes }
+
+    /**
+     * Copies the selection's subtrees onto [clipboard] as a platform payload.
+     *
+     * [NodeTemplate.capture] is the same capture the palette and duplicate paths build from,
+     * so a pasted subtree is shaped exactly like an inserted one; [IdRemapper] at paste time
+     * is what keeps the copies' ids distinct (§6.2), here or in another window's document.
+     *
+     * @return false when nothing is selected (or nothing selected still exists); the clipboard
+     *   is left untouched, so an empty copy never evicts a payload someone meant to paste.
+     */
+    public fun copySelection(clipboard: EditorClipboard): Boolean {
+        val ids: List<NodeId> = selectionIds()
+        if (ids.isEmpty()) return false
+        clipboard.writeText(EditorClipboardPayload.encode(NodeTemplate.capture(document, ids)))
+        return true
+    }
+
+    /**
+     * Copies the selection onto [clipboard] and removes it, as one undo step ([remove]'s).
+     *
+     * A cut that copies nothing is a refusal, not airmail: with no selection there is nothing
+     * to lift, and the answer says so instead of deleting the clipboard's previous contents
+     * by omission.
+     */
+    public fun cutSelection(clipboard: EditorClipboard): CommandResult {
+        val ids: List<NodeId> = selectionIds()
+        if (ids.isEmpty()) {
+            return clipboardRefusal("Nothing is selected to cut.")
+        }
+        clipboard.writeText(EditorClipboardPayload.encode(NodeTemplate.capture(document, ids)))
+        return remove(ids.toSet())
+    }
+
+    /**
+     * Pastes [clipboard]'s payload after the selection, selected once it lands.
+     *
+     * The target is the selected node's own slot position first (a paste beside what you
+     * copied is the gesture every editor teaches), and [DropTargets.forNode]'s first answer
+     * otherwise. Either way the planner still runs: a payload the slot refuses comes back
+     * rejected with the planner's reasons, identical to the keyboard insert path. Text the
+     * clipboard holds that no editor wrote — no marker, undecodable, unclosed — is a refusal
+     * naming that, never a guess at intent.
+     */
+    public fun paste(clipboard: EditorClipboard): CommandResult {
+        val template: NodeTemplate = EditorClipboardPayload.decode(clipboard.readText())
+            ?: return clipboardRefusal("The clipboard holds no editor subtree to paste.")
+        val remapped: NodeTemplate = IdRemapper(document, ids).remap(template.nodes)
+        val root: dev.rotalex.lutter.model.doc.Node = remapped.root
+            ?: return clipboardRefusal("The clipboard subtree is empty.")
+        val target: DropTarget = pasteTarget(root.type)
+            ?: return clipboardRefusal("There is nowhere in this document to paste '${root.type}'.")
+        val result: CommandResult = dispatch(
+            Command.InsertNode(parent = target.parent, slot = target.slot, index = target.index, subtree = remapped),
+        )
+        if (result is CommandResult.Ok) {
+            val inserted: NodeId? = result.patch.ops
+                .filterIsInstance<PatchOp.InsertNodes>()
+                .firstOrNull()?.nodes?.firstOrNull()?.id
+            if (inserted != null) selectionFlow.value = EditorSelection.Node(inserted)
+        }
+        return result
+    }
+
+    /** Where a paste lands: after the selection when it has a parent slot, else the first legal drop. */
+    private fun pasteTarget(rootType: ComponentType): DropTarget? {
+        val primary: NodeId? = selectionIds().firstOrNull()
+        if (primary != null) {
+            val parent: ParentRef? = DocumentIndex(document).parentOf(primary)
+            if (parent != null) return DropTarget(parent.parentId, parent.slot, parent.index + 1)
+        }
+        return DropTargets.forNode(document, schema, rootType).firstOrNull()
+    }
+
+    /**
+     * A clipboard refusal. The code is [EditCodes.EmptySubtree] for all three shapes — nothing
+     * selected to cut, no template on the clipboard, nowhere to paste one — because the
+     * `edit.*` catalog is closed over what planners produce (CommandLegalityTest counts it),
+     * and a session-level clipboard refusal is not a planner's to give. The message carries
+     * which shape it was; the code carries that nothing was placed.
+     */
+    private fun clipboardRefusal(message: String): CommandResult.Rejected =
+        CommandResult.Rejected(
+            listOf(
+                Diagnostic(
+                    Severity.Error, EditCodes.EmptySubtree, DiagnosticLocation(), message,
+                    emptyMap(),
+                ),
+            ),
+        )
 
     /**
      * One step back through the history, with the selection reconciled.
