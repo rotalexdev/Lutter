@@ -80,6 +80,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import dev.rotalex.lutter.editor.Autosave
+import dev.rotalex.lutter.editor.EditorClipboard
 import dev.rotalex.lutter.editor.CanvasBox
 import dev.rotalex.lutter.editor.CommandRegistry
 import dev.rotalex.lutter.editor.EditorCommandState
@@ -190,9 +191,10 @@ public fun EditorShell(
     val density: Float = LocalDensity.current.density
     // The chrome asks the registry instead of the session, so a button and its shortcut cannot
     // disagree about whether a command can run (D41).
+    val clipboard: EditorClipboard = rememberEditorClipboard()
     val commandState: EditorCommandState =
-        remember(session, measured, density) {
-            EditorCommandState(session, measured, pxToDp = 1f / density)
+        remember(session, measured, density, clipboard) {
+            EditorCommandState(session, measured, pxToDp = 1f / density, clipboard = clipboard)
         }
     // The command palette and what it has run lately. Recents are the session's: which command a
     // person reached for last is not a fact about the document, and it must not enter the history.

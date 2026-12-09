@@ -17,6 +17,13 @@ internal class EditorCommandState(
     val session: EditorSession,
     val boxes: Map<NodeId, CanvasBox> = emptyMap(),
     val pxToDp: Float = 1f,
+    /**
+     * Where copy, cut and paste move subtrees through. Injected rather than read from a
+     * composable inside the registry, because a command that reached for `LocalClipboard`
+     * itself could only be proven in a window; the shell supplies the platform clipboard and
+     * tests supply [MemoryEditorClipboard], and both answer the same two questions.
+     */
+    val clipboard: EditorClipboard = MemoryEditorClipboard(),
 ) {
 
     /** The document as the session holds it. */

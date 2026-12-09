@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.rotalex.lutter.analysis.resolved.ResolvedDocument
 import dev.rotalex.lutter.editor.CommandRegistry
+import dev.rotalex.lutter.editor.EditorClipboard
 import dev.rotalex.lutter.editor.EditorCommand
 import dev.rotalex.lutter.editor.EditorCommandState
 import dev.rotalex.lutter.editing.policy.DropTarget
@@ -447,6 +448,7 @@ private fun EditorCanvas(
     }
 
     val keyboardFocus: FocusRequester = remember { FocusRequester() }
+    val clipboard: EditorClipboard = rememberEditorClipboard()
 
     /**
      * Focus on arrival, so the arrows work without a click first: the canvas is the one thing in
@@ -476,6 +478,7 @@ private fun EditorCanvas(
             session = session,
             boxes = bounds.mapValues { (_, box) -> box.toBox() },
             pxToDp = 1f / density.density,
+            clipboard = clipboard,
         )
         if (!command.enabled(state)) return false
         return command.run(state)
