@@ -91,7 +91,7 @@ class EditorClipboardTest {
         assertTrue(result is CommandResult.Rejected, "foreign text is refused: $result")
         assertEquals(
             dev.rotalex.lutter.editing.command.EditCodes.EmptySubtree,
-            (result as CommandResult.Rejected).reasons.single().code,
+            result.reasons.single().code,
         )
         assertEquals(listOf(LEAF), session.document.nodes[ROOT]?.slots?.get(CHILDREN))
     }
