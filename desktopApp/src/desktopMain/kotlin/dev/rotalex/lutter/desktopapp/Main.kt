@@ -20,6 +20,7 @@ import dev.rotalex.lutter.builtins.compose.BuiltinEngine
 import dev.rotalex.lutter.builtins.compose.DesktopPlatformHost
 import dev.rotalex.lutter.builtins.compose.DirectoryBundleRoot
 import dev.rotalex.lutter.builtins.compose.DocumentResources
+import dev.rotalex.lutter.serialization.storage.FileDocumentStorage
 import dev.rotalex.lutter.editor.EditorPreview
 import dev.rotalex.lutter.editor.EditorSession
 import dev.rotalex.lutter.editor.ui.CrashReportScreen
@@ -140,7 +141,7 @@ public fun main(args: Array<String>): Unit = application {
             documentLocation = location,
             recordLocation = File(directory, SESSION_FILE).path,
             seed = seed,
-            storage = AtomicDocumentStorage(),
+            storage = FileDocumentStorage(),
         )
     }
     val session: EditorSession = EditorSession.open(
