@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -83,6 +84,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import dev.rotalex.lutter.editor.Autosave
 import dev.rotalex.lutter.editor.EditorClipboard
+import dev.rotalex.lutter.editor.documentLabel
 import dev.rotalex.lutter.editor.EditorTab
 import dev.rotalex.lutter.editor.EditorTabs
 import dev.rotalex.lutter.editor.CanvasBox
@@ -659,7 +661,6 @@ internal fun removesHostAfter(cause: Throwable?, visible: Boolean): Boolean =
     cause == null && !visible
 
 /** The leading-edge navigation a window with a desk under it shows. */
-@Composable
 /**
  * The open documents, one chip each, above the panes.
  *
@@ -707,6 +708,7 @@ private fun DocumentTabBar(tabs: EditorTabs) {
     }
 }
 
+@Composable
 private fun PrimaryRail(current: NavKey, onSelect: (NavKey) -> Unit) {
     NavigationRail(modifier = Modifier.fillMaxHeight()) {
         Spacer(Modifier.height(LutterSpacing.sm))
