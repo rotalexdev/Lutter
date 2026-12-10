@@ -14,8 +14,11 @@ import kotlinx.serialization.json.intOrNull
  * a step owns only the keys it rewrites.
  */
 public interface Migration {
+    /** The `schemaVersion` this step reads. */
     public val from: Int
+    /** The `schemaVersion` it produces (`from + 1` for every registered step). */
     public val to: Int
+    /** The payload rewritten one version forward. */
     public fun apply(payload: JsonObject): JsonObject
 }
 

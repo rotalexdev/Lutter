@@ -35,7 +35,10 @@ public data class DecodeOptions(public val lenient: Boolean = false)
  * [warnings] stay strings because diagnosis consults the schema, which this module cannot.
  */
 public data class DecodeResult(
+    /** The decoded document, at the current schema version. */
     public val document: UiDocument,
+    /** The version the input named when migrations carried it forward; null when current. */
     public val migratedFrom: Int? = null,
+    /** Non-fatal notes (strings: diagnosis needs the schema, which this module cannot consult). */
     public val warnings: List<String> = emptyList(),
 )
