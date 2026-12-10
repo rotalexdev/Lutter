@@ -4,8 +4,11 @@ import dev.rotalex.lutter.model.diagnostic.Diagnostic
 
 /** One emitted file: its path under the generated root, and its full text or raw bytes. */
 public data class GeneratedFile(
+    /** Path under the generated root. */
     public val path: String,
+    /** The file's text; empty when [bytes] carries raw content instead. */
     public val content: String,
+    /** Raw bytes for non-text files; null for text. */
     public val bytes: ByteArray? = null,
 ) {
     public constructor(path: String, bytes: ByteArray) : this(path, "", bytes)
@@ -51,7 +54,9 @@ public class GeneratedFiles(files: List<GeneratedFile>) {
  * Empty files with errors is the refusal: the generator never emits half a screen.
  */
 public data class CodegenResult(
+    /** The emitted files; empty when [diagnostics] carries an error. */
     public val files: GeneratedFiles,
+    /** Every finding; non-empty without files is the refusal. */
     public val diagnostics: List<Diagnostic>,
 )
 
