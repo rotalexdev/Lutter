@@ -10,6 +10,8 @@ import dev.rotalex.lutter.model.ids.NodeId
  * arrives without one and the host attributes it to the event it was handling.
  */
 public data class RuntimeDiagnostic(
+    /** What failed, in the host's terms. */
     public val message: String,
+    /** The node it failed at; null when an action raised it without one. */
     public val nodeId: NodeId? = null,
 )
