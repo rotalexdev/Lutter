@@ -255,7 +255,7 @@ private fun EditorHost(
     val hostPreferences: EditorSettings by settings.settings.collectAsState()
     DisposableEffect(hostPreferences.mcpHttp, schema) {
         val engine = if (hostPreferences.mcpHttp) {
-            io.ktor.server.engine.embeddedServer(io.ktor.server.cio.CIO, host = "127.0.0.1", port = MCP_HTTP_PORT) {
+            io.ktor.server.engine.embeddedServer(io.ktor.server.cio.CIO, host = "127.0.0.1", port = MainActivity.MCP_HTTP_PORT) {
                 mcpStreamableHttp {
                     LutterMcp.createServer(schema)
                 }
