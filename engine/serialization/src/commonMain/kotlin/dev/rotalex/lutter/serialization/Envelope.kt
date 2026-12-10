@@ -20,9 +20,13 @@ public const val FORMAT_ID: String = "forge.ui-document"
  */
 @Serializable
 public data class Envelope(
+    /** The format id (`forge.ui-document`); a mismatch is an error, never a guess. */
     public val format: String,
+    /** Envelope layout version (moves rarely; see `FORMAT_VERSION`). */
     public val formatVersion: Int,
+    /** Payload schema version (owned by the migration chain). */
     public val schemaVersion: Int,
+    /** The document itself. */
     public val payload: UiDocument,
 )
 
@@ -34,7 +38,9 @@ public data class Envelope(
  * numbers so the message never has to be parsed.
  */
 public class UnsupportedFutureVersion public constructor(
+    /** The `schemaVersion` the payload named. */
     public val found: Int,
+    /** The newest version this engine reads. */
     public val supported: Int,
 ) : SerializationException("unsupported schemaVersion $found (supported $supported)")
 
