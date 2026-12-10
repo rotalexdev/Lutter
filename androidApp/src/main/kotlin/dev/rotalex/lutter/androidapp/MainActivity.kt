@@ -59,6 +59,9 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** Loopback port the MCP-HTTP host serves on while the setting is on. */
+private const val MCP_HTTP_PORT: Int = 8321
+
 /**
  * The Android entry point (PLAN §32 Phase 17 P6): a window around the shared editor frame.
  *
@@ -169,8 +172,6 @@ public class MainActivity : ComponentActivity() {
         /** The trace of the last uncaught exception, read on the launch after it. */
         const val CRASH_FILE: String = "crash.txt"
 
-        /** Loopback port the MCP-HTTP host serves on while the setting is on. */
-        const val MCP_HTTP_PORT: Int = 8321
     }
 }
 
@@ -255,7 +256,7 @@ private fun EditorHost(
     val hostPreferences: EditorSettings by settings.settings.collectAsState()
     DisposableEffect(hostPreferences.mcpHttp, schema) {
         val engine = if (hostPreferences.mcpHttp) {
-            io.ktor.server.engine.embeddedServer(io.ktor.server.cio.CIO, host = "127.0.0.1", port = MainActivity.MCP_HTTP_PORT) {
+            io.ktor.server.engine.embeddedServer(io.ktor.server.cio.CIO, host = "127.0.0.1", port = MCP_HTTP_PORT) {
                 mcpStreamableHttp {
                     LutterMcp.createServer(schema)
                 }
