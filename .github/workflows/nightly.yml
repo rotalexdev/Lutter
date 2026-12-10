@@ -94,9 +94,22 @@ jobs:
             channel_args=(--channel nightly)
           fi
           git log --format=%s "$range" | bash scripts/release-version.sh --base "$base" "${channel_args[@]}" --format actions >> "$GITHUB_OUTPUT"
+          # The stable body (only): subjects of the same `dev` range the version came
+          # from, grouped by kind. Nightly never reads this file.
+          if [ "$channel" = "stable" ]; then
+            git log --format=%s "$range" | bash scripts/changelog.sh > changelog-body.md
+          fi
           version=$(grep '^version=' "$GITHUB_OUTPUT" | tail -n1 | cut -d= -f2-)
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
           echo "target=$target" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the stable changelog
+        if: steps.derive.outputs.channel == 'stable'
+        uses: actions/upload-artifact@v4
+        with:
+          name: changelog
+          path: changelog-body.md
+          if-no-files-found: ignore
 
   desktop:
     name: Editor on ${{ matrix.os }}
@@ -229,6 +242,12 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      - name: Fetch the stable changelog
+        if: needs.version.outputs.channel == 'stable'
+        uses: actions/download-artifact@v4
+        with:
+          name: changelog
+          path: .
       - name: Name the files
         run: |
           set -euo pipefail
@@ -275,6 +294,10 @@ jobs:
           fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" publish/* --clobber
+          elif [ "$CHANNEL" = "stable" ] && [ -f changelog-body.md ]; then
+            # Stable notes come from the `dev` subject range above, not from GitHub's
+            # --generate-notes (which would only see the squash commit on `main`).
+            gh release create "$TAG" publish/* --target "$TARGET" --title "$VERSION" --notes-file changelog-body.md
           else
             gh release create "$TAG" publish/* --target "$TARGET" --title "$VERSION" --generate-notes "${release_args[@]}"
           fi
