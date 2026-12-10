@@ -10,7 +10,10 @@ import dev.rotalex.lutter.model.value.Value
  *
  * Null theme means nothing to resolve a custom name against; `md.*` still resolves.
  */
-public data class ResolvedTheme(public val theme: ThemeDecl?)
+public data class ResolvedTheme(
+    /** The selected theme declaration, or null when the document selects none. */
+    public val theme: ThemeDecl?,
+)
 
 /**
  * Where a token resolved to: the design system, or the document's own brand map.
@@ -24,8 +27,11 @@ public enum class TokenSource {
  * A token with its provenance decided: kind and name from the document, source from the theme.
  */
 public data class ResolvedToken(
+    /** The token kind (color, typography, shape, …). */
     public val kind: TokenKind,
+    /** The token name, as the document wrote it. */
     public val name: String,
+    /** Whether the token came from Material or the document's own brand map. */
     public val source: TokenSource,
 )
 
