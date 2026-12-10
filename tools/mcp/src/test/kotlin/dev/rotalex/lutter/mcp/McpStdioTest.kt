@@ -28,7 +28,7 @@ import dev.rotalex.lutter.schema.modifier.ModifierSpec
 import dev.rotalex.lutter.schema.types.TypeSpec
 import dev.rotalex.lutter.serialization.JsonDocumentCodec
 import io.modelcontextprotocol.kotlin.sdk.client.StdioClientTransport
-import io.modelcontextprotocol.kotlin.sdk.types.ClientCapabilities
+import io.modelcontextprotocol.kotlin.sdk.types.ClientOptions
 import io.modelcontextprotocol.kotlin.sdk.types.Implementation
 import java.io.File
 import java.nio.file.Files
@@ -98,12 +98,7 @@ class McpStdioTest {
                 try {
                     val client = io.modelcontextprotocol.kotlin.sdk.client.mcpClient(
                         clientInfo = Implementation(name = "lutter-mcp-test", version = "0"),
-                        clientOptions = io.modelcontextprotocol.kotlin.sdk.types.ClientOptions(
-                            capabilities = ClientCapabilities(
-                                tools = ClientCapabilities.Tools(),
-                                resources = ClientCapabilities.Resources(),
-                            ),
-                        ),
+                        clientOptions = io.modelcontextprotocol.kotlin.sdk.types.ClientOptions(),
                         transport = StdioClientTransport(
                             input = process.inputStream.asSource().buffered(),
                             output = process.outputStream.asSink().buffered(),
@@ -213,12 +208,7 @@ class McpStdioTest {
                 try {
                     val client = io.modelcontextprotocol.kotlin.sdk.client.mcpClient(
                         clientInfo = Implementation(name = "lutter-mcp-test", version = "0"),
-                        clientOptions = io.modelcontextprotocol.kotlin.sdk.types.ClientOptions(
-                            capabilities = ClientCapabilities(
-                                tools = ClientCapabilities.Tools(),
-                                resources = ClientCapabilities.Resources(),
-                            ),
-                        ),
+                        clientOptions = io.modelcontextprotocol.kotlin.sdk.types.ClientOptions(),
                         transport = StdioClientTransport(
                             input = process.inputStream.asSource().buffered(),
                             output = process.outputStream.asSink().buffered(),
