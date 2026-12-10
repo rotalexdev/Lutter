@@ -67,10 +67,10 @@ a user rather than by CI.
 
 Two channels, the same split RotaBlock uses. **Nightly** is the default: a daily cron
 (04:00 UTC) and manual dispatches rebuild the tip of `dev`, tag it
-`X.Y.Z-nightly.YYYYMMDD` (version bumped from the last stable tag over the conventional
-subjects in between, by `tools/release/release_version.py`), and publish it as the one
-pre-release — every other `*-nightly` release is deleted first, so exactly one nightly
-ever exists. File names carry no version; the date lives only in the tag. **Stable**
+`X.Y.Z-nightly` (version bumped from the last stable tag over the conventional
+subjects in between, by `scripts/release-version.sh`), and publish it as the one
+pre-release — the previous nightly is deleted first, so exactly one nightly ever
+exists and each build merely replaces it. File names carry no version at all. **Stable**
 comes only from a promotion: a push to `main` whose tree matches a `dev` commit
 publishes that commit's bumped `vX.Y.Z` as the latest release, and refuses to republish
 a tree that was already released. If any of the three legs fails, nothing is published:

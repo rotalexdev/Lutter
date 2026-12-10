@@ -7,9 +7,9 @@ name: nightly
 #
 #   * **nightly** — the default and the daily driver. Cron (04:00 UTC) and manual
 #     dispatch from the default branch rebuild the tip of `dev`, tag it
-#     `X.Y.Z-nightly.YYYYMMDD`, and publish it as a pre-release, deleting every other
-#     `*-nightly` release first so exactly one nightly ever exists. No version or commit
-#     count in the file names — they are the same every day
+#     `X.Y.Z-nightly` (no date, ever), and publish it as the one pre-release, deleting
+#     every other `*-nightly` release first so exactly one nightly ever exists. No
+#     version or commit count in the file names — they are the same every day
 #     (`LutterEditor.msi`, `lutter-editor_amd64.deb`, `lutter-editor-debug.apk`); the
 #     date lives only in the tag, and the body names the `dev` commit it was built from.
 #   * **stable** — only from a push to `main` (a promotion) or a manual dispatch while
@@ -91,9 +91,9 @@ jobs:
           else
             target=$(git rev-parse origin/dev)
             range=${start:+$start..}origin/dev
-            channel_args=(--channel nightly --date "$(date -u +%Y%m%d)")
+            channel_args=(--channel nightly)
           fi
-          git log --format=%s "$range" | python3 tools/release/release_version.py --base "$base" "${channel_args[@]}" --format actions --date-suffix >> "$GITHUB_OUTPUT"
+          git log --format=%s "$range" | bash scripts/release-version.sh --base "$base" "${channel_args[@]}" --format actions >> "$GITHUB_OUTPUT"
           version=$(grep '^version=' "$GITHUB_OUTPUT" | tail -n1 | cut -d= -f2-)
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
           echo "target=$target" >> "$GITHUB_OUTPUT"
@@ -255,18 +255,16 @@ jobs:
           set -euo pipefail
           ls -l publish
           if [ "$CHANNEL" = "nightly" ]; then
+            # The nightly tag never changes, so the release is replaced in place: the
+            # previous nightly's tag is deleted (with its release) and this run creates
+            # the tag fresh — same name, fresh assets, no accumulation, no republication
+            # of the release identity itself. The legacy bare `nightly` tag from the old
+            # workflow is retired the same way, once.
             gh release list --limit 100 --json tagName,isPrerelease --jq '.[] | select(.isPrerelease) | .tagName | select(endswith("-nightly"))' | while IFS= read -r old_tag; do
-              if [ "$old_tag" != "$TAG" ]; then
-                gh release delete "$old_tag" --yes --cleanup-tag
-              fi
+              gh release delete "$old_tag" --yes --cleanup-tag
             done
-            # The legacy unversioned rolling tag: retired once, by the first run of this
-            # workflow, so the page never carries it beside the dated nightly again.
             if gh release view nightly >/dev/null 2>&1; then
               gh release delete nightly --yes --cleanup-tag
-            fi
-            if gh release view "$TAG" >/dev/null 2>&1; then
-              gh release delete "$TAG" --yes --cleanup-tag
             fi
           fi
           release_args=()
