@@ -10,14 +10,18 @@ name: nightly
 # away; that answers "does this branch package and launch?", which is a review question, not a
 # release.
 #
-# There is deliberately **no schedule**, and **no stable releases**: this repository
-# publishes exactly one rolling `nightly` pre-release, refreshed on every push to `main`
-# (a promotion is the event that changes the artifacts; `workflow_dispatch` is how one is
-# re-run by hand after a failure). File names carry no version and no commit count —
-# `LutterEditor.msi`, `lutter-editor_amd64.deb`, `lutter-editor-debug.apk` — so the
-# download link is the same every day and each publish replaces the previous set instead
-# of accumulating beside it. A stable line, when there is one, will be cut deliberately
-# from this same workflow by hand, not minted automatically on every promotion.
+# There is deliberately **no schedule**: a promotion is the event that changes the
+# artifacts, and `workflow_dispatch` is how one is re-run by hand after a failure.
+#
+# Two publish modes, decided by how the workflow starts — never by the commits:
+#
+#   * **push to `main` (the default, always):** refresh the one rolling `nightly`
+#     pre-release with unversioned file names (`LutterEditor.msi`,
+#     `lutter-editor_amd64.deb`, `lutter-editor-debug.apk`), replacing the previous set.
+#   * **manual dispatch with `mode: stable` (you decide, each time):** publish the
+#     stable release for the computed semver (`scripts/release-version.sh` reads the
+#     conventional subjects since the last stable tag; `bump` overrides it). This is the
+#     only path that mints a `vX.Y.Z` release, and it runs only when a human asks.
 #
 # ### Three formats, three runners, one release
 #
@@ -28,6 +32,19 @@ on:
   push:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "nightly (default) refreshes the rolling pre-release; stable publishes the semver release for this commit."
+        type: choice
+        options: [ nightly, stable ]
+        default: nightly
+        required: true
+      bump:
+        description: "Stable only: override the computed bump (auto reads conventional commits since the last tag)."
+        type: choice
+        options: [ auto, major, minor, patch ]
+        default: auto
+        required: false
 
 concurrency:
   group: nightly
@@ -45,15 +62,58 @@ jobs:
     name: The version this commit is
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      publish_stable: ${{ steps.version.outputs.publish_stable }}
+      stable_version: ${{ steps.version.outputs.stable_version }}
+      effective_version: ${{ steps.version.outputs.effective_version }}
+      base_version: ${{ steps.version.outputs.base_version }}
+      version_code: ${{ steps.version.outputs.version_code }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
-      # There is no version to compute any more (see the header): this job only confirms
-      # that the tree being published is the tree the release body will name. Its output
-      # is the commit, for the publish steps below.
-      - name: Name the commit
-        id: count
-        run: echo "sha=${{ github.sha }}" >> "$GITHUB_OUTPUT"
+      # Nightly by default; stable only when a human dispatched it that way. The
+      # version script's unit tests run on every path that computes a version, so a
+      # wrong bump rule fails here rather than minting a wrong release.
+      - name: Decide the publish mode
+        id: version
+        env:
+          REQUESTED_MODE: ${{ inputs.mode || 'nightly' }}
+          REQUESTED_BUMP: ${{ inputs.bump || 'auto' }}
+        run: |
+          git fetch --tags --quiet
+          if [ "$REQUESTED_MODE" = "stable" ]; then
+            bash scripts/test-release-version.sh
+            eval "$(bash scripts/release-version.sh)"
+            if [ "$REQUESTED_BUMP" != "auto" ]; then
+              # The override re-bumps from the last stable tag with the chosen kind.
+              last="${last_tag#v}"; last="${last:-0.0.0}"
+              # shellcheck disable=SC2034
+              IFS=. read -r major minor patch <<<"$last"
+              case "$REQUESTED_BUMP" in
+                major) if [ "$major" -eq 0 ]; then minor=$((minor + 1)); patch=0; else major=$((major + 1)); minor=0; patch=0; fi ;;
+                minor) minor=$((minor + 1)); patch=0 ;;
+                patch) patch=$((patch + 1)) ;;
+              esac
+              stable_version="$major.$minor.$patch"
+            fi
+            {
+              echo "publish_stable=true"
+              echo "stable_version=$stable_version"
+              echo "effective_version=$stable_version"
+              echo "base_version=$stable_version"
+              echo "version_code=$version_code"
+            } >> "$GITHUB_OUTPUT"
+          else
+            {
+              echo "publish_stable=false"
+              echo "stable_version="
+              echo "effective_version=0.1.0-SNAPSHOT"
+              echo "base_version=0.1.0"
+              echo "version_code=$(git rev-list --count HEAD)"
+            } >> "$GITHUB_OUTPUT"
+          fi
 
   desktop:
     name: Editor on ${{ matrix.os }}
@@ -105,7 +165,7 @@ jobs:
         # and runs the -P flag as a command of its own).
         run: |
           gradle :desktopApp:createDistributable :desktopApp:packageDistributionForCurrentOS \
-            -PpackageVersion=0.1.0
+            -PpackageVersion=${{ needs.version.outputs.base_version }}
 
       # The only step that executes the launcher. An incomplete jlink image fails here rather than
       # in somebody's hands.
@@ -158,8 +218,8 @@ jobs:
       - name: Assemble the debug APK
         run: |
           gradle :androidApp:assembleDebug \
-            -PversionCode=1 \
-            -PversionName=0.1.0
+            -PversionCode=${{ needs.version.outputs.version_code }} \
+            -PversionName=${{ needs.version.outputs.effective_version }}
 
       - name: Upload the APK
         uses: actions/upload-artifact@v4
@@ -179,8 +239,8 @@ jobs:
         with:
           path: dist
 
-      # The names are the same on every publish, on purpose: the download link never
-      # changes, and rotation (the next step's job) keeps exactly one fresh set up.
+      # Nightly names are unversioned on purpose: the download link never changes.
+      # Stable names carry the version, so a downloaded installer says which release it is.
       - name: Name the files
         run: |
           set -euo pipefail
@@ -193,9 +253,16 @@ jobs:
           test -n "$deb" || { echo '::error::no .deb in the linux leg'; exit 1; }
           test -n "$apk" || { echo '::error::no .apk in the android leg'; exit 1; }
 
-          cp "$msi" "publish/LutterEditor.msi"
-          cp "$deb" "publish/lutter-editor_amd64.deb"
-          cp "$apk" "publish/lutter-editor-debug.apk"
+          if [ "${{ needs.version.outputs.publish_stable }}" = "true" ]; then
+            v='${{ needs.version.outputs.stable_version }}'
+            cp "$msi" "publish/LutterEditor-$v.msi"
+            cp "$deb" "publish/lutter-editor_${v}_amd64.deb"
+            cp "$apk" "publish/lutter-editor-$v-debug.apk"
+          else
+            cp "$msi" "publish/LutterEditor.msi"
+            cp "$deb" "publish/lutter-editor_amd64.deb"
+            cp "$apk" "publish/lutter-editor-debug.apk"
+          fi
           ls -l publish
 
       # One rolling release, one fresh set of installers. The previous set is removed
@@ -204,6 +271,7 @@ jobs:
       # three files). The body states which commit the surviving set came from, so
       # nothing about provenance depends on the old files staying up.
       - name: Remove the previous promotion's installers
+        if: needs.version.outputs.publish_stable == 'false'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -213,11 +281,32 @@ jobs:
             gh api -X DELETE "repos/${{ github.repository }}/releases/assets/$id"
           done
 
-      - uses: softprops/action-gh-release@v2
+      # The stable path: reachable only from a manual dispatch that asked for it, so a
+      # push to `main` can never mint a release nobody decided to cut.
+      - name: Publish the stable release
+        if: needs.version.outputs.publish_stable == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.version.outputs.stable_version }}
+          name: 'Lutter Editor ${{ needs.version.outputs.stable_version }}'
+          prerelease: false
+          make_latest: 'true'
+          files: publish/*
+          body: |
+            Built from `main` at ${{ github.sha }}, reporting as `${{ needs.version.outputs.stable_version }}`.
+
+            | What | File |
+            | --- | --- |
+            | Windows installer | `LutterEditor-${{ needs.version.outputs.stable_version }}.msi` |
+            | Debian/Ubuntu installer | `lutter-editor_${{ needs.version.outputs.stable_version }}_amd64.deb` |
+            | Android | `lutter-editor-${{ needs.version.outputs.stable_version }}-debug.apk` |
+
+      - name: Publish the nightly
+        if: needs.version.outputs.publish_stable == 'false'
+        uses: softprops/action-gh-release@v2
         with:
           # One rolling pre-release, forever unversioned: the download link is the same
-          # tomorrow, and `prerelease` keeps it out of "latest". There are no stable
-          # releases from this workflow; a deliberate release cuts its own tag by hand.
+          # tomorrow, and `prerelease` keeps it out of "latest".
           tag_name: nightly
           name: 'Lutter Editor nightly'
           prerelease: true
