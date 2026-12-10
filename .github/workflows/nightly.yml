@@ -10,14 +10,14 @@ name: nightly
 # away; that answers "does this branch package and launch?", which is a review question, not a
 # release.
 #
-# There is deliberately **no schedule**. The version is semantic and derived from the
-# conventional-commit subjects since the last stable tag (`scripts/release-version.sh`:
-# breaking bumps major — minor while 0.x — `feat` bumps minor, `fix`/`perf` patch), so a
-# nightly rebuild of an unchanged tree would republish the same number for the same
-# program. A promotion is the event that changes the artifacts; `workflow_dispatch` is how
-# one is re-run by hand after a failure. Pushes whose commits bump nothing still refresh
-# the rolling `nightly` prerelease (`X.Y.Z-alpha.N`, N = commits since the tag); pushes
-# that do bump publish the stable `vX.Y.Z` release instead.
+# There is deliberately **no schedule**, and **no stable releases**: this repository
+# publishes exactly one rolling `nightly` pre-release, refreshed on every push to `main`
+# (a promotion is the event that changes the artifacts; `workflow_dispatch` is how one is
+# re-run by hand after a failure). File names carry no version and no commit count —
+# `LutterEditor.msi`, `lutter-editor_amd64.deb`, `lutter-editor-debug.apk` — so the
+# download link is the same every day and each publish replaces the previous set instead
+# of accumulating beside it. A stable line, when there is one, will be cut deliberately
+# from this same workflow by hand, not minted automatically on every promotion.
 #
 # ### Three formats, three runners, one release
 #
@@ -45,33 +45,15 @@ jobs:
     name: The version this commit is
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    outputs:
-      # Underscored on purpose: `outputs.commit-count` would read as a subtraction in an
-      # expression, and it is not worth finding out how the parser feels about that.
-      stable_version: ${{ steps.version.outputs.stable_version }}
-      nightly_version: ${{ steps.version.outputs.nightly_version }}
-      base_version: ${{ steps.version.outputs.base_version }}
-      effective_version: ${{ steps.version.outputs.effective_version }}
-      publish_stable: ${{ steps.version.outputs.publish_stable }}
-      version_code: ${{ steps.version.outputs.version_code }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          # The count is over the whole history, so a shallow clone would answer a different
-          # question every run.
-          fetch-depth: 0
 
-      # The version is computed, not counted into existence: the script reads the stable
-      # tags and the conventional subjects since the newest one, and answers both the
-      # stable candidate (when a bump is warranted) and the nightly prerelease otherwise.
-      # Its own unit tests run first, on synthetic messages — a wrong bump rule must fail
-      # here, in the open, rather than mint a wrong version onto a release.
-      - name: Compute the version from conventional commits
-        id: version
-        run: |
-          git fetch --tags --quiet
-          bash scripts/test-release-version.sh
-          bash scripts/release-version.sh | tee -a "$GITHUB_OUTPUT"
+      # There is no version to compute any more (see the header): this job only confirms
+      # that the tree being published is the tree the release body will name. Its output
+      # is the commit, for the publish steps below.
+      - name: Name the commit
+        id: count
+        run: echo "sha=${{ github.sha }}" >> "$GITHUB_OUTPUT"
 
   desktop:
     name: Editor on ${{ matrix.os }}
@@ -118,13 +100,12 @@ jobs:
           }
 
       - name: Package the editor for this operating system
-        # jpackage's MSI version is numeric or nothing, so the desktop leg takes the base
-        # semver; the full prerelease string rides in the published file names. (The comment
-        # sits above the command, not inside its line continuation: a comment line there
-        # ends the gradle invocation and runs the -P flag as a command of its own.)
+        # jpackage's MSI version is numeric or nothing (the comment sits above the command,
+        # not inside its line continuation: a comment line there ends the gradle invocation
+        # and runs the -P flag as a command of its own).
         run: |
           gradle :desktopApp:createDistributable :desktopApp:packageDistributionForCurrentOS \
-            -PpackageVersion=${{ needs.version.outputs.base_version }}
+            -PpackageVersion=0.1.0
 
       # The only step that executes the launcher. An incomplete jlink image fails here rather than
       # in somebody's hands.
@@ -177,8 +158,8 @@ jobs:
       - name: Assemble the debug APK
         run: |
           gradle :androidApp:assembleDebug \
-            -PversionCode=${{ needs.version.outputs.version_code }} \
-            -PversionName=${{ needs.version.outputs.effective_version }}
+            -PversionCode=1 \
+            -PversionName=0.1.0
 
       - name: Upload the APK
         uses: actions/upload-artifact@v4
@@ -198,13 +179,11 @@ jobs:
         with:
           path: dist
 
-      # The names carry the counter so a downloaded installer always says which promotion it
-      # is, and the extensions are predictable enough to link. Rotation is the next step's
-      # job: without it every promotion's files accumulate beside the previous ones.
+      # The names are the same on every publish, on purpose: the download link never
+      # changes, and rotation (the next step's job) keeps exactly one fresh set up.
       - name: Name the files
         run: |
           set -euo pipefail
-          n='${{ needs.version.outputs.effective_version }}'
           mkdir -p publish
 
           msi=$(find dist -name '*.msi' | head -1)
@@ -214,18 +193,17 @@ jobs:
           test -n "$deb" || { echo '::error::no .deb in the linux leg'; exit 1; }
           test -n "$apk" || { echo '::error::no .apk in the android leg'; exit 1; }
 
-          cp "$msi" "publish/LutterEditor-$n.msi"
-          cp "$deb" "publish/lutter-editor_${n}_amd64.deb"
-          cp "$apk" "publish/lutter-editor-$n-debug.apk"
+          cp "$msi" "publish/LutterEditor.msi"
+          cp "$deb" "publish/lutter-editor_amd64.deb"
+          cp "$apk" "publish/lutter-editor-debug.apk"
           ls -l publish
 
-      # One rolling release, one fresh set of installers. The counted filenames mean each
-      # promotion uploads under new names, so the previous promotion's assets are removed
-      # first; by the sixth promotion the release otherwise carries eighteen files, fifteen
-      # of them stale. The release name and body state which commit the surviving set came
-      # from, so nothing about provenance depends on the old files staying up.
+      # One rolling release, one fresh set of installers. The previous set is removed
+      # first (the unversioned names would overwrite it anyway; this step is what retires
+      # any counted names an older workflow left behind, and keeps the release at exactly
+      # three files). The body states which commit the surviving set came from, so
+      # nothing about provenance depends on the old files staying up.
       - name: Remove the previous promotion's installers
-        if: needs.version.outputs.publish_stable == 'false'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -235,45 +213,24 @@ jobs:
             gh api -X DELETE "repos/${{ github.repository }}/releases/assets/$id"
           done
 
-      # A bump-warranting push publishes the stable release for its version, tagged and
-      # named alike, and marked latest: this is the version people are pointed at.
-      - name: Publish the stable release
-        if: needs.version.outputs.publish_stable == 'true'
-        uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ needs.version.outputs.stable_version }}
-          name: 'Lutter Editor ${{ needs.version.outputs.stable_version }}'
-          prerelease: false
-          make_latest: 'true'
-          files: publish/*
-          body: |
-            Built from `main` at ${{ github.sha }}, reporting as `${{ needs.version.outputs.effective_version }}`.
-
-            | What | File |
-            | --- | --- |
-            | Windows installer | `LutterEditor-${{ needs.version.outputs.effective_version }}.msi` |
-            | Debian/Ubuntu installer | `lutter-editor_${{ needs.version.outputs.effective_version }}_amd64.deb` |
-            | Android | `lutter-editor-${{ needs.version.outputs.effective_version }}-debug.apk` |
-
-      # Otherwise the push refreshes the one rolling nightly prerelease. `prerelease`
-      # keeps it out of "latest", so the stable above stays the one people are pointed at.
-      - name: Publish the nightly
-        if: needs.version.outputs.publish_stable == 'false'
-        uses: softprops/action-gh-release@v2
-        with:
+          # One rolling pre-release, forever unversioned: the download link is the same
+          # tomorrow, and `prerelease` keeps it out of "latest". There are no stable
+          # releases from this workflow; a deliberate release cuts its own tag by hand.
           tag_name: nightly
-          name: 'Lutter Editor nightly — ${{ needs.version.outputs.effective_version }}'
+          name: 'Lutter Editor nightly'
           prerelease: true
           make_latest: 'false'
           files: publish/*
           body: |
-            Built from `main` at ${{ github.sha }}, reporting as `${{ needs.version.outputs.effective_version }}`.
+            Built from `main` at ${{ github.sha }}.
 
             | What | File |
             | --- | --- |
-            | Windows installer | `LutterEditor-${{ needs.version.outputs.effective_version }}.msi` |
-            | Debian/Ubuntu installer | `lutter-editor_${{ needs.version.outputs.effective_version }}_amd64.deb` |
-            | Android | `lutter-editor-${{ needs.version.outputs.effective_version }}-debug.apk` |
+            | Windows installer | `LutterEditor.msi` |
+            | Debian/Ubuntu installer | `lutter-editor_amd64.deb` |
+            | Android | `lutter-editor-debug.apk` |
 
             ### What to expect from a build that is not a release yet
 

@@ -65,16 +65,14 @@ a user rather than by CI.
 | `.msi`, `.deb`, `.apk` | `.github/workflows/nightly.yml` | every push to `main` (a promotion), or a manual dispatch |
 | a pull request's `.msi`, `.deb` | `.github/workflows/editor-artifacts.yml` | that pull request, as proof it packages and launches |
 
-Versions are semantic and automatic: `scripts/release-version.sh` reads the conventional
-subjects since the last stable tag (`feat` bumps minor, `fix`/`perf` patch, breaking major —
-minor while 0.x). A promotion whose commits warrant a bump publishes the stable release
-(`v0.1.0`: `LutterEditor-0.1.0.msi`, `lutter-editor_0.1.0_amd64.deb`,
-`lutter-editor-0.1.0-debug.apk`); any other push to `main` refreshes the one rolling
-`nightly` pre-release (`X.Y.Z-alpha.N`, N = commits since the tag), whose assets are
-replaced each publish so the page carries only the freshest set. If any of the three legs
-fails, nothing is published: a "nightly" missing the installer somebody came for is worse
-than a red run. There is still no schedule — a promotion is the event that changes the
-artifacts, and rebuilding an unchanged tree would only republish the same version.
+There is exactly one published line: the rolling `nightly` pre-release, refreshed on
+every push to `main` (a promotion), with unversioned file names (`LutterEditor.msi`,
+`lutter-editor_amd64.deb`, `lutter-editor-debug.apk`) whose assets are replaced each
+publish so the page carries only the freshest set. No stable releases are minted
+automatically — if one is ever cut, it will be a deliberate tag applied by hand. If any
+of the three legs fails, nothing is published: a "nightly" missing the installer somebody
+came for is worse than a red run. There is still no schedule — a promotion is the event
+that changes the artifacts.
 
 Nothing is signed: Windows SmartScreen warns about the `.msi`, the `.deb` has no gpg signature, and
 the APK is debug-signed because the repository holds no release keystore.
