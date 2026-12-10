@@ -52,6 +52,7 @@ object ModuleGraphRules {
         ":engine:builtins-compose",
         ":engine:test-support",
         ":tools:cli",
+        ":tools:mcp",
         ":tools:plugin-container",
         ":tools:architecture-tests",
         ":integration:generated-compile",
@@ -173,6 +174,20 @@ object ModuleGraphRules {
         // editor-agnostic on purpose, and an embedder that cannot reach it has not demonstrated
         // anything: without this edge §36's row is proven for generation and not for editing.
         // D34 records the decision, including the two routes around it and why both are worse.
+        // Phase 28: the MCP server is an embedder like the CLI — it reads documents through
+        // the codec, plans/applies through editing and generates through codegen, and its
+        // schemas are generated from the same registries the CLI validates against. No
+        // scaffold (nothing here scaffolds a project) and no plugin container in v1: the
+        // built-in schema only, until a loader joins them in review.
+        ":tools:mcp" to setOf(
+            ":engine:model",
+            ":engine:schema",
+            ":engine:serialization",
+            ":engine:analysis",
+            ":engine:codegen",
+            ":engine:builtins",
+            ":engine:editing",
+        ),
         ":tools:cli" to setOf(
             ":engine:model",
             ":engine:schema",

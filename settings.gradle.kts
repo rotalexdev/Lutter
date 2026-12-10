@@ -75,6 +75,7 @@ include(":engine:builtins")
 include(":engine:builtins-compose")
 include(":engine:test-support")
 include(":tools:cli")
+include(":tools:mcp")
 // ADR-018's container lives in the tools, not the engine: it opens a ZIP and will host the
 // loader's payload selection. `:engine:*` stays free of `java.util.zip` and `ClassLoader`.
 include(":tools:plugin-container")
