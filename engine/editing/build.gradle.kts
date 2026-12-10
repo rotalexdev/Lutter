@@ -10,6 +10,7 @@ plugins {
     // This adds no dependency: the runtime library already arrives transitively from
     // `:engine:model`, which exposes it as `api`.
     alias(rootLibs.plugins.kotlin.serialization)
+    alias(libs.plugins.dokka)
 }
 
 dependencies {

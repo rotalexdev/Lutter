@@ -1,0 +1,77 @@
+name: docs
+
+# The API site (Dokka, generated from the KDoc Phase 29 maintains), published to
+# GitHub Pages versioned by release: each stable dispatch deploys `/<version>/` and
+# refreshes `latest/` from `main`. Nightly never publishes docs — the site always
+# describes a released API, never a moving one.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version to document (e.g. 0.1.0). Deployed under /<version>/."
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Generate the API site
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Apply the CI-only Gradle properties
+        run: mkdir -p ~/.gradle && cp .github/ci-gradle.properties ~/.gradle/gradle.properties
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.5.0'
+
+      - name: Generate Dokka HTML
+        run: gradle dokkaHtml
+
+      - name: Stage the versioned site
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p _site/$VERSION _site/latest
+          # module outputs land in build/dokka/html per module; merge them under the version dir
+          find . -path '*/build/dokka/html' -type d -print0 | while IFS= read -r -d '' dir; do
+            mod=$(basename "$(dirname "$(dirname "$(dirname "$dir")")")")
+            mkdir -p "_site/$VERSION/$mod"
+            cp -r "$dir/." "_site/$VERSION/$mod/"
+          done
+          cp -r "_site/$VERSION/." _site/latest/
+          ls _site
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

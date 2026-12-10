@@ -1,5 +1,6 @@
 plugins {
     id("lutter.kmp.library")
+    alias(libs.plugins.dokka)
 }
 
 // The `rootLibs` accessor generated for this project has no `findLibrary`; the catalog

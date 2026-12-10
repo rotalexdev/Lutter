@@ -12,6 +12,7 @@ import org.gradle.kotlin.dsl.getByType
 
 plugins {
     id("lutter.kmp.library")
+    alias(libs.plugins.dokka)
 }
 
 dependencies {

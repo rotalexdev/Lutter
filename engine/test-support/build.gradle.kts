@@ -1,5 +1,6 @@
 plugins {
     id("lutter.kmp.library")
+    alias(libs.plugins.dokka)
 }
 
 // Test support is allowed to see every engine module, which is the point of it: a fake
