@@ -46,7 +46,9 @@ public sealed interface ResourceSource {
     @Serializable
     @SerialName("embedded")
     public data class Embedded(
+        /** SHA-256 hex of the decoded payload, verified before use (D44). */
         public val hash: String,
+        /** Base64 payload; empty only builds a value nothing should consume. */
         public val data: String = "",
     ) : ResourceSource
 }
@@ -188,15 +190,15 @@ public sealed interface Qualifier {
     /** A BCP-47 language tag. */
     @Serializable
     @SerialName("locale")
-    public data class Locale(val tag: String) : Qualifier
+    public data class Locale(public val tag: String) : Qualifier
 
     /** A screen density in dots per inch. */
     @Serializable
     @SerialName("density")
-    public data class Density(val dpi: Int) : Qualifier
+    public data class Density(public val dpi: Int) : Qualifier
 
     /** A theme variant, `light` or `dark` or whatever the host defines. */
     @Serializable
     @SerialName("theme")
-    public data class Theme(val variant: String) : Qualifier
+    public data class Theme(public val variant: String) : Qualifier
 }

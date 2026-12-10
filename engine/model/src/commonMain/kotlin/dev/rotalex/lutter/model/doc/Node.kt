@@ -336,6 +336,8 @@ public data class Node(
  */
 @Serializable
 public data class ModifierEntry(
+    /** Which modifier, by type id (`layout.padding`, `layout.weight`, …). */
     public val type: ModifierType,
+    /** Its arguments by key; empty for a modifier used bare. */
     public val args: Map<PropertyKey, PropertyValue> = emptyMap(),
 )

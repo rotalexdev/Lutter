@@ -68,6 +68,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 public data class ActionSequence(
+    /** The steps, in execution order. An empty sequence runs nothing. */
     public val steps: List<ActionStep>,
 )
 

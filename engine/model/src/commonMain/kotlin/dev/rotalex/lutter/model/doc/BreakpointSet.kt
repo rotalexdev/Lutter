@@ -36,6 +36,7 @@ public enum class BreakpointClass(public val defaultMinWidthDp: Int) {
  */
 @Serializable
 public data class BreakpointSet(
+
     public val rows: List<BreakpointRow> = emptyList(),
 ) {
     /** The row answering [widthDp]: greatest minimum width at or below it, or null below the first row. */
@@ -56,8 +57,12 @@ public data class BreakpointSet(
 /** One width row: which slots render, and which properties they override, from its minimum width up. */
 @Serializable
 public data class BreakpointRow(
+    /** The named width class this row belongs to; supplies the default [minWidthDp]. */
     public val breakpointClass: BreakpointClass,
+    /** From this width (dp) up, this row answers. */
     public val minWidthDp: Int = breakpointClass.defaultMinWidthDp,
+    /** Which slots of each node render at this width; nodes absent here render all slots. */
     public val slotSelections: Map<NodeId, Set<SlotName>> = emptyMap(),
+    /** Per-node property values at this width.see [BreakpointSet.propertyOverride]. */
     public val propertyOverrides: Map<NodeId, Map<PropertyKey, PropertyValue>> = emptyMap(),
 )

@@ -36,11 +36,17 @@ import dev.rotalex.lutter.model.ids.PropertyKey
  * `:engine:editing` carry its own `edit.` catalog alongside.
  */
 public data class Diagnostic(
+    /** How loudly this finding fails the document; declaration order is the sort order. */
     public val severity: Severity,
+    /** The catalogued code (`struct.orphan`, `prop.range`, …) tests assert on. */
     public val code: DiagnosticCode,
+    /** Where the finding sits; only the relevant fields are set. */
     public val location: DiagnosticLocation,
+    /** The rendered message: [code] plus [args] in English. */
     public val message: String,
+    /** The facts behind [message], for tooling that renders its own wording. */
     public val args: Map<String, String> = emptyMap(),
+    /** Proposed fixes, human-readable; empty until the editing layer owns fixes. */
     public val suggestions: List<Suggestion> = emptyList(),
 )
 
@@ -50,12 +56,19 @@ public data class Diagnostic(
  * [path] disambiguates inside a node — slot plus index, or the app-level address.
  */
 public data class DiagnosticLocation(
+    /** The page the finding belongs to, when it is not about one node. */
     public val pageId: PageId? = null,
+    /** The document-defined component the finding is about, when it is not about a node. */
     public val componentDeclId: ComponentDeclId? = null,
+    /** The node the finding is about; the anchor for editor navigation. */
     public val nodeId: NodeId? = null,
+    /** The property key within the node, when the finding is about one property. */
     public val property: PropertyKey? = null,
+    /** Which entry of the node's modifier chain, when the finding is about a modifier. */
     public val modifierIndex: Int? = null,
+    /** The handler the finding is about, when it sits in an action sequence. */
     public val event: EventKey? = null,
+    /** Disambiguation inside the anchor: slot plus index, step path, or app address. */
     public val path: List<String> = emptyList(),
 )
 
