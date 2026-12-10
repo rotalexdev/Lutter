@@ -2635,10 +2635,109 @@ The table above is the index; the sections below expand each row into the phase 
   5. **Stale-surface cleanup:** package headers that still say "Phase 0 shell", doc drift found by `docs/research-28-phases.md`, and the editor's known gaps that are renames in disguise (compact diagnostics pane, `Command.AddBranch`, page authoring) — only where the cleanup is mechanical.
 - **Tests:** the suites themselves are the acceptance — `check` green after every slice, ABI dumps moved (not edited) with renamed modules, DSL fixtures byte-identical to their JSON forms. Refactors land as their own PRs, never mixed with behavior.
 - **Acceptance:** a newcomer can navigate the repository by module name alone; every public declaration reads its contract in KDoc; the DSL can declare everything JSON can, and the tests are grouped by concern rather than by birth order.
-- **Depends on:** Phases 0–28 (this phase is deliberately last: it renames the surface the earlier phases built).
+- **Depends on:** Phases 0–28 (this phase is deliberately last-pattern: it renames the surface the earlier phases built).
 - **Not in scope, with reasons:** new features (they get their own phase, numbered after this one only when scheduled); behavioral refactors hiding inside renames (forbidden by the slice rule above); changing the document format or any ABI-tracked type's shape (renames move declarations, they do not redesign them).
 
----
+### Phase 30 — Editor authoring completeness (L)
+
+- **Objective:** eliminate the last JSON-only authoring acts. The engine already plans and round-trips `Command.AddPage`; the editor simply never surfaces it, and `Command.AddBranch` does not exist at all, so wrapping an arm requires hand-authored JSON.
+- **APIs:** `Command.AddBranch` (planner + invertible patch op + legality tests, mirroring `WrapInBranch`); `EditorSession.addPage` over the existing `AddPage` command; a modifier pane over `SetModifierArgs` (today only canvas gestures write `layout.offset`/`layout.size`); a function/host-function pane; a resource picker retiring the recorded `m3.Image` palette exemption.
+- **Tasks:** planner + patch algebra for `AddBranch`; session surface + page-list UI; modifier pane driven by `ModifierSpec.params`; host-function pane; resource picker fed by declared resources; `CapabilityCoverageTest` exemptions removed one by one as each surface lands.
+- **Tests:** planner round-trip (`apply(patch.inverse(), apply(patch, d)) == d`) for `AddBranch`; two-page document authored entirely through the session equals its JSON form; modifier written through the pane equals the gesture-written modifier.
+- **Acceptance:** a document with two pages, an `else` arm, a hand-authored modifier and a picked image resource can be authored without opening JSON, and the capability test has no exemption left that is not a recorded decision.
+- **Depends on:** P17, P18.7, P27. **Not in scope:** free editing of generated Kotlin (ADR-011 stands).
+
+### Phase 31 — Editor shell completion (M–L)
+
+- **Objective:** close the wide-layout bias: on compact windows the diagnostics panel and palette drag do not exist, hover does nothing, the middle mouse button cannot pan, and there is no way to open a file (CLI args only) nor find text in a document.
+- **Tasks (slices):** compact diagnostics sheet + sheet palette drag; hover seam restoring hovered-container `Enter` (common pointer API or a scoped expect/actual per §21.3); middle-button pan; file picker + recent-documents list persisted in the session record (P27 promised recents; the store does not keep them); find-in-document command in the registry; marquee UI test. Multi-window and code editing are explicit decisions recorded in the phase, not silent scope.
+- **Tests:** compact-layout UI tests for the diagnostics sheet and palette sheet drag; mouse-pan gesture test; recent-document reopen after restart; find selects the named node.
+- **Acceptance:** a phone-width window reaches every capability a desk window has, by touch, mouse or keyboard.
+
+### Phase 32 — Parity residuals (M)
+
+- **Objective:** remove whole refusal classes where one backend silently cannot do what the other can. Parity is otherwise fail-fast (construction refuses any spec that cannot render *and* emit), so each residual below is a capability ceiling in exactly one path.
+- **Tasks:** hoist computed lazy-iteration sources in codegen (today the generator draws constants because `items(...)` evaluates outside a composable context); a `ValueEmit` arm for `Slider.valueRange`; scoped-slot emission (`slot.receiver`) instead of refusal; decide `TypeRef.Dimension` — give it an inhabitant or delete the type; wire `Saveable` persistence (runtime store default + codegen `rememberSaveable` or an explicit recorded refusal where the strategy cannot).
+- **Tests:** each slice lands with its fuzz/conformance fixture compiling and rendering identically; computed-source lazy list round-trips session → generated code.
+- **Acceptance:** no spec in the builtin registry refuses codegen for a shape the runtime renders, and the generator no longer needs its constant-source workaround.
+
+### Phase 33 — Release completeness (M)
+
+- **Objective:** nightly-only unsigned distribution is fine for dogfooding and blocks every external user. Close the release-engineering gap without widening platforms (Android + Desktop stand; iOS/web stay out by recorded decision).
+- **Tasks:** Android release keystore + signed APK/AAB in CI (secrets-gated, nightly stays debug); Windows code-signing for the `.msi` when a certificate exists, SmartScreen text until then; a macOS leg (app-image zipped with `ditto`, notarization when an Apple ID exists); an explicit update story — check-for-update in the editor or a recorded "manual reinstall" decision in `docs/editor.md`.
+- **Tests:** signed artifacts verify in CI (`apksigner verify`, `codesign --verify` where present); an unsigned fallback is a loud warning, never a silent skip.
+- **Acceptance:** a stranger can install the published builds on all shipped platforms without OS warnings beyond those documented as accepted.
+
+### Phase 34 — Ecosystem and discoverability (M–L)
+
+- **Objective:** extension points proven internally (plugins, scaffold, fixtures) are invisible externally: no examples gallery, no plugin discovery, no plugin loading in editor/MCP, no published docs site, editor UI English-only while documents are localized.
+- **Tasks (slices):** promote conformance fixtures into user-facing samples/templates and fix scaffold holes (`values-es` emission, host/snackbar/dialog receivers, file-resource copying, Android-only `hilt` source set); plugin directory scan for the CLI plus `PluginHost` reuse in MCP and editor; a docs site generated from `docs/`; editor string resources (`Res.string`) with the existing settings locale.
+- **Tests:** a plugin component renders in the editor and validates through MCP; scaffolded project with localized strings builds; gallery documents are enrolled in conformance like fixtures.
+- **Acceptance:** a new user can browse examples, install a plugin by pointing at a directory, and read the docs on a site — without cloning the engine's test fixtures.
+
+### Phase 35 — Incremental analysis, for real (L)
+
+- **Objective:** the §29 incremental row is narrower than its label: carry requires both `dirty` and `previousFindings` and only property/modifier edits qualify; every run rebuilds `DocumentIndex` O(n log n) (the reason §36 amended the single-command target), and pass 5 stays full without a revision-matching previous resolution.
+- **Tasks:** reuse/cache `DocumentIndex` across revisions (the editing layer's single-slot cache exists; the analyzer does not use it); precompute page/component orderings once instead of sorting per pass; widen the carry contract where sound (insert/remove with a maintained index), keeping the structural pass authoritative; keep `IncrementalEqualityTest` as the acceptance oracle throughout.
+- **Tests:** full-vs-incremental equality over generated edit sequences (not just property edits); the incremental benchmark row gated at the same 1.20× as every other row.
+- **Acceptance:** a single-property edit on a 10,000-node document re-analyzes without paying the index rebuild, and equality holds for every edit class the planner can produce.
+
+### Phase 36 — Codegen printer throughput (M)
+
+- **Objective:** the printer is string-returning and rescans its own output (span-marker stripping char-by-char, `renderExpr` string recursion, whole-IR symbol collection before rendering) — the generate hot path pays allocations the plan (§29.2) already confined on paper.
+- **Tasks:** stream rendering with span recording in the same pass (no post-hoc scan); avoid `split('\n')` rebuilds in call rendering; cache placeholder-pattern compilation; keep `KtPrinter` deterministic — golden bytes are the acceptance, so any speedup that changes output is a regression by definition.
+- **Tests:** `CodegenGoldenTest` byte-identical after every slice; generate-row benchmark gated at 1.20×.
+- **Acceptance:** full codegen of the 10,000-node workload costs measurably less with zero byte changes across all fixtures.
+
+### Phase 37 — Trust boundaries for executable inputs (M)
+
+- **Objective:** three surfaces execute or write with full process privileges and no caller authentication: plugin jars (`URLClassLoader` + static init, no provenance check), MCP-HTTP (loopback, but any local process can read/write any document-shaped file the user can), and generated-path writes (no canonical containment check at the file sink, unlike the scaffold's bundled resources).
+- **Tasks:** payload provenance for containers (hashes in the manifest, verified before classloading; entry-count/total-size ceilings against zip bombs); an opt-in bearer token for `--http` (off by default on loopback, documented as the boundary); canonical containment at every file sink; size ceilings on every decoder (document load, migrate, container read); close classloaders deterministically.
+- **Tests:** a tampered container is refused before any plugin class initializes; a path escaping the output directory is refused at the sink; an oversized document is refused with a named limit.
+- **Acceptance:** nothing executes or overwrites outside its declared boundary without a check that names the boundary it enforced.
+
+### Phase 38 — Supply-chain pinning (S–M)
+
+- **Objective:** versions live in two places (external `rootLibs` 1.2.7, pinned twice) plus a self-described temporary gap-filler; there are no lockfiles or verification metadata, and repositories are `PREFER_SETTINGS`, so a module-added repository only warns.
+- **Tasks:** retire the gap-filler into the shared catalog (or record why it cannot yet); enable dependency verification (`verification-metadata.xml`) and Gradle lockfiles for the tool modules; tighten repositories to `FAIL_ON_PROJECT_REPOS` once green; single-pin the catalog version.
+- **Tests:** a tampered artifact fails resolution; `check` green from a cold cache.
+- **Acceptance:** a fresh clone verifies every artifact it compiles against, from one pinned catalog, with no hand-maintained version list in the repo.
+
+### Phase 39 — First-clone and module-authoring DX (M)
+
+- **Objective:** the first five minutes contradict themselves: docs say `./gradlew` and JDK 17+, the repo ships no wrapper jar and CI uses JDK 21, `getting-started.md` claims two CLI commands (there are four), and every new JVM tool module copies ~60 lines of convention wiring (explicitApi, ABI, jvmTarget, `-Werror`, flag-strip workaround).
+- **Tasks:** restore the Gradle wrapper (or fix every doc that assumes it) and align JDK claims everywhere; collapse the JVM-tool wiring into one `lutter.jvm.tool` convention plugin; make `embedFixtures` opt-in instead of taxing every test task in every KMP module; document module-graph failures by name.
+- **Tests:** a fresh clone following the README verbatim reaches a green `check`; adding a tool module is one `plugins {}` block.
+- **Acceptance:** onboarding instructions and the build agree, and boilerplate lives in exactly one place.
+
+### Phase 40 — Shared host kit (M)
+
+- **Objective:** CLI, MCP, desktop, Android and the sample re-spell the same assembly — builtin schema building lives in three copies (and twice in one Android file), document loading has five error shapes, diagnostic rendering three incompatible formats, and file-watch polling is implemented twice (the editor's copy is even test-only: production uses `follow()`, so external edits never reach the editor preview).
+- **Tasks:** one builtin-schema factory in `:engine:builtins` (the Compose module cannot be the home — CLI/MCP must not reach Compose); one document loader with one error shape for all hosts; one diagnostic renderer (location with component/property/event/path) shared by CLI text, MCP JSON and the editor caption; one file-watch loop serving preview and the sample; wire `EditorPreview.watch` into the hosts or delete it.
+- **Tests:** schema identity asserted across hosts (editor/MCP share one instance); the same diagnostic renders identically (modulo envelope) in CLI, MCP and editor; external file edit reaches the editor preview in a host test.
+- **Acceptance:** fixing schema assembly, loading or diagnostics formatting is a one-place change, and the hosts cannot drift.
+
+### Phase 41 — API freeze and KDoc gate (M)
+
+- **Objective:** the stability discipline (internal or `@EngineInternalApi`) is declared but enforced nowhere: the annotation is applied to nothing, generator machinery (`KtExpr`/`KtPrinter`, emitters, mutable IR trace) is plain public, and whole constructor parameter lists lack KDoc while other modules document every field.
+- **Tasks:** tag generator internals experiment/internal (keeping `CustomEmitter`'s documented needs), demote unused-public types, homogenize naming (`Migrations` vs camelCase, missing `public val` style), fix stale KDoc that contradicts its code (`ThemeScope`, "Phase 0 shell" headers); add an architecture-test gate that every public declaration has KDoc and every `public` type is either documented-stable or tagged.
+- **Tests:** the gate itself (red on an undocumented new public declaration); ABI dumps reviewed as the freeze record for the tagged surface.
+- **Acceptance:** the public API is exactly the documented API, and growing it undocumented fails CI.
+
+### Phase 42 — DSL parity residuals (S–M)
+
+- **Objective:** the declaration DSL reaches all twelve `UiDocument` fields except where it matters most for its main users (tests and plugin authors): `meta.plugins`/`componentVersions` cannot be declared (the builder hardcodes `DocumentMeta(name)`), breakpoint overrides accept only constants though the model is `PropertyValue`-typed, and page/component state is raw record lists with no `StateScope`/`ParamScope` — hand-built `StateDecl(...)` in fixtures is the tell.
+- **Tasks:** `meta {}` declaration block; computed breakpoint overrides (`computed(...)` parity with nodes); `state {}`/`param {}` scopes producing the same records the JSON path produces.
+- **Tests:** extended `DslEqualsJsonTest` per shape (plugin requirements, computed overrides, declared state/params) — DSL-built equals JSON-decoded, byte for byte.
+- **Acceptance:** no document a test or plugin needs is inexpressible in the DSL.
+
+### Phase 43 — Plugin loading parity (M–L)
+
+- **Objective:** packaging shipped, loading did not: the manifest's runtime entry point is never invoked by any host, the CLI refuses schema-less containers and instantiates only the schema half, MCP documents "plugin contributions are a follow-up", and the editor validates/renders builtin components only — so a plugin component a user can package cannot be opened by an agent or edited visually.
+- **Tasks:** a runtime facet on plugin contributions (or a recorded decision that runtime stays builtin-only); invoke `entryPoints.runtime` in hosts; `--plugin` for MCP reusing the CLI's `PluginHost`; editor plugin loading (palette order already assumes it); decide the `AndroidDex` payload — host it (dex loader) or refuse it by name in the manifest validation with the reason in `docs/plugin-publishing.md`.
+- **Tests:** a fixture plugin's component validates, renders and generates in editor and MCP, not only in the CLI; a runtime-only container loads or is refused by name.
+- **Acceptance:** the plugin story is one story across CLI, editor and MCP — packaged means loadable everywhere the manifest promises.
+
 
 ## 33. File-Level Implementation Plan
 
