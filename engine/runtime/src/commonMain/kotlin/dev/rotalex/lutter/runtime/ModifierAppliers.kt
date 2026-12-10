@@ -30,7 +30,9 @@ public fun ResolvedArgs.reader(): PropertyReader = MapPropertyReader(this, null)
  * renderer opened a scope.
  */
 public class ScopeBag(
+    /** The scopes analysis proved for this node; available before composition. */
     public val scopes: Set<ScopeId>,
+    /** The live receiver a renderer opened above this node, when it opened one. */
     public val handle: ScopeHandle?,
 )
 
