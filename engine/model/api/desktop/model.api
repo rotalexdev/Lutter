@@ -1443,6 +1443,40 @@ public final class dev/rotalex/lutter/model/dsl/EnumTypeScope {
 	public final fun entry (Ljava/lang/String;)V
 }
 
+public final class dev/rotalex/lutter/model/dsl/ExpressionDslKt {
+	public static final fun and (Ldev/rotalex/lutter/model/expr/Expr;Ldev/rotalex/lutter/model/expr/Expr;)Ldev/rotalex/lutter/model/expr/Expr;
+	public static final fun callOf (Ljava/lang/String;[Ldev/rotalex/lutter/model/expr/Expr;)Ldev/rotalex/lutter/model/expr/Expr;
+	public static final fun callOf-THcHRMQ (Ljava/lang/String;[Ldev/rotalex/lutter/model/expr/Expr;)Ldev/rotalex/lutter/model/expr/Expr;
+	public static final fun constOf (I)Ldev/rotalex/lutter/model/expr/Expr;
+	public static final fun constOf (Ldev/rotalex/lutter/model/value/Value;)Ldev/rotalex/lutter/model/expr/Expr;
+	public static final fun constOf (Ljava/lang/String;)Ldev/rotalex/lutter/model/expr/Expr;
+	public static final fun constOf (Z)Ldev/rotalex/lutter/model/expr/Expr;
+	public static final fun eq (Ldev/rotalex/lutter/model/expr/Expr;Ldev/rotalex/lutter/model/expr/Expr;)Ldev/rotalex/lutter/model/expr/Expr;
+	public static final fun eventArg (Ljava/lang/String;)Ldev/rotalex/lutter/model/expr/Expr;
+	public static final fun ge (Ldev/rotalex/lutter/model/expr/Expr;Ldev/rotalex/lutter/model/expr/Expr;)Ldev/rotalex/lutter/model/expr/Expr;
+	public static final fun gt (Ldev/rotalex/lutter/model/expr/Expr;Ldev/rotalex/lutter/model/expr/Expr;)Ldev/rotalex/lutter/model/expr/Expr;
+	public static final fun iff (Ldev/rotalex/lutter/model/expr/Expr;Ldev/rotalex/lutter/model/expr/Expr;Ldev/rotalex/lutter/model/expr/Expr;)Ldev/rotalex/lutter/model/expr/Expr;
+	public static final fun itemOf (Ljava/lang/String;)Ldev/rotalex/lutter/model/expr/Expr;
+	public static final fun le (Ldev/rotalex/lutter/model/expr/Expr;Ldev/rotalex/lutter/model/expr/Expr;)Ldev/rotalex/lutter/model/expr/Expr;
+	public static final fun listOfExpr ([Ldev/rotalex/lutter/model/expr/Expr;)Ldev/rotalex/lutter/model/expr/Expr;
+	public static final fun lt (Ldev/rotalex/lutter/model/expr/Expr;Ldev/rotalex/lutter/model/expr/Expr;)Ldev/rotalex/lutter/model/expr/Expr;
+	public static final fun member (Ldev/rotalex/lutter/model/expr/Expr;Ljava/lang/String;Z)Ldev/rotalex/lutter/model/expr/Expr;
+	public static synthetic fun member$default (Ldev/rotalex/lutter/model/expr/Expr;Ljava/lang/String;ZILjava/lang/Object;)Ldev/rotalex/lutter/model/expr/Expr;
+	public static final fun memberSafe (Ldev/rotalex/lutter/model/expr/Expr;Ljava/lang/String;)Ldev/rotalex/lutter/model/expr/Expr;
+	public static final fun minus (Ldev/rotalex/lutter/model/expr/Expr;Ldev/rotalex/lutter/model/expr/Expr;)Ldev/rotalex/lutter/model/expr/Expr;
+	public static final fun neq (Ldev/rotalex/lutter/model/expr/Expr;Ldev/rotalex/lutter/model/expr/Expr;)Ldev/rotalex/lutter/model/expr/Expr;
+	public static final fun not (Ldev/rotalex/lutter/model/expr/Expr;)Ldev/rotalex/lutter/model/expr/Expr;
+	public static final fun or (Ldev/rotalex/lutter/model/expr/Expr;Ldev/rotalex/lutter/model/expr/Expr;)Ldev/rotalex/lutter/model/expr/Expr;
+	public static final fun paramOf (Ljava/lang/String;)Ldev/rotalex/lutter/model/expr/Expr;
+	public static final fun paramOf-2gLRQcc (Ljava/lang/String;)Ldev/rotalex/lutter/model/expr/Expr;
+	public static final fun plus (Ldev/rotalex/lutter/model/expr/Expr;Ldev/rotalex/lutter/model/expr/Expr;)Ldev/rotalex/lutter/model/expr/Expr;
+	public static final fun stateOf (Ljava/lang/String;)Ldev/rotalex/lutter/model/expr/Expr;
+	public static final fun stateOf-P6upbFI (Ljava/lang/String;)Ldev/rotalex/lutter/model/expr/Expr;
+	public static final fun template ([Ldev/rotalex/lutter/model/expr/Expr;)Ldev/rotalex/lutter/model/expr/Expr;
+	public static final fun times (Ldev/rotalex/lutter/model/expr/Expr;Ldev/rotalex/lutter/model/expr/Expr;)Ldev/rotalex/lutter/model/expr/Expr;
+	public static final fun unaryMinus (Ldev/rotalex/lutter/model/expr/Expr;)Ldev/rotalex/lutter/model/expr/Expr;
+}
+
 public final class dev/rotalex/lutter/model/dsl/HostFunctionScope {
 	public final fun param (Ljava/lang/String;Ldev/rotalex/lutter/model/type/TypeRef;Z)V
 	public static synthetic fun param$default (Ldev/rotalex/lutter/model/dsl/HostFunctionScope;Ljava/lang/String;Ldev/rotalex/lutter/model/type/TypeRef;ZILjava/lang/Object;)V
