@@ -16,10 +16,15 @@ import dev.rotalex.lutter.schema.types.IconSet
  * later resolve through an overlay without touching the static schema (§8.4, S4).
  */
 public interface SchemaView<C : Any, M : Any, A : Any, F : Any, T : Any> {
+    /** Every registered component spec, by type. */
     public val components: Registry<ComponentType, C>
+    /** Every registered modifier spec, by type. */
     public val modifiers: Registry<ModifierType, M>
+    /** Every registered action spec, by id. */
     public val actions: Registry<ActionId, A>
+    /** Every registered host-function spec, by id. */
     public val functions: Registry<FunctionId, F>
+    /** Every registered type spec (enums, data models), by id. */
     public val types: Registry<TypeId, T>
 
     /** The icon sets, keyed by name. §20:1599's "backed by an `IconSet` in the `TypeRegistry`". */

@@ -14,13 +14,21 @@ import dev.rotalex.lutter.model.value.Value
  * of it one field accepts.
  */
 public class PropertySpec<T>(
+    /** The property's key, as documents write it. */
     public val key: PropertyKey,
+    /** The declared type a value must fit. */
     public val type: TypeRef,
+    /** The value analysis fills when the node writes none; null means no default. */
     public val default: Value? = null,
+    /** Whether a node of this component must write it. */
     public val required: Boolean = false,
+    /** Whether a computed expression may bind here. */
     public val bindable: Boolean = true,
+    /** Which editor affordance this property gets. */
     public val editor: EditorHints = EditorHints.None,
+    /** One line of help text for the inspector. */
     public val doc: String = "",
+    /** When set, a resource reference of this kind is accepted in place of a literal. */
     public val resourceKind: ResourceKind? = null,
 )
 
@@ -46,8 +54,11 @@ public sealed interface PropertyRule {
 
     /** A numeric bound. Doubles, not values: a bound is author data, not a document literal. */
     public data class Range(
+        /** The numeric property being bounded. */
         public val key: PropertyKey,
+        /** Inclusive lower bound; null means unbounded below. */
         public val min: Double? = null,
+        /** Inclusive upper bound; null means unbounded above. */
         public val max: Double? = null,
     ) : PropertyRule
 
