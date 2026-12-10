@@ -102,9 +102,9 @@ public sealed interface ValueEmit {
     @SerialName("direct")
     public data object Direct : ValueEmit
 
+    /** Emit the first case whose [EmitCase.whenPresent] holds. */
     @Serializable
     @SerialName("cases")
-    /** Emit the first case whose [EmitCase.whenPresent] holds. */
     public data class Cases(public val cases: List<EmitCase>) : ValueEmit
 
     /** The set names the icon set, the name key the icon inside it (§20:1599). */
@@ -120,7 +120,6 @@ public sealed interface ValueEmit {
     /** A constant, spelled as Kotlin source text. Kept even with no property behind it. */
     @Serializable
     @SerialName("literal")
-    /** A constant written as Kotlin source text, kept even with no property behind it. */
     public data class Literal(public val text: String) : ValueEmit
 
     /**
@@ -180,9 +179,9 @@ public sealed interface LambdaTarget {
     @SerialName("trailing")
     public data object Trailing : LambdaTarget
 
+    /** The content goes to the named parameter. */
     @Serializable
     @SerialName("namedParam")
-    /** The content goes to the named parameter. */
     public data class NamedParam(public val name: String) : LambdaTarget
 }
 
