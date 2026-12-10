@@ -33,6 +33,7 @@ concurrency:
 
 permissions:
   contents: read
+  # (the publish job re-declares contents: write for the release upload itself)
 
 defaults:
   run:
@@ -105,6 +106,10 @@ jobs:
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
           echo "target=$target" >> "$GITHUB_OUTPUT"
 
+      # The section generated above travels to the publish job as an artifact
+      # (notes body + the updated CHANGELOG.md). It reaches `dev` inside the next
+      # promotion's tree, which is the only write path `dev`'s protection allows
+      # without a human PR — the release itself never pushes to a protected branch.
       - name: Upload the stable changelog
         if: steps.derive.outputs.channel == 'stable'
         uses: actions/upload-artifact@v4
@@ -301,7 +306,7 @@ jobs:
           elif [ "$CHANNEL" = "stable" ] && [ -f changelog-body.md ]; then
             # Stable notes come from the `dev` subject range above, not from GitHub's
             # --generate-notes (which would only see the squash commit on `main`).
-            gh release create "$TAG" publish/* --target "$TARGET" --title "$VERSION" --notes-file changelog-body.md
+            gh release create "$TAG" publish/* CHANGELOG.md --target "$TARGET" --title "$VERSION" --notes-file changelog-body.md
           else
             gh release create "$TAG" publish/* --target "$TARGET" --title "$VERSION" --generate-notes "${release_args[@]}"
           fi
