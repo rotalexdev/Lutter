@@ -163,7 +163,23 @@ jobs:
             exit 0
           fi
           git commit -m "docs: changelog section for $VERSION"
-          git -c credential.helper= -c http.https://github.com/.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin dev
+          section_commit=$(git rev-parse HEAD)
+          auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c credential.helper= -c http.https://github.com/.extraheader="$auth_header" push origin dev
+          # The same section lands on `main` too, in this same cut: `main` is the
+          # release branch, so its CHANGELOG.md must never lag the release it just
+          # published. Cherry-picking the one docs commit keeps both files identical
+          # instead of regenerating (and possibly disagreeing) per branch; if the
+          # trees have diverged past a clean pick, this warns and `main` syncs at
+          # the next promotion instead of failing the release over a docs commit.
+          git fetch origin main
+          git checkout -B main origin/main
+          if git cherry-pick "$section_commit" >/dev/null 2>&1; then
+            git -c credential.helper= -c http.https://github.com/.extraheader="$auth_header" push origin main
+          else
+            git cherry-pick --abort >/dev/null 2>&1 || true
+            echo "::warning::changelog commit did not cherry-pick cleanly onto main; dev carries it and main syncs at the next promotion"
+          fi
 
   desktop:
     name: Editor on ${{ matrix.os }}
