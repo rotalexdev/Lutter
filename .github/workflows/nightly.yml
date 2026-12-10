@@ -55,6 +55,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       version: ${{ steps.derive.outputs.version }}
+      range: ${{ steps.derive.outputs.range }}
       version_code: ${{ steps.derive.outputs.version_code }}
       tag: ${{ steps.derive.outputs.tag }}
       channel: ${{ steps.derive.outputs.channel }}
@@ -130,6 +131,39 @@ jobs:
             changelog-body.md
             CHANGELOG.md
           if-no-files-found: ignore
+
+      # The changelog commit: exactly one docs commit on `dev` per stable cut,
+      # pushed with the fine-grained PAT in CHANGELOG_TOKEN (Contents: Read & Write
+      # on this repo only). No PR, no bypass actor dance — the token acts as the
+      # repo owner, which is what the protection allows. Without the secret this
+      # fails loudly instead of silently skipping the commit.
+      - name: Commit the changelog section to dev
+        if: steps.derive.outputs.channel == 'stable'
+        env:
+          GH_TOKEN: ${{ secrets.CHANGELOG_TOKEN }}
+          VERSION: ${{ steps.derive.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "::error title=CHANGELOG_TOKEN is not set::Create a fine-grained PAT (Contents: Read & Write on this repo) and save it as the CHANGELOG_TOKEN secret."
+            exit 1
+          fi
+          if grep -q "^## \[$VERSION\]" CHANGELOG.md; then
+            echo "changelog already carries $VERSION; nothing to commit"
+            exit 0
+          fi
+          git config user.name "lutter-changelog[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin dev
+          git checkout -B dev origin/dev
+          git log --format=%s "${{ steps.derive.outputs.range }}" | bash scripts/changelog-file.sh "$VERSION"
+          git add CHANGELOG.md
+          if git diff --cached --quiet; then
+            echo "no changelog change for $VERSION"
+            exit 0
+          fi
+          git commit -m "docs: changelog section for $VERSION"
+          git -c credential.helper= -c http.https://github.com/.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin dev
 
   desktop:
     name: Editor on ${{ matrix.os }}
