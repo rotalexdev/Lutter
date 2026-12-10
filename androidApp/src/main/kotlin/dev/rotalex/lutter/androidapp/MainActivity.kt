@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.DisposableEffect
+import dev.rotalex.lutter.mcp.LutterMcp
+import io.modelcontextprotocol.kotlin.sdk.server.mcpStreamableHttp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -55,6 +58,9 @@ import java.util.Locale
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+/** Loopback port the MCP-HTTP host serves on while the setting is on. */
+private const val MCP_HTTP_PORT: Int = 8321
 
 /**
  * The Android entry point (PLAN §32 Phase 17 P6): a window around the shared editor frame.
@@ -165,6 +171,7 @@ public class MainActivity : ComponentActivity() {
 
         /** The trace of the last uncaught exception, read on the launch after it. */
         const val CRASH_FILE: String = "crash.txt"
+
     }
 }
 
@@ -241,6 +248,23 @@ private fun EditorHost(
         WorkspaceSaver(current.workspace) {
             SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())
         }
+    }
+
+    // The MCP-over-HTTP host (Phase 28): on while the setting says so, off by default.
+    // A DisposableEffect owns the embedded server's lifetime so leaving composition —
+    // rotation included — stops it rather than leaking a listener per recreation.
+    val hostPreferences: EditorSettings by settings.settings.collectAsState()
+    DisposableEffect(hostPreferences.mcpHttp, schema) {
+        val engine = if (hostPreferences.mcpHttp) {
+            io.ktor.server.engine.embeddedServer(io.ktor.server.cio.CIO, host = "127.0.0.1", port = MCP_HTTP_PORT) {
+                mcpStreamableHttp {
+                    LutterMcp.createServer(schema)
+                }
+            }.start(wait = false)
+        } else {
+            null
+        }
+        onDispose { engine?.stop(gracePeriodMillis = 500, timeoutMillis = 2_000) }
     }
     // Keyed on the workspace it writes to, so a reopened document gets a saver for the new
     // directory rather than one that keeps answering for the old one.

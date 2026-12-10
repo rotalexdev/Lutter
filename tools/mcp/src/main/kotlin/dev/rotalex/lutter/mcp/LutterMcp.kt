@@ -60,12 +60,15 @@ import kotlinx.serialization.json.putJsonObject
  *
  * A fresh server (and fresh [McpState]) per session: over HTTP each client gets its own
  * open document, over stdio the process itself is the session.
+ *
+ * [createServer] is public because the Android host builds its HTTP server from the same
+ * factory — one server definition, two hosts, no second implementation to drift.
  */
-internal object LutterMcp {
+public object LutterMcp {
 
     private val json: Json = Json { ignoreUnknownKeys = true }
 
-    fun createServer(
+    public fun createServer(
         schema: SchemaView<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec>,
     ): Server {
         val state = McpState()
