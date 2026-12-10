@@ -2623,6 +2623,23 @@ The table above is the index; the sections below expand each row into the phase 
 
 ---
 
+### Phase 29 — Polish, DSL and module hygiene (M–L)
+
+- **Objective:** the product is complete (Phases 0–28); what remains is the cost of touching it — public APIs that read as prose, a DSL that is complete in declarations but thin in expressions, module names that accrued by phase order rather than by responsibility, and tests scattered one-folder-per-module. This phase pays that debt down without changing behavior: every slice is a rename, a regrouping or a KDoc pass whose acceptance is "same bytes, same tests, shorter names".
+- **APIs:** `document { … }` Kotlin DSL covering expressions (infix builders over `Expr`), action sequences and resources, parallel to the existing declaration DSL (D42: DSL for declarations, builder for protocols — expressions are declarations); KDoc on every public declaration in `:engine:*` and `:tools:*` (the explicit-API surface the ABI dumps already publish); module renames/reordering only behind a compatibility shim until the old name is removed in the same phase.
+- **Tasks:**
+  1. **DSL completion:** expression builders (`stateOf`, comparisons, templates) and action-sequence helpers in `:engine:model`'s DSL, with `DslEqualsJsonTest` extended per new shape (DSL-built document equals JSON-decoded document, byte for byte).
+  2. **KDoc pass:** one module at a time, public API only; each module's dump diff reviewed as documentation, not code. No behavior change allowed in these PRs.
+  3. **Module rename/reorder:** propose the target layout in the PR itself (names by responsibility, tools grouped, app/hosts under one root); `settings.gradle.kts`, `ModuleGraphRules`, `verifyModuleGraph` and every `project(":…")` edge move together, with the graph self-test proving the new shape. ABI dumps move with their modules.
+  4. **Test regrouping:** consolidate per-module test fixtures into shared test-support where they are genuinely shared (today each module restates its schema/document fixtures), and group the architecture scanners by concern. No test deleted or weakened in the move; counts before/after are reported in the PR.
+  5. **Stale-surface cleanup:** package headers that still say "Phase 0 shell", doc drift found by `docs/research-28-phases.md`, and the editor's known gaps that are renames in disguise (compact diagnostics pane, `Command.AddBranch`, page authoring) — only where the cleanup is mechanical.
+- **Tests:** the suites themselves are the acceptance — `check` green after every slice, ABI dumps moved (not edited) with renamed modules, DSL fixtures byte-identical to their JSON forms. Refactors land as their own PRs, never mixed with behavior.
+- **Acceptance:** a newcomer can navigate the repository by module name alone; every public declaration reads its contract in KDoc; the DSL can declare everything JSON can, and the tests are grouped by concern rather than by birth order.
+- **Depends on:** Phases 0–28 (this phase is deliberately last: it renames the surface the earlier phases built).
+- **Not in scope, with reasons:** new features (they get their own phase, numbered after this one only when scheduled); behavioral refactors hiding inside renames (forbidden by the slice rule above); changing the document format or any ABI-tracked type's shape (renames move declarations, they do not redesign them).
+
+---
+
 ## 33. File-Level Implementation Plan
 
 Base package `dev.rotalex.lutter.<module>`. "Pub" = public API (ABI-tracked), "Int" = `internal`, "Exp" = public but `@EngineInternalApi`.
