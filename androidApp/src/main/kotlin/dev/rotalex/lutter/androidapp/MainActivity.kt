@@ -14,6 +14,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.DisposableEffect
 import dev.rotalex.lutter.mcp.LutterMcp
+import io.modelcontextprotocol.kotlin.sdk.server.mcpStreamableHttp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -251,12 +252,11 @@ private fun EditorHost(
     // The MCP-over-HTTP host (Phase 28): on while the setting says so, off by default.
     // A DisposableEffect owns the embedded server's lifetime so leaving composition —
     // rotation included — stops it rather than leaking a listener per recreation.
-    val mcpEnabled: Boolean by settings.settings.collectAsState()
-    val mcpPrefs = mcpEnabled
-    DisposableEffect(mcpPrefs.mcpHttp, schema) {
-        val engine = if (mcpPrefs.mcpHttp) {
+    val hostPreferences: EditorSettings by settings.settings.collectAsState()
+    DisposableEffect(hostPreferences.mcpHttp, schema) {
+        val engine = if (hostPreferences.mcpHttp) {
             io.ktor.server.engine.embeddedServer(io.ktor.server.cio.CIO, host = "127.0.0.1", port = MCP_HTTP_PORT) {
-                io.modelcontextprotocol.kotlin.sdk.server.mcpStreamableHttp {
+                mcpStreamableHttp {
                     LutterMcp.createServer(schema)
                 }
             }.start(wait = false)
