@@ -58,6 +58,7 @@ import kotlin.test.assertTrue
  * same schema, which is exactly the CLI's path: if the MCP generate tool ever paraphrases
  * instead of delegating, this test is where it shows.
  */
+@OptIn(io.modelcontextprotocol.kotlin.sdk.ExperimentalMcpApi::class)
 class McpStdioTest {
 
     private val json: Json = Json { ignoreUnknownKeys = true }
