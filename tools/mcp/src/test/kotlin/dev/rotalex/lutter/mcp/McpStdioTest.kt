@@ -30,6 +30,7 @@ import dev.rotalex.lutter.serialization.JsonDocumentCodec
 import io.modelcontextprotocol.kotlin.sdk.client.StdioClientTransport
 import io.modelcontextprotocol.kotlin.sdk.client.ClientOptions
 import io.modelcontextprotocol.kotlin.sdk.types.ReadResourceRequest
+import io.modelcontextprotocol.kotlin.sdk.types.ReadResourceRequestParams
 import io.modelcontextprotocol.kotlin.sdk.types.Implementation
 import java.io.File
 import java.nio.file.Files
@@ -99,7 +100,7 @@ class McpStdioTest {
                 try {
                     val client = io.modelcontextprotocol.kotlin.sdk.client.mcpClient(
                         clientInfo = Implementation(name = "lutter-mcp-test", version = "0"),
-                        clientOptions = io.modelcontextprotocol.kotlin.sdk.types.ClientOptions(),
+                        clientOptions = io.modelcontextprotocol.kotlin.sdk.client.ClientOptions(),
                         transport = StdioClientTransport(
                             input = process.inputStream.asSource().buffered(),
                             output = process.outputStream.asSink().buffered(),
@@ -209,7 +210,7 @@ class McpStdioTest {
                 try {
                     val client = io.modelcontextprotocol.kotlin.sdk.client.mcpClient(
                         clientInfo = Implementation(name = "lutter-mcp-test", version = "0"),
-                        clientOptions = io.modelcontextprotocol.kotlin.sdk.types.ClientOptions(),
+                        clientOptions = io.modelcontextprotocol.kotlin.sdk.client.ClientOptions(),
                         transport = StdioClientTransport(
                             input = process.inputStream.asSource().buffered(),
                             output = process.outputStream.asSink().buffered(),
@@ -220,12 +221,12 @@ class McpStdioTest {
                     val resources = client.listResources().resources.map { it.uri }.toSet()
                     assertEquals(setOf("forge://schema", "forge://format", "forge://document"), resources)
 
-                    val schemaRead = client.readResource(ReadResourceRequest(uri = "forge://schema"))
+                    val schemaRead = client.readResource(ReadResourceRequest(ReadResourceRequestParams(uri = "forge://schema")))
                     val text = (schemaRead.contents.first() as io.modelcontextprotocol.kotlin.sdk.types.TextResourceContents).text
                     assertTrue(text.contains("core.Column"), "schema resource carries the registry: ${text.take(200)}")
                     assertTrue(text.contains("properties"), "schema resource carries property shapes")
 
-                    val format = client.readResource(ReadResourceRequest(uri = "forge://format"))
+                    val format = client.readResource(ReadResourceRequest(ReadResourceRequestParams(uri = "forge://format")))
                     val formatText = (format.contents.first() as io.modelcontextprotocol.kotlin.sdk.types.TextResourceContents).text
                     assertTrue(formatText.contains("formatVersion"), "format resource states the envelope")
 
