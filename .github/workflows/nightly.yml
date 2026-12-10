@@ -112,27 +112,31 @@ jobs:
             check_against_file CHANGELOG.md || exit 1
             git log --format=%s "$range" | bash scripts/changelog.sh > changelog-body.md
             stable_version=$(grep '^version=' "$GITHUB_OUTPUT" | tail -n1 | cut -d= -f2-)
+            git log --format=%s "$range" | bash scripts/changelog-file.sh "$stable_version"
           fi
           version=$(grep '^version=' "$GITHUB_OUTPUT" | tail -n1 | cut -d= -f2-)
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
           echo "target=$target" >> "$GITHUB_OUTPUT"
-          echo "range=$range" >> "$GITHUB_OUTPUT"
 
-      - name: Upload the changelog body
+      # The section generated above travels to the publish job as an artifact
+      # (notes body + the updated CHANGELOG.md). It reaches `dev` inside the next
+      # promotion's tree, which is the only write path `dev`'s protection allows
+      # without a human PR — the release itself never pushes to a protected branch.
+      - name: Upload the stable changelog
         if: steps.derive.outputs.channel == 'stable'
         uses: actions/upload-artifact@v4
         with:
-          name: changelog-body
-          path: changelog-body.md
+          name: changelog
+          path: |
+            changelog-body.md
+            CHANGELOG.md
           if-no-files-found: ignore
 
-      # The committed changelog (the standard persistence, Keep a Changelog): the
-      # section generated above lands on `dev` as one docs commit, pushed with the
-      # repository's changelog token (a GitHub App with Contents: Read & Write whose
-      # bypass actor is allowlisted on protect-dev). The GITHUB_TOKEN cannot push to
-      # a protected branch, which is why this independent credential exists; without
-      # the secret the step fails loudly instead of silently skipping the commit.
-      # Idempotent: a re-run of the same cut finds the section already there.
+      # The changelog commit: exactly one docs commit on `dev` per stable cut,
+      # pushed with the fine-grained PAT in CHANGELOG_TOKEN (Contents: Read & Write
+      # on this repo only). No PR, no bypass actor dance — the token acts as the
+      # repo owner, which is what the protection allows. Without the secret this
+      # fails loudly instead of silently skipping the commit.
       - name: Commit the changelog section to dev
         if: steps.derive.outputs.channel == 'stable'
         env:
@@ -141,7 +145,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${GH_TOKEN:-}" ]; then
-            echo "::error title=CHANGELOG_TOKEN is not set::The stable cut needs the changelog app token (Secrets > Actions) to commit CHANGELOG.md to dev."
+            echo "::error title=CHANGELOG_TOKEN is not set::Create a fine-grained PAT (Contents: Read & Write on this repo) and save it as the CHANGELOG_TOKEN secret."
             exit 1
           fi
           if grep -q "^## \[$VERSION\]" CHANGELOG.md; then
@@ -152,7 +156,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin dev
           git checkout -B dev origin/dev
-          # Regenerate against dev's tree so the section matches what dev will hold:
           git log --format=%s "${{ steps.derive.outputs.range }}" | bash scripts/changelog-file.sh "$VERSION"
           git add CHANGELOG.md
           if git diff --cached --quiet; then
@@ -296,11 +299,11 @@ jobs:
         with:
           path: dist
           merge-multiple: true
-      - name: Fetch the changelog body
+      - name: Fetch the stable changelog
         if: needs.version.outputs.channel == 'stable'
         uses: actions/download-artifact@v4
         with:
-          name: changelog-body
+          name: changelog
           path: .
       - name: Name the files
         run: |
