@@ -5,8 +5,8 @@ name: nightly
 # Adapted from RotaBlock's release.yml, whose split is the right one: HEAD is never the
 # versioning input, the integration line is. Two channels:
 #
-#   * **nightly** — the default and the daily driver. Cron (04:00 UTC) and manual
-#     dispatch from the default branch rebuild the tip of `dev`, tag it
+#   * **nightly** — the default and the daily driver. Cron (04:00 UTC), manual
+#     dispatch, or a push to `main` rebuild the tip of `dev` (never `main` itself), tag it
 #     `X.Y.Z-nightly` (no date, ever), and publish it as the one pre-release, deleting
 #     every other `*-nightly` release first so exactly one nightly ever exists. No
 #     version or commit count in the file names — they are the same every day
@@ -252,7 +252,10 @@ jobs:
   publish:
     name: Publish the nightly
     needs: [ version, desktop, android ]
-    if: github.ref == 'refs/heads/main'
+    # Nightly publishes on its own schedule/dispatch/push — nothing here needs a push
+    # to `main` to exist. Stable additionally requires the dispatch to have asked for
+    # it (the version job already encoded that decision in the channel output).
+    if: needs.version.outputs.channel == 'nightly' || needs.version.outputs.channel == 'stable'
     permissions:
       contents: write
     runs-on: ubuntu-latest
