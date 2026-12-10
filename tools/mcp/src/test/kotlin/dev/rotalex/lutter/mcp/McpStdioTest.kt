@@ -28,7 +28,8 @@ import dev.rotalex.lutter.schema.modifier.ModifierSpec
 import dev.rotalex.lutter.schema.types.TypeSpec
 import dev.rotalex.lutter.serialization.JsonDocumentCodec
 import io.modelcontextprotocol.kotlin.sdk.client.StdioClientTransport
-import io.modelcontextprotocol.kotlin.sdk.types.ClientOptions
+import io.modelcontextprotocol.kotlin.sdk.client.ClientOptions
+import io.modelcontextprotocol.kotlin.sdk.types.ReadResourceRequest
 import io.modelcontextprotocol.kotlin.sdk.types.Implementation
 import java.io.File
 import java.nio.file.Files
@@ -115,19 +116,19 @@ class McpStdioTest {
 
                     val opened = client.callTool(
                         "open",
-                        buildJsonObject { put("path", file.absolutePath) },
+                        mapOf("path" to file.absolutePath),
                     )
                     assertEquals(false, opened.isError, "open succeeded: $opened")
 
                     val planned = client.callTool(
                         "plan",
-                        buildJsonObject {
-                            put("kind", "move")
-                            put("node", "n_two")
-                            put("parent", "n_root")
-                            put("slot", "children")
-                            put("index", 0)
-                        },
+                        mapOf(
+                            "kind" to "move",
+                            "node" to "n_two",
+                            "parent" to "n_root",
+                            "slot" to "children",
+                            "index" to 0,
+                        ),
                     )
                     assertEquals(false, planned.isError, "move planned: $planned")
                     val patchElement = assertNotNull(planned.structuredContent?.get("patch"))
@@ -136,7 +137,7 @@ class McpStdioTest {
 
                     val applied = client.callTool(
                         "apply",
-                        buildJsonObject { put("patch", json.encodeToJsonElement(Patch.serializer(), patch)) },
+                        mapOf("patch" to json.encodeToJsonElement(Patch.serializer(), patch)),
                     )
                     assertEquals(false, applied.isError, "apply landed: $applied")
 
@@ -153,7 +154,7 @@ class McpStdioTest {
                     val expected = KotlinGenerator(schema, CodegenOptions(onDisk.app.packageName))
                         .generate(checkNotNull(analysis.resolved), analysis.diagnostics)
                         .files.files.associate { it.path to it.content }
-                    val generated = client.callTool("generate", JsonObject(emptyMap()))
+                    val generated = client.callTool("generate", emptyMap())
                     assertEquals(false, generated.isError, "generate succeeded: $generated")
                     val filesElement = assertNotNull(generated.structuredContent?.get("files"))
                     val actual: Map<String, String> = (filesElement as kotlinx.serialization.json.JsonArray)
@@ -179,7 +180,7 @@ class McpStdioTest {
                     )
                     val refused = client.callTool(
                         "apply",
-                        buildJsonObject { put("patch", json.encodeToJsonElement(Patch.serializer(), badPatch)) },
+                        mapOf("patch" to json.encodeToJsonElement(Patch.serializer(), badPatch)),
                     )
                     assertEquals(true, refused.isError, "type-breaking patch refused: $refused")
                     assertTrue(
@@ -219,12 +220,12 @@ class McpStdioTest {
                     val resources = client.listResources().resources.map { it.uri }.toSet()
                     assertEquals(setOf("forge://schema", "forge://format", "forge://document"), resources)
 
-                    val schemaRead = client.readResource("forge://schema")
+                    val schemaRead = client.readResource(ReadResourceRequest(uri = "forge://schema"))
                     val text = (schemaRead.contents.first() as io.modelcontextprotocol.kotlin.sdk.types.TextResourceContents).text
                     assertTrue(text.contains("core.Column"), "schema resource carries the registry: ${text.take(200)}")
                     assertTrue(text.contains("properties"), "schema resource carries property shapes")
 
-                    val format = client.readResource("forge://format")
+                    val format = client.readResource(ReadResourceRequest(uri = "forge://format"))
                     val formatText = (format.contents.first() as io.modelcontextprotocol.kotlin.sdk.types.TextResourceContents).text
                     assertTrue(formatText.contains("formatVersion"), "format resource states the envelope")
 
