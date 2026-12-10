@@ -254,17 +254,28 @@ private fun EditorHost(
     // A DisposableEffect owns the embedded server's lifetime so leaving composition —
     // rotation included — stops it rather than leaking a listener per recreation.
     val hostPreferences: EditorSettings by settings.settings.collectAsState()
+    val hostScope = rememberCoroutineScope()
     DisposableEffect(hostPreferences.mcpHttp, schema) {
+        // Starting an embedded server binds sockets and spins its own threads; doing
+        // that inline during composition risks racing the activity's main thread
+        // (and breaking recreation), so the start/stop ride IO under this scope.
         val engine = if (hostPreferences.mcpHttp) {
-            io.ktor.server.engine.embeddedServer(io.ktor.server.cio.CIO, host = "127.0.0.1", port = MCP_HTTP_PORT) {
-                mcpStreamableHttp {
-                    LutterMcp.createServer(schema)
-                }
-            }.start(wait = false)
+            hostScope.async(Dispatchers.IO) {
+                io.ktor.server.engine.embeddedServer(io.ktor.server.cio.CIO, host = "127.0.0.1", port = MCP_HTTP_PORT) {
+                    mcpStreamableHttp {
+                        LutterMcp.createServer(schema)
+                    }
+                }.start(wait = false)
+            }
         } else {
             null
         }
-        onDispose { engine?.stop(gracePeriodMillis = 500, timeoutMillis = 2_000) }
+        onDispose {
+            engine?.invokeOnCompletion { }
+            hostScope.launch(Dispatchers.IO) {
+                runCatching { engine?.await()?.stop(gracePeriodMillis = 500, timeoutMillis = 2_000) }
+            }
+        }
     }
     // Keyed on the workspace it writes to, so a reopened document gets a saver for the new
     // directory rather than one that keeps answering for the old one.
