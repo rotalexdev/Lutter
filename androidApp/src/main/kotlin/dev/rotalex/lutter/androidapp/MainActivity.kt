@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.DisposableEffect
+import dev.rotalex.lutter.mcp.LutterMcp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -165,6 +167,9 @@ public class MainActivity : ComponentActivity() {
 
         /** The trace of the last uncaught exception, read on the launch after it. */
         const val CRASH_FILE: String = "crash.txt"
+
+        /** Loopback port the MCP-HTTP host serves on while the setting is on. */
+        const val MCP_HTTP_PORT: Int = 8321
     }
 }
 
@@ -241,6 +246,24 @@ private fun EditorHost(
         WorkspaceSaver(current.workspace) {
             SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())
         }
+    }
+
+    // The MCP-over-HTTP host (Phase 28): on while the setting says so, off by default.
+    // A DisposableEffect owns the embedded server's lifetime so leaving composition —
+    // rotation included — stops it rather than leaking a listener per recreation.
+    val mcpEnabled: Boolean by settings.settings.collectAsState()
+    val mcpPrefs = mcpEnabled
+    DisposableEffect(mcpPrefs.mcpHttp, schema) {
+        val engine = if (mcpPrefs.mcpHttp) {
+            io.ktor.server.engine.embeddedServer(io.ktor.server.cio.CIO, host = "127.0.0.1", port = MCP_HTTP_PORT) {
+                io.modelcontextprotocol.kotlin.sdk.server.mcpStreamableHttp {
+                    LutterMcp.createServer(schema)
+                }
+            }.start(wait = false)
+        } else {
+            null
+        }
+        onDispose { engine?.stop(gracePeriodMillis = 500, timeoutMillis = 2_000) }
     }
     // Keyed on the workspace it writes to, so a reopened document gets a saver for the new
     // directory rather than one that keeps answering for the old one.

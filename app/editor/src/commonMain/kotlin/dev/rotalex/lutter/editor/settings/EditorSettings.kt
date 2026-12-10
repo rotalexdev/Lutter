@@ -36,6 +36,12 @@ public data class EditorSettings(
     val codeTextScale: Float = 1f,
     /** When false, the frame offers a `Save` action and writes nothing on its own. */
     val autosave: Boolean = true,
+    /**
+     * Whether the host serves this editor over MCP-HTTP. Off by default on every host:
+     * an agent surface nobody asked for is a port nobody asked for, and the desktop's
+     * stdio mode needs no toggle at all because spawning the process is the opt-in.
+     */
+    val mcpHttp: Boolean = false,
 ) {
 
     /** [codeTextScale] brought inside the range the screen offers, whatever the file said. */

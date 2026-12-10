@@ -66,6 +66,11 @@ android {
 
 dependencies {
     implementation(project(":app:editor"))
+    // Phase 28: the MCP-over-HTTP host. The desktop spawns stdio and serves Netty;
+    // Android has no stdio process to spawn, so it serves the same tools over CIO
+    // (pure Kotlin, no native code) behind the settings toggle.
+    implementation(project(":tools:mcp"))
+    implementation(libs.ktor.server.cio)
     implementation(project(":engine:builtins-compose"))
     implementation(project(":engine:runtime"))
     implementation(project(":engine:serialization"))
