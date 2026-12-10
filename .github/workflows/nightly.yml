@@ -301,7 +301,7 @@ jobs:
           elif [ "$CHANNEL" = "stable" ] && [ -f changelog-body.md ]; then
             # Stable notes come from the `dev` subject range above, not from GitHub's
             # --generate-notes (which would only see the squash commit on `main`).
-            gh release create "$TAG" publish/* CHANGELOG.md --target "$TARGET" --title "$VERSION" --notes-file changelog-body.md
+            gh release create "$TAG" publish/* --target "$TARGET" --title "$VERSION" --notes-file changelog-body.md
           else
             gh release create "$TAG" publish/* --target "$TARGET" --title "$VERSION" --generate-notes "${release_args[@]}"
           fi
