@@ -105,6 +105,21 @@ public fun SettingsScreen(
             tag = "settings:autosave",
             onToggle = { on -> onChange(settings.copy(autosave = on)) },
         )
+
+        HorizontalDivider(Modifier.padding(vertical = LutterSpacing.sm))
+
+        SectionTitle("Agent access")
+        SettingToggle(
+            label = "MCP over HTTP",
+            detail = if (settings.mcpHttp) {
+                "This editor answers MCP requests on the local network port."
+            } else {
+                "No agent surface is listening. Turn on to serve the document tools over HTTP."
+            },
+            checked = settings.mcpHttp,
+            tag = "settings:mcp-http",
+            onToggle = { on -> onChange(settings.copy(mcpHttp = on)) },
+        )
     }
 }
 

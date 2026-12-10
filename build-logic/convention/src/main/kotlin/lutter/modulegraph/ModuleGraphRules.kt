@@ -233,6 +233,10 @@ object ModuleGraphRules {
         ),
         ":androidApp" to setOf(
             ":app:editor",
+            // Phase 28: the MCP-HTTP host (CIO) behind the settings toggle. The mcp module
+            // composes only engine modules, so this edge adds no engine reach the editor
+            // shell does not already have.
+            ":tools:mcp",
             ":engine:builtins-compose",
             ":engine:runtime",
             ":engine:serialization",

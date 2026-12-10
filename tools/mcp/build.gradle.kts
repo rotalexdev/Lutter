@@ -39,8 +39,10 @@ dependencies {
     implementation(project(":engine:builtins"))
 
     // The official MCP Kotlin SDK (gap-filler catalog): server, stdio transport, and the
-    // Ktor Streamable HTTP route. Netty hosts the desktop `--http` mode.
-    implementation(libs.kotlin.sdk.server)
+    // Ktor Streamable HTTP route. Netty hosts the desktop `--http` mode. `api`, not
+    // `implementation`: the Android host builds its server from this module's factory and
+    // names the SDK's types in its own signatures, so they must ride the compile classpath.
+    api(libs.kotlin.sdk.server)
     implementation(libs.ktor.server.netty)
 
     testImplementation(libs.kotlin.sdk.client)
