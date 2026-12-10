@@ -62,19 +62,19 @@ a user rather than by CI.
 
 | | Built by | When |
 | --- | --- | --- |
-| `.msi`, `.deb`, `.apk` | `.github/workflows/nightly.yml` | every push to `main` (a promotion), or a manual dispatch |
+| `.msi`, `.deb`, `.apk` | `.github/workflows/nightly.yml` | nightly: daily cron + manual dispatch, built from `dev`; stable: every push to `main` (a promotion) |
 | a pull request's `.msi`, `.deb` | `.github/workflows/editor-artifacts.yml` | that pull request, as proof it packages and launches |
 
-Versions are semantic and automatic: `scripts/release-version.sh` reads the conventional
-subjects since the last stable tag (`feat` bumps minor, `fix`/`perf` patch, breaking major —
-minor while 0.x). A promotion whose commits warrant a bump publishes the stable release
-(`v0.1.0`: `LutterEditor-0.1.0.msi`, `lutter-editor_0.1.0_amd64.deb`,
-`lutter-editor-0.1.0-debug.apk`); any other push to `main` refreshes the one rolling
-`nightly` pre-release (`X.Y.Z-alpha.N`, N = commits since the tag), whose assets are
-replaced each publish so the page carries only the freshest set. If any of the three legs
-fails, nothing is published: a "nightly" missing the installer somebody came for is worse
-than a red run. There is still no schedule — a promotion is the event that changes the
-artifacts, and rebuilding an unchanged tree would only republish the same version.
+Two channels, the same split RotaBlock uses. **Nightly** is the default: a daily cron
+(04:00 UTC) and manual dispatches rebuild the tip of `dev`, tag it
+`X.Y.Z-nightly` (version bumped from the last stable tag over the conventional
+subjects in between, by `scripts/release-version.sh`), and publish it as the one
+pre-release — the previous nightly is deleted first, so exactly one nightly ever
+exists and each build merely replaces it. File names carry no version at all. **Stable**
+comes only from a promotion: a push to `main` whose tree matches a `dev` commit
+publishes that commit's bumped `vX.Y.Z` as the latest release, and refuses to republish
+a tree that was already released. If any of the three legs fails, nothing is published:
+a "nightly" missing the installer somebody came for is worse than a red run.
 
 Nothing is signed: Windows SmartScreen warns about the `.msi`, the `.deb` has no gpg signature, and
 the APK is debug-signed because the repository holds no release keystore.
