@@ -132,12 +132,13 @@ jobs:
             CHANGELOG.md
           if-no-files-found: ignore
 
-      # The changelog commit: exactly one docs commit on `dev` per stable cut,
+      # The changelog commit: exactly one docs commit on `main` per stable cut,
       # pushed with the fine-grained PAT in CHANGELOG_TOKEN (Contents: Read & Write
-      # on this repo only). No PR, no bypass actor dance — the token acts as the
-      # repo owner, which is what the protection allows. Without the secret this
-      # fails loudly instead of silently skipping the commit.
-      - name: Commit the changelog section to dev
+      # on this repo only). `main` is the release branch and its CHANGELOG.md is the
+      # source of truth; `dev` receives the section with the next promotion, so
+      # there is exactly one changelog commit per release and never a cherry-pick
+      # to collide. Without the secret this fails loudly instead of skipping.
+      - name: Commit the changelog section to main
         if: steps.derive.outputs.channel == 'stable'
         env:
           GH_TOKEN: ${{ secrets.CHANGELOG_TOKEN }}
@@ -154,8 +155,8 @@ jobs:
           fi
           git config user.name "lutter-changelog[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin dev
-          git checkout -B dev origin/dev
+          git fetch origin main
+          git checkout -B main origin/main
           git log --format=%s "${{ steps.derive.outputs.range }}" | bash scripts/changelog-file.sh "$VERSION"
           git add CHANGELOG.md
           if git diff --cached --quiet; then
@@ -163,7 +164,8 @@ jobs:
             exit 0
           fi
           git commit -m "docs: changelog section for $VERSION"
-          git -c credential.helper= -c http.https://github.com/.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin dev
+          auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c credential.helper= -c http.https://github.com/.extraheader="$auth_header" push origin main
 
   desktop:
     name: Editor on ${{ matrix.os }}
