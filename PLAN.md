@@ -2739,6 +2739,62 @@ The table above is the index; the sections below expand each row into the phase 
 - **Acceptance:** the plugin story is one story across CLI, editor and MCP — packaged means loadable everywhere the manifest promises.
 
 
+
+### Phase 44 — Additional codegen targets: Flutter (L)
+
+- **Objective:** the document model is target-agnostic (a `ResolvedDocument` is the only input); today it lowers only to Compose. The first additional backend is Flutter/Dart, produced from the same resolved tree by a new emitter behind the existing strategy seam — no second model, no fork of analysis.
+- **APIs:** `CodegenBinding` gains per-target arms selected by spec (binding stays data; a component that cannot emit to a target refuses by name with `codegen.no_binding` for that target, never silently); a `StrategySelection` flag on `generate`/`scaffold` (`--target flutter`); deterministic Dart printer alongside the Kotlin IR printer, sharing the trace/emission plumbing where the shapes genuinely match.
+- **Tasks:** target selection plumbing in codegen options; Flutter widget mapping for the wave-1+2 component set (Column→Column, Text→Text…); string/state/resource emission into a generated `lutter/` package; golden + conformance harness on the Dart side (analyze the generated project in CI, like `generated-compile` does for Kotlin).
+- **Tests:** the conformance fixtures generate Dart that compiles (`flutter analyze` clean) and renders parity semantics for the wave-1 subset; a component without a Flutter arm refuses by name.
+- **Acceptance:** the §30 example document generates a Flutter app that builds and navigates, from the same JSON the Compose backend consumes.
+- **Depends on:** P4 (resolved model), P15 (strategy seams). **Not in scope:** hot reload parity, Material 3 fidelity beyond the mapped subset, iOS hosting (the generated project is source, the user builds it).
+
+### Phase 45 — Additional codegen targets: React Native / Web (L)
+
+- **Objective:** the second non-Kotlin backend, chosen because its component vocabulary (View/Text/Pressable, JS expressions) stresses the emitter differently from Flutter: expressions become JS, actions become handler functions, and the target map is a mapping table, not a transliteration.
+- **APIs:** same strategy seam as Phase 44 (`--target react-native`); expression lowering Kotlin→JS for the closed expression set (ADR-008: new constructs still need parity tests); state emission as hooks/state objects with the same names the interpreter uses.
+- **Tasks:** React Native component/action mapping for the wave-1 set; JS expression emitter with the corpus re-run in JS; generated project skeleton via `forge scaffold --target react-native`; CI typecheck/generation smoke on the emitted project.
+- **Tests:** expression corpus passes in JS against the interpreter's expected values; generated project typechecks; a mapping-missing component refuses by name.
+- **Acceptance:** one document generates three runnable projects (Compose, Flutter, React Native) from the same JSON, with parity tests naming exactly where each target's vocabulary ends.
+- **Depends on:** P44 (target seam proven). **Not in scope:** web DOM backend (a third target named only when the seam has earned it — see Phase 49's rule).
+
+### Phase 46 — Node-graph editing surface (L)
+
+- **Objective:** Lutter's canvas edits UI trees; much of what a document *does* is not a tree — actions already render as a sequence graph (P18.7), and a whole class of documents (automations, pipelines, transforms) is graph-shaped. This phase adds a node-graph surface in Lutter's own style — not a clone of any external IDE, but the same `ResolvedDocument` edited as nodes and wires: ports typed by `TypeRef`, edges validated by the same planner rules the sequence graph uses.
+- **APIs:** a graph module in `:engine:editing` (nodes/edges as document data or as a view over action/state data — decided in the phase's ADR before code, per §36.6); typed ports from function signatures (the registry already carries them); edge validation through `slotRejections`-equivalent checks so an illegal wire refuses at plan time with the planner's reason.
+- **Tasks:** ADR (data vs view); graph model + planner ops (add/remove node, connect/disconnect) with invertible patches; canvas rendering (nodes, wires, port highlights) reusing the existing gesture/physics core; execution preview through the interpreter's existing evaluator.
+- **Tests:** illegal wire refused at plan time with the named reason; graph round-trips patch-inverse; a graph document executes identically in interpreter and generated code.
+- **Acceptance:** an automation-shaped document can be authored, wired, validated and run without leaving Lutter — and every wire obeys the same planner discipline as a slot drop.
+- **Depends on:** P18.7 (action graph), P27 (session/canvas). **Not in scope:** general-purpose programming by wires (the expression language stays closed, ADR-008).
+
+### Phase 47 — RotaBlock integration: block/code surfaces in the editor (L)
+
+- **Objective:** Lutter's editor designs UI; RotaBlock (the sibling project) models blocks and code-shaped behavior. The integration is a surface, not a merge: documents gain a first-class place to declare custom blocks (parameters, bodies, ports) that the UI canvas can instantiate and the code surfaces can edit, with each side's formats remaining its own.
+- **APIs:** block declarations ride the document (new declaration kind alongside components/state, migrated like everything else); the canvas treats a block instance as a node; the code surface (Phase 48) edits block bodies as code with the node's identity preserved across the round trip; RotaBlock consumes the same declarations from the file, never a private copy.
+- **Tasks:** declaration kind + migration + analysis pass coverage; canvas/code instantiation; RotaBlock ingress (read declarations, emit its own artifacts) behind its own flag; parity tests across the seam (a block authored in Lutter runs in RotaBlock and vice versa where the shapes overlap).
+- **Tests:** block declaration migrates from pre-phase documents cleanly; instance in canvas = instance in code; RotaBlock ingests the fixture document and produces its artifact.
+- **Acceptance:** one document file carries UI and blocks together, each editable in its native surface, with no forked format.
+- **Depends on:** P46 (graphs overlap conceptually — sequencing decided by which surface lands first), P48 (code surface for bodies). **Not in scope:** merging the two projects' models beyond this declaration seam.
+
+### Phase 48 — Code surface with LSP (L)
+
+- **Objective:** a pure-code editing surface inside the editor: the generated Kotlin (and, later, the other targets' code) editable as text, with language intelligence — diagnostics inline, go-to-definition, completion for the document's own declarations — knowing which node each line belongs to. This reverses nothing: ADR-011 (generated code is never parsed back into the document) stands for the *generated* projection; the code surface edits **declarations** (blocks from Phase 47, expressions, action bodies) whose round trip is defined by the trace, not by parsing generated output.
+- **APIs:** an LSP server module (`tools/lsp`) over stdio using the document model (not text heuristics): positions map through `EmitTrace` spans; diagnostics from the analyzer published at their spans; completion from the registries (the same generation Phase 28 uses for MCP schemas).
+- **Tasks:** editor code pane becomes editable for declaration surfaces (read-only stays for the generated projection); LSP server (hover, definition, diagnostics, completion); in-editor client wiring so squiggles and jump-to-definition work without leaving Lutter; the Compose-native code editor component (no webview) if one can carry the surface, else the pane hosts the editor component the platform provides.
+- **Tests:** span↔node mapping round-trips (edit a declaration, regenerate, same trace); LSP diagnostics match analyzer findings position-for-position on a fixture; completion offers a newly registered action (registry-generated, never hand-listed).
+- **Acceptance:** a user can fix a diagnostic by editing its declaration as code inside Lutter, with the canvas, graph and code views agreeing cell-for-cell.
+- **Depends on:** P13 (traced generation), P18.6 (code mirror), P28 (registry schemas, LSP shares the generation), P47 (declaration bodies worth editing). **Not in scope:** a general-purpose IDE (debugger, git client, terminal — those stay with the user's environment; Lutter's surface is the document).
+
+### Phase 49 — Workspace environments and surface parity (M)
+
+- **Objective:** the surfaces above (canvas, graph, code, blocks) must not fork session state: one workspace, one `EditorTabs` holder, every surface editing the same `DocumentController`. This phase hardens that unity — multi-window (one window per tab-set or per tab, decided by the host), environment selection (which target a preview/codegen run aims at, remembered per document), and cross-surface consistency tests (edit in graph → canvas reflects; edit in code → graph reflects; undo crosses surfaces because history is per-document, not per-surface).
+- **Tasks:** workspace environment record in the session store (migrated like everything else); per-surface refresh driven by controller revision (the mechanism `FollowPreview` already proves); multi-window host wiring on desktop, single-activity parity on Android; a consistency test-suite that performs one edit per surface and asserts the other two views.
+- **Tests:** cross-surface edit/undo matrix green on both hosts; environment switch re-renders preview and regenerates code for the new target without reopening the document.
+- **Acceptance:** Lutter feels like one place with several views — never several editors sharing a file by politeness.
+- **Depends on:** P27 (sessions), P44–P48 (the surfaces it unifies). **Not in scope:** simultaneous multi-user editing (that is a sync protocol, its own phase if ever scheduled).
+
+---
+
 ## 33. File-Level Implementation Plan
 
 Base package `dev.rotalex.lutter.<module>`. "Pub" = public API (ABI-tracked), "Int" = `internal`, "Exp" = public but `@EngineInternalApi`.
