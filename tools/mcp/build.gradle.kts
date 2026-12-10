@@ -44,6 +44,7 @@ dependencies {
     implementation(libs.ktor.server.netty)
 
     testImplementation(libs.kotlin.sdk.client)
+    testImplementation(kotlin("test"))
     testImplementation(platform(libs.junit.jupiter))
     testImplementation(libs.junit.jupiter.api)
     testRuntimeOnly(libs.junit.jupiter.engine)

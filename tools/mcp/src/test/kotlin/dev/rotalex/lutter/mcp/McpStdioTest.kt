@@ -27,7 +27,6 @@ import dev.rotalex.lutter.schema.function.FunctionSpec
 import dev.rotalex.lutter.schema.modifier.ModifierSpec
 import dev.rotalex.lutter.schema.types.TypeSpec
 import dev.rotalex.lutter.serialization.JsonDocumentCodec
-import io.modelcontextprotocol.kotlin.sdk.client.Client
 import io.modelcontextprotocol.kotlin.sdk.client.StdioClientTransport
 import io.modelcontextprotocol.kotlin.sdk.types.ClientCapabilities
 import io.modelcontextprotocol.kotlin.sdk.types.Implementation
@@ -97,21 +96,20 @@ class McpStdioTest {
                     "dev.rotalex.lutter.mcp.MainKt",
                 ).redirectErrorStream(false).start()
                 try {
-                    val client = Client(
+                    val client = io.modelcontextprotocol.kotlin.sdk.client.mcpClient(
                         clientInfo = Implementation(name = "lutter-mcp-test", version = "0"),
-                        options = io.modelcontextprotocol.kotlin.sdk.types.ClientOptions(
+                        clientOptions = io.modelcontextprotocol.kotlin.sdk.types.ClientOptions(
                             capabilities = ClientCapabilities(
                                 tools = ClientCapabilities.Tools(),
                                 resources = ClientCapabilities.Resources(),
                             ),
                         ),
+                        transport = StdioClientTransport(
+                            input = process.inputStream.asSource().buffered(),
+                            output = process.outputStream.asSink().buffered(),
+                            error = process.errorStream.asSource().buffered(),
+                        ) { StdioClientTransport.StderrSeverity.WARNING },
                     )
-                    val transport = StdioClientTransport(
-                        input = process.inputStream.asSource().buffered(),
-                        output = process.outputStream.asSink().buffered(),
-                        error = process.errorStream.asSource().buffered(),
-                    ) { StdioClientTransport.StderrSeverity.WARNING }
-                    client.connect(transport)
 
                     val toolNames = client.listTools().tools.map { it.name }.toSet()
                     assertEquals(
@@ -194,7 +192,6 @@ class McpStdioTest {
                         "a refused apply writes nothing",
                     )
 
-                    client.close()
                 } finally {
                     process.destroy()
                 }
@@ -214,21 +211,20 @@ class McpStdioTest {
                     "dev.rotalex.lutter.mcp.MainKt",
                 ).redirectErrorStream(false).start()
                 try {
-                    val client = Client(
+                    val client = io.modelcontextprotocol.kotlin.sdk.client.mcpClient(
                         clientInfo = Implementation(name = "lutter-mcp-test", version = "0"),
-                        options = io.modelcontextprotocol.kotlin.sdk.types.ClientOptions(
+                        clientOptions = io.modelcontextprotocol.kotlin.sdk.types.ClientOptions(
                             capabilities = ClientCapabilities(
                                 tools = ClientCapabilities.Tools(),
                                 resources = ClientCapabilities.Resources(),
                             ),
                         ),
+                        transport = StdioClientTransport(
+                            input = process.inputStream.asSource().buffered(),
+                            output = process.outputStream.asSink().buffered(),
+                            error = process.errorStream.asSource().buffered(),
+                        ) { StdioClientTransport.StderrSeverity.WARNING },
                     )
-                    val transport = StdioClientTransport(
-                        input = process.inputStream.asSource().buffered(),
-                        output = process.outputStream.asSink().buffered(),
-                        error = process.errorStream.asSource().buffered(),
-                    ) { StdioClientTransport.StderrSeverity.WARNING }
-                    client.connect(transport)
 
                     val resources = client.listResources().resources.map { it.uri }.toSet()
                     assertEquals(setOf("forge://schema", "forge://format", "forge://document"), resources)
@@ -242,7 +238,6 @@ class McpStdioTest {
                     val formatText = (format.contents.first() as io.modelcontextprotocol.kotlin.sdk.types.TextResourceContents).text
                     assertTrue(formatText.contains("formatVersion"), "format resource states the envelope")
 
-                    client.close()
                 } finally {
                     process.destroy()
                 }
