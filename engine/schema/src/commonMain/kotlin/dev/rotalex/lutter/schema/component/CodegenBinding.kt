@@ -29,10 +29,15 @@ public sealed interface CodegenBinding {
     @Serializable
     @SerialName("composeCall")
     public data class ComposeCall(
+        /** The composable this component lowers to. */
         public val function: KotlinSymbol,
+        /** The callee's modifier parameter name; null when it has none (`Dialog`). */
         public val modifierParam: String? = "modifier",
+        /** Property-to-parameter wiring, in emission order. */
         public val params: List<ParamBinding> = emptyList(),
+        /** Event handler wiring. */
         public val events: List<EventBinding> = emptyList(),
+        /** Slot-to-lambda wiring. */
         public val slots: List<SlotBinding> = emptyList(),
         /**
          * The truthy property the whole call renders behind: a declarative window (`m3.Dialog`,
@@ -71,10 +76,15 @@ public sealed interface CodegenBinding {
  */
 @Serializable
 public data class ParamBinding(
+    /** The callee parameter's name. */
     public val param: String,
+    /** Properties that can feed it, in preference order. */
     public val from: List<PropertyKey>,
+    /** How the value is spelled at the call site. */
     public val emit: ValueEmit = ValueEmit.Direct,
+    /** Whether a lone property shortens to a positional argument. */
     public val positional: Positional = Positional.Never,
+    /** Whether a parameter left at its default is omitted instead of spelled. */
     public val omitWhenDefault: Boolean = true,
 )
 
@@ -94,19 +104,23 @@ public sealed interface ValueEmit {
 
     @Serializable
     @SerialName("cases")
+    /** Emit the first case whose [EmitCase.whenPresent] holds. */
     public data class Cases(public val cases: List<EmitCase>) : ValueEmit
 
     /** The set names the icon set, the name key the icon inside it (§20:1599). */
     @Serializable
     @SerialName("icon")
     public data class Icon(
+        /** The property holding the icon set name. */
         public val setKey: PropertyKey,
+        /** The property holding the glyph name within the set. */
         public val nameKey: PropertyKey,
     ) : ValueEmit
 
     /** A constant, spelled as Kotlin source text. Kept even with no property behind it. */
     @Serializable
     @SerialName("literal")
+    /** A constant written as Kotlin source text, kept even with no property behind it. */
     public data class Literal(public val text: String) : ValueEmit
 
     /**
@@ -128,24 +142,33 @@ public sealed interface ValueEmit {
  */
 @Serializable
 public data class EmitCase(
+    /** The properties that must be present for this case to match. */
     public val whenPresent: Set<PropertyKey>,
+    /** The emission pattern; `{key}` placeholders take rendered literals. */
     public val pattern: String,
+    /** Symbols the filled pattern needs imported. */
     public val imports: List<KotlinSymbol> = emptyList(),
 )
 
 /** Where a slot's content goes: trailing lambda, or a named parameter, with an optional receiver. */
 @Serializable
 public data class SlotBinding(
+    /** Which slot's content this wiring emits. */
     public val slot: SlotName,
+    /** Where the content lambda goes. */
     public val target: LambdaTarget,
+    /** Optional receiver type the lambda is emitted with. */
     public val receiver: KotlinSymbol? = null,
 )
 
 /** Which parameter an event handler becomes, and the lambda's own parameter names. */
 @Serializable
 public data class EventBinding(
+    /** Which event this wiring serves. */
     public val event: EventKey,
+    /** The callee parameter the handler becomes. */
     public val param: String,
+    /** The handler lambda's own parameter names, in order. */
     public val lambdaParams: List<String> = emptyList(),
 )
 
@@ -159,6 +182,7 @@ public sealed interface LambdaTarget {
 
     @Serializable
     @SerialName("namedParam")
+    /** The content goes to the named parameter. */
     public data class NamedParam(public val name: String) : LambdaTarget
 }
 
@@ -175,7 +199,9 @@ public enum class Positional {
 /** A Kotlin reference: its package and its name. Two strings, because that is the whole fact. */
 @Serializable
 public data class KotlinSymbol(
+    /** The symbol's package. */
     public val packageName: String,
+    /** The symbol's simple name within it. */
     public val name: String,
 )
 
