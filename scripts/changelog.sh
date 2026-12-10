@@ -40,3 +40,23 @@ section "Breaking changes" "$breaking"
 section "Features" "$features"
 section "Fixes" "$fixes"
 section "Other" "$other"
+
+# --- safety net (invoked by the stable job before prepending) ---------------------------
+# check_against_file <path>
+# Fails when the file already carries a section for a version that a previous stable
+# release published but this tree does not (i.e. the committed file fell behind the
+# releases). The stable job runs it before prepending, so a lost update becomes a red
+# build with the missing versions named, never a silent overwrite.
+check_against_file() {
+  local file="$1"
+  local missing=""
+  for tag in $(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname); do
+    if ! grep -q "^## \[${tag#v}\]" "$file"; then
+      missing="$missing $tag"
+    fi
+  done
+  if [ -n "$missing" ]; then
+    echo "::error::CHANGELOG.md is missing sections for already-published releases:$missing — sync it from those releases before cutting again" >&2
+    return 1
+  fi
+}

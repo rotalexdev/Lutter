@@ -12,10 +12,12 @@ name: nightly
 #     version or commit count in the file names — they are the same every day
 #     (`LutterEditor.msi`, `lutter-editor_amd64.deb`, `lutter-editor-debug.apk`); the
 #     date lives only in the tag, and the body names the `dev` commit it was built from.
-#   * **stable** — only from a push to `main` (a promotion) or a manual dispatch while
-#     on `main`: the tree of the promotion must match a `dev` commit (by tree hash), and
-#     must not already be released; the version is bumped from the last stable tag over
-#     the conventional subjects in between, and published as the latest stable release.
+#   * **stable** — only from an explicit manual dispatch with `mode: stable` while on
+#     `main`, never from a push: promoting `dev` to `main` refreshes nightly and nothing
+#     else, so a promotion cannot mint a release nobody decided to cut. The dispatch
+#     still requires the tree to match a `dev` commit (by tree hash) and to not already
+#     be released; the version is bumped from the last stable tag over the conventional
+#     subjects in between, and published as the latest stable release.
 #
 # jpackage cannot cross-build: the `.msi` needs Windows and WiX, the `.deb` needs Linux
 # and dpkg. So the release waits on all three legs (`needs`), because a "nightly"
@@ -26,6 +28,13 @@ on:
   schedule:
     - cron: '0 4 * * *'
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "nightly (default) refreshes the rolling pre-release from dev; stable publishes the semver release for the main tree. A push to main is always nightly."
+        type: choice
+        options: [ nightly, stable ]
+        default: nightly
+        required: true
 
 concurrency:
   group: nightly
@@ -64,7 +73,7 @@ jobs:
           set -euo pipefail
           git fetch origin dev --force --tags
           channel=nightly
-          if [ "$EVENT" = "push" ] && [ "$REF" = "refs/heads/main" ]; then
+          if [ "$EVENT" = "workflow_dispatch" ] && [ "$REF" = "refs/heads/main" ] && [ "${{ inputs.mode }}" = "stable" ]; then
             channel=stable
           fi
           last_tag=$(git tag --list 'v*' --sort=-v:refname | grep -Ex 'v[0-9]+\.[0-9]+\.[0-9]+' | awk 'NR == 1' || true)
@@ -98,6 +107,8 @@ jobs:
           # The stable body (only): subjects of the same `dev` range the version came
           # from, grouped by kind. Nightly never reads this file.
           if [ "$channel" = "stable" ]; then
+            source scripts/changelog.sh < /dev/null
+            check_against_file CHANGELOG.md || exit 1
             git log --format=%s "$range" | bash scripts/changelog.sh > changelog-body.md
             stable_version=$(grep '^version=' "$GITHUB_OUTPUT" | tail -n1 | cut -d= -f2-)
             git log --format=%s "$range" | bash scripts/changelog-file.sh "$stable_version"
