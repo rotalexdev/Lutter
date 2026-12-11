@@ -18,7 +18,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * §14.1's typography role becoming a real `TextStyle`.
+ * typography role becoming a real `TextStyle`.
  *
  * The composable half — `MaterialTheme.typography` — needs a composition, and no engine module
  * here has a harness for one; the conformance fixture in `:integration:generated-compile` is what
@@ -85,11 +85,7 @@ class ThemeHandleTest {
 
     @Test
     fun `an empty role draws as the default, because an absent key is not a refusal`() {
-        // The neighbour above is the whole rule: what refuses is a key carrying the *wrong
-        // kind*. An absent key is `TextUnit.Unspecified`, so a role with nothing in it has no
-        // wrong kind and must not refuse — otherwise the engine's answer to "no size was
-        // declared" would depend on whether some other key happened to be declared, which is
-        // a distinction the document's author never made.
+
         val style: TextStyle = assertNotNull(textStyleOf(emptyMap()))
 
         assertEquals(TextUnit.Unspecified, style.fontSize)
@@ -109,9 +105,7 @@ class ThemeHandleTest {
         val declared: TextStyleSpec = assertNotNull(typographyRole(brand, TokenName("caption")))
 
         assertEquals(28.sp, assertNotNull(textStyleOf(declared)).fontSize)
-        // The `md.*` arm, and the reason the role lookup returning null is the whole decision:
-        // this is the name `materialTextStyle` is asked about, and a document selecting no theme
-        // at all sends every one of its tokens down that same path.
+
         assertNull(typographyRole(brand, TokenName("md.typography.bodyLarge")))
         assertNull(typographyRole(null, TokenName("md.typography.bodyLarge")))
     }

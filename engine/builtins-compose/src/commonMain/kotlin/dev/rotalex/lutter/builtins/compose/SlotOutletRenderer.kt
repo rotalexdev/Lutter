@@ -9,7 +9,7 @@ import dev.rotalex.lutter.runtime.ComponentRenderer
 import dev.rotalex.lutter.runtime.RenderScope
 
 /**
- * The slot outlet: the open instance's children for the named slot (§5.5).
+ * The slot outlet: the open instance's children for the named slot.
  *
  * Nothing here draws anything of its own — the content is nodes the instance carries, so the
  * outlet asks the scope for them and the ordinary slot path renders them. The one thing it must

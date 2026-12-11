@@ -137,11 +137,11 @@ class ScreenActionEnvTest {
     )
 
     /**
-     * Runs [block] to its first suspension and returns what it produced.
-     *
-     * Hand-rolled for the reason the interpreter's own tests roll theirs: the only coroutine
-     * dependency is the core library, and `startCoroutine` needs no dispatcher to run through.
-     */
+ * Runs [block] to its first suspension and returns what it produced.
+ *
+ * Hand-rolled for the reason the interpreter's own tests roll theirs: the only coroutine
+ * dependency is the core library, and `startCoroutine` needs no dispatcher to run through.
+ */
     private fun <T> drive(block: suspend () -> T): MutableList<T> {
         val produced = mutableListOf<T>()
         block.startCoroutine(

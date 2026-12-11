@@ -3,15 +3,15 @@ package dev.rotalex.lutter.interpreter.eval
 import dev.rotalex.lutter.model.value.Value
 
 /**
- * The text a template part becomes (§10.5, §10.6).
+ * The text a template part becomes.
  *
- * §10.4 admits four part types and §10.6's first hazard row is the reason a fifth is absent:
- * `Double.toString()` differs between JS and JVM, so a float's text is `num.format`'s to
+ * admits four part types and first hazard row is the reason a fifth is absent:
+ * `Double.toString` differs between JS and JVM, so a float's text is `num.format`'s to
  * write, on both sides, with integer arithmetic. There is no float arm here and that is the
  * rule landing rather than a gap — a part that is one is a document pass 5 already refused,
  * and printing it would put back exactly the divergence the row exists to prevent.
  *
- * Integers go through `Long.toString()`, which is exact base ten on every target. It is the
+ * Integers go through `Long.toString`, which is exact base ten on every target. It is the
  * same argument `CanonicalNumbers` in `:engine:model` makes for a document's own numbers.
  */
 public fun Value.toDisplayString(): String = when (this) {

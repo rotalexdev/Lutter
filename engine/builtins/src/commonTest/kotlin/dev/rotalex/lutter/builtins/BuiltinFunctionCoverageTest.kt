@@ -14,7 +14,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * §10.3's coverage gate: every registered `FunctionSpec` has a `FunctionImpl`.
+ * coverage gate: every registered `FunctionSpec` has a `FunctionImpl`.
  *
  * A test and not a construction-time refusal because the two halves live in two registries that
  * two assemblies build separately — the schema registry has no `FunctionImpls` in sight and the
@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
  * is also why the seed set declares its specs and its implementations as two separate lists: a
  * single list of pairs would make this gate unfailable, which is the opposite of useful.
  *
- * The name list is the other half of the job. §10.2 names fifteen functions, and a set that has
+ * The name list is the other half of the job. names fifteen functions, and a set that has
  * silently lost one is a plan and an engine that disagree about what a document may write.
  */
 class BuiltinFunctionCoverageTest {
@@ -84,8 +84,7 @@ class BuiltinFunctionCoverageTest {
 
     @Test
     fun `a template that needs a helper names it in its imports`() {
-        // §10.3 gives a generated call a pattern and its imports and nothing else, so a pattern
-        // that names anything outside its placeholders is only expressible if the import is there.
+
         for (spec in specs().filter { it.kotlin.imports.isNotEmpty() }) {
             for (symbol in spec.kotlin.imports) {
                 assertTrue(
@@ -98,9 +97,7 @@ class BuiltinFunctionCoverageTest {
 
     @Test
     fun `a member read binds as an atom and nothing else does`() {
-        // The distinctions the precedence class carries: `{0}.size` is a member read and
-        // `core.isNull`'s `{0} == null` is a comparison, and the emitter parenthesizes on it.
-        // Nothing else in the seed set is an operator, which §10.5 keeps for the tables.
+
         val atoms = specs().filter { it.kotlin.precedence == FunctionPrecedence.Atom }
 
         assertEquals(listOf("list.size", "str.length"), atoms.map { it.id.value }.sorted())
@@ -118,7 +115,7 @@ class BuiltinFunctionCoverageTest {
     private companion object {
         val PLACEHOLDER = Regex("""\{(\d+)}""")
 
-        /** §10.2's seed set, verbatim and sorted. */
+        /** seed set, verbatim and sorted. */
         val SEED_SET: List<String> = listOf(
             "core.coalesce", "core.isNull",
             "list.contains", "list.get", "list.isEmpty", "list.isNotEmpty", "list.size",

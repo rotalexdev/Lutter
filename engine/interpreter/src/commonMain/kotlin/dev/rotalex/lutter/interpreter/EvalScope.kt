@@ -18,7 +18,7 @@ public interface EvalScope {
 
 /**
  * Scope over a store plus page/component params. Unknown ids throw: presence is
- * analysis's promise (Phase 6), not a default the scope invents.
+ * analysis's promise, not a default the scope invents.
  */
 public class MapEvalScope(
     private val states: StateStore,

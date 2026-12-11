@@ -22,7 +22,7 @@ import dev.rotalex.lutter.schema.component.prop
  * The `core.FlowRow` spec: [RowSpec]'s property shape on Compose Foundation's wrapping row.
  *
  * Children wrap onto the next line instead of scrolling or squeezing — no virtualization, the
- * wave's own rule (§29.1's `Lazy*` row names the only virtualizing layout). The children
+ * wave's own rule (`Lazy*` row names the only virtualizing layout). The children
  * provide [LayoutScopes.Row]: the wrap scope's only gated-modifier overlap is `weight`, whose
  * spelling is the row's, and the wave adds no second scope for it.
  */
@@ -63,7 +63,7 @@ public object FlowRowSpec {
                         EmitCase(
                             setOf(spacing.key),
                             "Arrangement.spacedBy({spacing})",
-                            // Without this the snippet names a symbol nothing imports.
+
                             listOf(KotlinSymbol("androidx.compose.foundation.layout", "Arrangement")),
                         ),
                         EmitCase(setOf(horizontalArrangement.key), "{horizontalArrangement}"),

@@ -5,7 +5,7 @@ import dev.rotalex.lutter.model.expr.UnaryOp
 import dev.rotalex.lutter.model.value.Value
 
 /**
- * What §10.6's rows say about one binary operator, written as a row rather than as a branch
+ * What rows say about one binary operator, written as a row rather than as a branch
  * in [Evaluator].
  *
  * [right] is a thunk so that a row which skips its right side says so in the row. `and` and
@@ -27,20 +27,20 @@ internal fun interface UnaryRule {
 }
 
 /**
- * The eleven binary rows, in §10.1's order.
+ * The eleven binary rows, in order.
  *
  * ### Why the table dispatches on operand *values*
  *
- * §10.4's rule is about a pair: two sides must already be the same type, so `1 + 1.5` is not
+ * rule is about a pair: two sides must already be the same type, so `1 + 1.5` is not
  * a missing row but a pair this table has no answer for. That is what makes "no implicit
  * numeric conversion" true at runtime rather than only in a diagnostic — the arithmetic below
  * has no arm that could widen an `Int32` to a `Double`, because there is no arm for the pair
  * at all.
  *
- * Overflow is Kotlin's, deliberately: §10.6 rules that both sides run Kotlin and so wrap the
+ * Overflow is Kotlin's, deliberately: rules that both sides run Kotlin and so wrap the
  * same way, and reproducing `Int` wrap-around by hand would be a second answer to keep.
  *
- * The results are not canonicalized. §5.4 says a value produced by evaluation is never
+ * The results are not canonicalized. says a value produced by evaluation is never
  * serialized and may hold any finite double, and rounding it here would make a sum depend on
  * the formatter rather than on the arithmetic.
  */
@@ -63,19 +63,19 @@ internal object BinaryOperators {
 }
 
 /**
- * The two unary rows. `not` is §10.4's bool rule and `neg` its numeric rule; neither widens,
+ * The two unary rows. `not` is bool rule and `neg` its numeric rule; neither widens,
  * and negating `Int.MIN_VALUE` wraps, which is what Kotlin does on both sides.
  */
 internal object UnaryOperators {
 
-    /** One row per operator: §10.1's enum has two entries and this table has two rows. */
+    /** One row per operator: enum has two entries and this table has two rows. */
     public val table: Map<UnaryOp, UnaryRule> = mapOf(
         UnaryOp.Not to UnaryRule { operand -> Value.Bool(!boolOperand(operand, "not")) },
         UnaryOp.Neg to UnaryRule { operand -> negate(operand) },
     )
 }
 
-/** `Str + Str` is §10.2's concatenation: no separate operator and no `str.*` function for it. */
+/** `Str + Str` is concatenation: no separate operator and no `str.*` function for it. */
 private fun add(left: Value, right: Value): Value = when {
     left is Value.Int32 && right is Value.Int32 -> Value.Int32(left.v + right.v)
     left is Value.Int64 && right is Value.Int64 -> Value.Int64(left.v + right.v)
@@ -101,7 +101,7 @@ private fun multiply(left: Value, right: Value): Value = when {
     else -> refuseOperands(BinaryOp.Mul, left, right)
 }
 
-/** §10.6 rules locale-dependent ordering out, so none of these four has a text arm. */
+/** rules locale-dependent ordering out, so none of these four has a text arm. */
 private fun lessThan(left: Value, right: Value): Boolean = when {
     left is Value.Int32 && right is Value.Int32 -> left.v < right.v
     left is Value.Int64 && right is Value.Int64 -> left.v < right.v
@@ -145,7 +145,7 @@ private fun negate(value: Value): Value = when (value) {
 }
 
 /**
- * A logical operand, refused rather than coerced: coercing is the implicit conversion §10.2
+ * A logical operand, refused rather than coerced: coercing is the implicit conversion
  * excludes, and generated Kotlin requires a `Boolean` statically for `&&`, `||` and `if`.
  */
 internal fun boolOperand(value: Value, operator: String): Boolean = (value as? Value.Bool)?.v
@@ -162,12 +162,12 @@ private fun ordering(apply: (Value, Value) -> Boolean): BinaryRule =
     BinaryRule { left, right -> Value.Bool(apply(left, right())) }
 
 /**
- * §10.6 permits `==` on floats, and NaN follows Kotlin's own answer, which is what
+ * permits `==` on floats, and NaN follows Kotlin's own answer, which is what
  * structural equality on [Value] already is.
  */
 private val EQUAL: BinaryRule = BinaryRule { left, right -> Value.Bool(left == right()) }
 
-/** The negation of [EQUAL], and the only other comparison §10.6 lets take text. */
+/** The negation of [EQUAL], and the only other comparison lets take text. */
 private val UNEQUAL: BinaryRule = BinaryRule { left, right -> Value.Bool(left != right()) }
 
 /** `&&`: the right side is read only when the left one does not already answer the question. */
@@ -183,7 +183,7 @@ private fun either(left: Value, right: () -> Value): Value =
     if (boolOperand(left, "or")) Value.Bool(true) else Value.Bool(boolOperand(right(), "or"))
 
 /**
- * The one refusal for a pair §10.4 rejects, carrying the checker's own two hints so both
+ * The one refusal for a pair rejects, carrying the checker's own two hints so both
  * halves of a document's diagnosis say the same thing.
  */
 private fun refuseOperands(operator: BinaryOp, left: Value, right: Value): Nothing {
@@ -194,12 +194,12 @@ private fun refuseOperands(operator: BinaryOp, left: Value, right: Value): Nothi
     )
 }
 
-/** §10.6's ordering operators, the ones whose operand rule is about text as much as numbers. */
+/** ordering operators, the ones whose operand rule is about text as much as numbers. */
 private val ORDERING: Set<BinaryOp> = setOf(BinaryOp.Lt, BinaryOp.Le, BinaryOp.Gt, BinaryOp.Ge)
 
-/** §10.6 rules string comparison down to `==`/`!=` and the `str.*` functions. */
+/** rules string comparison down to `==`/`!=` and the `str.*` functions. */
 private const val ORDERING_HINT: String = "text comparison is limited to ==, != and the str.* functions"
 
-/** §10.4 has no implicit numeric conversion, and `num.toDouble` is the way out of one. */
+/** has no implicit numeric conversion, and `num.toDouble` is the way out of one. */
 private const val CONVERSION_HINT: String =
     "there is no implicit numeric conversion, so wrap one side in num.toDouble"

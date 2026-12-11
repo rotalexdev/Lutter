@@ -22,7 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * PLAN §7.4's renderer transcribed: reads, colour fallback, style fallback, modifiers.
+ * renderer transcribed: reads, colour fallback, style fallback, modifiers.
  *
  * The `text` property has two shapes. A literal is read through the typed reader as before.
  * A `Value.Ref(kind = Resource)` is read raw off the resolved node — the reader's decode would

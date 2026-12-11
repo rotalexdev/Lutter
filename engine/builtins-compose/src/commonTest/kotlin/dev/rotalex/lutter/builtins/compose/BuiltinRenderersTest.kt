@@ -61,19 +61,15 @@ class BuiltinRenderersTest {
         assertNotNull(registry[ImageSpec.spec.type])
         assertNotNull(registry[FlowRowSpec.spec.type])
         assertNotNull(registry[FlowColumnSpec.spec.type])
-        // The iteration mechanism's own unit wired them: a lazy layout renders like any other
-        // builtin, and its slot's children iterate because the spec says so.
+
         assertNotNull(registry[LazyColumnSpec.spec.type])
         assertNotNull(registry[LazyRowSpec.spec.type])
         assertNotNull(registry[CardSpec.spec.type])
-        // An intrinsic is a schema component like any other: `UiRuntime`'s coverage check walks
-        // the component registry, so an outlet without a renderer stops every runtime built over
-        // the pack rather than only failing where a document happens to use one.
+
         assertNotNull(registry[SlotOutletSpec.spec.type])
         assertNotNull(registry[SurfaceSpec.spec.type])
         assertNotNull(registry[BoxWithConstraintsSpec.spec.type])
-        // A declarative window renders by the guard: a false `visible` draws nothing, the same
-        // rule the generated screen spells, so neither backend places an absent window.
+
         assertNotNull(registry[DialogSpec.spec.type])
         assertNotNull(registry[BottomSheetSpec.spec.type])
         assertNotNull(registry[ScaffoldSpec.spec.type])
@@ -81,7 +77,7 @@ class BuiltinRenderersTest {
         assertNotNull(registry[NavigationRailSpec.spec.type])
         assertNotNull(registry[NavigationDrawerSpec.spec.type])
         assertNotNull(registry[NavigationItemSpec.spec.type])
-        // Pinned so a spec registered without its renderer fails here rather than at coverage.
+
         assertEquals(30, registry.types().size)
     }
 }

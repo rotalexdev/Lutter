@@ -20,16 +20,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 /**
- * §29.1's compiled closures, reached through [Evaluator.eval] and never through the compiler.
+ * compiled closures, reached through [Evaluator.eval] and never through the compiler.
  *
  * The closures are the evaluation path for a `TypedExpr`, so what this file pins is what a
  * document observes: every variant answers what it answered before, the same compiled
  * expression answers per scope rather than per compilation, and a refusal stays a refusal on
  * every evaluation. Each variant is also read through [Evaluator.evalUnchecked]'s walk, because
  * the compiled path and the walk run the same helpers and a disagreement between them is the
- * second-evaluator drift §29.1's compilation exists not to create.
+ * second-evaluator drift compilation exists not to create.
  *
- * The §10.6 rows and the totality cases (absent field, non-object receiver, safe read of null,
+ * The rows and the totality cases (absent field, non-object receiver, safe read of null,
  * short-circuit) are `EvaluatorTest`'s and `OperatorsTest`'s, and they reach the compiled path
  * through `eval` now; this file adds only what they do not already say.
  */
@@ -37,7 +37,7 @@ class ClosureCompilationTest {
 
     private val count: StateId = StateId("s_count")
 
-    /** §10.2's seed set arrives with `:engine:builtins`; this is the smallest one. */
+    /** seed set arrives with `:engine:builtins`; this is the smallest one. */
     private val echo: FunctionId = FunctionId("test.echo")
 
     private val evaluator: Evaluator = Evaluator(
@@ -49,7 +49,7 @@ class ClosureCompilationTest {
     private fun scopeOf(countValue: Int): EvalScope =
         MapEvalScope(MapStateStore(mapOf(count to Value.Int32(countValue))))
 
-    /** One case per §10.1 variant, spelled the way the resolved properties of a document are. */
+    /** One case per variant, spelled the way the resolved properties of a document are. */
     private data class Case(val name: String, val expr: Expr, val type: TypeRef, val expected: Value)
 
     private val variants: List<Case> = listOf(
@@ -105,10 +105,10 @@ class ClosureCompilationTest {
     }
 
     /**
-     * The memoization's one observable promise: the compiled closure takes its scope at call
-     * time, so a second evaluation of the same `TypedExpr` — a cache hit — answers with the
-     * second scope's values and not the first compilation's.
-     */
+ * The memoization's one observable promise: the compiled closure takes its scope at call
+ * time, so a second evaluation of the same `TypedExpr` — a cache hit — answers with the
+ * second scope's values and not the first compilation's.
+ */
     @Test
     fun `the same typed expression answers per scope`() {
         val subject = typed(Expr.Ref(RefTarget.State(count)), TypeRef.Int32)
@@ -118,10 +118,10 @@ class ClosureCompilationTest {
     }
 
     /**
-     * The cache key is the `TypedExpr` compared as the data class it is, so two structurally
-     * equal expressions share one compiled closure — and that sharing has to be a hit that
-     * cannot change an answer, which is what the second evaluation pins.
-     */
+ * The cache key is the `TypedExpr` compared as the data class it is, so two structurally
+ * equal expressions share one compiled closure — and that sharing has to be a hit that
+ * cannot change an answer, which is what the second evaluation pins.
+ */
     @Test
     fun `a structurally equal expression shares its compiled closure`() {
         val expr = Expr.Binary(BinaryOp.Add, Expr.Ref(RefTarget.State(count)), Expr.Const(Value.Int32(1)))
