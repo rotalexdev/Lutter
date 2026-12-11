@@ -25,7 +25,7 @@ class InspectorTest {
             ),
         )
 
-        val model = Inspector.of(editorDocument(leaf = leaf), editorSchema(), LEAF)
+        val model = Inspector.of(editorDocument(leaf = leaf), editorSchema(withPadding = true), LEAF)
 
         assertNotNull(model)
         val row = model.modifiers.single()

@@ -16,7 +16,7 @@ class EditorSessionTest {
 
     @Test
     fun `setModifierArg writes one argument and keeps the sibling arguments`() {
-        val session = session()
+        val session = session(schema = editorSchema(withPadding = true))
 
         val first = session.setModifierArg(LEAF, PADDING, ALL, "8.dp")
         assertIs<PropertyWrite.Applied>(first)
@@ -30,7 +30,7 @@ class EditorSessionTest {
 
     @Test
     fun `setModifierArg on unparseable text writes nothing`() {
-        val session = session()
+        val session = session(schema = editorSchema(withPadding = true))
         val before = session.document
 
         val result = session.setModifierArg(LEAF, PADDING, ALL, "\"unterminated")
@@ -41,7 +41,7 @@ class EditorSessionTest {
 
     @Test
     fun `removeModifier takes the entry off the chain`() {
-        val session = session()
+        val session = session(schema = editorSchema(withPadding = true))
         session.setModifierArg(LEAF, PADDING, ALL, "8.dp")
 
         val removed = session.removeModifier(LEAF, PADDING)

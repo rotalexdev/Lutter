@@ -82,7 +82,9 @@ internal fun editorDocument(
 }
 
 /** The schema the palette and the inspector read. */
-internal fun editorSchema(): Schema<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> =
+internal fun editorSchema(
+    withPadding: Boolean = false,
+): Schema<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> =
     Schema.build<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> {
         component(
             componentSpec(PANEL, 1) {
@@ -101,17 +103,19 @@ internal fun editorSchema(): Schema<ComponentSpec, ModifierSpec, ActionSpec, Fun
             },
         )
 
-        modifier(
-            ModifierSpec(
-                type = PADDING,
-                metadata = ModifierMetadata("Padding"),
-                params = listOf(
-                    prop<Float>(ALL.value, TypeRef.Dp),
-                    prop<Float>(HORIZONTAL.value, TypeRef.Dp),
+        if (withPadding) {
+            modifier(
+                ModifierSpec(
+                    type = PADDING,
+                    metadata = ModifierMetadata("Padding"),
+                    params = listOf(
+                        prop<Float>(ALL.value, TypeRef.Dp),
+                        prop<Float>(HORIZONTAL.value, TypeRef.Dp),
+                    ),
+                    emit = ModifierEmit(KotlinSymbol("androidx.compose.foundation.layout", "padding")),
                 ),
-                emit = ModifierEmit(KotlinSymbol("androidx.compose.foundation.layout", "padding")),
-            ),
-        )
+            )
+        }
     }
 
 /**
