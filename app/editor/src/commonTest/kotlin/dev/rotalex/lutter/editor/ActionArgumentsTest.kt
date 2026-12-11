@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
  *
  * The last case is the one that matters most: it walks the *installed* schema rather than a list of
  * known actions, so an action added to `BuiltinEngine` fails here the day it is added if the editor
- * would show it with no fields. That is §32 18.7's "a test that every action in the installed
+ * would show it with no fields. That is 18.7's "a test that every action in the installed
  * schema can be inserted and has an argument editor", expressed where it can actually fail.
  */
 class ActionArgumentsTest {

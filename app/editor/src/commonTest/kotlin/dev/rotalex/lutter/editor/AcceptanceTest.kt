@@ -28,14 +28,14 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Phase 17's acceptance (S4): a document authored in the editor renders and generates
+ * acceptance (S4): a document authored in the editor renders and generates
  * identically to its JSON form.
  *
  * ### What "authored in the editor" means here
  *
  * The document is not built by the test. It starts from a hand-built baseline and every change
  * is a `dispatch` through [EditorSession]: one insertion through a `dropTargets` answer and two
- * property commits through `setProperty`. That is §25.1's requirement — the editor never
+ * property commits through `setProperty`. That is requirement — the editor never
  * constructs a document, it asks the controller for one.
  *
  * ### What "identically" means
@@ -43,12 +43,12 @@ import kotlin.test.assertTrue
  * Three comparisons, because a document is three things at once:
  *
  * 1. **The bytes**: encoding the authored document and encoding the document decoded from those
- *    bytes produces the same array. The codec is canonical, so this is the strongest statement
- *    available about the JSON form.
+ * bytes produces the same array. The codec is canonical, so this is the strongest statement
+ * available about the JSON form.
  * 2. **The render**: `Analyzer`'s resolved document is what the runtime draws, so equal resolved
- *    documents are equal pictures.
+ * documents are equal pictures.
  * 3. **The generation**: `KotlinGenerator`'s files, compared path by path and byte by byte. A
- *    document that renders the same and generates different code would be two documents.
+ * document that renders the same and generates different code would be two documents.
  *
  * ### Why the builtin schema
  *
@@ -116,13 +116,13 @@ class AcceptanceTest {
     }
 
     /**
-     * The document every assertion compares, authored the way a person authors one.
-     *
-     * A `dropTargets` answer is the palette's own answer, `insert` is what a drag lands as, and
-     * `setProperty` is what the inspector's field commits. Both commits are asserted applied: a
-     * refused write would leave the document unchanged and make the three comparisons pass over
-     * a document nothing edited.
-     */
+ * The document every assertion compares, authored the way a person authors one.
+ *
+ * A `dropTargets` answer is the palette's own answer, `insert` is what a drag lands as, and
+ * `setProperty` is what the inspector's field commits. Both commits are asserted applied: a
+ * refused write would leave the document unchanged and make the three comparisons pass over
+ * a document nothing edited.
+ */
     private fun authorThroughTheSession(): UiDocument {
         val session = EditorSession.open(baseline(), schema)
         val before: Set<NodeId> = session.document.nodes.ids().toSet()
@@ -150,13 +150,13 @@ class AcceptanceTest {
     }
 
     /**
-     * The baseline: one page whose root is a column holding one text.
-     *
-     * Hand-built for the reason the module's other fixtures are: a generated document would make
-     * each assertion a statement about the generator. The types are the shipped ones, so the
-     * generator has bindings for both, and the text property is required, so the only edit that
-     * changes content is the one the test makes.
-     */
+ * The baseline: one page whose root is a column holding one text.
+ *
+ * Hand-built for the reason the module's other fixtures are: a generated document would make
+ * each assertion a statement about the generator. The types are the shipped ones, so the
+ * generator has bindings for both, and the text property is required, so the only edit that
+ * changes content is the one the test makes.
+ */
     private fun baseline(): UiDocument {
         val nodes: NodeTable = NodeTable.EMPTY
             .with(Node(id = ROOT, type = COLUMN, slots = mapOf(CHILDREN to listOf(GREETING))))

@@ -29,7 +29,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * PLAN §32's recomposition test: writing state re-renders the text that read it.
+ * recomposition test: writing state re-renders the text that read it.
  *
  * ### Why this module
  *
@@ -62,12 +62,12 @@ class RecompositionTest {
         val THEME: StateId = StateId("s_theme")
 
         /**
-         * One page, one `Text`, and one app-state read.
-         *
-         * App state because that is the store a host writes to: §12.2 puts the page's own store
-         * inside the screen, and `rememberPageStateStore` is internal, so nothing outside
-         * `:engine:runtime` can reach it.
-         */
+ * One page, one `Text`, and one app-state read.
+ *
+ * App state because that is the store a host writes to: puts the page's own store
+ * inside the screen, and `rememberPageStateStore` is internal, so nothing outside
+ * `:engine:runtime` can reach it.
+ */
         val DOCUMENT: String =
             """
             {
@@ -147,8 +147,6 @@ class RecompositionTest {
         for (child in node.children) collect(child, into)
     }
 
-    // `SemanticsConfiguration` has no optional read in this Compose version, so this is a `get`
-    // that may throw and `runCatching` is the whole of the optionality.
     private fun <T> read(config: SemanticsConfiguration, key: SemanticsPropertyKey<T>): T? =
         runCatching { config.get(key) }.getOrNull()
 

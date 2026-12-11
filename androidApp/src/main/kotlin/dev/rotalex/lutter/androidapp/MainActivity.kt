@@ -66,7 +66,7 @@ import kotlinx.coroutines.withContext
 private const val MCP_HTTP_PORT: Int = 8321
 
 /**
- * The Android entry point (PLAN §32 Phase 17 P6): a window around the shared editor frame.
+ * The Android entry point: a window around the shared editor frame.
  *
  * The frame itself — app bar, the two screens as tabs, the palette and the inspector as sheets
  * at this width — is `EditorShell` in `:app:editor`, the same composable the desktop window
@@ -84,28 +84,17 @@ private const val MCP_HTTP_PORT: Int = 8321
 public class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // The window is drawn edge to edge at every SDK this app targets, so the app owns the
-        // insets: the palette used to render *under* the status bar, which is why its first
-        // line arrived mixed with the clock, and the status bar at the bottom sat under the
-        // gesture handle. `EditorShell` applies them; the surface behind it reaches the edge.
+
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val schema = BuiltinEngine.schema()
         val runtime = BuiltinEngine.runtime(schema)
 
-        // Private storage: no permission, no shared directory, and removed with the app. The
-        // document is a working copy, so nobody expects to find it in their Downloads folder.
         val documentLocation = File(filesDir, DOCUMENT_FILE).path
         val recordLocation = File(filesDir, SESSION_FILE).path
 
-        // One store for the process, created before the first frame: the theme is read from it
-        // at the root, so a store built inside the composition would make the window start in
-        // the wrong scheme and correct itself a frame later.
         val settings: SettingsStore = AndroidSettings.inDirectory(filesDir)
 
-        // Installed before the first frame, so a crash during the first composition is recorded
-        // too. The file is read here as well: the launch after a crash shows the trace instead of
-        // the editor, and one tap on "Continue" clears it.
         val crashLog = File(filesDir, CRASH_FILE)
         installCrashLog(crashLog)
 
@@ -153,13 +142,13 @@ public class MainActivity : ComponentActivity() {
     }
 
     /**
-     * The bundled starter, decoded — the **seed** only.
-     *
-     * It is the same file the desktop app opens on, packaged straight out of that module's
-     * resources, so a failure here means the packaging changed rather than the document. What it
-     * seeds is the first run and nothing else: after that the workspace holds the document, and
-     * this asset is never consulted again.
-     */
+ * The bundled starter, decoded — the **seed** only.
+ *
+ * It is the same file the desktop app opens on, packaged straight out of that module's
+ * resources, so a failure here means the packaging changed rather than the document. What it
+ * seeds is the first run and nothing else: after that the workspace holds the document, and
+ * this asset is never consulted again.
+ */
     private fun readDocument(): UiDocument {
         val bytes = assets.open(DOCUMENT_ASSET).use { it.readBytes() }
         return JsonDocumentCodec.decode(bytes).document
@@ -197,8 +186,7 @@ private fun EditorHost(
     seed: () -> UiDocument,
     resources: (UiDocument) -> ResourceProvider,
 ) {
-    // Built here rather than passed in: `analyze` takes the concrete `Schema`, and a parameter
-    // typed as the `SchemaView` supertype would erase exactly the thing it is needed for.
+
     val schema = remember { BuiltinEngine.schema() }
 
     var opened: Opened? by remember { mutableStateOf(null) }
@@ -253,15 +241,10 @@ private fun EditorHost(
         }
     }
 
-    // The MCP-over-HTTP host (Phase 28): on while the setting says so, off by default.
-    // A DisposableEffect owns the embedded server's lifetime so leaving composition —
-    // rotation included — stops it rather than leaking a listener per recreation.
     val hostPreferences: EditorSettings by settings.settings.collectAsState()
     val hostScope = rememberCoroutineScope()
     DisposableEffect(hostPreferences.mcpHttp, schema) {
-        // Starting an embedded server binds sockets and spins its own threads; doing
-        // that inline during composition risks racing the activity's main thread
-        // (and breaking recreation), so the start/stop ride IO under this scope.
+
         val engine = if (hostPreferences.mcpHttp) {
             hostScope.async(Dispatchers.IO) {
                 io.ktor.server.engine.embeddedServer(io.ktor.server.cio.CIO, host = "127.0.0.1", port = MCP_HTTP_PORT) {
@@ -280,8 +263,7 @@ private fun EditorHost(
             }
         }
     }
-    // Keyed on the workspace it writes to, so a reopened document gets a saver for the new
-    // directory rather than one that keeps answering for the old one.
+
     val save: EditorShellSave = remember(current, saver) {
         EditorShellSave(
             saver = saver,
@@ -290,9 +272,6 @@ private fun EditorHost(
         )
     }
 
-    // One document today, behind the tabs holder anyway: the shell's multi-document
-    // path is then the same code the desktop runs, and a second document becomes a
-    // holder entry rather than a second shell.
     val tab: EditorTab = remember(current, session, preview, saver) {
         EditorTab(
             location = current.workspace.documentLocation,

@@ -19,8 +19,6 @@ class PaletteTest {
     fun `sections follow the category declaration order, not the registration order`() {
         val sections = Palette.of(editorSchema())
 
-        // LABEL is registered second and belongs to `Basic`; PANEL is registered first and
-        // belongs to `Layout`. Category declares Basic before Layout, so the palette must.
         assertEquals(listOf(Category.Basic, Category.Layout), sections.map { it.category })
     }
 

@@ -10,14 +10,14 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * §12.1's page and app rows, as the fixture task compiled them into this module, plus the one
+ * page and app rows, as the fixture task compiled them into this module, plus the one
  * computed read a generated argument carries.
  *
  * The conformance suite cannot compare app state: `registryFile` composes the screen, never
- * `AppRoot`, and §12.1:967 makes `AppRoot` the only place `LocalAppState` is provided — so a
+ * `AppRoot`, and makes `AppRoot` the only place `LocalAppState` is provided — so a
  * screen reading it throws at composition on the generated side alone. What *is* provable here is
  * that all three files were generated, that they compile (the module would not build otherwise),
- * and that the declarations §12.1 names are in them.
+ * and that the declarations names are in them.
  *
  * Node `n_a` reads the page's own `s_label`, so the screen carries two spellings of state in one
  * file: `state.label` in the composable body and `count` in the class's getter. The whole file is
@@ -97,9 +97,6 @@ class StateFixtureTest {
     fun `a derived declaration is a getter over its own sibling`() {
         val screen = generate(FIXTURE).content("screens/HomeScreen.kt")
 
-        // The assertion is the getter's own spelling: the class body has no `state` parameter, so
-        // a read that resolved through the screen's spelling there would not compile. The screen
-        // body does read `state.label`, and the full-file golden above pins both spellings.
         assertTrue(screen.contains("get() = count + 1"), screen)
         assertTrue(!screen.contains("get() = state."), screen)
     }

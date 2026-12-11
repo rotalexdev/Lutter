@@ -53,7 +53,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * PLAN §36's row, and the test the row names: a component defined **only in a test module**
+ * row, and the test the row names: a component defined **only in a test module**
  * passes validation, rendering, codegen and serialization with no change to any engine module.
  *
  * ### What "only in a test module" is, concretely
@@ -66,7 +66,7 @@ import kotlin.test.assertTrue
  * `ALLOWED[":integration:generated-compile"]` covers `analysis`, `codegen`, `runtime`,
  * `serialization`, `builtins` and `builtins-compose`, and a test source set may reach everything
  * its own module may reach. So the finding is not "a new module was needed" but "**no
- * module-graph line was needed at all**", which is the outcome §7.4's claim needs and the one
+ * module-graph line was needed at all**", which is the outcome claim needs and the one
  * that took the looking for.
  *
  * ### The four stages, and what each one cannot see
@@ -74,44 +74,40 @@ import kotlin.test.assertTrue
  * Each stage asserts the strongest thing available to it and names the rest, because a row that
  * ticks four boxes it cannot read is worth less than one that says where its edges are.
  *
- *  * **Validation** is `Analyzer` over a real `UiDocument`. It proves the engine read the plugin's
- *    spec for every check §17.3 has a code for — required, type, range, cardinality, child filter.
- *    It cannot see the plugin's *renderer*, which is not a validation concern.
- *  * **Rendering** here is the registry and `UiRuntime`'s coverage check: the type is reachable by
- *    name, and the engine refuses to start without it. The pixels are `ThirdPartyRenderTest` in
- *    `desktopTest`, because `runComposeUiTest` is desktop-only and this is a `commonTest` file
- *    that also has to run on the Android host.
- *  * **Codegen** is `KotlinGenerator` over the resolved document. It proves the binding drives
- *    emission and that `CodegenCoverage` accepted the spec at construction. It asserts
- *    *fragments*, not a whole file: this repository has no committed generated-Kotlin golden, and
- *    a whole-file expectation written by hand is exactly the hand-written expectation that
- *    describes a different document than the code produces. Each fragment below is derivable from
- *    the binding plus the value it is fed, not from a guess at the printer's layout.
- *  * **Serialization** is `JsonDocumentCodec` both ways. It proves the plugin's type name and its
- *    token survive the wire as data, which is §5.4's D4 and is the only reason a component the
- *    engine has never heard of round-trips at all.
+ * * **Validation** is `Analyzer` over a real `UiDocument`. It proves the engine read the plugin's
+ * spec for every check has a code for — required, type, range, cardinality, child filter.
+ * It cannot see the plugin's *renderer*, which is not a validation concern.
+ * * **Rendering** here is the registry and `UiRuntime`'s coverage check: the type is reachable by
+ * name, and the engine refuses to start without it. The pixels are `ThirdPartyRenderTest` in
+ * `desktopTest`, because `runComposeUiTest` is desktop-only and this is a `commonTest` file
+ * that also has to run on the Android host.
+ * * **Codegen** is `KotlinGenerator` over the resolved document. It proves the binding drives
+ * emission and that `CodegenCoverage` accepted the spec at construction. It asserts
+ * *fragments*, not a whole file: this repository has no committed generated-Kotlin golden, and
+ * a whole-file expectation written by hand is exactly the hand-written expectation that
+ * describes a different document than the code produces. Each fragment below is derivable from
+ * the binding plus the value it is fed, not from a guess at the printer's layout.
+ * * **Serialization** is `JsonDocumentCodec` both ways. It proves the plugin's type name and its
+ * token survive the wire as data, which is D4 and is the only reason a component the
+ * engine has never heard of round-trips at all.
  *
  * ### The two traps, and which side is wrong when they bite
  *
- *  1. **A token whose `kind` disagrees with its property's `TokenKind`.** `Value.Token` carries its
- *    own kind and `ThemeTokenValueKind.accepts` compares it against the declared one, so this is
- *    `prop.type_mismatch`. The corpus got this wrong twice before this branch. **The code is right
- *    and the expectation was the bug**: a document writing `md.typography.bodyLarge` into a
- *    `Token(Color)` property is malformed, because the value names itself as typography and the
- *    property says colour.
- *  2. **A slot the spec declares but the node never writes.** `SchemaPass.checkSlots` iterates
- *    `node.slots`, so a missing key is never visited and `ExactlyOne` is not enforced for it.
- *    **The code is the defect and the expectation is right**: `ExactlyOne` means one, and a node
- *    with no entry for the slot has zero. That row asserts the current behaviour and says so,
- *    because a test that quietly encodes a bug is worse than one that records it.
+ * 1. **A token whose `kind` disagrees with its property's `TokenKind`.** `Value.Token` carries its
+ * own kind and `ThemeTokenValueKind.accepts` compares it against the declared one, so this is
+ * `prop.type_mismatch`. The corpus got this wrong twice before this branch. **The code is right
+ * and the expectation was the bug**: a document writing `md.typography.bodyLarge` into a
+ * `Token(Color)` property is malformed, because the value names itself as typography and the
+ * property says colour.
+ * 2. **A slot the spec declares but the node never writes.** `SchemaPass.checkSlots` iterates
+ * `node.slots`, so a missing key is never visited and `ExactlyOne` is not enforced for it.
+ * **The code is the defect and the expectation is right**: `ExactlyOne` means one, and a node
+ * with no entry for the slot has zero. That row asserts the current behaviour and says so,
+ * because a test that quietly encodes a bug is worse than one that records it.
  */
 class ThirdPartyComponentTest {
 
     private val badge: ComponentType = ComponentType(StatusBadgeSpec.TYPE)
-
-    // -----------------------------------------------------------------------------------------
-    // Registration — §7.4 step (3), §8.2
-    // -----------------------------------------------------------------------------------------
 
     @Test
     fun `the contribution installs the plugin's spec into the shared component registry`() {
@@ -169,31 +165,19 @@ class ThirdPartyComponentTest {
             descriptor.dependsOn,
         )
         // Nothing reads those four fields. §8.2's `Schema` carries a `contributors` list and the
-        // one in `:engine:schema` has no such field; §27.2's "checks this at load" belongs to a
-        // loader that does not exist. So the dependency above is declared and unenforced, which is
-        // why it is asserted here — a host that loaded two plugins could not tell which of them
-        // registered `lutter.status.Badge`, and nothing would refuse an unsatisfied dependency.
-    }
 
-    // -----------------------------------------------------------------------------------------
-    // Validation — §17.3 over a document that names the plugin
-    // -----------------------------------------------------------------------------------------
+    }
 
     @Test
     fun `a document using the plugin analyses and lowers`() {
         val result = analyze(badgeDocument())
 
-        // Error-severity only, and deliberately: no pass emits a warning today, but the row is
-        // about the document being *valid*, and a future advisory finding is not a failure of it.
         assertTrue(errorCodes(result).isEmpty(), "got ${result.diagnostics}")
-        // `hasErrors == false` is not "it lowered": `AnalysisResult.resolved` is null whenever a
-        // pass errored, and pass 7 is what the runtime and the generator are handed.
+
         val resolved = assertNotNull(result.resolved, "the document resolved nothing")
         val node = assertNotNull(resolved.pages[HOME]).root.slots.getValue(CHILDREN).single()
         assertEquals(badge, node.type)
-        // Pass 7 gives every *declared* slot an entry, filled or not, so this row shows the one
-        // the document wrote. The empty case is a separate row, and it is a `SchemaPass` gap
-        // rather than a resolution one.
+
         assertEquals(listOf(TEXT_NODE), node.slots[StatusBadgeSpec.content]?.map { it.id })
     }
 
@@ -223,10 +207,7 @@ class ThirdPartyComponentTest {
 
     @Test
     fun `a token whose kind the property did not declare is refused`() {
-        // The corpus defect, asserted so it cannot come back. `md.typography.bodyLarge` carries
-        // `TokenKind.Typography`; `accent` declares `Token(Color)`. `ThemeTokenValueKind.accepts`
-        // compares the value's own kind against the declared one, so the *value* is wrong and this
-        // expectation is right: there is no version of this document that should have been accepted.
+
         val result = analyze(
             badgeDocument(
                 badgeProps = DEFAULT_PROPS + ("accent" to Value.Token(TokenKind.Typography, "md.typography.bodyLarge")),
@@ -238,10 +219,7 @@ class ThirdPartyComponentTest {
             "Property 'accent' expects Nullable but found Token",
             onlyError(result).message,
         )
-        // The node is asserted in `args`, not in the message: `SchemaPass` puts the location in
-        // `DiagnosticLocation` and repeats the id as `args["node"]`, so a message that carried
-        // it would be the engine writing the same fact twice. Reading it from where the engine
-        // actually puts it is a stronger row than the suffix this one asserted.
+
         assertEquals(BADGE, onlyError(result).args["node"])
     }
 
@@ -256,18 +234,13 @@ class ThirdPartyComponentTest {
             ),
         )
 
-        // Both children are of the admitted type, so the filter has nothing to say and this row
-        // would fail if `checkSlots` reported cardinality as a consequence of the count.
         assertEquals(listOf(DiagnosticCodes.ComponentSlotCardinality), errorCodes(result))
         assertEquals(listOf("content"), onlyError(result).location.path)
     }
 
     @Test
     fun `one wrong child breaks the filter and nothing else`() {
-        // `Cardinality` and `ChildFilter` are two independent facts on `SlotSpec` and two
-        // independent checks in `SchemaPass.checkSlots`. The single child here satisfies
-        // `ExactlyOne` and violates `ChildFilter.Only({m3.Text})`, so an implementation that
-        // conflated them would report both codes and this assertion would fail.
+
         val result = analyze(
             badgeDocument(contentChildren = listOf("core.Spacer" to emptyMap())),
         )
@@ -278,10 +251,7 @@ class ThirdPartyComponentTest {
 
     @Test
     fun `the slot the node never writes is not checked at all`() {
-        // The gap, recorded rather than papered over. `checkSlots` walks `node.slots`, so a spec
-        // declaring `ExactlyOne` and a node writing no such key never meet, and the document is
-        // clean. If this row ever starts failing, the code was fixed and *this expectation* is the
-        // thing that has to change — not the other way round.
+
         val result = analyze(badgeDocument(writeContentSlot = false))
 
         assertTrue(errorCodes(result).isEmpty(), "got ${result.diagnostics}")
@@ -291,10 +261,7 @@ class ThirdPartyComponentTest {
     @Test
     fun `the plugin's spec survives the document overlay`() {
         // `Analyzer` builds §8.4's `SchemaOverlay` whenever `document.components` is non-empty, and
-        // that overlay is a merged registry, not the static one. A plugin's entry has to survive
-        // the merge — an overlay that rebuilt from the builtins alone would drop
-        // `lutter.status.Badge` and every document mixing a `doc.*` component with a plugin
-        // component would report `component.unknown`. This document declares both.
+
         val document = buildDocument("ThirdPartyBadgeWithADeclaration") {
             component(
                 id = ComponentDeclId("c_strip"),
@@ -307,9 +274,7 @@ class ThirdPartyComponentTest {
             }
             page(name = "Home", route = "home", id = HOME) {
                 node("core.Column") {
-                    // Both children go into `children`, in that order, because the assertion below
-                    // reads the second position and because an unslotted node is an orphan — the
-                    // same reason the shared fixture writes its `slot` call explicitly.
+
                     val strip: NodeId = node("doc.c_strip") { prop("label", Value.Str("x")) }
                     val badgeNode: NodeId = node(StatusBadgeSpec.TYPE) {
                         prop("label", Value.Str("Inbox"))
@@ -330,10 +295,6 @@ class ThirdPartyComponentTest {
         )
     }
 
-    // -----------------------------------------------------------------------------------------
-    // Rendering — §8.3 and §15.2. The pixels are `ThirdPartyRenderTest`; this is the wiring.
-    // -----------------------------------------------------------------------------------------
-
     @Test
     fun `the runtime refuses to start when the plugin's renderer is missing`() {
         val failure = assertFailsWith<IllegalStateException> {
@@ -348,8 +309,7 @@ class ThirdPartyComponentTest {
         val runtime = ThirdPartyEngine.runtime(ThirdPartyEngine.schema())
 
         assertSame(StatusBadgeRenderer, runtime.renderers.require(badge))
-        // And the pack's own renderers are still there: the plugin registered into the same
-        // registry rather than replacing it.
+
         assertTrue(TEXT in runtime.renderers)
     }
 
@@ -393,24 +353,15 @@ class ThirdPartyComponentTest {
         assertTrue(SCREEN in result.files.files.map { it.path }, "got ${result.files}")
         val screen = content(result, SCREEN)
 
-        // The import is the binding's own `KotlinSymbol`, reached through the plugin's registry
-        // entry. Nothing in the generator knows `com.lutter.status` from anywhere else.
         assertTrue(screen.contains("import com.lutter.status.StatusBadge"), screen)
-        // One argument per line, because four properties are present and `Positional.WhenSole`
-        // only shortens when one is. §7.4's positional shape has its own row below.
+
         assertTrue(screen.contains("label = \"Inbox\","), screen)
-        // The token becomes the Material member its `TokenKind` addresses. `LiteralPrinter` maps
-        // `TokenKind.Color` to `colorScheme` and strips the `md.color.` segment; that mapping is
-        // the value of the fact, not a guess at the printer's layout.
+
         assertTrue(screen.contains("accent = MaterialTheme.colorScheme.primary,"), screen)
         assertTrue(screen.contains("unread = 3,"), screen)
-        // An engine modifier, folded onto a third-party component by the engine's own modifier
-        // registry and the binding's `modifierParam`. `layout.padding` is registered by
-        // `:engine:builtins`; the only thing this component had to name is the parameter.
+
         assertTrue(screen.contains("padding(8.0.dp)"), screen)
-        // The slot: `LambdaTarget.Trailing`, holding the `m3.Text` the filter admitted, emitted
-        // through the engine's binding for `m3.Text` rather than through anything the plugin said
-        // about how a `Text` prints.
+
         assertTrue(screen.contains("Text(\"body\")"), screen)
     }
 
@@ -426,28 +377,14 @@ class ThirdPartyComponentTest {
 
         assertTrue(result.diagnostics.isEmpty(), "got ${result.diagnostics}")
         val screen = content(result, SCREEN)
-        // Layout-independently: the value is written without a parameter name, which is the whole
-        // of `Positional.WhenSole`. Asserting the exact call text here would be asserting the
-        // printer's argument layout rather than the binding's rule, and the layout is what §16.3
-        // tunes.
+
         assertFalse(screen.contains("label ="), "a sole label must not be written as a named argument:\n$screen")
         assertTrue(screen.contains("\"Inbox\""), screen)
     }
 
     @Test
     fun `a token whose name its own kind does not address analyses clean and is refused by codegen`() {
-        // The disagreement, asserted rather than described. `Value.Token(Color, "md.typography.…")`
-        // calls itself a colour token while spelling a typography role. Pass 4 accepts it — the
-        // kind matches the property and `md.` is Material's namespace, so `token.unknown` does not
-        // fire — and pass 7 attaches provenance. Codegen then refuses it, because
-        // `LiteralPrinter.materialRole` checks the name's `md.<kind>.` segment against the kind and
-        // gets `typography` where it asked for `color`.
-        //
-        // The runtime answers differently: `DefaultThemeHandle.textStyle` calls `materialRoleOf`
-        // with `"typography"` hard-coded, matches, and draws. So one valid document renders on
-        // one backend and is refused on the other. `ThirdPartyRenderTest` draws this same
-        // document, which is what makes the half of the claim that is not in this file testable
-        // rather than merely argued.
+
         val document = badgeDocument(
             badgeProps = DEFAULT_PROPS + ("accent" to Value.Token(TokenKind.Color, "md.typography.bodyLarge")),
         )
@@ -462,10 +399,6 @@ class ThirdPartyComponentTest {
         assertTrue(result.files.files.isEmpty(), "a refused document emits files")
     }
 
-    // -----------------------------------------------------------------------------------------
-    // Serialization — §5.4's D4, through the codec the CLI and the preview both use
-    // -----------------------------------------------------------------------------------------
-
     @Test
     fun `the document round-trips through the codec with the plugin's type and token intact`() {
         val document = badgeDocument()
@@ -476,14 +409,10 @@ class ThirdPartyComponentTest {
         // Equality above is the strong claim; these two are what it is made of, and they say which
         // part of the plugin survived. A codec that dropped unknown component types would still
         // produce a document — `Value` is closed, `Node.type` is a string, and §5.4's D4 says a
-        // value naming a type nothing registers decodes on purpose. `lutter.status.Badge` is
-        // exactly that: `:engine:model` has never heard of it and it decodes anyway.
+
         val badgeNode = decoded.nodes.require(NodeId(BADGE))
         assertEquals(badge, badgeNode.type)
-        // The wrapper, not the token alone. `PropertyValue` is a sealed interface of `Const` and
-        // `Computed` and has no `value` member of its own — `value` is declared on `Const` — so
-        // the token is only reachable through the arm that holds it. Comparing the wrapper also
-        // refuses the `Computed` arm for free, which is the half of "intact" worth stating.
+
         val accent = assertNotNull(
             badgeNode.props[StatusBadgeSpec.accent.key],
             "the accent token did not survive the wire",
@@ -501,20 +430,13 @@ class ThirdPartyComponentTest {
 
     @Test
     fun `the decoded document is the one the engine can still resolve`() {
-        // The end of the round trip and the start of the next one. A document that survives the
-        // wire has to analyse against a schema the plugin contributed to, or the codec has
-        // preserved something the engine cannot use — which is the only way "it serializes" could
-        // have been true and meant nothing.
+
         val decoded = JsonDocumentCodec.decode(JsonDocumentCodec.encode(badgeDocument())).document
 
         val result = analyze(decoded)
         assertTrue(errorCodes(result).isEmpty(), "got ${result.diagnostics}")
         assertNotNull(result.resolved)
     }
-
-    // -----------------------------------------------------------------------------------------
-    // The spec the test is about, asserted directly
-    // -----------------------------------------------------------------------------------------
 
     @Test
     fun `the plugin's spec declares what the validation rows assume about it`() {
@@ -625,12 +547,12 @@ class ThirdPartyComponentTest {
         val LABEL_NAME: ParamName = ParamName("label")
 
         /**
-         * The accent token the happy path carries: `md.color.primary`.
-         *
-         * Because the value's `kind` and the name's `md.<kind>.` segment agree, which is the
-         * invariant the mismatch rows above break on purpose and the reason this one reaches
-         * `MaterialTheme.colorScheme.primary` rather than a refusal.
-         */
+ * The accent token the happy path carries: `md.color.primary`.
+ *
+ * Because the value's `kind` and the name's `md.<kind>.` segment agree, which is the
+ * invariant the mismatch rows above break on purpose and the reason this one reaches
+ * `MaterialTheme.colorScheme.primary` rather than a refusal.
+ */
         val ACCENT: Pair<String, Value> = "accent" to Value.Token(TokenKind.Color, "md.color.primary")
 
         val DEFAULT_PROPS: List<Pair<String, Value>> =

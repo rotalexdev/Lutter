@@ -11,7 +11,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /**
- * Phase 27 S1: copy, cut and paste through the platform-shaped clipboard, exercised through
+ * S1: copy, cut and paste through the platform-shaped clipboard, exercised through
  * the session and the command registry — the pipeline a key press actually takes — rather
  * than through document fixtures alone.
  */
@@ -55,7 +55,7 @@ class EditorClipboardTest {
         val pasted = (target.selection.value as EditorSelection.Node).id
         assertNotEquals(LEAF, pasted)
         assertEquals("Hello", labelText(target, pasted))
-        // The source document is untouched by a paste into another session.
+
         assertEquals(listOf(LEAF), source.document.nodes[ROOT]?.slots?.get(CHILDREN))
         assertEquals(
             listOf(LEAF, pasted).sortedBy { it.value },

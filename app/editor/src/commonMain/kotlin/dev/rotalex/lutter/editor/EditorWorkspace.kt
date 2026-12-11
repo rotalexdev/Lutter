@@ -6,7 +6,7 @@ import dev.rotalex.lutter.serialization.storage.DocumentStorage
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * The document the editor owns, and where it remembers it (PLAN §32 Phase 17 S6).
+ * The document the editor owns, and where it remembers it.
  *
  * ### One rule, two hosts
  *
@@ -28,10 +28,10 @@ import kotlin.coroutines.cancellation.CancellationException
  * decides the location once, at open:
  *
  * - a document named on the command line is edited **in place** — naming a file is asking to edit
- *   that file, and writing somewhere else would be the editor having a different opinion;
+ * that file, and writing somewhere else would be the editor having a different opinion;
  * - otherwise the document is a working copy in the host's own workspace, seeded from the starter
- *   that ships with the app. The repository is never written to, which is what makes `gradle run`
- *   safe and what makes a packaged launch possible at all.
+ * that ships with the app. The repository is never written to, which is what makes `gradle run`
+ * safe and what makes a packaged launch possible at all.
  *
  * The session record is a separate location on purpose: it is editor state, and dropping a
  * `session.json` beside a colleague's document would be this editor leaving litter in somebody
@@ -56,13 +56,13 @@ public class EditorWorkspace private constructor(
     private val store: EditorSessionStore = EditorSessionStore(storage)
 
     /**
-     * Writes [document], then [record].
-     *
-     * The order is the point: a record written ahead of the document would describe a shape the
-     * file does not have yet, and a selection naming a node that is not there is worse than a stale
-     * one that is. Both go through [storage], whose implementations are what make each write
-     * indivisible — this class never assumes an atomic filesystem, it only assumes the seam.
-     */
+ * Writes [document], then [record].
+ *
+ * The order is the point: a record written ahead of the document would describe a shape the
+ * file does not have yet, and a selection naming a node that is not there is worse than a stale
+ * one that is. Both go through [storage], whose implementations are what make each write
+ * indivisible — this class never assumes an atomic filesystem, it only assumes the seam.
+ */
     public suspend fun save(document: UiDocument, record: EditorSessionRecord): Unit {
         storage.write(documentLocation, JsonDocumentCodec.encode(document))
         store.save(recordLocation, record.copy(documentLocation = documentLocation))
@@ -71,12 +71,12 @@ public class EditorWorkspace private constructor(
     public companion object {
 
         /**
-         * The workspace holding [documentLocation] and [recordLocation], opened on the document at
-         * [documentLocation] when that location holds one and on [seed] when it does not.
-         *
-         * [seed] is written out immediately when nothing was restored, so the first frame already
-         * has a file behind it and the very first edit has somewhere to land.
-         */
+ * The workspace holding [documentLocation] and [recordLocation], opened on the document at
+ * [documentLocation] when that location holds one and on [seed] when it does not.
+ *
+ * [seed] is written out immediately when nothing was restored, so the first frame already
+ * has a file behind it and the very first edit has somewhere to land.
+ */
         public suspend fun open(
             documentLocation: String,
             recordLocation: String,
@@ -91,7 +91,7 @@ public class EditorWorkspace private constructor(
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (refused: Exception) {
-                    // Kept, not deleted: see the class comment.
+
                     storage.write(documentLocation + CORRUPT_SUFFIX, bytes)
                     null
                 }

@@ -36,30 +36,29 @@ class DesktopPreviewTest {
             UiApp(runtime, document, RuntimeEnvironment(navigator = navigator))
         }
 
-        // `fetchSemanticsNode` fails when nothing matches, so it is the assertion.
         onNode(hasText("Welcome")).fetchSemanticsNode()
         onNode(hasText("Continue")).performClick()
-        // The press dispatches through a coroutine, so the stack moves after the click returns.
+
         waitForIdle()
 
         assertEquals(PageId("p_profile"), navigator.current.page)
     }
 
     /**
-     * The packaged app carries its own document, and it is a **copy**.
-     *
-     * `readDocument` falls back to `/default-document.json` in the jar when [DEFAULT_DOCUMENT]
-     * is not on disk, which is what a user who unzipped the app-image somewhere has. That
-     * fallback is why the window opens at all outside a Gradle build, and a copy is what makes
-     * two sources of truth — which is a thing that has already bitten this repository three
-     * times, in a different module.
-     *
-     * So the copy is pinned. It is compared as **text against text**, not as one decoded
-     * document against another: decoding would make this pass when the two files differ in
-     * formatting, in key order or in a comment, and those are exactly the differences a
-     * maintainer makes when they edit the original. A red here is not a bug to work around; it
-     * is a file to re-copy, and the message says which.
-     */
+ * The packaged app carries its own document, and it is a **copy**.
+ *
+ * `readDocument` falls back to `/default-document.json` in the jar when [DEFAULT_DOCUMENT]
+ * is not on disk, which is what a user who unzipped the app-image somewhere has. That
+ * fallback is why the window opens at all outside a Gradle build, and a copy is what makes
+ * two sources of truth — which is a thing that has already bitten this repository three
+ * times, in a different module.
+ *
+ * So the copy is pinned. It is compared as **text against text**, not as one decoded
+ * document against another: decoding would make this pass when the two files differ in
+ * formatting, in key order or in a comment, and those are exactly the differences a
+ * maintainer makes when they edit the original. A red here is not a bug to work around; it
+ * is a file to re-copy, and the message says which.
+ */
     @Test
     fun `the bundled document is the repository fixture, byte for byte`() {
         val onDisk = java.io.File(DEFAULT_DOCUMENT)
@@ -80,13 +79,13 @@ class DesktopPreviewTest {
     }
 
     /**
-     * A path that is not there still opens a document, because that is the packaged case.
-     *
-     * Before this fallback existed, launching the packaged app on a machine with no repository
-     * beside it threw, and the jpackage launcher reported it as "Failed to launch JVM" — the
-     * last line it prints after the application's own output, and a sentence about the VM that
-     * had nothing to do with the VM.
-     */
+ * A path that is not there still opens a document, because that is the packaged case.
+ *
+ * Before this fallback existed, launching the packaged app on a machine with no repository
+ * beside it threw, and the jpackage launcher reported it as "Failed to launch JVM" — the
+ * last line it prints after the application's own output, and a sentence about the VM that
+ * had nothing to do with the VM.
+ */
     @Test
     fun `a path that does not exist falls back to the bundled document`() {
         val bundled =

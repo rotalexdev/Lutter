@@ -23,7 +23,7 @@ import kotlin.test.assertNotNull
  * and the palette never learns about it — so it is in the schema, in the generated code and in the
  * documentation, and nowhere in the app. A hand-written test that names the components it checks
  * cannot catch that, because the component it lutterts is exactly the one nobody added. Reading
- * `BuiltinEngine.schema()` instead means the test grows with the product and fails the moment a
+ * `BuiltinEngine.schema` instead means the test grows with the product and fails the moment a
  * registry entry has no surface.
  *
  * ### The two surfaces, and the three that are commands instead
@@ -40,15 +40,15 @@ class CapabilityCoverageTest {
     private val schema = BuiltinEngine.schema()
 
     /**
-     * Components the palette deliberately omits, with the reason recorded in `Palette`.
-     *
-     * Exact, not a subset: a component that gains or loses a surface must change this line, which
-     * is the review this test is asking for.
-     */
+ * Components the palette deliberately omits, with the reason recorded in `Palette`.
+ *
+ * Exact, not a subset: a component that gains or loses a surface must change this line, which
+ * is the review this test is asking for.
+ */
     private val withoutSurface: Set<ComponentType> = setOf(
-        // Engine plumbing: it renders a component's slot parameter, and a page has none.
+
         ComponentType("core.SlotOutlet"),
-        // Its `source` is a required resource reference, and no resource is shipped to point at.
+
         ComponentType("m3.Image"),
     )
 

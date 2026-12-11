@@ -150,7 +150,7 @@ class EditorWorkspaceTest {
 
     @Test
     fun `the workspace directory is absolute and named after the editor`() {
-        // The override is a real answer, and it is the one a developer may be using.
+
         if (System.getenv("LUTTER_EDITOR_HOME") != null) return
         val directory = workspaceDirectory()
 

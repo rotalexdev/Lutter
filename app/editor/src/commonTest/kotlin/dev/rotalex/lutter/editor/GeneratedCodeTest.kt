@@ -80,8 +80,7 @@ class GeneratedCodeTest {
 
     @Test
     fun `what the palette inserted is in the code`() {
-        // The button and its label come from `insert`, not from the fixture: this is the assertion
-        // that ties the two halves of "tap the palette, read the code" together.
+
         val session = EditorSession.open(document(), schema)
         session.insert(ComponentType("m3.Button"), DropTarget(parent = ROOT, slot = CHILDREN, index = 0))
 
@@ -102,13 +101,7 @@ class GeneratedCodeTest {
 
     @Test
     fun `a node the old palette left bare still generates`() {
-        // Build 555's palette inserted a bare node: no props, no children. Those documents are on
-        // real devices and open on every launch, so "the editor refuses to show code for a
-        // document it used to produce" is a regression, not an edge case.
-        //
-        // A bare *container* is the reachable case: a bare `m3.Text` has a required `text` and
-        // analysis refuses it before the generator ever sees it, which is a refusal the screen
-        // already shows. The generator's own answer to an empty column is an empty column.
+
         val bare = NodeTable.EMPTY
             .with(
                 Node(
@@ -128,9 +121,7 @@ class GeneratedCodeTest {
 
     @Test
     fun `a generator bug is reported, not thrown`() {
-        // `CodegenCoverage.check` throws for a component whose slot emits nothing. That is a bug in
-        // a generator (or a schema), never something the author can fix, and the screen has to say
-        // so instead of taking the composition down with it.
+
         val broken = Schema.build<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> {
             component(
                 componentSpec(ComponentType("test.Broken"), 1) {

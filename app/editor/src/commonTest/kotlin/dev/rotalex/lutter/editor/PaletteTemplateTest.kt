@@ -104,8 +104,6 @@ class PaletteTemplateTest {
 
         val button = insertedOnto(session, ComponentType("m3.Button"))
 
-        // Selecting the label would put a `Text` in the fields of the thing the author just
-        // added; the selection is the node `insert` landed.
         assertEquals(EditorSelection.Node(button.id), session.selection.value)
     }
 
@@ -137,12 +135,9 @@ class PaletteTemplateTest {
         val session = EditorSession.open(columnDocument(), schema)
         val offered = session.palette().flatMap { it.entries }.map { it.type }.toSet()
 
-        // `m3.Image`'s required source is a resource reference and no resources ship with the
-        // editor; `core.SlotOutlet` renders a component's slot parameter, which a page has none of.
-        // Both were offered, and both produced a Code tab that reported errors about them.
         assertEquals(false, IMAGE in offered, "an image with no resource package is a wall")
         assertEquals(false, SLOT_OUTLET in offered, "a slot outlet has nothing to point at on a page")
-        // The control for the rule: a switch is fillable, so the filter is not simply "no leaves".
+
         assertTrue(SWITCH in offered, "a switch has a legal default and must stay in the palette")
     }
 

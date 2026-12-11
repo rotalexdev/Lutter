@@ -56,19 +56,19 @@ class ComponentRuntimeTest {
     private val home: PageId = PageId("p_home")
 
     /**
-     * The one fixture's tree, read straight off the composition.
-     *
-     * The whole ordered list rather than a set of "is this text present" checks, because the order
-     * is half of what is being proved: each instance's label has to arrive **before** its own
-     * slot's content, so a runtime that filled the slots from the wrong instance would still have
-     * every word on screen and would fail here.
-     *
-     * The five strings are three different mechanisms. `Live` and `Idle` are the declaration's
-     * `label` parameter, read inside a body that declares it once. `amber body` and `green body`
-     * are the call sites' slot content, drawn through an outlet in a different tree.
-     * `Tap` is the page's own button label, the element that is *not* inside any component and
-     * anchors the order.
-     */
+ * The one fixture's tree, read straight off the composition.
+ *
+ * The whole ordered list rather than a set of "is this text present" checks, because the order
+ * is half of what is being proved: each instance's label has to arrive **before** its own
+ * slot's content, so a runtime that filled the slots from the wrong instance would still have
+ * every word on screen and would fail here.
+ *
+ * The five strings are three different mechanisms. `Live` and `Idle` are the declaration's
+ * `label` parameter, read inside a body that declares it once. `amber body` and `green body`
+ * are the call sites' slot content, drawn through an outlet in a different tree.
+ * `Tap` is the page's own button label, the element that is *not* inside any component and
+ * anchors the order.
+ */
     @Test
     fun `an instance draws its declaration body with the instance's params and its slot`() =
         runComposeUiTest {
@@ -157,10 +157,6 @@ class ComponentRuntimeTest {
         }
     }
 
-    // -------------------------------------------------------------------------------------
-    // Harness
-    // -------------------------------------------------------------------------------------
-
     /** Every text in the composed tree, in tree order. */
     private fun ComposeUiTest.texts(): List<String> {
         val found = mutableListOf<String>()
@@ -205,9 +201,5 @@ class ComponentRuntimeTest {
     }
 }
 
-// `SemanticsConfiguration` has no optional read in this Compose version, so this is a `get` that
-// may throw and `runCatching` is the whole of the optionality. The same helper exists privately
-// in `ConformanceTest` and `RecompositionTest`; a shared one is a fourth file to change when the
-// version moves, and two of the three are already copies.
 private fun <T> SemanticsConfiguration.valueOrNull(key: SemanticsPropertyKey<T>): T? =
     runCatching { get(key) }.getOrNull()

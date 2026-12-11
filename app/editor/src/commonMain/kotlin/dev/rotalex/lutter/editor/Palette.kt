@@ -6,8 +6,7 @@ import dev.rotalex.lutter.schema.component.Category
 import dev.rotalex.lutter.schema.component.ComponentSpec
 
 /**
- * One component a palette can offer, as the component's own metadata describes it (§25.4's
- * "Component palette → `schema.components.all()` metadata").
+ * One component a palette can offer, as the component's own metadata describes it (* "Component palette → `schema.components.all` metadata").
  *
  * A copy of the facts a palette shows rather than a `ComponentSpec`: a palette entry is read by
  * a UI that must not be able to reach the spec's rules, slots or codegen binding, and an entry
@@ -61,11 +60,11 @@ public class PaletteSection(
 public object Palette {
 
     /**
-     * Every component [schema] registers, grouped by category.
-     *
-     * An empty category is omitted rather than rendered as an empty heading, which is what a
-     * `when` over the enum would produce.
-     */
+ * Every component [schema] registers, grouped by category.
+ *
+ * An empty category is omitted rather than rendered as an empty heading, which is what a
+ * `when` over the enum would produce.
+ */
     public fun of(schema: SchemaView<ComponentSpec, *, *, *, *>): List<PaletteSection> {
         val entries: List<PaletteEntry> = schema.components.all().mapNotNull { spec ->
             if (placeable(schema, spec)) entry(spec) else null
@@ -77,18 +76,18 @@ public object Palette {
     }
 
     /**
-     * Whether a person can put [spec] on a page and get something they can see, select and keep.
-     *
-     * Two ways to fail, and they are different questions. A component whose required properties
-     * no invented value can satisfy is one this editor cannot fill in — [templateProps] answers
-     * that, and `m3.Image` is the case: its `source` is a resource reference, and no resources are
-     * shipped to point at. A component that is engine plumbing rather than a thing to place is the
-     * other: `core.SlotOutlet` renders a *component's* slot parameter, and a page has none, so an
-     * insert produced a node the generator refused by name.
-     *
-     * Listing them and letting the insert fail was the status quo, and it cost the author a
-     * component that vanished and a Code tab full of errors about a node they had just added.
-     */
+ * Whether a person can put [spec] on a page and get something they can see, select and keep.
+ *
+ * Two ways to fail, and they are different questions. A component whose required properties
+ * no invented value can satisfy is one this editor cannot fill in — [templateProps] answers
+ * that, and `m3.Image` is the case: its `source` is a resource reference, and no resources are
+ * shipped to point at. A component that is engine plumbing rather than a thing to place is the
+ * other: `core.SlotOutlet` renders a *component's* slot parameter, and a page has none, so an
+ * insert produced a node the generator refused by name.
+ *
+ * Listing them and letting the insert fail was the status quo, and it cost the author a
+ * component that vanished and a Code tab full of errors about a node they had just added.
+ */
     private fun placeable(schema: SchemaView<ComponentSpec, *, *, *, *>, spec: ComponentSpec): Boolean =
         spec.type !in PLUMBING && templateProps(schema, spec) != null
 

@@ -34,9 +34,6 @@ class ActionGraphFindingsTest {
     fun `a finding that names a branch highlights the step that owns it`() {
         val graph = actionGraph(handler, conditional())
 
-        // "`flow.if` requires branch `else`" is reported at `[step0]`; "the document declares a
-        // branch the spec does not" is reported at `[step0, else]`. Neither is a step's address,
-        // and both are that step's finding.
         val own = graph.findings(listOf(finding(listOf("step0"))), handlerNode)
         val branch = graph.findings(listOf(finding(listOf("step0", "else"))), handlerNode)
 
@@ -74,10 +71,7 @@ class ActionGraphFindingsTest {
             listOf(finding(listOf("step9")), finding(emptyList())),
             handlerNode,
         )
-        // `step0.then.step7` names no step — there is no seventh step in the `then` arm — but it
-        // is inside `step0`'s subtree, and a finding about a subtree is the owning step's until
-        // something deeper names one. Guessing the *first* step would be the failure; the deepest
-        // enclosing one is the address the reader is looking at.
+
         val inside = graph.findings(listOf(finding(listOf("step0", "then", "step7"))), handlerNode)
 
         assertTrue(outside.isEmpty(), "a finding with no address would otherwise land on the first step by accident")

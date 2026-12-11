@@ -44,8 +44,7 @@ class EditorPreviewFlowsTest {
         )
         val watcher = launch { preview.follow() }
         try {
-            // The first read is immediate, so the preview starts from the same document the
-            // session holds rather than from nothing.
+
             val first = assertIs<PreviewState.Rendered>(await(preview) { it is PreviewState.Rendered })
             assertEquals(0L, first.revision)
 
@@ -83,8 +82,6 @@ class EditorPreviewFlowsTest {
             assertEquals(first, refused.lastRendered)
             assertNotNull(refused.reason)
 
-            // The bytes on screen come back, so the refusal goes with them instead of staying
-            // stranded above a document that reads fine.
             storage.write(location, good)
             assertEquals(first, await(preview) { it is PreviewState.Rendered })
         } finally {
@@ -126,8 +123,6 @@ class EditorPreviewFlowsTest {
                 val first = assertIs<PreviewState.Rendered>(await(preview) { it is PreviewState.Rendered })
                 assertEquals(PreviewOrigin.External, first.origin)
 
-                // A save that truncates before writing is the ordinary shape of a bad read: the
-                // preview keeps the document it drew and says what it could not lower.
                 storage.write(location, "{}".encodeToByteArray())
                 assertIs<PreviewState.Refused>(await(preview) { it is PreviewState.Refused })
 
@@ -157,7 +152,7 @@ class EditorPreviewFlowsTest {
         val watcher = launch { preview.watch(storage, location, interval = 20.milliseconds) }
         try {
             assertIs<PreviewState.Refused>(await(preview) { it is PreviewState.Refused })
-            // The bytes never decoded, so analysis was never asked about them.
+
             assertTrue(analyzed == null)
         } finally {
             watcher.cancel()
@@ -165,11 +160,11 @@ class EditorPreviewFlowsTest {
     }
 
     /**
-     * Waits for the preview to reach a state, reporting what it did reach.
-     *
-     * A fixed `delay` makes the assertion about the runner's speed rather than about the preview:
-     * the poll interval and the scheduler are both outside this test's control.
-     */
+ * Waits for the preview to reach a state, reporting what it did reach.
+ *
+ * A fixed `delay` makes the assertion about the runner's speed rather than about the preview:
+ * the poll interval and the scheduler are both outside this test's control.
+ */
     private suspend fun await(
         preview: EditorPreview,
         condition: (PreviewState) -> Boolean,

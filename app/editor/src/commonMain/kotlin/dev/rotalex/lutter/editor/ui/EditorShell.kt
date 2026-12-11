@@ -150,7 +150,7 @@ public class EditorShellSave(
  * Under [CompactWidth] a `NavigationBar` sits at the bottom, the canvas gets the whole window and
  * the palette and the inspector arrive as bottom sheets — the platform's own sheet, not a
  * hand-rolled overlay, which is what makes dismissal, back navigation and the drag handle work
- * without this file doing anything (§32 Phase 17 P6). At or above it a `NavigationRail` takes the
+ * without this file doing anything. At or above it a `NavigationRail` takes the
  * leading edge and the three panes sit side by side, the arrangement a desktop window has the
  * desk for.
  *
@@ -185,11 +185,7 @@ public fun EditorShell(
     locale: String = "en",
     tabs: EditorTabs? = null,
 ) {
-    // With tabs, the active tab supplies session, preview and save state for everything
-    // below: the parameters stay the host's first tab (kept for callers that never open a
-    // second document), and switching tabs re-keys the `remember(session)` blocks under
-    // this line onto the newly active document. The unbounded parameters remain the
-    // fallback when no holder is passed.
+
     val activeTab: EditorTab? = tabs?.active?.collectAsState()?.value
     val session: EditorSession = activeTab?.session ?: session
     val preview: EditorPreview = activeTab?.preview ?: preview
@@ -197,10 +193,7 @@ public fun EditorShell(
         EditorShellSave(saver = tab.saver, location = tab.location, notice = tab.notice)
     } ?: save
     val preferences: EditorSettings by settings.settings.collectAsState()
-    // Off means the frame writes nothing on its own, so it must offer the write: an editor that
-    // silently stopped saving would be losing work with a switch's worth of ceremony.
-    // With tabs every open document autosaves on its own subscription, active or not —
-    // switching away must not strand the previous document unwritten in memory.
+
     if (tabs != null) {
         val allTabs: List<EditorTab> by tabs.tabs.collectAsState()
         if (preferences.autosave) {
@@ -213,59 +206,39 @@ public fun EditorShell(
 
     val selection: EditorSelection by session.selection.collectAsState()
     val history by session.controller.state.collectAsState()
-    // The two keys are also the subscription. `EditorSession.inspector` reads the session's own
-    // flows, which are not snapshot state, so a frame whose body never touched `selection` would
-    // not redraw when one arrived — and at compact width nothing else in this body does touch
-    // it. The symptom is a dock that keeps acting on the node before the one on screen.
+
     val selected: InspectorModel? = remember(selection, history.document) { session.inspector() }
-    // The boxes the canvas last measured. The chrome's commands are the canvas's commands, so
-    // align and distribute must be offered on the same evidence the keys use; without this the
-    // palette would grey out what the keyboard would run.
+
     var measured: Map<NodeId, CanvasBox> by remember(session) { mutableStateOf(emptyMap()) }
     val density: Float = LocalDensity.current.density
-    // The chrome asks the registry instead of the session, so a button and its shortcut cannot
-    // disagree about whether a command can run (D41).
+
     val clipboard: EditorClipboard = rememberEditorClipboard()
     val commandState: EditorCommandState =
         remember(session, measured, density, clipboard) {
             EditorCommandState(session, measured, pxToDp = 1f / density, clipboard = clipboard)
         }
-    // person reached for last is not a fact about the document, and it must not enter the history.
+
     var commandsOpen: Boolean by remember { mutableStateOf(false) }
     var recents: List<String> by remember { mutableStateOf(emptyList()) }
 
-    // The whole of "where the app is". `rememberNavBackStack` keeps it across a configuration
-    // change by serialising its keys through [EditorSavedState], which is why the routes are
-    // `@Serializable` and why the configuration registers each one.
     val backStack = rememberNavBackStack(EditorSavedState, EditorRoute)
     val current: NavKey = backStack.last()
 
     var paletteOpen: Boolean by remember { mutableStateOf(false) }
     var inspectorOpen: Boolean by remember { mutableStateOf(false) }
-    // What the column beside the canvas is showing: the properties, the Kotlin, the actions, or the
-    // state. One value for all four arrangements: a column on a desk and a sheet on a phone are the
-    // same answer to the same question (D39), so a second flag would be a second state to keep in
-    // step.
+
     var column: RightColumn by remember { mutableStateOf(RightColumn.Inspector) }
 
-    // A diagnostics row click selects what the finding names and shows the inspector on
-    // it; a finding naming nothing this document holds leaves both alone.
     val onDiagnosticSelect: (Diagnostic) -> Unit = { diagnostic ->
         if (session.selectDiagnostic(diagnostic)) column = RightColumn.Inspector
     }
-    // The command palette and what it has run lately. Recents are the session's: which command a
-    // Null means "whatever the window is". The toolbar can pin another class so the compact
-    // sheets are reachable on a desk and a test can see an arrangement the window has no room
-    // for, which is the whole reason the class is a value and not a platform answer (D39).
+
     var pinnedWindowClass: EditorWindowClass? by remember { mutableStateOf(null) }
-    // What the inspector sheet is showing. Held separately from `selected` on purpose: when the
-    // selection clears, the sheet still has to draw its last node for the length of the hide
-    // animation, and reading `selected` there would empty it a frame before it slid away.
+
     var sheetModel: InspectorModel? by remember { mutableStateOf(null) }
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
-    // The non-deprecated spelling of the old `rememberModalBottomSheetState(skipPartiallyExpanded
-    // = true)`: hidden-or-expanded is exactly what skipping the partially expanded anchor meant.
+
     val paletteSheet = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
@@ -287,18 +260,11 @@ public fun EditorShell(
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     )
 
-    // A tap on the page's margin, or a delete, can take the selection away while the inspector
-    // sheet is open over the canvas. The sheet must leave the way Material says a sheet leaves —
-    // hidden first, removed after — because yanking it out from under a focused text field is
-    // what closed the app: the field and the keyboard were torn down mid-animation, in the same
-    // frame the dialog's own state was still settling.
     LaunchedEffect(selected) {
         if (selected != null) {
             sheetModel = selected
         } else if (inspectorOpen) {
-            // Leaving the sheet is one of the ways out of a field, so the draft is committed
-            // before anything moves: clearing focus runs the same `onFocusChanged` the keyboard's
-            // Done does. Without this the keystrokes were in a field that no longer existed.
+
             focus.clearFocus()
             inspectorSheet.hide()
             inspectorOpen = false
@@ -309,9 +275,7 @@ public fun EditorShell(
         modifier
             .fillMaxSize()
             .safeDrawingPadding()
-            // The modifier key is chrome, not a command: it opens the list rather than acting on
-            // the document, so it is not in the registry (D41). Preview, not bubble: the canvas
-            // holds focus and its own handler must not see the press first.
+
             .onPreviewKeyEvent { event ->
                 val opens = event.key == Key.K && (event.isCtrlPressed || event.isMetaPressed)
                 if (event.type == KeyEventType.KeyDown && opens) {
@@ -325,13 +289,10 @@ public fun EditorShell(
         val windowClass: EditorWindowClass = pinnedWindowClass
             ?: EditorWindowClass.of(maxWidth.value.toInt())
         val compact: Boolean = windowClass == EditorWindowClass.Compact
-        // Pane widths are fractions of the window with a ceiling, not fixed widths: a pinned
-        // expanded arrangement on a phone still has to leave the canvas something to draw in.
+
         val paletteWidth: Dp = minOf(240.dp, maxWidth * 0.3f)
         val inspectorWidth: Dp = minOf(300.dp, maxWidth * 0.34f)
-        // Pinning a wider class while a sheet is open would delete it mid-animation, which is the
-        // teardown this file already refuses elsewhere: the sheet leaves the way Material says it
-        // leaves, and the arrangement changes once it is gone.
+
         LaunchedEffect(windowClass) {
             if (windowClass == EditorWindowClass.Expanded) {
                 if (paletteOpen) {
@@ -352,14 +313,10 @@ public fun EditorShell(
             }
             Scaffold(
                 modifier = Modifier.weight(1f).fillMaxHeight(),
-                // The insets are the frame's business on both platforms: zero on a desk, the
-                // status and gesture bars on a phone. `WindowInsets(0)` on the content is what
-                // keeps them from being applied a second time by the body.
+
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 topBar = {
-                    // The bar belongs to the destination, so the route picks it: the editor's
-                    // has the document, the history and the menu; the code screen's has the
-                    // document and the menu; the settings' has the back action and nothing else.
+
                     when (current) {
                         EditorRoute -> EditorTopBar(
                             title = session.document.meta.name,
@@ -405,8 +362,7 @@ public fun EditorShell(
                 },
                 bottomBar = {
                     Column {
-                        // The selection's actions, where a thumb already is. Wide windows put
-                        // the same actions in the inspector that is already open.
+
                         if (compact && onEditor && selected != null) {
                             SelectionActions(
                                 onProperties = {
@@ -424,16 +380,14 @@ public fun EditorShell(
                                 notice = save.notice,
                             )
                         }
-                        // Last, and only on a phone: a navigation bar is the bottom edge of a
-                        // Material app, and everything the frame adds sits above it.
+
                         if (compact) {
                             PrimaryBar(current = current, onSelect = { backStack.switchTo(it) })
                         }
                     }
                 },
                 floatingActionButton = {
-                    // The palette is already on screen when the window is wide, so a button that
-                    // opened the same list twice would be the only redundant thing in the frame.
+
                     if (windowClass != EditorWindowClass.Expanded && onEditor) {
                         FloatingActionButton(
                             onClick = { paletteOpen = true },
@@ -450,8 +404,7 @@ public fun EditorShell(
                 }
                 NavDisplay(
                     backStack = backStack,
-                    // Back at the root returns `false` and the platform closes the window; the
-                    // frame never pops its own last entry.
+
                     onBack = { backStack.pop() },
                     modifier = Modifier.weight(1f),
                     entryProvider = entryProvider {
@@ -543,19 +496,13 @@ public fun EditorShell(
                     PalettePane(
                         sections = session.palette(),
                         onInsert = { entry ->
-                            // Same target the wide arrangement uses: the first legal home for
-                            // this type. A drop on a specific node is the canvas's gesture, not
-                            // the list's.
+
                             val target = session.dropTargets(entry.type).firstOrNull()
                             if (target != null) session.insert(entry.type, target)
                             scope.launch { paletteSheet.hide() }
                                 .invokeOnCompletion { paletteOpen = false }
                         },
-                        // A fixed height, not `heightIn`: a sheet measures its content against
-                        // the window, and a lazily-sized list that took its height from the items
-                        // it had composed would answer the next measure with a different one.
-                        // The tag is the same one the wide arrangement carries, so a host's test
-                        // finds one pane whether it arrived as a column or as a sheet.
+
                         modifier = Modifier.fillMaxWidth().height(360.dp).testTag("palette"),
                     )
                 }
@@ -574,8 +521,7 @@ public fun EditorShell(
                     InspectorPane(
                         session = session,
                         selection = selection,
-                        // Bounded and scrollable, so a node with twenty properties stays inside
-                        // the sheet instead of pushing its own heading off the top.
+
                         modifier = Modifier.fillMaxWidth().heightIn(max = 400.dp).testTag("inspector"),
                     )
                 }
@@ -622,16 +568,12 @@ public fun EditorShell(
                     preview = preview,
                     selected = selected?.node,
                     textScale = preferences.codeTextScale,
-                    // The same height the inspector sheet bounds itself with: a sheet measures
-                    // its content against the window, and an unbounded pane would take the whole
-                    // phone for a file the reader only wanted to glance at.
+
                     modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
                 )
             }
         }
 
-        // Last, and above everything: a command list that a sheet could cover would be a list a
-        // person cannot read the moment the inspector is open.
         if (commandsOpen) {
             CommandPalette(
                 state = commandState,
@@ -836,8 +778,7 @@ private fun EditorTopBar(
             IconButton(onClick = onRedo, enabled = canRedo) {
                 Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = "Redo")
             }
-            // The Kotlin beside the node is a place, not a command: it changes what the frame
-            // shows and never what the document is, so it is chrome rather than a registry entry.
+
             IconButton(onClick = onCode, modifier = Modifier.testTag("code-toggle")) {
                 Icon(Icons.Filled.Code, contentDescription = "Code")
             }
@@ -847,15 +788,13 @@ private fun EditorTopBar(
             IconButton(onClick = onStates, modifier = Modifier.testTag("states-toggle")) {
                 Icon(Icons.Filled.DataObject, contentDescription = "State")
             }
-            // Compact has no right column for the panel to open in, and its bar is already
-            // full: one more action there pushes the overflow menu off-screen entirely.
+
             if (!compact) {
                 IconButton(onClick = onDiagnostics, modifier = Modifier.testTag("diagnostics-toggle")) {
                     Icon(Icons.Filled.Warning, contentDescription = "Diagnostics")
                 }
             }
-            // The list is reachable without a keyboard, because a phone has no modifier key: the
-            // same button that opens it on a desk is the only way in on Android.
+
             IconButton(onClick = onCommands, modifier = Modifier.testTag("commands-open")) {
                 Icon(Icons.Filled.Search, contentDescription = "Commands")
             }
@@ -938,9 +877,7 @@ private fun MoreOptions(
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             if (showWindowClass) {
-                // The switch exists so the other two arrangements are reachable without dragging
-                // the window: a desk cannot see the compact sheets otherwise, and the arrangement
-                // that only a phone would meet would be the one nobody reviews.
+
                 WindowClassItem(
                     label = "Window class: automatic",
                     selected = windowClass == null,
@@ -988,8 +925,7 @@ private fun ExpandedEditor(
     onDiagnosticSelect: (Diagnostic) -> Unit,
     measuredBoxes: Map<NodeId, CanvasBox>,
 ) {
-    // Where the canvas sits in root coordinates, for palette-drop hit-testing: the
-    // measured boxes are canvas pixels, so a drop point converts by subtracting this.
+
     var canvasOrigin: Offset by remember { mutableStateOf(Offset.Zero) }
     Row(Modifier.fillMaxSize()) {
         PalettePane(
@@ -999,12 +935,7 @@ private fun ExpandedEditor(
                 if (target != null) session.insert(entry.type, target)
             },
             onDrop = { entry, point ->
-                // The innermost measured box under the pointer owns the drop; among the
-                // legal targets for that parent the planner's own enumeration has already
-                // filtered what may land there (DropTargets asks slotRejections itself),
-                // so the drop cannot be accepted here and refused there. No legible
-                // parent under the pointer falls back to the first legal target, which
-                // is exactly the tap-to-insert answer.
+
                 val local: Offset = point - canvasOrigin
                 val hit: NodeId? = measuredBoxes.entries
                     .filter { (_, box) -> local.x in box.left..box.right && local.y in box.top..box.bottom }
@@ -1028,10 +959,7 @@ private fun ExpandedEditor(
             onMeasured = onMeasured,
         )
         VerticalDivider()
-        // One column, five answers: the pane that owns the right edge shows the properties of the
-        // selection, the Kotlin it emits, the actions it runs, or the state it declares, never two
-        // of them. A second *column* would take the canvas under the compact breakpoint at the
-        // width this arrangement is built for, which is the one thing the layout may not do.
+
         RightPane(
             column = column,
             session = session,

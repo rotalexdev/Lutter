@@ -35,8 +35,7 @@ class CrashReportScreenTest {
         }
 
         onNodeWithTag("crash-report").fetchSemanticsNode()
-        // The exception's own line, not a label: a screen that printed "a crash happened" would
-        // pass a tag assertion and give a maintainer nothing.
+
         onNode(hasText("the sheet was removed mid-animation", substring = true)).fetchSemanticsNode()
 
         onNodeWithTag("crash-continue").performClick()

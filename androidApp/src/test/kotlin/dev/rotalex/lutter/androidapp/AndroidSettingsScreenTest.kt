@@ -44,10 +44,6 @@ import org.robolectric.annotation.LooperMode
 @LooperMode(LooperMode.Mode.PAUSED)
 class AndroidSettingsScreenTest {
 
-    // Phase 26 warning census: the v1 factories are deprecated for the v2 pair, whose
-    // `StandardTestDispatcher` changes idle-sync semantics these activity tests lean on.
-    // Suppressed narrowly here rather than migrated blind; `RuntimeSemanticsTest` already
-    // runs the v2 rule, so the migration path is proven in this repo when it is audited.
     @Suppress("DEPRECATION")
     @get:Rule
     val compose = createComposeRule()
@@ -55,10 +51,10 @@ class AndroidSettingsScreenTest {
     private val schema = BuiltinEngine.schema()
 
     /**
-     * The primary navigation is the only way between the two screens, and it is a destination in
-     * the back stack rather than a flag: what this asserts is that the bar reaches the code and
-     * that the editor is not left drawn underneath it.
-     */
+ * The primary navigation is the only way between the two screens, and it is a destination in
+ * the back stack rather than a flag: what this asserts is that the bar reaches the code and
+ * that the editor is not left drawn underneath it.
+ */
     @Test
     fun the_navigation_bar_reaches_the_code_destination() {
         val session = session()
@@ -93,8 +89,6 @@ class AndroidSettingsScreenTest {
 
         compose.openSettings()
 
-        // The screen replaced the tabs, and the canvas is gone while it is shown: a settings page
-        // drawn over a live editor would let a tap land on a document nobody is choosing.
         compose.onNodeWithTag("settings").assertExists()
         compose.onNodeWithTag("canvas").assertDoesNotExist()
         compose.onNodeWithTag("palette-open").assertDoesNotExist()
@@ -121,8 +115,7 @@ class AndroidSettingsScreenTest {
         compose.waitForIdle()
 
         assertEquals(ThemeChoice.Dark, store.settings.value.theme)
-        // The screen is still a view of the store: the row that was picked is still there, and
-        // the write is what changed its selection.
+
         compose.onNodeWithTag("settings:theme:Dark").assertExists()
     }
 
@@ -138,18 +131,16 @@ class AndroidSettingsScreenTest {
 
         compose.openSettings()
 
-        // The row prints the value it is showing, so a screen that ignored the store would read
-        // "×1.0" over a file that says 1.2.
         compose.onNodeWithText("Text size ×1.2").assertExists()
     }
 
     /**
-     * Autosave off is a manual write, and the frame has to offer it.
-     *
-     * The assertion is the disk: with the switch off nothing is written on its own, and the Save
-     * action the frame grew is what puts the selection in the session record. An `EditorShell`
-     * that showed the button and did nothing would pass a screenshot and lose the work.
-     */
+ * Autosave off is a manual write, and the frame has to offer it.
+ *
+ * The assertion is the disk: with the switch off nothing is written on its own, and the Save
+ * action the frame grew is what puts the selection in the session record. An `EditorShell`
+ * that showed the button and did nothing would pass a screenshot and lose the work.
+ */
     @Test
     fun turning_autosave_off_puts_a_save_action_in_the_frame_that_writes() {
         val storage = RecordingStorage()
@@ -184,7 +175,6 @@ class AndroidSettingsScreenTest {
             }
         }
 
-        // Nothing on its own: the switch is off, so the selection above was not written.
         compose.waitForIdle()
         assertEquals(before, storage.text("session.json"))
 
@@ -199,10 +189,10 @@ class AndroidSettingsScreenTest {
     }
 
     /**
-     * Settings, the way a person reaches it: the app bar's "more options" menu.
-     *
-     * Not a tag on a hidden screen — the point of the test is the route, so it takes the route.
-     */
+ * Settings, the way a person reaches it: the app bar's "more options" menu.
+ *
+ * Not a tag on a hidden screen — the point of the test is the route, so it takes the route.
+ */
     private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.openSettings() {
         onNodeWithTag("more-options").performClick()
         waitForIdle()

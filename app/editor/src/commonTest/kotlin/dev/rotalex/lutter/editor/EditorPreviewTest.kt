@@ -92,8 +92,6 @@ class EditorPreviewTest {
         assertEquals(good, refused.lastRendered)
         assertEquals(2, calls)
 
-        // A refused revision is not adopted, so the next refresh asks again rather than trusting
-        // a failure it never rendered.
         refusing = false
         val recovered = assertIs<PreviewState.Rendered>(preview.refresh())
         assertEquals(1L, recovered.revision)

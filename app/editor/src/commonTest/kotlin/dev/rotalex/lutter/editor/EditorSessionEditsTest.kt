@@ -82,8 +82,7 @@ class EditorSessionEditsTest {
 
     @Test
     fun `a slot that is already full is not offered`() {
-        // `CARD.content` holds exactly one child, so once `LEAF` is there no second child fits
-        // and the target list must stop offering it.
+
         val card = ComponentType("test.Card")
         val content = SlotName("content")
         val schema = Schema.build<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> {
@@ -123,8 +122,6 @@ class EditorSessionEditsTest {
 
         assertIs<CommandResult.Ok>(session.duplicate(LEAF))
 
-        // `NodeTable.ids()` is a `Sequence`, so the filtered result needs materializing before
-        // it has a `size` — and materializing also pins the answer to this revision.
         val labels = session.document.nodes.ids().filter {
             session.document.nodes.require(it).type == LABEL
         }.toList()

@@ -29,9 +29,6 @@ import kotlin.test.assertIs
  */
 class PropertyTextRoundTripTest {
 
-    // Every string here is a form `ExprPrinter` emits, taken from the engine's own
-    // `ExprTextRoundTripTest`: writing a shape the printer never produces would test the parser
-    // against a text the editor can never show.
     private val expressions: List<String> = listOf(
         "\"Alpha\"",
         "42",
@@ -83,8 +80,7 @@ class PropertyTextRoundTripTest {
 
     @Test
     fun a_commit_keeps_a_literal_a_literal_and_an_expression_an_expression() {
-        // `Expr.Const` is the arm that makes a literal a literal; a value that came from a
-        // literal must come back as one, and a value that came from an expression must not.
+
         val literal = assertIs<PropertyEdit.Value>(PropertyText.apply("\"Alpha\""))
         assertEquals(PropertyValue.Const(Value.Str("Alpha")), literal.value)
 

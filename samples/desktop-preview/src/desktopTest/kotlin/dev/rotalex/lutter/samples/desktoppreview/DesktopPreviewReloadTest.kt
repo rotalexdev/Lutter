@@ -24,7 +24,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.runBlocking
 
 /**
- * What happens when the file behind the window changes (PLAN §32 Phase 10).
+ * What happens when the file behind the window changes.
  *
  * ### Why the watcher is scripted rather than timed
  *
@@ -68,20 +68,19 @@ class DocumentReloaderTest {
 
         assertEquals(2, polls.loaded.size, "one load for what the window opened on, one for the save")
         assertEquals(PageId("p_profile"), polls.loaded.last().decoded.app.startPage)
-        // The lowered half travels with the decoded one: the window cannot open a document it
-        // has only the resolved form of, because lowering drops the start page.
+
         assertEquals(2, polls.loaded.last().resolved.pages.size)
     }
 
     /**
-     * The failure a preview has to survive, twice over.
-     *
-     * A file saved half-written is the ordinary case rather than an edge: an editor truncates
-     * before it writes. Two claims, and they are different ones — the document on screen is not
-     * replaced by bytes that are not a document, and the same broken bytes are decoded once
-     * rather than on every poll. The second is what keeps a file that stays broken from costing
-     * an analysis four times a second for as long as it stays broken.
-     */
+ * The failure a preview has to survive, twice over.
+ *
+ * A file saved half-written is the ordinary case rather than an edge: an editor truncates
+ * before it writes. Two claims, and they are different ones — the document on screen is not
+ * replaced by bytes that are not a document, and the same broken bytes are decoded once
+ * rather than on every poll. The second is what keeps a file that stays broken from costing
+ * an analysis four times a second for as long as it stays broken.
+ */
     @Test
     fun `a half-written file is refused once and replaces nothing`() = pollsUntilDone {
         val storage = ScriptedStorage(HOME)
@@ -100,13 +99,13 @@ class DocumentReloaderTest {
     }
 
     /**
-     * The other failure, and the one a rename produces: bytes that decode perfectly well and are
-     * still not a document this engine renders.
-     *
-     * It is a separate path from a decode failure — `resolve` refuses where the codec succeeded
-     * — so a preview that handled only the first would blank on a page rename, which is the
-     * edit a document author makes most.
-     */
+ * The other failure, and the one a rename produces: bytes that decode perfectly well and are
+ * still not a document this engine renders.
+ *
+ * It is a separate path from a decode failure — `resolve` refuses where the codec succeeded
+ * — so a preview that handled only the first would blank on a page rename, which is the
+ * edit a document author makes most.
+ */
     @Test
     fun `a document that decodes and does not resolve is refused the same way`() = pollsUntilDone {
         val storage = ScriptedStorage(HOME)
@@ -137,14 +136,14 @@ class DocumentReloaderTest {
     }
 
     /**
-     * Undoing a bad edit takes the error off the screen.
-     *
-     * The bytes the screen was built from are kept for the whole run, so a file put back is
-     * recognised as "the bytes already on screen" — and that branch clears what was refused.
-     * Without that, a `git checkout` of the very file a user had just broken would leave the
-     * refusal sitting above a document that had never stopped rendering, which is a complaint
-     * about a failure that no longer exists.
-     */
+ * Undoing a bad edit takes the error off the screen.
+ *
+ * The bytes the screen was built from are kept for the whole run, so a file put back is
+ * recognised as "the bytes already on screen" — and that branch clears what was refused.
+ * Without that, a `git checkout` of the very file a user had just broken would leave the
+ * refusal sitting above a document that had never stopped rendering, which is a complaint
+ * about a failure that no longer exists.
+ */
     @Test
     fun `putting a broken file back clears the refusal and a later break reports again`() =
         pollsUntilDone {
@@ -171,13 +170,13 @@ class DocumentReloaderTest {
         }
 
     /**
-     * A file that is not there is not a document that failed to decode.
-     *
-     * A rename-into-place, a lock, a deleted file: none of them ends the loop, and none of them
-     * is a reason to think the last document on screen is wrong. And the file coming back with
-     * the bytes it had is not a change either — which is the other half of why the loop compares
-     * content rather than trusting that something happened.
-     */
+ * A file that is not there is not a document that failed to decode.
+ *
+ * A rename-into-place, a lock, a deleted file: none of them ends the loop, and none of them
+ * is a reason to think the last document on screen is wrong. And the file coming back with
+ * the bytes it had is not a change either — which is the other half of why the loop compares
+ * content rather than trusting that something happened.
+ */
     @Test
     fun `a file that is not there is reported without ending the loop, and its return is not a change`() =
         pollsUntilDone {
@@ -202,13 +201,13 @@ class DocumentReloaderTest {
         }
 
     /**
-     * A cancelled read is a cancelled read and not an unreadable file.
-     *
-     * On the JVM `CancellationException` extends `IllegalStateException`, so a `catch` for
-     * ordinary failures above a catch for this one would take the cancellation with it and the
-     * loop would keep running after its window had gone. The order in [DocumentReloader] is the
-     * thing under test, and the only way to hold it is to let the loop meet one.
-     */
+ * A cancelled read is a cancelled read and not an unreadable file.
+ *
+ * On the JVM `CancellationException` extends `IllegalStateException`, so a `catch` for
+ * ordinary failures above a catch for this one would take the cancellation with it and the
+ * loop would keep running after its window had gone. The order in [DocumentReloader] is the
+ * thing under test, and the only way to hold it is to let the loop meet one.
+ */
     @Test
     fun `a cancelled read is not swallowed as an unreadable file`() {
         val storage = ScriptedStorage(HOME)
@@ -264,13 +263,13 @@ class PreviewContentTest {
         }
 
     /**
-     * The failure reaches the screen and does not take the document with it.
-     *
-     * Order-independent on purpose — which of the two lines is drawn first is a layout detail,
-     * and what matters is that both are there. A preview that replaced the screen with its error
-     * would lose the context of what is being edited, and one that swallowed the error would
-     * leave a user staring at a document that stopped responding to their saves.
-     */
+ * The failure reaches the screen and does not take the document with it.
+ *
+ * Order-independent on purpose — which of the two lines is drawn first is a layout detail,
+ * and what matters is that both are there. A preview that replaced the screen with its error
+ * would lose the context of what is being edited, and one that swallowed the error would
+ * leave a user staring at a document that stopped responding to their saves.
+ */
     @Test
     fun `a refusal is shown above the document that is still there`() = runComposeUiTest {
         val runtime = BuiltinEngine.runtime(BuiltinEngine.schema())
@@ -302,8 +301,6 @@ class PreviewContentTest {
         for (child in node.children) collect(child, into)
     }
 
-    // `SemanticsConfiguration` has no optional read in this Compose version, so this is a `get`
-    // that may throw and `runCatching` is the whole of the optionality.
     private fun <T> read(config: SemanticsConfiguration, key: SemanticsPropertyKey<T>): T? =
         runCatching { config.get(key) }.getOrNull()
 }
@@ -396,11 +393,11 @@ private class Polls(
     val statuses: MutableList<PreviewStatus> = mutableListOf()
 
     /**
-     * Called at the *bottom* of a poll, because [DocumentReloader] waits after it has read.
-     *
-     * [betweenPolls] is therefore handed the number of polls already finished, and writes what
-     * the *next* one will find.
-     */
+ * Called at the *bottom* of a poll, because [DocumentReloader] waits after it has read.
+ *
+ * [betweenPolls] is therefore handed the number of polls already finished, and writes what
+ * the *next* one will find.
+ */
     val sleep: suspend (Duration) -> Unit = { requested ->
         intervals += requested
         betweenPolls(intervals.size)

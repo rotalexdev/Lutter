@@ -78,8 +78,6 @@ class EditorNavigationTest {
         session.selectNodes(setOf(ROOT))
         assertTrue(session.drillIn())
 
-        // The first child, whatever it is: drilling in is one step down the tree, not a search
-        // for the next container.
         assertEquals(EditorSelection.Node(FIRST), session.selection.value)
     }
 
@@ -146,7 +144,6 @@ class EditorNavigationTest {
         val deltas = Aligner.deltas(listOf(FIRST, LAST), boxes, AlignAxis.Horizontal, AlignEdge.Start)
         assertIs<CommandResult.Ok>(session.moveEach(deltas))
 
-        // The node already on the edge needs no offset, so the align writes none for it.
         assertNull(offsetX(session, FIRST))
         assertEquals(-100f, offsetX(session, LAST))
         session.undo()
@@ -170,11 +167,11 @@ class EditorNavigationTest {
             ?.v
 
     /**
-     * A root panel with three children, one of which is itself a panel holding a label.
-     *
-     * Three children and a nested container, because that is the smallest document in which Tab
-     * has somewhere to walk, Escape has somewhere to climb and Enter has something to drill into.
-     */
+ * A root panel with three children, one of which is itself a panel holding a label.
+ *
+ * Three children and a nested container, because that is the smallest document in which Tab
+ * has somewhere to walk, Escape has somewhere to climb and Enter has something to drill into.
+ */
     private fun nested(): UiDocument {
         val table: NodeTable = NodeTable.EMPTY
             .with(Node(id = ROOT, type = PANEL, slots = mapOf(CHILDREN to listOf(FIRST, INNER, LAST))))

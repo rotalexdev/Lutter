@@ -46,7 +46,7 @@ import dev.rotalex.lutter.model.value.Value
  *
  * ### What the panel is for, and what it is not
  *
- * §12.1's state is the thing an action reads and writes, so a document whose handlers set a
+ * state is the thing an action reads and writes, so a document whose handlers set a
  * value that nothing declares is a document nobody can run. This panel is where the declaration
  * is made: a name, a type from [StateEditor.types], and an opening value. A *derived* value and
  * an `external` adapter are two more ways a declaration gets its value, and neither is here —
@@ -73,8 +73,7 @@ internal fun StatePane(
     modifier: Modifier = Modifier,
 ) {
     val theme = MaterialTheme.colorScheme
-    // The document is a `StateFlow`: reading `session.document` gives a value the pane never
-    // re-reads, so the row just added would not appear until something else recomposed the frame.
+
     val state by session.controller.state.collectAsState()
     val document: UiDocument = state.document
     val page: Page? = StateEditor.page(document, selected)

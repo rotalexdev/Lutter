@@ -126,8 +126,7 @@ internal fun templateProps(
         if (!property.required) continue
         if (unfillableResource(property)) return null
         val value: Value = property.default
-            // A visible: false dialog is a node the author cannot see, select, or delete without
-            // undo — which is not a component in a palette, it is a landmine.
+
             ?: if (property.key == VISIBLE) Value.Bool(true) else fill(property.type, labelOf(spec)) ?: return null
         props[property.key] = PropertyValue.Const(value)
     }

@@ -23,7 +23,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * Phase 18.5's acceptance: a freeform page authored through the session and nothing else.
+ * acceptance: a freeform page authored through the session and nothing else.
  *
  * The claim the phase makes is not "the canvas has handles" — it is that placing, resizing and
  * moving a node in groups **lands in the document**, as ordinary `layout.offset`/`layout.size`
@@ -46,16 +46,12 @@ class FreeformAcceptanceTest {
         assertIs<CommandResult.Ok>(session.moveBy(setOf(FIRST, SECOND), 40f, 24f))
         assertIs<CommandResult.Ok>(session.resizeBy(FIRST, width = 120f, height = 48f, shiftX = 0f, shiftY = 0f))
 
-        // The placement is a modifier on the node, so the document is still a current
-        // (schemaVersion 2) one and the runtime's own applier draws it — no coordinate field
-        // was added to the format.
         assertEquals(40f, dp(offsetOf(session, FIRST), Placement.x))
         assertEquals(24f, dp(offsetOf(session, FIRST), Placement.y))
         assertEquals(40f, dp(offsetOf(session, SECOND), Placement.x))
         assertEquals(120f, dp(sizeOf(session, FIRST), Placement.width))
         assertEquals(48f, dp(sizeOf(session, FIRST), Placement.height))
 
-        // ... and it survives the codec, which is what makes it a document rather than a view.
         val bytes = JsonDocumentCodec.encode(session.document)
         val reread = JsonDocumentCodec.decode(bytes).document
         assertEquals(40f, dp(offsetOf(reread, SECOND), Placement.x))
@@ -70,7 +66,6 @@ class FreeformAcceptanceTest {
 
         session.undo()
 
-        // The resize went back; the group move did not, because it was its own transaction.
         assertNull(sizeOf(session, FIRST))
         assertEquals(40f, dp(offsetOf(session, FIRST), Placement.x))
         assertEquals(40f, dp(offsetOf(session, SECOND), Placement.x))
@@ -111,11 +106,11 @@ class FreeformAcceptanceTest {
         }
 
     /**
-     * A column with two labels, which is the smallest page a freeform gesture can act on.
-     *
-     * Written here rather than taken from the bundled document so the acceptance has no host: the
-     * fixtures this phase's gestures need are one container that admits children and two leaves.
-     */
+ * A column with two labels, which is the smallest page a freeform gesture can act on.
+ *
+ * Written here rather than taken from the bundled document so the acceptance has no host: the
+ * fixtures this phase's gestures need are one container that admits children and two leaves.
+ */
     private fun freeformPage(): UiDocument {
         val table: NodeTable = NodeTable.EMPTY
             .with(Node(id = ROOT, type = COLUMN, slots = mapOf(CHILDREN to listOf(FIRST, SECOND))))

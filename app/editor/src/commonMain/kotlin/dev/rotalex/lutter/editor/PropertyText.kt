@@ -23,7 +23,7 @@ public sealed interface PropertyEdit {
 }
 
 /**
- * A `PropertyValue` as the text one field shows, and back (§9.2's expression editor).
+ * A `PropertyValue` as the text one field shows, and back.
  *
  * ### One box, two arms of the union
  *
@@ -39,8 +39,8 @@ public sealed interface PropertyEdit {
  *
  * ### What is not here
  *
- * No caret handling, no partial-parse state, and no history merging. §25.1 keeps undo-menu
- * copy in the editor and §26.3 keeps merge windows in the caller's hands — a field that
+ * No caret handling, no partial-parse state, and no history merging. keeps undo-menu
+ * copy in the editor and keeps merge windows in the caller's hands — a field that
  * committed on every keystroke would need both, and a field that commits on focus loss needs
  * neither.
  */
@@ -50,13 +50,13 @@ public object PropertyText {
     public fun of(value: PropertyValue): String = ExprPrinter.print(asExpr(value))
 
     /**
-     * The value [text] spells.
-     *
-     * An empty or blank text is [PropertyEdit.Unparseable] rather than a default: "clear this
-     * property" is `Command.SetProperty(value = null)`, a different edit with a different
-     * meaning, and a field that turned blank into the spec's default would delete a value
-     * nobody asked to delete.
-     */
+ * The value [text] spells.
+ *
+ * An empty or blank text is [PropertyEdit.Unparseable] rather than a default: "clear this
+ * property" is `Command.SetProperty(value = null)`, a different edit with a different
+ * meaning, and a field that turned blank into the spec's default would delete a value
+ * nobody asked to delete.
+ */
     public fun apply(text: String): PropertyEdit {
         if (text.isBlank()) {
             return PropertyEdit.Unparseable(

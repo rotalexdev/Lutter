@@ -14,7 +14,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * PLAN §32 18.6 T4: every widget a fixture emits is traced to exactly one span, and the spans nest.
+ * 18.6 T4: every widget a fixture emits is traced to exactly one span, and the spans nest.
  *
  * The code pane's whole promise is that the text it shows is the text that emits the selected node,
  * scrolled to where that node starts. That is a claim about **provenance**, and provenance is the
@@ -24,19 +24,19 @@ import kotlin.test.assertTrue
  * Four invariants, each of which a plausible implementation gets wrong:
  *
  * 1. **The traced text is the ordinary text.** Markers ride on the string and are stripped at the
- *    end, so a leak would corrupt every golden; this compares the two generations byte for byte.
+ * end, so a leak would corrupt every golden; this compares the two generations byte for byte.
  * 2. **A span holds its node's call.** It opens with the callee and its parenthesis — and for a
- *    library component that callee is the binding's function name, so `m3.NavigationItem` must
- *    print `NavigationBarItem(`. A span over the wrong region fails here rather than in a
- *    screenshot.
+ * library component that callee is the binding's function name, so `m3.NavigationItem` must
+ * print `NavigationBarItem(`. A span over the wrong region fails here rather than in a
+ * screenshot.
  * 3. **A span contains its descendants.** A parent's content lambda wraps its children, so a
- *    child's span sits inside the parent's. An implementation that traced only leaves would pass
- *    (2) and fail this.
+ * child's span sits inside the parent's. An implementation that traced only leaves would pass
+ * (2) and fail this.
  * 4. **Every node is traced exactly once, except an intrinsic.** A library component's binding
- *    says how it is emitted, so a node whose binding is a Compose call must carry exactly one span.
- *    An intrinsic writes its own shape — `core.SlotOutlet` emits `content()` — so it may carry one
- *    or none, and its span is not required to name the type. A silent drop from a Compose call is
- *    the failure this catches; the exemption is spelled out rather than guessed per type.
+ * says how it is emitted, so a node whose binding is a Compose call must carry exactly one span.
+ * An intrinsic writes its own shape — `core.SlotOutlet` emits `content` — so it may carry one
+ * or none, and its span is not required to name the type. A silent drop from a Compose call is
+ * the failure this catches; the exemption is spelled out rather than guessed per type.
  *
  * The harness is `CodegenGoldenTest`'s, deliberately: the same fixtures, the same analyze-then-
  * generate order, the same diagnostics handed to the generator. A trace test over different input
@@ -56,9 +56,7 @@ class EmitTraceCoverageTest {
         val analysis = ConformanceHarness.analyze(schema, id, documents(id))
         assertTrue(analysis.diagnostics.isEmpty(), "fixture '$id': ${analysis.diagnostics}")
         val resolved = assertNotNull(analysis.resolved, "fixture '$id' resolved nothing")
-        // The resources package the fixture task passes the CLI, and the one the committed goldens
-        // were written with: a document with an image refuses to generate without it, and this test
-        // generates every fixture on disk — including the ones with no `@Test` row above.
+
         val generator = KotlinGenerator(
             schema,
             CodegenOptions(
@@ -93,9 +91,6 @@ class EmitTraceCoverageTest {
 
         val nodes: Map<NodeId, ResolvedNode> = resolved.nodes
 
-        // Coverage, over the nodes a page or component actually reaches: an orphan in the index is
-        // not emitted by anything, and demanding a span for it would fail on a document that is
-        // right.
         val reachable: List<ResolvedNode> =
             (resolved.pages.values.map { it.root } + resolved.components.values)
                 .flatMap { root -> listOf(root) + descendants(root) }
@@ -104,9 +99,7 @@ class EmitTraceCoverageTest {
             .filter { schema.components[it.type]?.codegen is CodegenBinding.Intrinsic }
             .map { it.id }
             .toSet()
-        // The callee a library component must print, read from its own binding: a document type
-        // and its function are not the same word — `m3.NavigationItem` emits `NavigationBarItem` —
-        // so the expected name comes from the schema rather than from the type's spelling.
+
         val expectedCallee: Map<NodeId, String> = reachable.mapNotNull { node ->
             val binding = schema.components[node.type]?.codegen
             if (binding is CodegenBinding.ComposeCall) node.id to binding.function.name else null
@@ -115,8 +108,7 @@ class EmitTraceCoverageTest {
         for (node in reachable) {
             val count: Int = traced.files.sumOf { file -> file.spans.count { it.nodeId == node.id } }
             if (node.id in intrinsic) {
-                // An intrinsic writes its own shape: `content()` for a slot outlet is a call and
-                // is traced, and one that emitted a chain would not be. Both are its business.
+
                 assertTrue(
                     count <= 1,
                     "fixture '$id': intrinsic node '${node.id}' of type '${node.type.value}' is " +
@@ -152,9 +144,7 @@ class EmitTraceCoverageTest {
                 "fixture '$id': '${file.path}' traces '${span.nodeId}', which the document never declares",
             )
             val text: String = file.text.substring(span.start, span.end)
-            // A span is the rendering of one call, so it opens with the callee and the parenthesis
-            // that follows it. For a library component the callee is the binding's function name —
-            // not the document type's, which can differ by more than case.
+
             expectedCallee[span.nodeId]?.let { callee ->
                 assertTrue(
                     opensWithCall(text, callee),
@@ -182,8 +172,7 @@ class EmitTraceCoverageTest {
                 )
             }
         }
-        // Two spans may be disjoint or nested — never partially overlapping, which would be a
-        // range that starts inside one call and ends inside another.
+
         val ordered = file.spans.sortedBy { it.start }
         for ((before, after) in ordered.zipWithNext()) {
             if (before.nodeId == after.nodeId) continue
@@ -197,11 +186,11 @@ class EmitTraceCoverageTest {
     }
 
     /**
-     * Whether [text] opens with a call to [callee].
-     *
-     * Two shapes: `Box(...)` and `Card { ... }` — a call whose only argument is its trailing
-     * content lambda prints without parentheses, which is the printer's rule and not a defect.
-     */
+ * Whether [text] opens with a call to [callee].
+ *
+ * Two shapes: `Box(...)` and `Card {... }` — a call whose only argument is its trailing
+ * content lambda prints without parentheses, which is the printer's rule and not a defect.
+ */
     private fun opensWithCall(text: String, callee: String): Boolean {
         if (!text.startsWith(callee)) return false
         val rest: String = text.substring(callee.length).trimStart()

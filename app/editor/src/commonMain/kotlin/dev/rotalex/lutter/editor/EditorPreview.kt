@@ -29,13 +29,13 @@ public sealed interface PreviewState {
     public data object Empty : PreviewState
 
     /**
-     * [document] as it was read, and the form analysis lowered from it.
-     *
-     * [diagnostics] are the findings that did not stop the document from resolving — warnings,
-     * and any error a later wave decides is not fatal. They are kept rather than dropped because
-     * a screen that resolved is still a screen a pane may have something to say about, and the
-     * actions pane draws them on the steps they name (T6).
-     */
+ * [document] as it was read, and the form analysis lowered from it.
+ *
+ * [diagnostics] are the findings that did not stop the document from resolving — warnings,
+ * and any error a later wave decides is not fatal. They are kept rather than dropped because
+ * a screen that resolved is still a screen a pane may have something to say about, and the
+ * actions pane draws them on the steps they name (T6).
+ */
     public data class Rendered(
         public val document: UiDocument,
         public val resolved: ResolvedDocument,
@@ -46,9 +46,9 @@ public sealed interface PreviewState {
     ) : PreviewState
 
     /**
-     * [origin]'s document did not resolve. [lastRendered] stays on screen, or nothing does when
-     * there never was a good render.
-     */
+ * [origin]'s document did not resolve. [lastRendered] stays on screen, or nothing does when
+ * there never was a good render.
+ */
     public data class Refused(
         public val origin: PreviewOrigin,
         public val diagnostics: List<Diagnostic>,
@@ -82,7 +82,7 @@ public enum class PreviewOrigin {
 
 /**
  * The document the session currently holds, lowered, with the last good render kept on refusal
- * (PLAN §32 Phase 17 S7).
+ *.
  *
  * ### Two sources, one screen
  *
@@ -123,17 +123,17 @@ public class EditorPreview(
     public val state: StateFlow<PreviewState> = stateFlow.asStateFlow()
 
     /**
-     * The revision the last successful session render was built from, or null when the session has
-     * not rendered yet. A refused revision is deliberately not recorded.
-     */
+ * The revision the last successful session render was built from, or null when the session has
+ * not rendered yet. A refused revision is deliberately not recorded.
+ */
     private var renderedRevision: Long? = null
 
     /**
-     * Re-resolves the session's document when its revision moved, and returns what is shown.
-     *
-     * Cheap to call on every announcement: an unchanged revision returns the current state
-     * untouched, which is what keeps a renderer from being woken for a revision it already drew.
-     */
+ * Re-resolves the session's document when its revision moved, and returns what is shown.
+ *
+ * Cheap to call on every announcement: an unchanged revision returns the current state
+ * untouched, which is what keeps a renderer from being woken for a revision it already drew.
+ */
     public fun refresh(): PreviewState {
         val revision: Long = session.controller.state.value.revision
         val current: PreviewState = stateFlow.value
@@ -142,11 +142,11 @@ public class EditorPreview(
     }
 
     /**
-     * Re-resolves on every controller revision until cancelled.
-     *
-     * Suspends for the lifetime of the collector; a host runs it in a scope tied to its window.
-     * Cancellation is rethrown: it means the window is gone.
-     */
+ * Re-resolves on every controller revision until cancelled.
+ *
+ * Suspends for the lifetime of the collector; a host runs it in a scope tied to its window.
+ * Cancellation is rethrown: it means the window is gone.
+ */
     public suspend fun follow(): Nothing {
         refresh()
         try {
@@ -154,25 +154,24 @@ public class EditorPreview(
         } catch (cancelled: CancellationException) {
             throw cancelled
         }
-        // `changes` is a `SharedFlow`, so the collection above only ends by cancellation, which
-        // is rethrown. The call is unreachable rather than a loop that could exit.
+
         error("the controller's change flow completed")
     }
 
     /**
-     * Re-resolves [location]'s bytes whenever they change, keeping the last good render on a
-     * refusal, until cancelled.
-     *
-     * The comparison is on bytes, not on a modification time: a `touch` and a `git checkout` that
-     * restores the bytes already on screen are not edits, and a coarse timestamp cannot separate
-     * two saves inside its own resolution. The same bytes that were refused are not decoded twice,
-     * so a half-written file costs one failure rather than one per tick.
-     *
-     * @param storage where the bytes come from — the only thing this path knows about a filesystem.
-     * @param location the document to watch, as [DocumentStorage] spells it.
-     * @param interval how long between reads. A quarter of a second: under the threshold where a
-     *   reload reads as instant and over the one where a save reads as several reloads.
-     */
+ * Re-resolves [location]'s bytes whenever they change, keeping the last good render on a
+ * refusal, until cancelled.
+ *
+ * The comparison is on bytes, not on a modification time: a `touch` and a `git checkout` that
+ * restores the bytes already on screen are not edits, and a coarse timestamp cannot separate
+ * two saves inside its own resolution. The same bytes that were refused are not decoded twice,
+ * so a half-written file costs one failure rather than one per tick.
+ *
+ * @param storage where the bytes come from — the only thing this path knows about a filesystem.
+ * @param location the document to watch, as [DocumentStorage] spells it.
+ * @param interval how long between reads. A quarter of a second: under the threshold where a
+ * reload reads as instant and over the one where a save reads as several reloads.
+ */
     public suspend fun watch(
         storage: DocumentStorage,
         location: String,
@@ -187,9 +186,7 @@ public class EditorPreview(
                 val onScreen: ByteArray? = settled
                 when {
                     onScreen != null && onScreen.contentEquals(bytes) -> {
-                        // Unchanged since the render that was built from these bytes. A refusal
-                        // the file was restored from goes with them, and the render comes back
-                        // with it: bytes that read fine should not stay under an error.
+
                         refused = null
                         if (lastExternal != null && stateFlow.value !== lastExternal) {
                             stateFlow.value = lastExternal
@@ -197,8 +194,7 @@ public class EditorPreview(
                     }
 
                     refused != null && refused.contentEquals(bytes) -> {
-                        // Already refused, and decoding the same half-written file again would
-                        // fail the same way.
+
                     }
 
                     else -> {
@@ -223,8 +219,7 @@ public class EditorPreview(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (unreadable: Exception) {
-            // A deleted file, a half-finished rename, a lock. The file comes back, so this is not
-            // a document that failed to decode and it does not end the watch.
+
             stateFlow.value = PreviewState.Refused(
                 origin = PreviewOrigin.External,
                 diagnostics = emptyList(),

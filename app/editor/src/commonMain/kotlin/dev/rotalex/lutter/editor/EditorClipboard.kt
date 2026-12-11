@@ -10,13 +10,13 @@ import kotlinx.serialization.json.Json
  *
  * ### Why text, and why an interface in the model layer
  *
- * The platform clipboard (Phase 27, S1) is the transport, never the format: a subtree crosses
+ * The platform clipboard is the transport, never the format: a subtree crosses
  * between two editor windows — or two editor *instances*, which is most of the point — as one
  * marked text payload carrying the [NodeTemplate] rows as JSON. Modelling the clipboard as
  * string reads and writes keeps the session's copy/cut/paste provable in a plain unit test
  * against [MemoryEditorClipboard], with the one platform-backed implementation living in the
  * UI layer next to the `LocalClipboardManager` it wraps. No `expect`/`actual` seam is opened for
- * this: §21.3 admits new ones only by ADR, and Compose already ships a common clipboard API on
+ * this: admits new ones only by ADR, and Compose already ships a common clipboard API on
  * every target this module builds for.
  *
  * [readText] answers `null` for an empty clipboard. The payload's own marker is the paste
@@ -68,10 +68,6 @@ public object EditorClipboardPayload {
 
     private val json: Json = Json { ignoreUnknownKeys = true }
 
-    // A wrapper record rather than a bare list serializer: the payload is one object with
-    // one field, so the format reads as such and gains a place for future fields without a
-    // shape change. (The public list serializer is not on this module's classpath in the
-    // serialization version pinned here.)
     @Serializable
     private data class Payload(val nodes: List<Node>)
 
@@ -80,9 +76,9 @@ public object EditorClipboardPayload {
         PREFIX + json.encodeToString(Payload.serializer(), Payload(template.nodes))
 
     /**
-     * The template [text] carries, or null when it carries none: wrong marker, undecodable
-     * rows, an empty list, or rows whose slots name nodes outside the payload.
-     */
+ * The template [text] carries, or null when it carries none: wrong marker, undecodable
+ * rows, an empty list, or rows whose slots name nodes outside the payload.
+ */
     public fun decode(text: String?): NodeTemplate? {
         if (text == null || !text.startsWith(PREFIX)) return null
         val nodes: List<Node> = runCatching {

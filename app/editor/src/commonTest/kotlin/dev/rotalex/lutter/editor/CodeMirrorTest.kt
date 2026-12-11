@@ -43,8 +43,6 @@ class CodeMirrorTest {
     fun `a node no file traces falls back to the first file rather than an empty pane`() {
         val home = file("App.kt", text = "Box(\n)\n", "n_box" to "Box(")
 
-        // A slot outlet draws no box of its own, so the generator gives it no span: the selection
-        // is still a place on the canvas and the pane still has something to read.
         val mirror = codeMirror(listOf(home), NodeId("n_outlet"))
 
         assertEquals("App.kt", mirror?.path)
@@ -60,8 +58,6 @@ class CodeMirrorTest {
 
         val mirror = codeMirror(listOf(home), NodeId("n_card"))
 
-        // Lines are zero-based here and one-based in the generator's own `lineOf`, and this is
-        // where the two meet: `Card` starts on the second line and its lambda closes on the fourth.
         assertEquals(1..3, mirror?.highlight)
         assertEquals(0, mirror?.anchor)
     }
@@ -74,7 +70,6 @@ class CodeMirrorTest {
 
         val mirror = codeMirror(listOf(home), NodeId("n_last"))
 
-        // Line eight is index seven; two lines of context put the pane's top at index five.
         assertEquals(7..7, mirror?.highlight)
         assertEquals(5, mirror?.anchor)
         assertEquals(8, mirror?.lines?.size)

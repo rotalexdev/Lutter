@@ -21,11 +21,11 @@ import kotlin.test.assertTrue
  * The three claims are the ones P6 and P7 are built on:
  *
  * 1. it installs through `SchemaBuilder.install` like any other contribution, and the result
- *    records it in `contributors`;
+ * records it in `contributors`;
  * 2. its manifest identity is the one the container will be written with;
  * 3. `SCHEMA_ENTRY_POINT` names the object a reflective loader actually finds — a string that
- *    drifted from the declaration would make P6 package a container nothing can load, and this is
- *    the cheapest place to notice.
+ * drifted from the declaration would make P6 package a container nothing can load, and this is
+ * the cheapest place to notice.
  */
 class FixturePluginTest {
 
@@ -68,10 +68,10 @@ class FixturePluginTest {
     }
 
     /**
-     * P7's loader resolves the entry point by this exact name, and by the `INSTANCE` field rather
-     * than `KClass.objectInstance`: the CLI has no `kotlin-reflect` on its classpath, so a loader
-     * that needed it would not run where it ships. A drifted string fails here instead.
-     */
+ * P7's loader resolves the entry point by this exact name, and by the `INSTANCE` field rather
+ * than `KClass.objectInstance`: the CLI has no `kotlin-reflect` on its classpath, so a loader
+ * that needed it would not run where it ships. A drifted string fails here instead.
+ */
     @Test
     fun `the declared entry point names the object`() {
         val loaded = Class.forName(FixturePlugin.SCHEMA_ENTRY_POINT)

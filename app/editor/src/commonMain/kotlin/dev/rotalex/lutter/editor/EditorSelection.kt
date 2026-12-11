@@ -4,7 +4,7 @@ import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.PageId
 
 /**
- * What the editor is pointing at, as a value a UI can render and a session can hold (§25.1).
+ * What the editor is pointing at, as a value a UI can render and a session can hold.
  *
  * Three cases and no fourth: a document is edited by selecting something in it, and the two
  * things a selection can be are a node and a page. A whole-document mode would be a place for
@@ -24,13 +24,13 @@ public sealed interface EditorSelection {
     public data class Node(public val id: NodeId) : EditorSelection
 
     /**
-     * Several nodes, acted on together — a marquee's catch, moved or removed as one gesture.
-     *
-     * [primary] is the one the inspector shows and the one a single-node action falls back to,
-     * because a dock with three buttons has no room to explain that "Properties" is ambiguous.
-     * A selection of one is a [Node], not a `Nodes` of size one: two representations of the same
-     * state would let a session hold one and a test assert the other.
-     */
+ * Several nodes, acted on together — a marquee's catch, moved or removed as one gesture.
+ *
+ * [primary] is the one the inspector shows and the one a single-node action falls back to,
+ * because a dock with three buttons has no room to explain that "Properties" is ambiguous.
+ * A selection of one is a [Node], not a `Nodes` of size one: two representations of the same
+ * state would let a session hold one and a test assert the other.
+ */
     public data class Nodes(
         public val ids: Set<NodeId>,
         public val primary: NodeId,

@@ -38,32 +38,32 @@ internal data class CodeView(
     val diagnostics: List<Diagnostic>,
 
     /**
-     * The generator threw, and this is what it said.
-     *
-     * A throw is not a refusal: refusals arrive as [diagnostics] with a location, and this is the
-     * generator's own bug. It is carried rather than propagated because the caller is a screen —
-     * a document that trips a bug in a pure function must cost the author a message, not the
-     * composition they were in the middle of.
-     */
+ * The generator threw, and this is what it said.
+ *
+ * A throw is not a refusal: refusals arrive as [diagnostics] with a location, and this is the
+ * generator's own bug. It is carried rather than propagated because the caller is a screen —
+ * a document that trips a bug in a pure function must cost the author a message, not the
+ * composition they were in the middle of.
+ */
     val failure: String? = null,
 
     /**
-     * Where each file puts each node, when the generation got far enough to say.
-     *
-     * Additive to [files] and never a second copy of the text: the panes read the same bytes and
-     * the code pane reads which of them the selection owns (D43). Empty on a refusal, because a
-     * document that produced no files traced nothing.
-     */
+ * Where each file puts each node, when the generation got far enough to say.
+ *
+ * Additive to [files] and never a second copy of the text: the panes read the same bytes and
+ * the code pane reads which of them the selection owns (D43). Empty on a refusal, because a
+ * document that produced no files traced nothing.
+ */
     val traces: List<TracedFile> = emptyList(),
 ) {
 
     /**
-     * Whether there is nothing to read.
-     *
-     * Not the same as a failure: the generator returns no files *with* diagnostics when it
-     * refuses, so the screen shows the reason instead of an empty list, and the two facts travel
-     * together rather than as a sealed pair with an arm the caller cannot construct.
-     */
+ * Whether there is nothing to read.
+ *
+ * Not the same as a failure: the generator returns no files *with* diagnostics when it
+ * refuses, so the screen shows the reason instead of an empty list, and the two facts travel
+ * together rather than as a sealed pair with an arm the caller cannot construct.
+ */
     val isEmpty: Boolean get() = files.isEmpty()
 
     /** Whether there is nothing to read *and* no explanation to read instead. */
@@ -83,16 +83,12 @@ internal fun generatedCode(
     packageName: String,
 ): CodeView {
     return try {
-        // The traced run answers both questions with one generation: the files the Code screen
-        // lists and the spans the code pane scrolls to. Asking twice would be two printer runs
-        // over one document, and the second one's line numbers would be a second opinion.
+
         val traced = KotlinGenerator(schema, CodegenOptions(packageName)).generateTraced(resolved)
         val result = traced.result
         CodeView(result.files.files, result.diagnostics, traces = traced.files)
     } catch (failure: IllegalStateException) {
-        // `CodegenBug` and `CodegenCoverage.check` both throw `IllegalStateException`, and both are
-        // the generator's defect rather than the document's. Catching it here is the difference
-        // between a screen that says "the generator failed" and an app that closes on a tap.
+
         CodeView(
             files = emptyList(),
             diagnostics = emptyList(),

@@ -28,8 +28,7 @@ class UndoRedoTest {
         assertTrue(session.undo())
 
         assertEquals(before, session.document.nodes.size)
-        // The inserted node is gone, so a selection that still named it would be a second
-        // document to the inspector: `None` is the only honest answer.
+
         assertEquals(EditorSelection.None, session.selection.value)
     }
 
@@ -66,12 +65,9 @@ class UndoRedoTest {
 
         assertTrue(session.undo())
 
-        // The node, its type and its property come back as they were: the history holds
-        // commands, and a command that is taken back restores what it removed.
         assertNotNull(session.document.nodes[LEAF])
         assertEquals(HELLO, session.document.nodes.require(LEAF).props[TEXT])
-        // Removal already reconciled the selection away, and undo does not put it back:
-        // deciding what the person meant to select is not the undo's job.
+
         assertEquals(EditorSelection.None, session.selection.value)
     }
 }

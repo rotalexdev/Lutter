@@ -39,11 +39,11 @@ internal data class CodeMirror(
 ) {
 
     /**
-     * Where the pane anchors: the line it scrolls to the top.
-     *
-     * Two lines above the range when the file has them, so the call is read in context — a
-     * highlighted line pinned to the very top edge reads as if the function began there.
-     */
+ * Where the pane anchors: the line it scrolls to the top.
+ *
+ * Two lines above the range when the file has them, so the call is read in context — a
+ * highlighted line pinned to the very top edge reads as if the function began there.
+ */
     val anchor: Int get() = maxOf(0, (highlight?.first ?: 0) - CONTEXT_LINES)
 
     private companion object {
@@ -58,14 +58,14 @@ internal data class CodeMirror(
  * Three answers, in the order they matter:
  *
  * 1. **The file that holds the node.** A page is one file and a node belongs to exactly one of
- *    them, so the search is over the trace and never over the text — the file whose spans name the
- *    node is the file, whatever its path happens to be.
+ * them, so the search is over the trace and never over the text — the file whose spans name the
+ * node is the file, whatever its path happens to be.
  * 2. **The first file, when the selection names no node.** A node the generator did not trace (a
- *    slot outlet with no box of its own) or no selection at all still leaves something to read: the
- *    trace's first file is the entry point the generator planned first, and showing it beats an
- *    empty pane that looks like a failure.
+ * slot outlet with no box of its own) or no selection at all still leaves something to read: the
+ * trace's first file is the entry point the generator planned first, and showing it beats an
+ * empty pane that looks like a failure.
  * 3. **Null only when nothing was generated.** A refused document has no files, which is a fact the
- *    pane says in words rather than an empty list it draws as a blank.
+ * pane says in words rather than an empty list it draws as a blank.
  */
 internal fun codeMirror(traces: List<TracedFile>, selected: NodeId?): CodeMirror? {
     if (traces.isEmpty()) return null
@@ -86,8 +86,7 @@ private fun linesOf(text: String): List<String> = text.removeSuffix("\n").split(
 /** The zero-based, inclusive lines [span] covers — a call that wraps covers more than one. */
 private fun lineRange(text: String, span: EmitSpan): IntRange {
     val first: Int = lineIndexOf(text, span.start)
-    // The last character, not the closing boundary: a half-open range that ends on a newline
-    // would otherwise claim the first line of whatever is emitted after it.
+
     val last: Int = lineIndexOf(text, (span.end - 1).coerceAtLeast(span.start))
     return first..last
 }

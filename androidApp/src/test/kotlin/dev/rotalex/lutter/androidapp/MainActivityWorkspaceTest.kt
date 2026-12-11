@@ -30,17 +30,13 @@ import org.robolectric.annotation.LooperMode
  * the activity the way a rotation does, and asserts the screen shows the **new** document. A host
  * that read the asset again would pass a launch test and fail this one.
  *
- * `recreate()` is the platform's own, so what this exercises is the real `onCreate` → open the
+ * `recreate` is the platform's own, so what this exercises is the real `onCreate` → open the
  * workspace path, not a test-only shortcut.
  */
 @RunWith(RobolectricTestRunner::class)
 @LooperMode(LooperMode.Mode.PAUSED)
 class MainActivityWorkspaceTest {
 
-    // Phase 26 warning census: the v1 factories are deprecated for the v2 pair, whose
-    // `StandardTestDispatcher` changes idle-sync semantics these activity tests lean on.
-    // Suppressed narrowly here rather than migrated blind; `RuntimeSemanticsTest` already
-    // runs the v2 rule, so the migration path is proven in this repo when it is audited.
     @Suppress("DEPRECATION")
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
@@ -71,12 +67,12 @@ class MainActivityWorkspaceTest {
     }
 
     /**
-     * Waits for the first save and returns the working copy.
-     *
-     * The wait is on the **status bar**, not on the file, because the file appears before the
-     * first autosave and a test that raced it would rewrite the document a moment later. "Saved"
-     * on screen means the write finished, which is exactly the moment the disk is ours to change.
-     */
+ * Waits for the first save and returns the working copy.
+ *
+ * The wait is on the **status bar**, not on the file, because the file appears before the
+ * first autosave and a test that raced it would rewrite the document a moment later. "Saved"
+ * on screen means the write finished, which is exactly the moment the disk is ours to change.
+ */
     private fun awaitFirstSave(): File {
         compose.waitUntil(TIMEOUT_MS) {
             compose.onAllNodes(hasText("Saved", substring = true)).fetchSemanticsNodes().isNotEmpty()

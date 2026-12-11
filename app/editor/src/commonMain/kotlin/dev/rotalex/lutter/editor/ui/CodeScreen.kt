@@ -104,8 +104,7 @@ public fun CodeScreen(
                     color = theme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
                 )
-                // Said plainly, because the alternative is an author who believes they broke
-                // something. A throw here is the generator's bug, not a problem with the document.
+
                 view.failure?.let { reason ->
                     Text(
                         text = "This is a bug in the generator, not in your document: $reason",
@@ -123,9 +122,7 @@ public fun CodeScreen(
                     )
                 }
                 if (view.isEmpty && view.failure == null) {
-                    // The refusal is the document's, not the generator's, and the diagnostic above
-                    // names the node it is about: the sentence says what to do with that name
-                    // instead of leaving an author to guess whether the app is broken.
+
                     Text(
                         text = "The generator cannot emit this document: the diagnostic above names " +
                             "the node that asks for something it has no strategy for. Change or " +
