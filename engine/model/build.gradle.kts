@@ -3,6 +3,7 @@ plugins {
     // Records carry @Serializable, and the envelope format is a published contract, so the
     // compiler plugin is applied here rather than only where the codec lives.
     alias(rootLibs.plugins.kotlin.serialization)
+    alias(libs.plugins.dokka)
 }
 
 // `rootLibs` is the shared catalog, named in settings.gradle.kts.

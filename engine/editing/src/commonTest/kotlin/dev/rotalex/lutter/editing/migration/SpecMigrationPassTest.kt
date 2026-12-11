@@ -47,21 +47,21 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * §19.3's `SpecMigrationPass`, asserted on the claims the section makes for it.
+ * `SpecMigrationPass`, asserted on the claims the section makes for it.
  *
  * ### What is being tested, in one line each
  *
- *  * **Reviewable.** A multi-version gap across several component types comes out as ONE patch,
- *    in a fixed op order, and applying it produces a document whose `componentVersions` are the
- *    registry's own `latest`.
- *  * **Undoable.** `apply(patch.inverse(), apply(patch, d)) == d`. §19.3 says the editor can take
- *    an upgrade back as a single transaction, and that identity is the whole of the claim.
- *  * **Total and honest.** An uncovered gap throws rather than skipping; a current document gets
- *    the empty patch rather than an error.
+ * * **Reviewable.** A multi-version gap across several component types comes out as ONE patch,
+ * in a fixed op order, and applying it produces a document whose `componentVersions` are the
+ * registry's own `latest`.
+ * * **Undoable.** `apply(patch.inverse, apply(patch, d)) == d`. says the editor can take
+ * an upgrade back as a single transaction, and that identity is the whole of the claim.
+ * * **Total and honest.** An uncovered gap throws rather than skipping; a current document gets
+ * the empty patch rather than an error.
  *
  * ### Two documents differing inside the node table print identically
  *
- * `NodeTable.toString()` is `NodeTable(size=13)`, so an `assertEquals` over two `UiDocument`s
+ * `NodeTable.toString` is `NodeTable(size=13)`, so an `assertEquals` over two `UiDocument`s
  * reports a difference inside the table as two byte-identical strings. That has cost this module
  * three debugging rounds already, so every document assertion here goes through
  * [assertSameDocument], which renders every row of every table through the record's own
@@ -77,44 +77,34 @@ import kotlin.test.assertTrue
  */
 class SpecMigrationPassTest {
 
-    // -----------------------------------------------------------------------------------
-    // Reviewable
-    // -----------------------------------------------------------------------------------
-
     /**
-     * A two-step gap on `m3.Text`, a one-step gap on `core.Column`, and one recorded component
-     * that is already current — one document, one patch.
-     *
-     * The fixture is chosen so that four different facts are on the table at once: two components
-     * with **different** gap lengths, one recorded component with **no** gap, and rows of a type
-     * the document never recorded at all (`core.Banner`). A fixture with a single component and a
-     * single step would pass over every question the KDoc answers.
-     *
-     * The op list is asserted rather than the document alone, because the document is the
-     * *result* and the list is the *patch* — and §19.3's claim is about the second one. Twenty
-     * entries, each `"address:tag"`, in the order the pass emits them.
-     */
+ * A two-step gap on `m3.Text`, a one-step gap on `core.Column`, and one recorded component
+ * that is already current — one document, one patch.
+ *
+ * The fixture is chosen so that four different facts are on the table at once: two components
+ * with **different** gap lengths, one recorded component with **no** gap, and rows of a type
+ * the document never recorded at all (`core.Banner`). A fixture with a single component and a
+ * single step would pass over every question the KDoc answers.
+ *
+ * The op list is asserted rather than the document alone, because the document is the
+ * *result* and the list is the *patch* — and claim is about the second one. Twenty
+ * entries, each `"address:tag"`, in the order the pass emits them.
+ */
     @Test
     fun `the multi-version gap across several component types is one patch`() {
         val patch = SpecMigrationPass.plan(BEFORE, REGISTRY, TARGETS)
 
         assertEquals(
             listOf(
-                // `core.Card` is recorded at v2 and targeted at v2: nothing at all, not a no-op.
-                // `core.Column`'s single step, nodes ascending. n_k and n_l hold no slots, so the
-                // step changes them by nothing and emits nothing — which is why they are absent
-                // from a list that is otherwise one pair per `core.Column` row with children.
+
                 "n_b:removeSubtree", "n_b:putNodes",
                 "n_j:removeSubtree", "n_j:putNodes",
                 "n_root:removeSubtree", "n_root:putNodes",
-                // `m3.Text`'s two steps, nodes ascending, each step's ops before the next step's.
-                // Within one step the keys are ascending, which is why the v2-to-v3 pair reads
-                // `body` before `text`: "body" sorts before "text", and the two ops are a clear
-                // and a set rather than a move, so the order between them does not matter.
+
                 "n_a:setProp", "n_a:setProp", "n_a:setProp", "n_a:setProp",
                 "n_d:setProp", "n_d:setProp", "n_d:setProp", "n_d:setProp",
                 "n_h:setProp", "n_h:setProp", "n_h:setProp", "n_h:setProp",
-                // The record last, ascending by type, after every row it describes.
+
                 "core.Column:setComponentVersion", "m3.Text:setComponentVersion",
             ),
             patch.ops.map { describe(it) },
@@ -132,12 +122,12 @@ class SpecMigrationPassTest {
     }
 
     /**
-     * Undo, which is §19.3's reason for the patch at all.
-     *
-     * Asserted as the whole identity rather than field by field, because the failure it catches
-     * is the one a field-by-field assertion cannot see: two documents differing inside the node
-     * table compare unequal and print identically.
-     */
+ * Undo, which is reason for the patch at all.
+ *
+ * Asserted as the whole identity rather than field by field, because the failure it catches
+ * is the one a field-by-field assertion cannot see: two documents differing inside the node
+ * table compare unequal and print identically.
+ */
     @Test
     fun `the upgrade is undone by the editor applying the patch's inverse`() {
         val patch = SpecMigrationPass.plan(BEFORE, REGISTRY, TARGETS)
@@ -163,7 +153,7 @@ class SpecMigrationPassTest {
         assertEquals(
             // Reversed, because `Patch.inverse` reverses the op list as well as each op — the
             // two version ops do not see each other's effects, so this is the one place in the
-            // file where the order is asserted for the mechanism's sake rather than the pass's.
+
             listOf(
                 PatchOp.SetComponentVersion(TEXT, old = 3, new = 1),
                 PatchOp.SetComponentVersion(COLUMN, old = 2, new = 1),
@@ -178,16 +168,16 @@ class SpecMigrationPassTest {
     }
 
     /**
-     * A step is applied to the nodes of its own component type, and to nothing else.
-     *
-     * `SpecMigration.apply` is a bare `(Node) -> Node` with no idea which component a row is an
-     * instance of — `SpecMigrationRegistry.migrate` relies on its caller for that, and says so in
-     * one word. So a `m3.Text` step reaching a `core.Column` row would rename whatever the column
-     * happened to have put in a property called `label`. The fixture makes it visible: only three
-     * `m3.Text` rows carry one, and the rows that must not move are named rather than counted.
-     *
-     * The second half asserts the *values* survived, which every count in this file would pass.
-     */
+ * A step is applied to the nodes of its own component type, and to nothing else.
+ *
+ * `SpecMigration.apply` is a bare `(Node) -> Node` with no idea which component a row is an
+ * instance of — `SpecMigrationRegistry.migrate` relies on its caller for that, and says so in
+ * one word. So a `m3.Text` step reaching a `core.Column` row would rename whatever the column
+ * happened to have put in a property called `label`. The fixture makes it visible: only three
+ * `m3.Text` rows carry one, and the rows that must not move are named rather than counted.
+ *
+ * The second half asserts the *values* survived, which every count in this file would pass.
+ */
     @Test
     fun `a step is applied to the nodes of its own component type only`() {
         val migrated = PatchApplier.apply(SpecMigrationPass.plan(BEFORE, REGISTRY, TARGETS), BEFORE)
@@ -211,20 +201,16 @@ class SpecMigrationPassTest {
         )
     }
 
-    // -----------------------------------------------------------------------------------
-    // Idempotence and determinism
-    // -----------------------------------------------------------------------------------
-
     /**
-     * A document that is already current gets the empty patch.
-     *
-     * **The patch, not the document.** §26.2 calls an empty patch legal and `DocumentController`
-     * declines to publish one, so "there was nothing to do" has to arrive as an empty patch for
-     * a loader that runs the pass on every document it opens and only enters history when it has
-     * ops. The second assertion is what earns the first: it is what makes running the pass twice
-     * safe even for a step that is not idempotent, because the chain is re-planned from a version
-     * that no longer admits it.
-     */
+ * A document that is already current gets the empty patch.
+ *
+ * **The patch, not the document.** calls an empty patch legal and `DocumentController`
+ * declines to publish one, so "there was nothing to do" has to arrive as an empty patch for
+ * a loader that runs the pass on every document it opens and only enters history when it has
+ * ops. The second assertion is what earns the first: it is what makes running the pass twice
+ * safe even for a step that is not idempotent, because the chain is re-planned from a version
+ * that no longer admits it.
+ */
     @Test
     fun `a document that is already current produces an empty patch`() {
         val once = PatchApplier.apply(SpecMigrationPass.plan(BEFORE, REGISTRY, TARGETS), BEFORE)
@@ -234,13 +220,13 @@ class SpecMigrationPassTest {
     }
 
     /**
-     * Two calls, two equal patches.
-     *
-     * §6.2's determinism is a claim about bytes, and this is the half of it a list can carry. The
-     * pass walks two maps and a node table, and all three are sorted by hand rather than trusted:
-     * `PersistentHashMap`'s iteration order differs per target and §6.2 does not care which
-     * target a document was opened on.
-     */
+ * Two calls, two equal patches.
+ *
+ * determinism is a claim about bytes, and this is the half of it a list can carry. The
+ * pass walks two maps and a node table, and all three are sorted by hand rather than trusted:
+ * `PersistentHashMap`'s iteration order differs per target and does not care which
+ * target a document was opened on.
+ */
     @Test
     fun `the same document planned twice gives equal patches`() {
         assertEquals(
@@ -249,19 +235,15 @@ class SpecMigrationPassTest {
         )
     }
 
-    // -----------------------------------------------------------------------------------
-    // Refusals
-    // -----------------------------------------------------------------------------------
-
     /**
-     * An uncovered gap throws, out of the registry, naming the hop it stopped at.
-     *
-     * The registry here holds `m3.Text`'s v1-to-v2 step and not its v2-to-v3, so a document at
-     * v1 asked to reach v3 has no honest patch to offer. Asserted on the message as well as on
-     * the type, because the message is the whole value of throwing: a caller told "no migration"
-     * has nothing to show a person, and one told "m3.Text from v2 to v3" knows which component is
-     * behind and which step its plugin is missing.
-     */
+ * An uncovered gap throws, out of the registry, naming the hop it stopped at.
+ *
+ * The registry here holds `m3.Text`'s v1-to-v2 step and not its v2-to-v3, so a document at
+ * v1 asked to reach v3 has no honest patch to offer. Asserted on the message as well as on
+ * the type, because the message is the whole value of throwing: a caller told "no migration"
+ * has nothing to show a person, and one told "m3.Text from v2 to v3" knows which component is
+ * behind and which step its plugin is missing.
+ */
     @Test
     fun `an uncovered gap throws the registry's own refusal`() {
         val incomplete = SpecMigrationRegistry(listOf(TEXT_LABEL_TO_TEXT, COLUMN_CHILDREN_TO_ITEMS))
@@ -298,14 +280,14 @@ class SpecMigrationPassTest {
     }
 
     /**
-     * A recorded component the caller has not placed a target for is left exactly as recorded.
-     *
-     * This is the contract that lets a caller pass a map it built from
-     * `SpecMigrationRegistry.latest`, where a component with no steps has no `latest` and so no
-     * entry, without every such component turning into a refusal. The alternative — inventing a
-     * version for a component the document named — is a claim about the document that the
-     * document did not make.
-     */
+ * A recorded component the caller has not placed a target for is left exactly as recorded.
+ *
+ * This is the contract that lets a caller pass a map it built from
+ * `SpecMigrationRegistry.latest`, where a component with no steps has no `latest` and so no
+ * entry, without every such component turning into a refusal. The alternative — inventing a
+ * version for a component the document named — is a claim about the document that the
+ * document did not make.
+ */
     @Test
     fun `a recorded component with no target is left exactly as recorded`() {
         val migrated = PatchApplier.apply(
@@ -321,14 +303,14 @@ class SpecMigrationPassTest {
     }
 
     /**
-     * A migration that changes a node's component type is refused, and nothing is applied.
-     *
-     * There is no op for `Node.type` — see [PatchOp]'s KDoc — so such a change has no
-     * representation, and a scope that dropped it would leave a row whose body was migrated for
-     * one component and whose type says another. What matters is that it throws at all: the
-     * exception is raised while the patch is being *built*, and this pass applies nothing ever, so
-     * there is no half-upgraded document for the throw to have left behind.
-     */
+ * A migration that changes a node's component type is refused, and nothing is applied.
+ *
+ * There is no op for `Node.type` — see [PatchOp]'s KDoc — so such a change has no
+ * representation, and a scope that dropped it would leave a row whose body was migrated for
+ * one component and whose type says another. What matters is that it throws at all: the
+ * exception is raised while the patch is being *built*, and this pass applies nothing ever, so
+ * there is no half-upgraded document for the throw to have left behind.
+ */
     @Test
     fun `a migration that changes a node's component type is refused`() {
         val retyping = SpecMigration(COLUMN, 1, 2) { it.copy(type = TEXT) }
@@ -363,19 +345,15 @@ class SpecMigrationPassTest {
     }
 }
 
-// ---------------------------------------------------------------------------------------
-// The registry
-// ---------------------------------------------------------------------------------------
-
 /**
- * The three steps, written as the two kinds §19.1 lists: property renames and a slot rename.
+ * The three steps, written as the two kinds lists: property renames and a slot rename.
  *
  * `m3.Text`'s two steps chain, which is the point of the fixture — step two reads the `text` that
  * step one wrote, so a pass that planned the whole gap as one transform would produce a different
  * patch from one that emits a step at a time, and the op-list assertion above is what tells those
  * two apart.
  *
- * The slot rename is the other half of §19.1's list. §5.6 puts a node's children in the
+ * The slot rename is the other half of list. puts a node's children in the
  * **parent's** row, so renaming a slot rewrites that one row and touches no child — which is why
  * it becomes a `RemoveSubtree`/`PutNodes` pair rather than a field op.
  */
@@ -414,10 +392,6 @@ private val TARGETS: Map<ComponentType, Int> = mapOf(
     COLUMN to 2,
     TEXT to 3,
 )
-
-// ---------------------------------------------------------------------------------------
-// The documents
-// ---------------------------------------------------------------------------------------
 
 /** The rows every document below holds, in the order `NodeTable.ids` will walk them. */
 private val ROOT_CHILDREN: List<NodeId> = listOf(ALPHA, BETA, GAMMA, FOXTROT, GOLF)
@@ -506,10 +480,6 @@ private fun textRow(
     modifiers = if (name == null) emptyList() else listOf(PADDING),
     events = if (name == null) emptyMap() else mapOf(ON_CLICK to CLICK),
 )
-
-// ---------------------------------------------------------------------------------------
-// Describing an op, so a failure reads as a list
-// ---------------------------------------------------------------------------------------
 
 /**
  * `"address:tag"` for every op — the node id for the eight that name one, the declaration for the

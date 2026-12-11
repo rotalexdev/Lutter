@@ -45,22 +45,6 @@ import dev.rotalex.lutter.schema.component.componentSpec
 import dev.rotalex.lutter.schema.component.prop
 import dev.rotalex.lutter.schema.modifier.ModifierSpec
 
-// Fixtures for the command planners.
-//
-// Hand-built for the reason `PatchRoundTripTest` builds its own rather than reaching for a
-// harness: an expected document derived from the same helpers the base document came from is
-// legible, and a helper with seventeen parameters is not. Two files need this vocabulary — the
-// rejection table and the round-trip table — so it is written down once rather than twice.
-//
-// The component vocabulary is chosen so that every §25.3 policy is reachable from it without a
-// second schema: a `Many` slot with no filter, a `ZeroOrOne` slot with a closed filter, and an
-// `ExactlyOne` slot with a closed filter. A suite that only had the first would pass with the
-// two checks deleted.
-
-// ---------------------------------------------------------------------------------------
-// The component vocabulary
-// ---------------------------------------------------------------------------------------
-
 /** A layout with an unbounded slot and no filter: the case where everything is legal. */
 internal val COLUMN: ComponentType = ComponentType("core.Column")
 
@@ -97,10 +81,6 @@ internal val PADDED: ModifierEntry =
 internal val CLICK: ActionSequence = ActionSequence(listOf(ActionStep(ActionId("nav.back"))))
 internal val ALPHA_TEXT: PropertyValue = PropertyValue.Const(Value.Str("Alpha"))
 internal val OMEGA_TEXT: PropertyValue = PropertyValue.Const(Value.Str("Omega"))
-
-// ---------------------------------------------------------------------------------------
-// The node vocabulary
-// ---------------------------------------------------------------------------------------
 
 internal val ROOT: NodeId = NodeId("n_root")
 internal val ALPHA: NodeId = NodeId("n_a")
@@ -244,13 +224,9 @@ internal fun plannerDocument(
     )
 }
 
-// ---------------------------------------------------------------------------------------
-// The schema
-// ---------------------------------------------------------------------------------------
-
 /**
  * A schema with real specs, so every legality question goes through the registry and none is
- * answered by a branch on a component type — which §7.4 forbids anywhere in the engine.
+ * answered by a branch on a component type — which forbids anywhere in the engine.
  */
 internal fun plannerSchema(): Schema<ComponentSpec, ModifierSpec, ActionSpec, String, String> =
     Schema.build<ComponentSpec, ModifierSpec, ActionSpec, String, String> {
@@ -289,10 +265,7 @@ internal fun SchemaBuilder<ComponentSpec, ModifierSpec, ActionSpec, String, Stri
             emit = ActionEmit.Intrinsic,
         ),
     )
-    // An action whose arguments come from `argRules` rather than from `params`, because the two
-    // ways of declaring an argument are two different lookups and the argument planner has to
-    // accept both. `state.set` is the shape the real builtin uses: a state named by reference,
-    // and a value typed by the declaration that reference resolves to.
+
     action(
         ActionId("state.set"),
         ActionSpec(
@@ -320,9 +293,7 @@ internal fun <A : Any, F : Any, T : Any> SchemaBuilder<ComponentSpec, ModifierSp
             metadata("Column", Category.Layout)
             property(prop<String>("spacing", TypeRef.Str))
             slot(SlotSpec(CHILDREN, Cardinality.Many))
-            // A negative filter is the only way to separate "this slot will not take that"
-            // from "this slot is full": both can be true of the same edit, and a refusal test
-            // that cannot tell them apart proves nothing.
+
             slot(SlotSpec(FOOTER, Cardinality.Many, ChildFilter.Except(setOf(TEXT))))
             intrinsic()
         },
@@ -356,10 +327,6 @@ internal fun <A : Any, F : Any, T : Any> SchemaBuilder<ComponentSpec, ModifierSp
         },
     )
 }
-
-// ---------------------------------------------------------------------------------------
-// Generators
-// ---------------------------------------------------------------------------------------
 
 /** A fresh generator. Its first three ids are [MINTED_ONE], [MINTED_TWO], [MINTED_THREE]. */
 internal fun freshIds(): IdGenerator = SequentialIdGenerator()
