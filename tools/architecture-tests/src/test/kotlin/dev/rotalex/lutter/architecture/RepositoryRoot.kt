@@ -150,7 +150,7 @@ internal object RepositoryRoot {
     }
 
     /** Source root of every engine module: the `src` directory of each one. */
-    fun engineSourceDirectories(): List<Path> = childDirectoriesOf("engine").map { it.resolve("src") }
+    fun engineSourceDirectories(): List<Path> = childDirectoriesOf("core").map { it.resolve("src") }
 
     /**
  * Every module under `core/`, by name, to its source root.
@@ -159,7 +159,7 @@ internal object RepositoryRoot {
  * the thing a rule's failure message needs and the thing a classification is keyed on.
  */
     fun engineModules(): Map<String, Path> =
-        childDirectoriesOf("engine").associate { it.fileName.toString() to it.resolve("src") }
+        childDirectoriesOf("core").associate { it.fileName.toString() to it.resolve("src") }
 
     /** The text of [fileName] in the module directory that owns [sourceRoot], or empty. */
     fun buildFileText(sourceRoot: Path, fileName: String): String {
