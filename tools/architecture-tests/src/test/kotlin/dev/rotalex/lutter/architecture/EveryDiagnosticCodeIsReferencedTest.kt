@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * §36.1 wants every code in §17.3 named by a test, and nothing could say when one stopped being
+ * wants every code in named by a test, and nothing could say when one stopped being
  * named. Both sides are derived from the sources and compared: a declared code no test names, and
  * a name a test spells that no catalog declares.
  *
@@ -105,12 +105,12 @@ class EveryDiagnosticCodeIsReferencedTest {
     }
 
     /**
-     * A code this rule cannot read a value from is a code it cannot check.
-     *
-     * The declaration pattern takes the value as well as the name, so a catalog entry written in
-     * some other shape drops out of the census entirely and nothing reports the hole. Without
-     * this row a silent omission is indistinguishable from a code nobody has written a test for.
-     */
+ * A code this rule cannot read a value from is a code it cannot check.
+ *
+ * The declaration pattern takes the value as well as the name, so a catalog entry written in
+ * some other shape drops out of the census entirely and nothing reports the hole. Without
+ * this row a silent omission is indistinguishable from a code nobody has written a test for.
+ */
     @Test
     fun `every declared code carries a value this rule can read`() {
         assertTrue(unreadable.isEmpty()) {
@@ -149,33 +149,33 @@ class EveryDiagnosticCodeIsReferencedTest {
     private companion object {
 
         /**
-         * The catalog's path and not its file name, because D29 lets two engine modules hold a
-         * catalog each and their vocabularies are meant to stay apart.
-         */
+ * The catalog's path and not its file name, because D29 lets two engine modules hold a
+ * catalog each and their vocabularies are meant to stay apart.
+ */
         const val CATALOG_SUFFIX: String = "diagnostic/DiagnosticCodes.kt"
 
         /**
-         * The head of a `val` of type `DiagnosticCode`, without its value.
-         *
-         * Read on its own so a declaration whose value is written in some shape this rule does not
-         * recognise is still *seen* — otherwise the catalog entry and the scan gap are the same
-         * absence, and nothing says so. The modifier run is there so `public` — or a qualifier
-         * added later — cannot hide it.
-         */
+ * The head of a `val` of type `DiagnosticCode`, without its value.
+ *
+ * Read on its own so a declaration whose value is written in some shape this rule does not
+ * recognise is still *seen* — otherwise the catalog entry and the scan gap are the same
+ * absence, and nothing says so. The modifier run is there so `public` — or a qualifier
+ * added later — cannot hide it.
+ */
         val DECLARATION_HEAD = Regex(
             """^[ \t]*(?:\w+[ \t]+)*val[ \t]+([A-Za-z_]\w*)[ \t]*:[ \t]*DiagnosticCode[ \t]*=""",
             RegexOption.MULTILINE,
         )
 
         /**
-         * A `val` of type `DiagnosticCode` and its literal value.
-         *
-         * The type is what makes this a code rather than any other property, and the value is what
-         * lets a test that asserts `code.value` count as naming it. The single newline is the
-         * formatter's, not a convenience: `ComponentConflictingProperties` is written across two
-         * lines, and a pattern that stopped at the first would drop a code out of the census the
-         * same way the row above exists to catch.
-         */
+ * A `val` of type `DiagnosticCode` and its literal value.
+ *
+ * The type is what makes this a code rather than any other property, and the value is what
+ * lets a test that asserts `code.value` count as naming it. The single newline is the
+ * formatter's, not a convenience: `ComponentConflictingProperties` is written across two
+ * lines, and a pattern that stopped at the first would drop a code out of the census the
+ * same way the row above exists to catch.
+ */
         val DECLARATION = Regex(
             """^[ \t]*(?:\w+[ \t]+)*val[ \t]+([A-Za-z_]\w*)[ \t]*:[ \t]*DiagnosticCode[ \t]*=[ \t]*\n?""" +
                 """[ \t]*DiagnosticCode\("([^"]+)"\)""",
@@ -183,13 +183,13 @@ class EveryDiagnosticCodeIsReferencedTest {
         )
 
         /**
-         * `DiagnosticCodes.<PropertyName>`, which is the spelling a rename breaks and the only one
-         * the phantom direction can read.
-         *
-         * The capital after the dot is the catalog's own convention doing work. Every entry is a
-         * PascalCase property, and without it the suffix of `diagnostic/DiagnosticCodes.kt` reads
-         * as a code named `kt` — this rule's own path constant, reported as a phantom.
-         */
+ * `DiagnosticCodes.<PropertyName>`, which is the spelling a rename breaks and the only one
+ * the phantom direction can read.
+ *
+ * The capital after the dot is the catalog's own convention doing work. Every entry is a
+ * PascalCase property, and without it the suffix of `diagnostic/DiagnosticCodes.kt` reads
+ * as a code named `kt` — this rule's own path constant, reported as a phantom.
+ */
         val REFERENCE = Regex("""\bDiagnosticCodes\.([A-Z]\w*)""")
     }
 }

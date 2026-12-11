@@ -5,13 +5,13 @@ package dev.rotalex.lutter.cli
  *
  * ### The convention
  *
- *  * [Ok] — the command ran, and the answer to the question it asks is yes.
- *  * [Rejected] — the command ran, and the answer is no: the document carries at least one
- *    `Severity.Error`. **This is the only code a caller should branch on to decide whether a
- *    document is good.**
- *  * [Unusable] — the command did not run. A usage error, an unknown flag, a file that is not
- *    there, a payload that does not decode.
- *  * [EngineFailure] — the engine failed on input this CLI had already accepted.
+ * * [Ok] — the command ran, and the answer to the question it asks is yes.
+ * * [Rejected] — the command ran, and the answer is no: the document carries at least one
+ * `Severity.Error`. **This is the only code a caller should branch on to decide whether a
+ * document is good.**
+ * * [Unusable] — the command did not run. A usage error, an unknown flag, a file that is not
+ * there, a payload that does not decode.
+ * * [EngineFailure] — the engine failed on input this CLI had already accepted.
  *
  * ### Why [Rejected] and [Unusable] cannot be the same number
  *

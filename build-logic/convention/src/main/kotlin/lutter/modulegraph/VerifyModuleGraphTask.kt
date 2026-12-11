@@ -25,11 +25,6 @@ abstract class VerifyModuleGraphTask : DefaultTask() {
         group = "verification"
         description = "Compares every module's project dependencies against the PLAN §23.2 allow-list."
 
-        // The root reaches into other projects' configurations to build this task's
-        // inputs. The configuration cache cannot serialise that cross-project
-        // configuration-time read, so runs that include this task opt out of caching
-        // rather than the guardrail being quietly degraded or the build failing with an
-        // opaque cache error.
         notCompatibleWithConfigurationCache(
             "Reads the declared configurations of other projects at configuration time.",
         )
@@ -43,8 +38,7 @@ abstract class VerifyModuleGraphTask : DefaultTask() {
         if (found.isNotEmpty()) {
             val report = buildString {
                 appendLine("Module graph violations (PLAN §23.2 / §23.3):")
-                // Padded to the widest dependency column in the report, so every "->" in
-                // the block lines up and the eye can scan the dependency alone.
+
                 val width = found.maxOf { arrowColumn(it) }
                 found.forEach { appendLine("  $it".padEnd(width + 2)) }
                 appendLine()

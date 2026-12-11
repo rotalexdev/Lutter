@@ -52,17 +52,13 @@ class LutterCliTest {
         val err: StringBuilder = StringBuilder()
     }
 
-    // -------------------------------------------------------------------------------------
-    // Usage
-    // -------------------------------------------------------------------------------------
-
     /**
-     * The defect: a bare `lutter` printed the help and exited **0**.
-     *
-     * A pipeline whose first step was `lutter` therefore passed forever, without ever looking at
-     * a document — a CI job could be green with the CLI entirely broken. The help goes to
-     * stderr too, because a mistake is not a request.
-     */
+ * The defect: a bare `lutter` printed the help and exited **0**.
+ *
+ * A pipeline whose first step was `lutter` therefore passed forever, without ever looking at
+ * a document — a CI job could be green with the CLI entirely broken. The help goes to
+ * stderr too, because a mistake is not a request.
+ */
     @Test
     fun `no arguments is a usage failure, not a success`() {
         val invocation = invoke()
@@ -100,20 +96,17 @@ class LutterCliTest {
     }
 
     /**
-     * A command the usage names is a command that exists, and a command that exists is named.
-     *
-     * The old usage advertised `validate`, `diff` and `migrate`, and none of the three was
-     * dispatchable at the time — the worst possible answer to a user who had just read the
-     * help. `migrate` has since become a real command; the set comparison below is what
-     * keeps the claim true in both directions for the commands that exist.
-     */
+ * A command the usage names is a command that exists, and a command that exists is named.
+ *
+ * The old usage advertised `validate`, `diff` and `migrate`, and none of the three was
+ * dispatchable at the time — the worst possible answer to a user who had just read the
+ * help. `migrate` has since become a real command; the set comparison below is what
+ * keeps the claim true in both directions for the commands that exist.
+ */
     @Test
     fun `the usage names exactly the commands that are implemented`() {
         val help = invoke("--help").out.toString()
 
-        // `lutter` followed by a word. The header's `lutter — Lutter Engine CLI` and the
-        // `lutter --help` row both fail to match: an em dash is not a word and `--help` is a
-        // flag, which is the distinction the check is about.
         val named = Regex("""\blutter\s+([A-Za-z][A-Za-z0-9-]*)""")
             .findAll(help)
             .map { it.groupValues[1] }
@@ -124,10 +117,6 @@ class LutterCliTest {
             assertTrue(help.contains("lutter ${spec.signature}"), "the usage omits '${spec.name}'")
         }
     }
-
-    // -------------------------------------------------------------------------------------
-    // Arguments
-    // -------------------------------------------------------------------------------------
 
     @Test
     fun `a missing document names the signature rather than a count`() {
@@ -141,9 +130,9 @@ class LutterCliTest {
     }
 
     /**
-     * The old parser read `--out` as the *value* of `--package`, then wrote a Kotlin package
-     * called `--out` into a directory called `dir` — silently, and with exit 0.
-     */
+ * The old parser read `--out` as the *value* of `--package`, then wrote a Kotlin package
+ * called `--out` into a directory called `dir` — silently, and with exit 0.
+ */
     @Test
     fun `a flag value that looks like a flag is refused`() {
         val invocation = invoke("generate", "a.json", "--package", "--out", "dir")
@@ -186,9 +175,9 @@ class LutterCliTest {
     }
 
     /**
-     * `--` is the escape a file name beginning with `-` needs, and it is the only one: without
-     * it the token is read as a flag and refused.
-     */
+ * `--` is the escape a file name beginning with `-` needs, and it is the only one: without
+ * it the token is read as a flag and refused.
+ */
     @Test
     fun `a double dash ends the flags`() {
         val line = CommandLine.parse(CheckCommand.spec, listOf("--", "-dash.json"))
@@ -202,10 +191,6 @@ class LutterCliTest {
     fun `a lone dash is a positional`() {
         assertEquals("-", CommandLine.parse(CheckCommand.spec, listOf("-")).positional("document.json"))
     }
-
-    // -------------------------------------------------------------------------------------
-    // check
-    // -------------------------------------------------------------------------------------
 
     @Test
     fun `a clean document is accepted and reports its counts on stdout`() {
@@ -221,9 +206,9 @@ class LutterCliTest {
     }
 
     /**
-     * The row the whole exit-code convention exists for: a `Severity.Error` has to be
-     * *observable by a script*, and a script's only instrument is the exit code.
-     */
+ * The row the whole exit-code convention exists for: a `Severity.Error` has to be
+ * *observable by a script*, and a script's only instrument is the exit code.
+ */
     @Test
     fun `an error diagnostic is a rejected document, not a usage failure`() {
         val document = write(UNKNOWN_COMPONENT, "unknown.json")
@@ -245,17 +230,13 @@ class LutterCliTest {
         assertEquals(ExitCode.Rejected, lutter("generate", document.path))
     }
 
-    // -------------------------------------------------------------------------------------
-    // The strategies
-    // -------------------------------------------------------------------------------------
-
     /**
-     * `--navigation` reaches the generator, and the generated root changes with it.
-     *
-     * Asserted on the emitted files rather than on a `CodegenOptions`: a flag that parsed and
-     * was never handed to the generator reads exactly like a working one until someone builds
-     * the project it produced.
-     */
+ * `--navigation` reaches the generator, and the generated root changes with it.
+ *
+ * Asserted on the emitted files rather than on a `CodegenOptions`: a flag that parsed and
+ * was never handed to the generator reads exactly like a working one until someone builds
+ * the project it produced.
+ */
     @Test
     fun `generate emits the navigation strategy the flag names`() {
         val document = write(VALID, "valid.json")
@@ -273,11 +254,11 @@ class LutterCliTest {
     }
 
     /**
-     * The same claim for `--state`: the page's holder becomes a `ViewModel`.
-     *
-     * `VALID` declares one page-state property, because a page without state has no holder to
-     * put in a `ViewModel` — and a test on a stateless page would pass whatever the flag did.
-     */
+ * The same claim for `--state`: the page's holder becomes a `ViewModel`.
+ *
+ * `VALID` declares one page-state property, because a page without state has no holder to
+ * put in a `ViewModel` — and a test on a stateless page would pass whatever the flag did.
+ */
     @Test
     fun `generate emits the state strategy the flag names`() {
         val document = write(VALID, "valid.json")
@@ -305,16 +286,14 @@ class LutterCliTest {
     }
 
     /**
-     * The target set is a codegen input and not only a scaffold one: a container refused for its
-     * targets — `hilt` is Android-only — tells a caller to select an Android-only target set, and
-     * this is the flag that can answer it.
-     */
+ * The target set is a codegen input and not only a scaffold one: a container refused for its
+ * targets — `hilt` is Android-only — tells a caller to select an Android-only target set, and
+ * this is the flag that can answer it.
+ */
     @Test
     fun `generate takes the target set, and android alone satisfies a container that needs it`() {
         val document = write(VALID, "valid.json")
 
-        // The project's default is every platform, so the container is refused for its targets
-        // and the refusal names the selection that would work.
         val refused = invoke(
             "generate", document.path,
             "--out", File(directory, "refused").path,
@@ -341,10 +320,6 @@ class LutterCliTest {
         assertTrue(kotlin.contains("@HiltViewModel"), "no holder annotation in the emission")
     }
 
-    // -------------------------------------------------------------------------------------
-    // The two failures a script has to tell apart
-    // -------------------------------------------------------------------------------------
-
     /** A file that is not there is not a document that is wrong. */
     @Test
     fun `a missing file is unusable, not rejected`() {
@@ -364,7 +339,7 @@ class LutterCliTest {
         assertTrue(invocation.err.toString().contains("cannot decode"), invocation.err.toString())
     }
 
-    /** §19.4's unknown-field rule is strict by default, and a CLI is the wrong place to soften it. */
+    /** unknown-field rule is strict by default, and a CLI is the wrong place to soften it. */
     @Test
     fun `an unknown envelope field is refused rather than ignored`() {
         val document = write(UNKNOWN_FIELD, "extra.json")
@@ -378,10 +353,10 @@ class LutterCliTest {
     private companion object {
 
         /**
-         * A document that uses only the built-in components: a `core.Column` holding two
-         * `m3.Text` rows. `integration/generated-compile/fixtures/column_text.json` is the same
-         * shape and is not used here — see the class KDoc.
-         */
+ * A document that uses only the built-in components: a `core.Column` holding two
+ * `m3.Text` rows. `integration/generated-compile/fixtures/column_text.json` is the same
+ * shape and is not used here — see the class KDoc.
+ */
         val VALID: String = """
             {
               "format": "lutter.ui-document",
@@ -425,16 +400,16 @@ class LutterCliTest {
         """.trimIndent()
 
         /**
-         * [VALID] with one component type nothing registered.
-         *
-         * `SchemaPass` raises `component.unknown` at `Severity.Error`, so this is the smallest
-         * document that makes [ExitCode.Rejected] observable — and it is an *analysis* finding
-         * rather than a structural one, which is the point: the verdict comes from the engine's
-         * diagnostic, not from the CLI's own reading of the file.
-         */
+ * [VALID] with one component type nothing registered.
+ *
+ * `SchemaPass` raises `component.unknown` at `Severity.Error`, so this is the smallest
+ * document that makes [ExitCode.Rejected] observable — and it is an *analysis* finding
+ * rather than a structural one, which is the point: the verdict comes from the engine's
+ * diagnostic, not from the CLI's own reading of the file.
+ */
         val UNKNOWN_COMPONENT: String = VALID.replace("core.Column", "acme.Nope")
 
-        /** One envelope header key too many, which §19.4 makes an error rather than a silence. */
+        /** One envelope header key too many, which makes an error rather than a silence. */
         val UNKNOWN_FIELD: String =
             VALID.replace("\"schemaVersion\": 1,", "\"schemaVersion\": 1, \"future\": true,")
     }

@@ -37,19 +37,10 @@ public class LutterPluginGradlePlugin : Plugin<Project> {
             JavaPlugin::class.java,
             object : Action<JavaPlugin> {
                 override fun execute(plugin: JavaPlugin) {
-                    // The payload is this module's own jar. Wiring it here rather than asking a
-                    // build script for it keeps a plugin project's script to its identity; a
-                    // project that assembles its jar by hand sets `payload` instead, and the task
-                    // still refuses anything but exactly one file.
+
                     val jar = project.tasks.named("jar", Jar::class.java)
                     extension.payload.from(jar.flatMap { it.archiveFile })
 
-                    // The container must run this jar first. Naming the task directly is what
-                    // makes the edge: `dependsOn` a `FileCollection` did not produce one (PR
-                    // #195 — the container ran alone and found zero payload files), and doing
-                    // this inside `jar.configure` is illegal: a task set may not be mutated from
-                    // a task-creation callback. Here the callback belongs to the plugin, which
-                    // is a legal context.
                     project.tasks.withType(LutterPluginContainer::class.java).configureEach(
                         object : Action<LutterPluginContainer> {
                             override fun execute(container: LutterPluginContainer) {
@@ -58,9 +49,6 @@ public class LutterPluginGradlePlugin : Plugin<Project> {
                         },
                     )
 
-                    // `assemble` is the task a build already runs for a plugin project, so the
-                    // container is what a plain `assemble` produces rather than a task a CI
-                    // configuration has to remember to name.
                     project.tasks.named("assemble").configure(
                         object : Action<Task> {
                             override fun execute(assemble: Task) {

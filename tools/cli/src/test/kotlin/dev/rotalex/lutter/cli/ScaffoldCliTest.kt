@@ -10,8 +10,8 @@ import org.junit.jupiter.api.io.TempDir
 /**
  * `lutter scaffold`, through [execute] like every other command test here.
  *
- * What is asserted is the tree on disk and the exit code, not the generator's internals: §32
- * Phase 14's claim is that a CLI produces a project, and a test that read
+ * What is asserted is the tree on disk and the exit code, not the generator's internals:
+ * claim is that a CLI produces a project, and a test that read
  * `ScaffoldGenerator` directly would still pass with the command unwired.
  *
  * The flags' defaults are asserted too, because a default is a decision this command makes on
@@ -43,10 +43,6 @@ class ScaffoldCliTest {
         .map { it.relativeTo(root).invariantSeparatorsPath }
         .sorted()
         .toList()
-
-    // -------------------------------------------------------------------------------------
-    // The project
-    // -------------------------------------------------------------------------------------
 
     @Test
     fun `scaffold writes a project and reports one line`() {
@@ -94,10 +90,6 @@ class ScaffoldCliTest {
         assertFalse(paths.any { it.startsWith("androidApp/") }, "got $paths")
         assertTrue("desktopApp/build.gradle.kts" in paths, "got $paths")
     }
-
-    // -------------------------------------------------------------------------------------
-    // The document
-    // -------------------------------------------------------------------------------------
 
     /** The two halves of generation meet: `--document` puts the UI in `shared/`. */
     @Test
@@ -308,17 +300,13 @@ class ScaffoldCliTest {
         assertTrue(shared.contains("packageOfResClass = \"org.acme.resources\""), shared)
     }
 
-    // -------------------------------------------------------------------------------------
-    // The strategies
-    // -------------------------------------------------------------------------------------
-
     /**
-     * `--navigation navigation3` reaches the Gradle project, not only the Kotlin.
-     *
-     * This is the pairing the flag could get wrong without any test noticing: the generated
-     * project compiles `NavDisplay` and its catalog never declares `navigation3-ui`, and the
-     * first failure is a build a user runs by hand.
-     */
+ * `--navigation navigation3` reaches the Gradle project, not only the Kotlin.
+ *
+ * This is the pairing the flag could get wrong without any test noticing: the generated
+ * project compiles `NavDisplay` and its catalog never declares `navigation3-ui`, and the
+ * first failure is a build a user runs by hand.
+ */
     @Test
     fun `navigation3 reaches the project's catalog and shared module`() {
         assertEquals(
@@ -347,12 +335,12 @@ class ScaffoldCliTest {
     }
 
     /**
-     * A misspelt strategy is refused before anything is written.
-     *
-     * Silence is the failure mode this guards: a fallen-back default generates a project that
-     * builds and does not do what the caller asked for, and the caller has to diff two trees to
-     * find out.
-     */
+ * A misspelt strategy is refused before anything is written.
+ *
+ * Silence is the failure mode this guards: a fallen-back default generates a project that
+ * builds and does not do what the caller asked for, and the caller has to diff two trees to
+ * find out.
+ */
     @Test
     fun `an unknown navigation strategy is a usage failure naming the accepted ones`() {
         val invocation = invoke(
@@ -380,10 +368,6 @@ class ScaffoldCliTest {
         assertFalse(output().exists())
     }
 
-    // -------------------------------------------------------------------------------------
-    // Refusals
-    // -------------------------------------------------------------------------------------
-
     @Test
     fun `an unknown platform is a usage failure naming the supported ones`() {
         val invocation = invoke("scaffold", "Sample App", "--platforms", "ios", "--out", output().path)
@@ -396,9 +380,9 @@ class ScaffoldCliTest {
     }
 
     /**
-     * §15.5's I4 boundary as a caller meets it: the Kotlin is sound, the project cannot host the
-     * compiler, and the refusal says which of the two commands serves which half.
-     */
+ * I4 boundary as a caller meets it: the Kotlin is sound, the project cannot host the
+ * compiler, and the refusal says which of the two commands serves which half.
+ */
     @Test
     fun `a container the scaffold cannot host is refused before any file exists`() {
         val invocation = invoke("scaffold", "Sample App", "--state", "viewmodel", "--injection", "hilt", "--out", output().path)
@@ -469,13 +453,13 @@ class ScaffoldCliTest {
         val UNKNOWN_COMPONENT: String = VALID.replace("core.Column", "acme.Nope")
 
         /**
-         * [VALID] with one string resource and a `m3.Text` that references it.
-         *
-         * The literal is replaced by a `Value.Ref`, which is what makes this document exercise
-         * the resource path end to end: analysis accepts it (`TextSpec.text` declares a `String`
-         * resource kind), codegen spells `stringResource(Res.string.greeting)`, and the scaffold
-         * has to write both the entry and the package that accessor resolves through.
-         */
+ * [VALID] with one string resource and a `m3.Text` that references it.
+ *
+ * The literal is replaced by a `Value.Ref`, which is what makes this document exercise
+ * the resource path end to end: analysis accepts it (`TextSpec.text` declares a `String`
+ * resource kind), codegen spells `stringResource(Res.string.greeting)`, and the scaffold
+ * has to write both the entry and the package that accessor resolves through.
+ */
         /** One bundled font beside the document, referenced from a text. */
         val FONT_DOCUMENT: String = """
             {

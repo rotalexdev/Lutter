@@ -32,10 +32,10 @@ class NoIllegalJvmNameTest {
     }
 
     /**
-     * The negative test, because a rule that cannot fail is indistinguishable from a rule that
-     * does not work. Every other guardrail in this module carries one and two of them exist
-     * because theirs caught a false negative during review.
-     */
+ * The negative test, because a rule that cannot fail is indistinguishable from a rule that
+ * does not work. Every other guardrail in this module carries one and two of them exist
+ * because theirs caught a false negative during review.
+ */
     @Test
     fun `a name the jvm refuses is rejected in every spelling`() {
         assertEquals(1, SourceRules.illegalJvmNameOccurrences("fun `num.format`(v: Int) {}").size)
@@ -43,9 +43,6 @@ class NoIllegalJvmNameTest {
         assertEquals(1, SourceRules.illegalJvmNameOccurrences("internal class `A<B` {}").size)
         assertEquals(1, SourceRules.illegalJvmNameOccurrences("object `x;y` {}").size)
 
-        // The shape this repository actually shipped twice: a test name that spells a dotted
-        // function call. It reads as prose and it is the exact bug — a name is a name
-        // wherever the author found it natural to write one.
         assertEquals(1, SourceRules.illegalJvmNameOccurrences("fun `reads a num.format call`() {}").size)
     }
 
@@ -54,13 +51,8 @@ class NoIllegalJvmNameTest {
         assertEquals(0, SourceRules.illegalJvmNameOccurrences("fun ordinary(v: Int) {}").size)
         assertEquals(0, SourceRules.illegalJvmNameOccurrences("fun <T> generic(t: T) {}").size)
 
-        // A space is legal and every test name in this repository uses one, so a rule that
-        // rejected it would report the entire codebase. It is the false positive this rule
-        // nearly shipped with.
         assertEquals(0, SourceRules.illegalJvmNameOccurrences("fun `a name with spaces`() {}").size)
 
-        // The two false positives this rule could plausibly grow: a dotted name inside a
-        // comment or a KDoc line, which is how this codebase writes about most things.
         assertEquals(0, SourceRules.illegalJvmNameOccurrences("// fun `num.format` is a template").size)
         assertEquals(0, SourceRules.illegalJvmNameOccurrences(" * `num.format` needs an Int").size)
     }

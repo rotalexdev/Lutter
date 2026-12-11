@@ -109,10 +109,10 @@ public class PluginContainer(
 public object PluginContainerReader {
 
     /**
-     * The codec. `ignoreUnknownKeys` is the format's forward compatibility: a container written
-     * by a newer packager that adds a field must stay readable, because the alternative is every
-     * plugin in the wild breaking on an engine upgrade.
-     */
+ * The codec. `ignoreUnknownKeys` is the format's forward compatibility: a container written
+ * by a newer packager that adds a field must stay readable, because the alternative is every
+ * plugin in the wild breaking on an engine upgrade.
+ */
     private val json: Json = Json { ignoreUnknownKeys = true }
 
     /** Opens [file] and returns its manifest and payloads, or throws [PluginContainerException]. */
@@ -132,14 +132,10 @@ public object PluginContainerReader {
         }
         val entries: MutableMap<String, ByteArray> = linkedMapOf()
         try {
-            // `ZipFile`, not `ZipInputStream`: a stream treats "this is not a ZIP at all" as an
-            // empty archive and would report a missing manifest, while the random-access reader
-            // rejects the signature and says what is actually wrong. It also does not depend on a
-            // well-formed local header before the data.
+
             ZipFile(file).use { archive ->
                 for (entry in archive.entries()) {
-                    // A directory entry carries no payload; it is recorded as nothing rather than
-                    // as an empty byte array, so `has` does not lie about a build's payloads.
+
                     if (entry.isDirectory) continue
                     entries[entry.name] = archive.getInputStream(entry).use { it.readBytes() }
                 }
@@ -152,16 +148,14 @@ public object PluginContainerReader {
 
     private fun decode(bytes: ByteArray, file: File): PluginManifest =
         try {
-            // The serializer is named rather than inferred: `:engine:model` generates it and every
-            // other call site in this repository passes it explicitly.
+
             json.decodeFromString(PluginManifest.serializer(), bytes.decodeToString())
         } catch (error: SerializationException) {
             throw PluginContainerException.manifestInvalid(
                 "'${file.name}' carries a manifest that does not decode: ${error.message}",
             )
         } catch (error: IllegalArgumentException) {
-            // A value-class `init` (`PluginId`, say) refuses a malformed id with `require`, and
-            // that is the same kind of failure: the manifest is present and unusable.
+
             throw PluginContainerException.manifestInvalid(
                 "'${file.name}' carries a manifest with an invalid value: ${error.message}",
             )
