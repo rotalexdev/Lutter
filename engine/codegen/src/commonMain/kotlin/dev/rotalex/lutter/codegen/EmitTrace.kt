@@ -23,7 +23,14 @@ public data class EmitTrace(public val nodeId: NodeId)
  * boundary without overlapping: a child's call inside its parent's content lambda is a nested span,
  * never a second one over the same characters.
  */
-public data class EmitSpan(public val nodeId: NodeId, public val start: Int, public val end: Int) {
+public data class EmitSpan(
+    /** The node whose call this range holds. */
+    public val nodeId: NodeId,
+    /** Inclusive start offset in the file's text. */
+    public val start: Int,
+    /** Exclusive end offset in the file's text. */
+    public val end: Int,
+) {
 
     /** How many characters the call occupies. */
     public val length: Int get() = end - start
@@ -37,8 +44,11 @@ public data class EmitSpan(public val nodeId: NodeId, public val start: Int, pub
  * a text pane needs to scroll and what a test needs to point at a character.
  */
 public data class TracedFile(
+    /** Path under the generated root. */
     public val path: String,
+    /** The file's text, markers stripped. */
     public val text: String,
+    /** Every node's span in [text], in emission order. */
     public val spans: List<EmitSpan>,
 ) {
 
@@ -70,7 +80,9 @@ public data class TracedFile(
  * source calls `generate` and never pays for the markers.
  */
 public data class TracedCodegen(
+    /** The ordinary generation result: files and diagnostics. */
     public val result: CodegenResult,
+    /** [result]'s files with their per-node spans. */
     public val files: List<TracedFile>,
 ) {
 
