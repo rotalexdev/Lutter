@@ -15,10 +15,10 @@ import dev.rotalex.lutter.model.ids.ResourceId
 import dev.rotalex.lutter.schema.component.PlatformTag
 
 /**
- * §33's other half of generation: a project, from a [ProjectSpec].
+ * other half of generation: a project, from a [ProjectSpec].
  *
  * `:engine:codegen` answers "what Kotlin does this document mean"; this answers "what Gradle
- * project is that Kotlin compiled in". §32 Phase 14 keeps them separate on purpose, and the
+ * project is that Kotlin compiled in". keeps them separate on purpose, and the
  * separation is the reason both are testable: a scaffold mistake produces a project with the
  * wrong modules — which no amount of correct Kotlin repairs — and a codegen mistake produces
  * quarrelling Kotlin in a project that is fine.
@@ -29,7 +29,7 @@ import dev.rotalex.lutter.schema.component.PlatformTag
  * `com.android.application` beside `kotlin.multiplatform` in one module, so the per-platform
  * app module is not a preference — it is the only shape that compiles. `shared/` keeps
  * JetBrains' name because a generated project *is* a generated app, which is exactly the role
- * this repository does not have (§22's module list says so in as many words).
+ * this repository does not have.
  *
  * ### AGP 9 decides the wiring, and the two module classes differ
  *
@@ -46,8 +46,8 @@ import dev.rotalex.lutter.schema.component.PlatformTag
  * the first upgrade, and a generated app that pins a version this engine never built against is
  * a bug report waiting for the person who tries it.
  *
- * Ios and Web targets are not emitted. §2's C1 narrowed the platform scope to Android and
- * Desktop/JVM, and §21.1 records that adding another target stays a build edit no phase plans,
+ * Ios and Web targets are not emitted. C1 narrowed the platform scope to Android and
+ * Desktop/JVM, and records that adding another target stays a build edit no phase plans,
  * so a spec that lists them gets the two runners this build can actually produce rather than a
  * module nothing here can compile.
  */
@@ -63,31 +63,31 @@ public object ScaffoldGenerator {
     public const val DESKTOP_APP_MODULE: String = "desktopApp"
 
     /**
-     * [spec] as a project, with [codegen]'s files placed in the shared module.
-     *
-     * Pure and total for a well-formed spec: the same arguments produce byte-identical
-     * `GeneratedFiles`, which is what §32's "regeneration is byte-stable" asks. Nothing here
-     * reads the clock, the environment or a map whose iteration order is unspecified.
-     *
-     * @param spec the project to generate. Its `appName` must be usable as a Gradle project
-     *   name and its `basePackage` as a Kotlin package; both are validated, because a scaffold
-     *   that emits a project nobody can open is worse than one that refuses.
-     * @param codegen the UI a `UiDocument` generated, placed under
-     *   `shared/src/commonMain/kotlin/` with its own relative path.
-     * @param resources the document's resource declarations, written into
-     *   `shared/src/commonMain/composeResources/` when the spec's [ProjectSpec.resources] names a
-     *   package. Absent, a project with a resources strategy still gets an empty `values` file, so
-     *   the generated `Res` class exists for the Kotlin that imports it.
-     * @param documentJson the document's canonical JSON, present exactly when this project hosts
-     *   the generated UI: it is written to `androidApp/src/main/assets/document.json` and
-     *   `desktopApp/src/main/resources/document.json`, and its presence is what turns the entry
-     *   points from placeholders that prove the module builds into hosts of the generated
-     *   `AppRoot`. Absent (no `--document`), the project is today's: an empty `shared` module
-     *   behind entry points that show the app name and nothing else.
-     * @param assets the bundled payloads read from beside the document, one per variant the
-     *   scaffold writes into `composeResources/`. An image variant with no matching asset is
-     *   refused rather than skipped, since the generated code names its accessor either way.
-     */
+ * [spec] as a project, with [codegen]'s files placed in the shared module.
+ *
+ * Pure and total for a well-formed spec: the same arguments produce byte-identical
+ * `GeneratedFiles`, which is what "regeneration is byte-stable" asks. Nothing here
+ * reads the clock, the environment or a map whose iteration order is unspecified.
+ *
+ * @param spec the project to generate. Its `appName` must be usable as a Gradle project
+ * name and its `basePackage` as a Kotlin package; both are validated, because a scaffold
+ * that emits a project nobody can open is worse than one that refuses.
+ * @param codegen the UI a `UiDocument` generated, placed under
+ * `shared/src/commonMain/kotlin/` with its own relative path.
+ * @param resources the document's resource declarations, written into
+ * `shared/src/commonMain/composeResources/` when the spec's [ProjectSpec.resources] names a
+ * package. Absent, a project with a resources strategy still gets an empty `values` file, so
+ * the generated `Res` class exists for the Kotlin that imports it.
+ * @param documentJson the document's canonical JSON, present exactly when this project hosts
+ * the generated UI: it is written to `androidApp/src/main/assets/document.json` and
+ * `desktopApp/src/main/resources/document.json`, and its presence is what turns the entry
+ * points from placeholders that prove the module builds into hosts of the generated
+ * `AppRoot`. Absent (no `--document`), the project is today's: an empty `shared` module
+ * behind entry points that show the app name and nothing else.
+ * @param assets the bundled payloads read from beside the document, one per variant the
+ * scaffold writes into `composeResources/`. An image variant with no matching asset is
+ * refused rather than skipped, since the generated code names its accessor either way.
+ */
     public fun generate(
         spec: ProjectSpec,
         codegen: GeneratedFiles = GeneratedFiles(emptyList()),
@@ -97,8 +97,7 @@ public object ScaffoldGenerator {
     ): GeneratedFiles {
         requireAppName(spec.appName)
         requirePackage(spec.basePackage)
-        // A container that has no place in the project this writes is refused before a file
-        // exists: the alternative is a tree that looks generated and resolves no graph.
+
         spec.injection.scaffoldRefusal?.let { reason ->
             throw IllegalArgumentException(reason)
         }
@@ -108,9 +107,7 @@ public object ScaffoldGenerator {
         val android: Boolean = PlatformTag.Android in spec.targetPlatforms
         val desktop: Boolean = PlatformTag.Desktop in spec.targetPlatforms
         val packageDirectory: String = spec.basePackage.replace('.', '/')
-        // The strategies' own answer, not a list this file keeps: a strategy that needs a library
-        // declares it, and the generated project's catalog and `shared` module follow from that
-        // one fact. Sorted so two runs over one spec emit identical files.
+
         val dependencies: List<GeneratedDependency> =
             (spec.navigation.libraries + spec.state.libraries + spec.injection.libraries)
                 .map(::dependency)
@@ -138,10 +135,7 @@ public object ScaffoldGenerator {
         files += GeneratedFile("settings.gradle.kts", settings(spec, android, desktop))
         files += GeneratedFile("build.gradle.kts", rootBuild(android, desktop, plugins))
         files += GeneratedFile("gradle.properties", GRADLE_PROPERTIES)
-        // `gradle/libs.versions.toml` and not `libs.versions.toml`: that is the path Gradle
-        // reads a catalog from. A catalog in the project root is a file nothing loads, so
-        // every `libs.` accessor in the build scripts is an unresolved reference — which is
-        // how the first CI build of a scaffolded project failed.
+
         files += GeneratedFile(
                 "gradle/libs.versions.toml",
                 catalog(android, desktop, dependencies + hostingDependencies, plugins),
@@ -192,22 +186,22 @@ public object ScaffoldGenerator {
     }
 
     /**
-     * One catalog entry and one `shared` dependency, as [ScaffoldGenerator] emits both.
-     *
-     * @property alias the catalog's alias, which is also the library's name in the module it
-     *   names — `navigation3-ui` for `navigation3-ui`.
-     * @property versionKey the `[versions]` key [alias] refers to.
-     * @property version the number that key carries, from [ScaffoldVersions].
-     * @property coordinates the module as `group:artifact`, with no version: the version is the
-     *   `version.ref` above, so the number exists once in the emitted project too.
-     * @property accessor the generated `libs` accessor a build script reads.
-     */
+ * One catalog entry and one `shared` dependency, as [ScaffoldGenerator] emits both.
+ *
+ * @property alias the catalog's alias, which is also the library's name in the module it
+ * names — `navigation3-ui` for `navigation3-ui`.
+ * @property versionKey the `[versions]` key [alias] refers to.
+ * @property version the number that key carries, from [ScaffoldVersions].
+ * @property coordinates the module as `group:artifact`, with no version: the version is the
+ * `version.ref` above, so the number exists once in the emitted project too.
+ * @property accessor the generated `libs` accessor a build script reads.
+ */
     /**
-     * [plugin]'s catalog and build-file coordinates.
-     *
-     * A separate record from [GeneratedDependency] because the two are written to different places
-     * and mean different things: a dependency is linked, a plugin changes how the module compiles.
-     */
+ * [plugin]'s catalog and build-file coordinates.
+ *
+ * A separate record from [GeneratedDependency] because the two are written to different places
+ * and mean different things: a dependency is linked, a plugin changes how the module compiles.
+ */
     private data class GeneratedPluginEntry(
         val alias: String,
         val versionKey: String,
@@ -235,15 +229,15 @@ public object ScaffoldGenerator {
     )
 
     /**
-     * [library]'s catalog entry.
-     *
-     * A `when` over the enum rather than a map, so a library added to `GeneratedLibrary` and left
-     * unanswered here is a compile error — the failure this module exists to prevent is a
-     * generated project that resolves nothing.
-     *
-     * Each version is read from [ScaffoldVersions], which the build generates from the catalogs
-     * it resolves against; none is written here.
-     */
+ * [library]'s catalog entry.
+ *
+ * A `when` over the enum rather than a map, so a library added to `GeneratedLibrary` and left
+ * unanswered here is a compile error — the failure this module exists to prevent is a
+ * generated project that resolves nothing.
+ *
+ * Each version is read from [ScaffoldVersions], which the build generates from the catalogs
+ * it resolves against; none is written here.
+ */
     private fun dependency(library: GeneratedLibrary): GeneratedDependency = when (library) {
         GeneratedLibrary.NavigationCompose -> GeneratedDependency(
             alias = "navigation-compose",
@@ -257,7 +251,7 @@ public object ScaffoldGenerator {
             alias = "navigation3-ui",
             versionKey = "navigation3",
             version = ScaffoldVersions.NAVIGATION3,
-            // `navigation3-runtime` — where `NavKey` and `NavEntry` live — comes with it.
+
             coordinates = "org.jetbrains.androidx.navigation3:navigation3-ui",
             accessor = "libs.navigation3.ui",
         )
@@ -322,8 +316,7 @@ public object ScaffoldGenerator {
             alias = "koin-compose-viewmodel",
             versionKey = "koin",
             version = ScaffoldVersions.KOIN,
-            // `KoinApplication` and `koinViewModel()`. It brings `koin-compose` too, whose
-            // `koinConfiguration` the generated root calls.
+
             coordinates = "io.insert-koin:koin-compose-viewmodel",
             accessor = "libs.koin.compose.viewmodel",
         )
@@ -381,9 +374,7 @@ android.useAndroidX=true
         appendLine("    }")
         appendLine("}")
         appendLine()
-        // A Gradle project name cannot carry every character an app name can, and the two are
-        // the same field on purpose: a project whose root name disagrees with the app is a
-        // rename nobody remembers to do twice.
+
         appendLine("rootProject.name = \"${spec.appName.replace(' ', '-')}\"")
         appendLine()
         appendLine("include(\":$SHARED_MODULE\")")
@@ -432,9 +423,7 @@ android.useAndroidX=true
         }
         for (entry in plugins) appendLine("${entry.versionKey} = \"${entry.version}\"")
         for (entry in dependencies) appendLine("${entry.versionKey} = \"${entry.version}\"")
-        // The whole table is absent when the strategies need nothing, which is what keeps the
-        // default generated project's catalog byte-identical to the one before §15's seams: a
-        // feature that adds a table nothing fills would rewrite every golden for no statement.
+
         if (dependencies.isNotEmpty()) {
             appendLine()
             appendLine("[libraries]")
@@ -513,17 +502,11 @@ android.useAndroidX=true
         appendLine("            implementation(compose.runtime)")
         appendLine("            implementation(compose.foundation)")
         appendLine("            implementation(compose.material3)")
-        // §20:1598: the generated screens import `Res` and its accessors from the package the
-        // block below names, and `compose.components.resources` is the artifact that generates
-        // them. The shorthand is the deprecated spelling, but the catalog carries no resources
-        // alias and the coordinate is the plugin's own — the same wiring
-        // `:integration:generated-compile` proves compiles.
+
         if (resourcesPackage != null) {
             appendLine("            implementation(compose.components.resources)")
         }
-        // The generated UI's own dependencies: what the navigation and state strategies it was
-        // generated under call. Absent for the default pair, which is why the default project's
-        // build file is unchanged by this feature.
+
         for (entry in dependencies) appendLine("            implementation(${entry.accessor})")
         appendLine("        }")
         if (desktop) {
@@ -536,9 +519,7 @@ android.useAndroidX=true
         }
         appendLine("    }")
         appendLine("}")
-        // §20:1598's resource half, wired only when a strategy names a package: the plugin
-        // generates `Res` into it, and the resource directory the scaffold writes is what it
-        // reads. The default project emits neither, the same way it emits no `[libraries]`.
+
         if (resourcesPackage != null) {
             appendLine()
             appendLine("compose {")
@@ -731,9 +712,9 @@ fun main() {
         }
 
     /**
-     * The entry host in `shared/`: builds the navigator where the strategy is known once,
-     * so each app module's entry point stays platform-only.
-     */
+ * The entry host in `shared/`: builds the navigator where the strategy is known once,
+ * so each app module's entry point stays platform-only.
+ */
     private fun generatedApp(spec: ProjectSpec): String =
         if (spec.navigation is NavigationCompose) {
             """package ${spec.basePackage}.generated
@@ -777,9 +758,9 @@ fun GeneratedAppRoot() {
         }
 
     /**
-     * Refuses a document whose `AppRoot` demands params the scaffolded host does not supply.
-     * The params are read from the emitted `App.kt`, since codegen owns that shape.
-     */
+ * Refuses a document whose `AppRoot` demands params the scaffolded host does not supply.
+ * The params are read from the emitted `App.kt`, since codegen owns that shape.
+ */
     private fun requireHostable(codegen: GeneratedFiles) {
         val app: String = codegen.files.firstOrNull { it.path == "App.kt" }?.content ?: return
         val unsupported: List<String> =
@@ -807,22 +788,22 @@ fun GeneratedAppRoot() {
     private val HOSTABLE_PARAMETERS: Set<String> = setOf("navigator", "modifier")
 
     /**
-     * The base `values/strings.xml` for [resources]' string declarations.
-     *
-     * One entry per [ResourceKind.String] declaration whose unqualified variant holds a
-     * [ResourceSource.Text]: that is the variant an empty environment selects, and the only one
-     * the base `values/` directory can carry. Locale directories are Phase 23's, so a string with
-     * no unqualified text is refused instead of being written under the wrong locale — the
-     * generated code references the accessor whatever this file holds, and a missing entry is a
-     * compile error nobody can trace back to the document.
-     *
-     * Entries are sorted by name so two runs over one document emit the same bytes, which is the
-     * same determinism obligation the rest of this module keeps.
-     */
+ * The base `values/strings.xml` for [resources]' string declarations.
+ *
+ * One entry per [ResourceKind.String] declaration whose unqualified variant holds a
+ * [ResourceSource.Text]: that is the variant an empty environment selects, and the only one
+ * the base `values/` directory can carry. Locale directories are, so a string with
+ * no unqualified text is refused instead of being written under the wrong locale — the
+ * generated code references the accessor whatever this file holds, and a missing entry is a
+ * compile error nobody can trace back to the document.
+ *
+ * Entries are sorted by name so two runs over one document emit the same bytes, which is the
+ * same determinism obligation the rest of this module keeps.
+ */
     /**
-     * The `strings.xml` files: the base `values/` for the locale-less variants, and one
-     * `values-<tag>/` per locale any string or plural declaration carries (D46).
-     */
+ * The `strings.xml` files: the base `values/` for the locale-less variants, and one
+ * `values-<tag>/` per locale any string or plural declaration carries (D46).
+ */
     private fun stringsFiles(resources: Map<ResourceId, ResourceDecl>): List<GeneratedFile> {
         val base: String = "$SHARED_MODULE/src/commonMain/composeResources"
         val files: MutableList<GeneratedFile> = mutableListOf(
@@ -927,9 +908,9 @@ fun GeneratedAppRoot() {
     }
 
     /**
-     * The Android resource qualifier for a BCP-47 [tag]: `es`, `es-rES`, or the `b+` form
-     * when the tag carries a script or further subtags a single `-r` cannot spell.
-     */
+ * The Android resource qualifier for a BCP-47 [tag]: `es`, `es-rES`, or the `b+` form
+ * when the tag carries a script or further subtags a single `-r` cannot spell.
+ */
     private fun androidQualifier(tag: String): String {
         val parts: List<String> = tag.replace('_', '-').split('-').filter { it.isNotEmpty() }
         if (parts.size <= 1) return parts.firstOrNull()?.lowercase() ?: tag
@@ -953,11 +934,11 @@ fun GeneratedAppRoot() {
     }
 
     /**
-     * [value] as XML character data.
-     *
-     * The three entities every XML parser needs; compose-resources explicitly does not want
-     * Android's `@`/`?`/quote escaping on top of them.
-     */
+ * [value] as XML character data.
+ *
+ * The three entities every XML parser needs; compose-resources explicitly does not want
+ * Android's `@`/`?`/quote escaping on top of them.
+ */
     private fun escapeText(value: String): String =
         value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
@@ -965,10 +946,10 @@ fun GeneratedAppRoot() {
     private fun escapeAttribute(value: String): String = escapeText(value).replace("\"", "&quot;")
 
     /**
-     * The composeResources files for [resources]' image and font declarations, one per
-     * supplied [assets] entry. A variant with no matching asset is refused: generated code
-     * names an accessor whose file must exist or the generated project does not compile.
-     */
+ * The composeResources files for [resources]' image and font declarations, one per
+ * supplied [assets] entry. A variant with no matching asset is refused: generated code
+ * names an accessor whose file must exist or the generated project does not compile.
+ */
     private fun assetFiles(
         resources: Map<ResourceId, ResourceDecl>,
         assets: List<ScaffoldAsset>,

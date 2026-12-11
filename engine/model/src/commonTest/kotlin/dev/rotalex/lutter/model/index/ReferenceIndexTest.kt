@@ -34,24 +34,24 @@ import kotlin.test.assertFailsWith
  * The `ReferenceIndex` contract: which nodes mention a page, a resource, a state or a document
  * component.
  *
- * PLAN §5.6:442 declares this class with **no members** — a constructor and the comment *"who
+ * declares this class with **no members** — a constructor and the comment *"who
  * references state/page/resource/component (safe delete & rename)"* — so the four queries
- * below are the narrowest set that answers §6.2's "who uses X" for the four kinds §5.6 names.
+ * below are the narrowest set that answers "who uses X" for the four kinds names.
  * Two things follow from that, and both are tested:
  *
- *  * **A component instance references its declaration by its component type, not by a
- *    reference value.** §5.7 defines an instance as a node whose type is `doc.<id>`, so an
- *    index that only looked for `Value.Ref` would report every component in a document as
- *    unused — and safe-delete would delete it.
- *  * **An id in a document is compared as a string and never reconstructed.** `Value.Ref.id` is
- *    a bare `String` and every id type's `init` refuses a malformed value, so rebuilding a
- *    `PageId` from a document to compare it would take the index down on a document that opens
- *    perfectly well. The last test is that case.
+ * * **A component instance references its declaration by its component type, not by a
+ * reference value.** defines an instance as a node whose type is `doc.<id>`, so an
+ * index that only looked for `Value.Ref` would report every component in a document as
+ * unused — and safe-delete would delete it.
+ * * **An id in a document is compared as a string and never reconstructed.** `Value.Ref.id` is
+ * a bare `String` and every id type's `init` refuses a malformed value, so rebuilding a
+ * `PageId` from a document to compare it would take the index down on a document that opens
+ * perfectly well. The last test is that case.
  *
  * **What this index does not cover** is a declaration: `StateDecl.initial` is a `Value?` and a
  * theme's `custom` map is a bag of them, so a `Value.Ref` can be written somewhere with no node
- * behind it. A `NodeId` is the only locator this module can point at — §17.2's
- * `DiagnosticLocation` lives in `:engine:analysis` and §23.3 puts it out of reach — so that gap
+ * behind it. A `NodeId` is the only locator this module can point at —
+ * `DiagnosticLocation` lives in `:engine:analysis` and puts it out of reach — so that gap
  * is stated rather than papered over with a second locator type.
  */
 class ReferenceIndexTest {
@@ -136,9 +136,7 @@ class ReferenceIndexTest {
 
     @Test
     fun `a page is referenced from a property, from inside a list, a map and an object`() {
-        // The four containers all recurse, because a reference nested three deep is a reference
-        // a safe delete has to see. An index that only looked at the top level of a property
-        // would report `p_profile` unused while the button still navigates to it.
+
         assertEquals(
             setOf(NodeId("n_button"), NodeId("n_nested")),
             index.pageReferrers(PageId("p_profile")),
@@ -148,8 +146,7 @@ class ReferenceIndexTest {
 
     @Test
     fun `a resource is referenced from a modifier argument and from inside an object`() {
-        // `ModifierEntry.args` is a reference too, and it is the same
-        // `Map<PropertyKey, PropertyValue>` as `Node.props` and `ActionStep.args`.
+
         assertEquals(
             setOf(NodeId("n_button"), NodeId("n_nested")),
             index.resourceReferrers(ResourceId("r_icon")),
@@ -158,31 +155,23 @@ class ReferenceIndexTest {
 
     @Test
     fun `a state is referenced from an expression inside an action argument`() {
-        // `RefTarget.State` inside an `Expr` inside a `PropertyValue.Computed` inside an action
-        // argument, which is the deepest shape a reference can take in a document. Five levels
-        // of nesting and the index still answers.
+
         assertEquals(setOf(NodeId("n_button")), index.stateReferrers(StateId("s_count")))
         assertEquals(emptySet<NodeId>(), index.stateReferrers(StateId("s_absent")))
     }
 
     @Test
     fun `a component is referenced by its instances and by its references`() {
-        // §5.7: an instance is a node whose type is `doc.<id>`, so it references the
-        // declaration through its *component type*. An index that only looked for a
-        // `Value.Ref` would call every component in a document unused.
+
         assertEquals(setOf(NodeId("n_instance")), index.componentReferrers(ComponentDeclId("c_card")))
         assertEquals(emptySet<NodeId>(), index.componentReferrers(ComponentDeclId("c_absent")))
 
-        // And a built-in type is not an instance of anything: `m3.Button` is namespaced, but it
-        // is not under `doc.`, so it is not a reference to a document component.
         assertEquals(emptySet<NodeId>(), index.componentReferrers(ComponentDeclId("m3")))
     }
 
     @Test
     fun `an id the document spells badly is compared, not constructed`() {
-        // The honest failure mode of the alternative. `Value.Ref.id` is a bare `String` and every
-        // id type refuses a malformed value in its `init`, so rebuilding a `PageId` from a
-        // document in order to compare it would take the whole index down on a file that opens.
+
         val broken = Node(
             id = NodeId("n_broken"),
             type = ComponentType("m3.Text"),
@@ -192,9 +181,8 @@ class ReferenceIndexTest {
         )
         val brokenIndex = ReferenceIndex(document.copy(nodes = NodeTable.EMPTY.with(broken)))
 
-        // The document decodes, so the index has to answer.
         assertEquals(emptySet<NodeId>(), brokenIndex.pageReferrers(PageId("p_home")))
-        // And the id the caller would have to construct to look it up is the thing that throws.
+
         assertFailsWith<IllegalArgumentException> { PageId("has space") }
     }
 

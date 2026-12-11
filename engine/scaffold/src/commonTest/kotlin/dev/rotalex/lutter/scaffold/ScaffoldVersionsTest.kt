@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * §32 Phase 14: "the version catalog emitted from the build's own catalog so a generated app
+ *: "the version catalog emitted from the build's own catalog so a generated app
  * never pins a version the engine did not test".
  *
  * Provenance is structural — [ScaffoldVersions] is generated from `rootLibs` at build time, so
@@ -33,10 +33,10 @@ class ScaffoldVersionsTest {
     }
 
     /**
-     * The `org.jetbrains.kotlin.plugin.compose` artifact is released with Kotlin, not with
-     * Compose Multiplatform. A generated `libs.versions.toml` that pinned two different
-     * numbers would fail at the first `:shared:compileKotlin`.
-     */
+ * The `org.jetbrains.kotlin.plugin.compose` artifact is released with Kotlin, not with
+ * Compose Multiplatform. A generated `libs.versions.toml` that pinned two different
+ * numbers would fail at the first `:shared:compileKotlin`.
+ */
     @Test
     fun `the compose compiler is the one of this kotlin`() {
         assertEquals(ScaffoldVersions.KOTLIN, ScaffoldVersions.COMPOSE_COMPILER)

@@ -34,22 +34,22 @@ import dev.rotalex.lutter.schema.modifier.ModifierSpec
 import dev.rotalex.lutter.schema.types.ObjectTypeSpec
 
 /**
- * Pass 6: every step of every handler against the `ActionSpec` that describes it (§17.1).
+ * Pass 6: every step of every handler against the `ActionSpec` that describes it.
  *
  * What no earlier pass reaches: whether the action is registered, whether the step carries what
  * its spec requires and the arms it names, and whether each argument fits — a constant against
- * the declared type, a computed one through the §10.4 checker, which nothing in the pipeline
+ * the declared type, a computed one through the checker, which nothing in the pipeline
  * runs over a handler today.
  *
- * **Two lists of arguments, and the gap between them is closed by shape.** §11.3 makes `params`
+ * **Two lists of arguments, and the gap between them is closed by shape.** makes `params`
  * the typed half; only `nav.back` declares none, so a key no declaration names is a finding
  * only where the spec declares something at all. `state.set`'s two keys are in `argRules` because
  * the target is a read of a state and the value is typed by the declaration that read names; a
  * host call's `args` is in there for the same reason, typed position by position by the
- * declaration its `name` names. A navigation argument is the target page's `ParamDecl` (§13.1).
+ * declaration its `name` names. A navigation argument is the target page's `ParamDecl`.
  *
- * §17.3's fourth action row, `action.state_not_writable`, is here: the rule it enforces is
- * §12.3's "writable, not derived, type-compatible", and a spec's `StateRef` rule is what names
+ * fourth action row, `action.state_not_writable`, is here: the rule it enforces is
+ * "writable, not derived, type-compatible", and a spec's `StateRef` rule is what names
  * the argument that write targets.
  */
 internal class ActionPass(
@@ -93,11 +93,11 @@ private class Walk(
 ) {
 
     /**
-     * One sequence: a whole handler, or an arm inside one.
-     *
-     * [path] is the branch chain walked to reach it, which is what tells two findings in the same
-     * handler apart: `then/step/0` is a step and `else/step/0` is another one.
-     */
+ * One sequence: a whole handler, or an arm inside one.
+ *
+ * [path] is the branch chain walked to reach it, which is what tells two findings in the same
+ * handler apart: `then/step/0` is a step and `else/step/0` is another one.
+ */
     fun handler(sequence: ActionSequence, event: EventKey, path: List<String>) {
         val scope = base.copy(eventArgs = eventArgs(event))
         for ((position, step) in sequence.steps.withIndex()) {
@@ -109,8 +109,7 @@ private class Walk(
     /** One step: registered, shaped as its spec says, and its arguments typechecked. */
     private fun visit(step: ActionStep, event: EventKey, scope: ExprScope, path: List<String>) {
         val at = DiagnosticLocation(nodeId = node.id, event = event, path = path)
-        // The cast is total, as it is for a function in the checker: an assembly binding a stub
-        // in the actions slot has no spec here, and a step nothing describes is an unknown action.
+
         val spec = schema.actions[step.action] as? ActionSpec
         if (spec == null) {
             found += refusal(
@@ -125,11 +124,11 @@ private class Walk(
     }
 
     /**
-     * §11.3's arms, both ways: one the spec requires and the step omits, and one the step
-     * carries that the spec does not name. Both are the step's shape rather than a value's, which
-     * is why they report as `arg_invalid` — the code pass 3 already gives a modifier whose
-     * required argument is missing.
-     */
+ * arms, both ways: one the spec requires and the step omits, and one the step
+ * carries that the spec does not name. Both are the step's shape rather than a value's, which
+ * is why they report as `arg_invalid` — the code pass 3 already gives a modifier whose
+ * required argument is missing.
+ */
     private fun checkBranches(
         step: ActionStep,
         spec: ActionSpec,
@@ -156,12 +155,12 @@ private class Walk(
     }
 
     /**
-     * The page a navigation step arrives at, taken from the parameter whose declared type is a
-     * page reference — which is how a navigation action is recognised, rather than by its id.
-     *
-     * Null for an action with no page parameter, for a step that omits it, and for a computed
-     * one: a target has to be readable before the arguments beside it can be matched against it.
-     */
+ * The page a navigation step arrives at, taken from the parameter whose declared type is a
+ * page reference — which is how a navigation action is recognised, rather than by its id.
+ *
+ * Null for an action with no page parameter, for a step that omits it, and for a computed
+ * one: a target has to be readable before the arguments beside it can be matched against it.
+ */
     private fun targetPage(
         step: ActionStep,
         spec: ActionSpec,
@@ -174,12 +173,11 @@ private class Walk(
         } ?: return null
         val constant = (step.args[destination.key] as? PropertyValue.Const)?.value ?: return null
         val ref = constant as? Value.Ref ?: return null
-        // A reference of the wrong kind is pass 4's `ref.kind_mismatch`, raised by the type check.
+
         if (ref.kind != RefKind.Page) return null
         val target = document.pages.entries.firstOrNull { it.key.value == ref.id }
         if (target == null) {
-            // Ids are compared as strings and never rebuilt from a document, so a malformed one
-            // is a finding rather than a throw out of the pass: `ReferenceIndex`'s rule as well.
+
             found += refusal(
                 at.copy(property = destination.key), event, DiagnosticCodes.RefDangling,
                 "Reference to page '${ref.id}' names nothing in the document",
@@ -191,11 +189,11 @@ private class Walk(
     }
 
     /**
-     * Every argument against the declaration that names it: the spec's own parameter, the spec's
-     * own rule, or the target page's when the step navigates. A key none declares is
-     * `nav.args_mismatch` where a page is known and `arg_invalid` otherwise — §13.1 owns a
-     * route, §11.3 owns the rest.
-     */
+ * Every argument against the declaration that names it: the spec's own parameter, the spec's
+ * own rule, or the target page's when the step navigates. A key none declares is
+ * `nav.args_mismatch` where a page is known and `arg_invalid` otherwise — owns a
+ * route, owns the rest.
+ */
     private fun checkArgs(
         step: ActionStep,
         spec: ActionSpec,
@@ -226,10 +224,7 @@ private class Walk(
                         mapOf("action" to step.action.value, "property" to rule.key.value),
                     )
                 } else if (rule.shape is ArgShape.Positional) {
-                    // An omitted positional list is an empty one, and only the callee's arity
-                    // says whether that is right. A zero-parameter function wants it absent; one
-                    // that takes arguments is a finding here rather than a failure surfacing from
-                    // inside the host, which is the only place a missing argument is otherwise seen.
+
                     checkPositional(
                         step, rule.key, PropertyValue.Const(Value.ListOf(emptyList())),
                         host, at, event, scope,
@@ -255,8 +250,7 @@ private class Walk(
             when {
                 rule != null -> checkRule(step, rule, actual, target, host, here, event, scope)
                 typeRef != null -> checkArgument(key, actual, typeRef, here, event, scope)
-                // A spec that declares nothing closes nothing: only `nav.back` takes no argument,
-                // so refusing a key there would refuse a document §11.4 admits.
+
                 page != null -> found += refusal(
                     here, event, DiagnosticCodes.NavArgsMismatch,
                     "Argument '${key.value}' is not a parameter of page '${page.id}'",
@@ -273,13 +267,13 @@ private class Walk(
     }
 
     /**
-     * The declaration a step writes, read off the spec rather than off the action's id, so a
-     * plugin action declaring the same shape is checked the same way.
-     *
-     * Null for a spec with no state-naming rule, for a step that omits it or passes something
-     * that names no state, and for one whose id no declaration holds — which is `ref.dangling`,
-     * the answer a page reference to a page that is not there gets.
-     */
+ * The declaration a step writes, read off the spec rather than off the action's id, so a
+ * plugin action declaring the same shape is checked the same way.
+ *
+ * Null for a spec with no state-naming rule, for a step that omits it or passes something
+ * that names no state, and for one whose id no declaration holds — which is `ref.dangling`,
+ * the answer a page reference to a page that is not there gets.
+ */
     private fun writeTarget(
         step: ActionStep,
         spec: ActionSpec,
@@ -300,11 +294,11 @@ private class Walk(
     }
 
     /**
-     * The state [actual] names, or null when it names none.
-     *
-     * The only shape tried, for the reason `IntrinsicHandlers` reads the same one: a document
-     * constant is one of §9.1's four reference kinds and none of them is a state.
-     */
+ * The state [actual] names, or null when it names none.
+ *
+ * The only shape tried, for the reason `IntrinsicHandlers` reads the same one: a document
+ * constant is one of four reference kinds and none of them is a state.
+ */
     private fun stateNamed(actual: PropertyValue?): StateId? {
         val expr = (actual as? PropertyValue.Computed)?.expr ?: return null
         return ((expr as? Expr.Ref)?.target as? RefTarget.State)?.id
@@ -343,16 +337,16 @@ private class Walk(
     }
 
     /**
-     * §11.6's declared parameter list, against the arguments the step carries.
-     *
-     * The declaration is a document field, so this is the only place one is read: the interpreter
-     * reaches `HostFunctions`, a name-to-lambda map, and no `HostFunctionDecl` ever reaches a
-     * running step.
-     *
-     * A list written any other way is not checked. A computed read of a list-valued state is a
-     * legal document, and pass 6 reports only what it can prove — the same answer
-     * [checkWrittenValue] gives when no declaration is in reach.
-     */
+ * declared parameter list, against the arguments the step carries.
+ *
+ * The declaration is a document field, so this is the only place one is read: the interpreter
+ * reaches `HostFunctions`, a name-to-lambda map, and no `HostFunctionDecl` ever reaches a
+ * running step.
+ *
+ * A list written any other way is not checked. A computed read of a list-valued state is a
+ * legal document, and pass 6 reports only what it can prove — the same answer
+ * [checkWrittenValue] gives when no declaration is in reach.
+ */
     private fun checkPositional(
         step: ActionStep,
         key: PropertyKey,
@@ -386,17 +380,17 @@ private class Walk(
     }
 
     /**
-     * The declaration a positional rule is checked against, resolved once per step.
-     *
-     * The callee is a second argument, so it is read off the shape rather than off the action's
-     * id: a plugin action declaring the same two arguments is checked the same way, which is the
-     * rule [writeTarget] follows for the write target.
-     *
-     * A name no document declares is `ref.dangling`, the answer a page reference to a page that is
-     * not there gets: nothing implements the name, so a step calling it can only fail at run time.
-     * A name this pass cannot read statically — a computed one that is not a literal — leaves
-     * nothing to check, exactly as an unreadable navigation target does.
-     */
+ * The declaration a positional rule is checked against, resolved once per step.
+ *
+ * The callee is a second argument, so it is read off the shape rather than off the action's
+ * id: a plugin action declaring the same two arguments is checked the same way, which is the
+ * rule [writeTarget] follows for the write target.
+ *
+ * A name no document declares is `ref.dangling`, the answer a page reference to a page that is
+ * not there gets: nothing implements the name, so a step calling it can only fail at run time.
+ * A name this pass cannot read statically — a computed one that is not a literal — leaves
+ * nothing to check, exactly as an unreadable navigation target does.
+ */
     private fun hostFunction(
         step: ActionStep,
         spec: ActionSpec,
@@ -426,11 +420,11 @@ private class Walk(
     }
 
     /**
-     * D47's bindings, checked where the declaration is in reach: the `result` state must
-     * admit what the callee returns, and `status`/`error` must be the Str states the
-     * interpreter writes its vocabulary into. Keyed on a resolved callee, which only a
-     * host call carries, so no action id is read here.
-     */
+ * D47's bindings, checked where the declaration is in reach: the `result` state must
+ * admit what the callee returns, and `status`/`error` must be the Str states the
+ * interpreter writes its vocabulary into. Keyed on a resolved callee, which only a
+ * host call carries, so no action id is read here.
+ */
     private fun checkAsyncBinding(
         step: ActionStep,
         key: PropertyKey,
@@ -483,11 +477,11 @@ private class Walk(
     }
 
     /**
-     * The elements a positional argument spells out, as the value each position would hold.
-     *
-     * Null for anything this pass cannot read whole, which is a silent gap rather than a finding:
-     * see [checkPositional].
-     */
+ * The elements a positional argument spells out, as the value each position would hold.
+ *
+ * Null for anything this pass cannot read whole, which is a silent gap rather than a finding:
+ * see [checkPositional].
+ */
     private fun listItems(actual: PropertyValue): List<PropertyValue>? = when (actual) {
         is PropertyValue.Const -> (actual.value as? Value.ListOf)?.items?.map { PropertyValue.Const(it) }
         is PropertyValue.Computed ->
@@ -495,12 +489,12 @@ private class Walk(
     }
 
     /**
-     * §12.3's write rule, both halves: a derived declaration is computed on read and has nowhere
-     * to land a write, and the written value is typed by the declaration rather than by the spec.
-     *
-     * With no declaration to read there is no type either, so nothing is checked — the rule that
-     * refused the target has already said which of the two faults it is.
-     */
+ * write rule, both halves: a derived declaration is computed on read and has nowhere
+ * to land a write, and the written value is typed by the declaration rather than by the spec.
+ *
+ * With no declaration to read there is no type either, so nothing is checked — the rule that
+ * refused the target has already said which of the two faults it is.
+ */
     private fun checkWrittenValue(
         key: PropertyKey,
         actual: PropertyValue,
@@ -517,8 +511,7 @@ private class Walk(
                 mapOf("property" to key.value, "state" to decl.id.value),
             )
         }
-        // §12.1's external row is the host's to produce: the generated property is a getter, so a
-        // write that reached the emitter would be a file that does not compile.
+
         if (decl.external != null) {
             found += refusal(
                 at, event, DiagnosticCodes.ActionStateNotWritable,
@@ -530,13 +523,13 @@ private class Walk(
     }
 
     /**
-     * One element of the list the step's target names, against that list's own element type.
-     *
-     * The same derived refusal [checkWrittenValue] makes, because appending to or removing from
-     * a derived list writes it just the same. The shape's contract is the target being a list,
-     * so a target that is not one is refused before any element type exists — a Str state named
-     * by a `list.append` step is a document fault, not a value mismatch.
-     */
+ * One element of the list the step's target names, against that list's own element type.
+ *
+ * The same derived refusal [checkWrittenValue] makes, because appending to or removing from
+ * a derived list writes it just the same. The shape's contract is the target being a list,
+ * so a target that is not one is refused before any element type exists — a Str state named
+ * by a `list.append` step is a document fault, not a value mismatch.
+ */
     private fun checkElementValue(
         step: ActionStep,
         key: PropertyKey,
@@ -554,8 +547,7 @@ private class Walk(
                 mapOf("property" to key.value, "state" to decl.id.value),
             )
         }
-        // §12.1's external row is the host's to produce: the generated property is a getter, so a
-        // write that reached the emitter would be a file that does not compile.
+
         if (decl.external != null) {
             found += refusal(
                 at, event, DiagnosticCodes.ActionStateNotWritable,
@@ -576,12 +568,12 @@ private class Walk(
     }
 
     /**
-     * One argument against [typeRef], split the way pass 3 and pass 5 split a property: a
-     * constant is compared here, a computed one goes to the checker whose verdicts are §10.4's.
-     *
-     * So a value of the wrong type reports the same codes from a handler as from a property, and
-     * the message differs only in the word for the position.
-     */
+ * One argument against [typeRef], split the way pass 3 and pass 5 split a property: a
+ * constant is compared here, a computed one goes to the checker whose verdicts are.
+ *
+ * So a value of the wrong type reports the same codes from a handler as from a property, and
+ * the message differs only in the word for the position.
+ */
     private fun checkArgument(
         key: PropertyKey,
         actual: PropertyValue,
@@ -598,9 +590,9 @@ private class Walk(
     }
 
     /**
-     * A constant argument, with pass 3's two rules kept apart: a reference of the wrong kind is
-     * a kind error rather than a type one, which is what pass 4 reports for a property.
-     */
+ * A constant argument, with pass 3's two rules kept apart: a reference of the wrong kind is
+ * a kind error rather than a type one, which is what pass 4 reports for a property.
+ */
     private fun checkConstant(
         key: PropertyKey,
         value: Value,
@@ -625,10 +617,7 @@ private class Walk(
             )
             return
         }
-        // The kind answered the id; the shape is a question only the declaration can answer, and
-        // the pass holding the document is the one that asks it. §17.3 has one type row, so the
-        // code is the mismatch's and the message carries the field sets — the same split the
-        // enum-entry rule makes for a name that is not in its enum.
+
         val shape: Pair<String, String> = recordShape(typeRef, value) ?: return
         found += refusal(
             at, event, DiagnosticCodes.PropTypeMismatch,
@@ -638,20 +627,20 @@ private class Walk(
     }
 
     /**
-     * A record literal's fields against the declaration it names: both labels, or null when the
-     * literal is the declared shape.
-     *
-     * `ObjectValueKind` compares the `TypeId` and stops, because a kind has no declaration to
-     * read — so before this rule a `Value.Obj` with a field the model does not declare passed
-     * analysis and was refused later by the generator, and the interpreted app dropped the field
-     * instead of refusing it. Both directions are refused here: an extra field has nowhere to go
-     * and a missing one has no value to write.
-     *
-     * Two sources, the same pair [SchemaPass]'s `enumEntries` reads and for the same reason: a
-     * plugin's `ObjectTypeSpec` and the document's own `dataModels` are both declarations, and a
-     * literal must not be judged by which one answered. Null is "nothing to compare against" —
-     * a dangling id is the resolver's finding, not a shape one.
-     */
+ * A record literal's fields against the declaration it names: both labels, or null when the
+ * literal is the declared shape.
+ *
+ * `ObjectValueKind` compares the `TypeId` and stops, because a kind has no declaration to
+ * read — so before this rule a `Value.Obj` with a field the model does not declare passed
+ * analysis and was refused later by the generator, and the interpreted app dropped the field
+ * instead of refusing it. Both directions are refused here: an extra field has nowhere to go
+ * and a missing one has no value to write.
+ *
+ * Two sources, the same pair [SchemaPass]'s `enumEntries` reads and for the same reason: a
+ * plugin's `ObjectTypeSpec` and the document's own `dataModels` are both declarations, and a
+ * literal must not be judged by which one answered. Null is "nothing to compare against" —
+ * a dangling id is the resolver's finding, not a shape one.
+ */
     private fun recordShape(declared: TypeRef, value: Value): Pair<String, String>? {
         val id = (declared as? TypeRef.Object)?.id ?: return null
         val literal: Value.Obj = value as? Value.Obj ?: return null
@@ -668,13 +657,13 @@ private class Walk(
     }
 
     /**
-     * The handler's arguments, from the component's own `EventSpec` (§11.2), which is the only
-     * place one is introduced.
-     *
-     * A handler on an event the spec does not declare binds none, and that is not a finding here:
-     * no §17.3 row covers an unknown event, and every argument naming one is refused by the
-     * checker as unresolved rather than quietly given a type.
-     */
+ * The handler's arguments, from the component's own `EventSpec`, which is the only
+ * place one is introduced.
+ *
+ * A handler on an event the spec does not declare binds none, and that is not a finding here:
+ * no row covers an unknown event, and every argument naming one is refused by the
+ * checker as unresolved rather than quietly given a type.
+ */
     private fun eventArgs(event: EventKey): Map<String, TypeRef> {
         val declared = schema.components[node.type]?.events?.firstOrNull { it.key == event }
         return declared?.args?.associate { it.name to it.type } ?: emptyMap()

@@ -26,7 +26,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * The caller-side fold §6.2:537 hands the dirty-set factory: the ids a patch names, the
+ * The caller-side fold hands the dirty-set factory: the ids a patch names, the
  * placements its removals and moves vacate, and the record signal — folded from real
  * [PatchOp]s, which is the only place that can see both the patch and the model.
  *

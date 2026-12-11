@@ -14,11 +14,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The corpus reaches every shape §7.1 declares, and the awkward ones really occurred.
+ * The corpus reaches every shape declares, and the awkward ones really occurred.
  *
  * ### Why no table of expectations appears anywhere in this file
  *
- * Phase 9 shipped seven hand-written expectations that described a different document than the
+ * shipped seven hand-written expectations that described a different document than the
  * code produced. Every one was the same mistake: somebody wrote down what they expected, it did
  * not match, and the first reaction was to change the expectation rather than to ask why. A
  * seeded generator makes that mistake *impossible* here, because there is nothing to hand-write —
@@ -26,13 +26,13 @@ import kotlin.test.assertTrue
  *
  * Every assertion below therefore has one of two shapes:
  *
- *  * **Plan against document.** The generator declares what it did; this file checks the document
- *    agrees. `plan.componentUsage` against the node table, `plan.filledSlots` against the slots
- *    those nodes carry, `plan.instantiatedComponents` against the `doc.*` nodes in the table.
- *    A generator that lied, or a plan that drifted from the builder, fails here.
- *  * **Registry against corpus.** What the schema declares against what the corpus reached, both
- *    read off the registry rather than off a list in this file. A new `ComponentSpec` is covered
- *    the moment it is registered; deleting one from this file changes nothing.
+ * * **Plan against document.** The generator declares what it did; this file checks the document
+ * agrees. `plan.componentUsage` against the node table, `plan.filledSlots` against the slots
+ * those nodes carry, `plan.instantiatedComponents` against the `doc.*` nodes in the table.
+ * A generator that lied, or a plan that drifted from the builder, fails here.
+ * * **Registry against corpus.** What the schema declares against what the corpus reached, both
+ * read off the registry rather than off a list in this file. A new `ComponentSpec` is covered
+ * the moment it is registered; deleting one from this file changes nothing.
  *
  * There is no third shape, and in particular no row saying "seed 42 contains a `gen.Banner`",
  * because that is the row that broke seven times.
@@ -56,10 +56,7 @@ class DocumentGeneratorCoverageTest {
             val generated = generatedDocument(seed)
             val inTable = generated.document.nodes.ids().map { typeOf(generated, it) }
             for ((placed, planned) in generated.plan.componentUsage) {
-                // Written as a read and a write rather than `merge`, which is a `java.util.Map`
-                // default method as well as a common one and is on
-                // `NoJvmOnlyCollectionMembersTest`'s list for having compiled on desktop and
-                // failed on a target nobody here builds any more.
+
                 reached[placed] = (reached[placed] ?: 0) + planned
                 val actual = inTable.count { it == placed }
                 if (actual == planned) continue
@@ -92,8 +89,6 @@ class DocumentGeneratorCoverageTest {
             "${missing.size} declared slot shape(s) never reached: ${missing.joinToString(" | ")}",
         )
 
-        // §7.1's whole vocabulary, read off the two registries rather than typed out here: a new
-        // `Cardinality` entry or a new filter on a spec is covered the day it is declared.
         assertEquals(
             declaredSlotShapes().map { it.cardinality }.toSet(),
             reached.map { it.cardinality }.toSet(),
@@ -108,10 +103,7 @@ class DocumentGeneratorCoverageTest {
 
     @Test
     fun `an ExactlyOne slot that was written holds exactly one child`() {
-        // The case worth being pedantic about, and the one easiest to get wrong without this: an
-        // `ExactlyOne` slot left out of a node's `slots` map reads as present and empty, which the
-        // model accepts and `SchemaPass` refuses as `component.slot_cardinality`. "The corpus
-        // contains a Button" would not catch that; only counting the children does.
+
         val offenders = mutableListOf<String>()
         var checked = 0
 
@@ -141,10 +133,7 @@ class DocumentGeneratorCoverageTest {
 
     @Test
     fun `a child the slot admits is the child that is there`() {
-        // The filter half of `SchemaPass.checkSlots`, checked here rather than left to the validity
-        // test: a filter the generator quietly ignored would produce documents that are only valid
-        // because nothing had yet looked, and the failure it would cause is
-        // `component.child_not_allowed` on every node under that slot.
+
         val offenders = mutableListOf<String>()
 
         for (seed in seeds(COVERAGE_SEED_COUNT)) {
@@ -222,10 +211,7 @@ class DocumentGeneratorCoverageTest {
                 if (id in generated.document.components) continue
                 offenders += "seed $seed planned an instance of '$id' and never declared it"
             }
-            // `documentDeclIdOf` is the inverse `SchemaOverlay` gives the runtime and codegen, so
-            // reading a node's type back through it is what proves the node is an instance of a
-            // declaration this document has — which is the whole of §8.4's overlay contract, and
-            // the thing Phase 9 could not do from the editing side.
+
             for (nodeId in generated.document.nodes.ids()) {
                 val node = generated.document.nodes.require(nodeId)
                 val owner = documentDeclIdOf(node.type.value) ?: continue
@@ -266,8 +252,7 @@ class DocumentGeneratorCoverageTest {
             hostCalls += plan.hostCalls.size
             navigations += plan.navigations.size
             actions += plan.actions
-            // §13.1 and pass 4 both check that a navigation names a page the document declares;
-            // the plan is the cheap place to confirm it, and a mismatch here names its seed.
+
             for (target in plan.navigations) {
                 if (target in generated.document.pages) continue
                 dangling += "seed $seed planned a navigation to '$target', which it does not declare"
@@ -283,9 +268,6 @@ class DocumentGeneratorCoverageTest {
         assertTrue(dangling.isEmpty(), "${dangling.size} navigation(s) name no declared page:\n" +
             dangling.joinToString("\n"))
 
-        // §11.4's six, read off the registry rather than off a list here: a generator that
-        // stopped writing one of them fails this, and a seventh action added to the schema would
-        // have to be reached rather than being written into this file.
         assertEquals(
             generatorTestSchema.actions.all().map { it.id }.toSet(),
             actions,
@@ -322,11 +304,6 @@ class DocumentGeneratorCoverageTest {
                 "seed $seed produced ids the table does not hold",
             )
 
-            // §6.2's rule is that an id is never derived from a position. A counting generator
-            // would make `n_1..n_n` carry the construction order, and a round-trip test over them
-            // could not tell "the encoder preserved the ids" from "the encoder rebuilt the table in
-            // order". Every id here is a prefix plus drawn symbols, so no id in the corpus is a
-            // bare counter and the assertion is the whole claim.
             val counters = ids.map { it.value }.filter { SEQUENTIAL.matches(it) }
             assertTrue(
                 counters.isEmpty(),
@@ -334,10 +311,6 @@ class DocumentGeneratorCoverageTest {
             )
         }
     }
-
-    // -------------------------------------------------------------------------------------
-    // The two registries this file compares against, read rather than written out
-    // -------------------------------------------------------------------------------------
 
     private fun registeredComponents(): List<ComponentSpec> = generatorTestSchema.components.all()
 
@@ -349,14 +322,14 @@ class DocumentGeneratorCoverageTest {
         generated.plan.slotShapes.associateBy { it.slot to it.owner }
 
     /**
-     * Every slot shape the static schema declares.
-     *
-     * Only the static ones, and that is deliberate: a `doc.*` slot's shape comes from
-     * `SchemaOverlay.documentComponentSpec`, which synthesizes `Many` with no filter, so a
-     * document component cannot widen the vocabulary this test is measuring. A `SlotShape` for
-     * one still appears in `plan.slotShapes` — the generator records it — and it simply does not
-     * have to match a declaration here.
-     */
+ * Every slot shape the static schema declares.
+ *
+ * Only the static ones, and that is deliberate: a `doc.*` slot's shape comes from
+ * `SchemaOverlay.documentComponentSpec`, which synthesizes `Many` with no filter, so a
+ * document component cannot widen the vocabulary this test is measuring. A `SlotShape` for
+ * one still appears in `plan.slotShapes` — the generator records it — and it simply does not
+ * have to match a declaration here.
+ */
     private fun declaredSlotShapes(): List<SlotShape> = buildList {
         for (spec in registeredComponents()) {
             for (slot in spec.slots) add(SlotShape(spec.type, slot.name, slot.cardinality, slot.accepts))

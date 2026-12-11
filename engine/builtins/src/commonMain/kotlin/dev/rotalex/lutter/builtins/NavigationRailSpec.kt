@@ -21,7 +21,7 @@ import dev.rotalex.lutter.schema.component.componentSpec
  * They disagree on scope, and each spells its own: the items read through a `ColumnScope`, so
  * [content] provides [LayoutScopes.Column] and a gated modifier on an item resolves against the
  * rail's axis, and Compose's `header` lambda is a `ColumnScope` lambda too —
- * `header: @Composable (ColumnScope.() -> Unit)?` — so [header] provides the column as well:
+ * `header: @Composable (ColumnScope. -> Unit)?` — so [header] provides the column as well:
  * its receiver goes unused by a bare lambda, but a brand inside it is still drawn on the
  * rail's axis, which is the truth the slot records. `NavigationRail` is a stable M3 API, so
  * there is no opt-in to spell.

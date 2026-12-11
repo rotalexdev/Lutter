@@ -27,141 +27,11 @@ import dev.rotalex.lutter.schema.registry.RegistryBuilder
 import dev.rotalex.lutter.schema.types.IconSet
 import dev.rotalex.lutter.schema.types.TypeSpec
 
-// The codegen corpus: a schema the generator can emit from, one run's worth of output, and
-// the printer's rules restated as checks.
-//
-// ### Why this lives in the harness rather than in the consumer's test source set
-//
-// PLAN §36.2 wants `DeterminismTest` and `PermutationTest`, and both need three things at once:
-// the seeded document generator (this module), `:engine:codegen` for the files, and
-// `:engine:analysis` for the diagnostics a codegen call is handed.
-//
-// `:engine:codegen` cannot reach this module — `ModuleGraphRules.ALLOWED_IN_TESTS` has no line
-// for it, and adding one is a policy change that belongs to whoever owns the rules, not to a
-// work unit that needs a fixture. `:integration:generated-compile` is in the same position, which
-// is the gap Phase 10's own notes already recorded. This module is the one place the build has
-// already wired all three together: `build.gradle.kts` puts every engine module on its
-// `commonMainApi`, and `commonTest` therefore sees the generator and the codegen path with no
-// declared edge at all. So the tests live here and cost no change to the module graph. Moving
-// them to `:engine:codegen` later is a one-line move plus the `ALLOWED_IN_TESTS` line that makes
-// it legal.
-//
-// ### Why the schema filters the three intrinsic components
-//
-// `generatorSchema()` adds three components — `gen.SinglePanel`, `gen.Banner`, `gen.Probe` —
-// that declare `intrinsic()` emission with no emitter behind them. `CodegenCoverage.check` runs
-// from `KotlinGenerator`'s constructor and refuses a component whose intrinsic binding has a slot
-// or an event, because the engine-owned path writes a node's properties and has nowhere to put
-// either. `KotlinGenerator` therefore **throws** over that schema rather than refusing documents,
-// which means the schema has to be narrowed before a corpus can be generated at all.
-//
-// Narrowing it here rather than in the generator is the right division: those three exist to give
-// `DocumentGenerator` reach over `Cardinality.ZeroOrOne`, `ChildFilter.Only`, `ChildFilter.Except`
-// and the value shapes no builtin property uses. That is a real coverage argument for the
-// validity and round-trip suites, which never generate code, and a liability for this one.
-//
-// **What the filter costs, stated plainly.** A document this corpus builds can never contain a
-// `ZeroOrOne` slot, an `Only` or `Except` filter, a list, url, map, icon, document-object or
-// document-enum value, or a negative slot cardinality check. Every one of those is still covered
-// by `DocumentGeneratorCoverageTest` over the unfiltered schema, so no coverage claim is lost
-// overall — but this corpus does not exercise them, and a failure that only those shapes could
-// produce will not be found here.
-//
-// ### What the "event with no binding" rule filters now that the refusal is gone
-//
-// The rule above drops a component by **name**, and it can: three types, one failing mode, a
-// throw at construction. The one below cannot, and the difference is the reason it is written as
-// a predicate.
-//
-// **The class is: a component whose spec declares an event that its `CodegenBinding.ComposeCall`
-// does not bind.** It has no member left today, and that is the story of the branch that bound
-// the last one: `TextFieldSpec` declared `event(onValueChange)` and its compose call bound only
-// `param("value", …)`, which made `m3.TextField` the rule's one member — `ButtonSpec`, the only
-// other spec that declares an event at all, binds it as `event(onClick, "onClick")`. The
-// TextField binding now carries the event (`event(onValueChange, param = "onValueChange",
-// lambdaParams = listOf("value"))`), so the predicate filters nobody and the pool is nine.
-//
-// **The row's old premise is closed.** This ledger used to adjudicate the class as a real gap in
-// `:engine:codegen`: `KotlinGenerator`'s `unboundEvent` check refused every node of that type
-// carrying a handler, as `codegen.no_binding` and the message `Event 'onValueChange' has no
-// parameter to receive it`. That refusal is gone, and not as permissiveness — parity. The
-// interpreter runs such a handler nowhere: `TextFieldRenderer` passes an inert
-// `onValueChange = {}` and no runtime path dispatches a sequence the binding cannot receive, so
-// the emitter now leaves the same handler out of the call in silence, and a document carrying
-// one generates. The asymmetry the row below used to name — `CodegenCoverage.check`'s
-// `callProblem` validating only one direction of the spec/binding pair — is still there, but it
-// no longer leaves a class the engine refuses: the other direction now has an answer.
-//
-// **Why the rule stays now that it filters nobody.** The rule is written against a *class*, not
-// against `m3.TextField`, and the engine's specs are not a closed set this file wrote down: the
-// next spec that declares an event and binds none of it lands in [EmittableView.exclusions] the
-// moment it is registered, with its name on the ledger and `LargeDocumentTest` red. A rule that
-// filters nobody today is the same accountability a rule that filters one did; a name written
-// where the rule's sentence is would only say what yesterday's schema said.
-//
-// [CorpusExclusion.EventWithoutBinding] stays in the enum for the same reason — it is the
-// reason the rule's future member will carry in the map `LargeDocumentTest` asserts on.
-//
-// **Why a rule and not a second name.** Three reasons, and only the third is about style.
-//
-//   * A name list is a filter that grows by one entry per defect, and the next defect is found
-//     by whoever hits it. A rule catches the same defect on any component, including a builtin
-//     added after this was written, without anyone remembering to come back here.
-//   * A rule is harder to get wrong than it looks: it is one `none` over two declarations, and
-//     it is checked against the same two lists `CodegenCoverage` reads.
-//   * A rule can change the corpus **on its own**, which is the whole risk. `EmittableView`
-//     therefore records what it removed in [EmittableView.exclusions] and `LargeDocumentTest`
-//     asserts that record is exactly the types this file's ledger names. Excluding by name
-//     needs no such check, because a name list only changes when a person edits it; a predicate
-//     can widen
-//     silently the next time the schema gains a component, and a benchmark that quietly stopped
-//     testing something is worse than a red one.
-//
-// **What the corpus still covers, stated plainly.** The pool is nine components — `core.Column`,
-// `core.Row`, `core.Box`, `core.Spacer`, `core.SlotOutlet`, `m3.Text`, `m3.Button`, `m3.Card`,
-// `m3.TextField` — and between them they cover every path the schema has that still works: value
-// parameters, a `ValueEmit.Cases` arrival pattern on both layouts, a trailing slot lambda, an
-// `Intrinsic` component and the `doc.*` document instances, plus the whole §31.2 modifier set and
-// all six §11.4 actions. The ninth is `m3.TextField`: its binding now carries the event,
-// which is what widened the pool. `LargeDocumentTest` pins
-// the size of the composed document this runs over and names what is missing from it, so §29's
-// codegen row finally measures codegen instead of a refusal — and the reader of that row can see
-// how much of the schema it covers.
-//
-// **And the honest half is the reach the pool's ninth bought, plus the gap that remains.** A
-// handler's conditional is filled from the event the handler belongs to (`boolExpression`'s
-// argument arm), and the rule is what used to keep every event-arg carrier out of the pool — so
-// `RefTarget.EventArg` reached nothing this corpus generated. The rule now filters nobody and
-// the pool is nine, so a `m3.TextField` handler's `value: Str` argument can be drawn and
-// `RefTarget.EventArg` is read by codegen again through that draw. What this corpus still
-// cannot reach: `gen.Probe`, whose `probeValue` argument lives on an intrinsic spec the corpus
-// excludes for its own reason, and event arguments typed beyond `Str`, whose comparisons
-// `boolExpression` does not write. That is narrower than the row's old loss — a handler that
-// receives its own declared argument is now a shape the corpus mints, which is the reason the
-// filter ever mattered.
-//
-// ### What a refusal is an outcome and not a gap
-//
-// `KotlinGenerator` answers a document it cannot emit with empty files and a diagnostic, never a
-// throw. A document can refuse for reasons that have nothing to do with determinism — a
-// typography token naming a role this engine does not spell is one — so an outcome carries both
-// halves and a test compares whichever of them it has. Two runs that both refuse have to refuse
-// *identically*, which is itself a determinism claim and would otherwise go unchecked.
-//
-// The census in `DeterminismTest` is what stops the rest from passing over a corpus of nothing.
-//
-// ### Who uses this today
-//
-// Two suites: `DeterminismTest` and `PermutationTest`. It is written for the next one rather than
-// for those two — every helper takes a `UiDocument` and a seed, which is all a caller that did not
-// get its document from `DocumentGenerator` has. The one thing this file owns and neither suite
-// does is the filtered schema, and `codegenCorpusView` is the whole of that.
-
 /**
  * The schema the codegen corpus is generated and analysed against.
  *
  * One instance rather than a call per seed, for the reason `GeneratorFixtures.kt` gives: the
- * registry is immutable, and `Registry.all()` hands back a copy, so a caller cannot reach through
+ * registry is immutable, and `Registry.all` hands back a copy, so a caller cannot reach through
  * this one either. Building it once is what makes "two independent runs" cost two generators
  * rather than two schemas.
  *
@@ -184,22 +54,22 @@ internal val codegenCorpusView: EmittableView =
 internal enum class CorpusExclusion(val reason: String) {
 
     /**
-     * An `Intrinsic` spec carrying a slot or an event, which `CodegenCoverage.intrinsicProblem`
-     * refuses — so `KotlinGenerator` **throws at construction** rather than refusing a document.
-     */
+ * An `Intrinsic` spec carrying a slot or an event, which `CodegenCoverage.intrinsicProblem`
+ * refuses — so `KotlinGenerator` **throws at construction** rather than refusing a document.
+ */
     IntrinsicWithoutEmitter(
         "declares intrinsic() emission with a slot or an event and no emitter behind it, " +
             "which CodegenCoverage refuses when the generator is constructed",
     ),
 
     /**
-     * A `ComposeCall` spec declaring an event the binding does not bind. Codegen used to refuse
-     * that per node at document time as `codegen.no_binding`, which was the ledger's own grounds;
-     * the emitter now leaves the unbound handler out of the call, the same no-op the interpreter
-     * runs it as. The class's last member left the pool when `m3.TextField`'s binding gained the
-     * event, so this row sits empty today — the reason it carries into the map a future member
-     * will bring, still recording scope and not a refusal.
-     */
+ * A `ComposeCall` spec declaring an event the binding does not bind. Codegen used to refuse
+ * that per node at document time as `codegen.no_binding`, which was the ledger's own grounds;
+ * the emitter now leaves the unbound handler out of the call, the same no-op the interpreter
+ * runs it as. The class's last member left the pool when `m3.TextField`'s binding gained the
+ * event, so this row sits empty today — the reason it carries into the map a future member
+ * will bring, still recording scope and not a refusal.
+ */
     EventWithoutBinding(
         "declares an event its compose call does not bind. Codegen used to refuse every node " +
             "carrying a handler for it and no longer does — the emitter drops the unbound " +
@@ -232,9 +102,9 @@ internal fun declaresEventNoBindingCanReceive(spec: ComponentSpec): Boolean {
 internal const val CORPUS_BASE_PACKAGE: String = "com.example.corpus"
 
 /**
- * §16.3's header, restated here so the check does not have to reach into the generator.
+ * header, restated here so the check does not have to reach into the generator.
  *
- * `KotlinGenerator.headerText()` writes the same string and holds no constant for it, so this is
+ * `KotlinGenerator.headerText` writes the same string and holds no constant for it, so this is
  * a second copy in a test rather than a single source. The failure mode of that is bounded: if
  * the header changes, every file this corpus emits fails `every emitted file is a well-formed
  * source file` with the header named, which is a one-line fix in the test and not a silent
@@ -250,7 +120,7 @@ internal class CorpusFile(val path: String, val content: String)
  *
  * Everything a determinism claim is made about, in the order it is produced: the canonical bytes,
  * what analysis said, what codegen said, and what codegen wrote. [planned] is the engine's own
- * §16.5 file list, kept so the layout can be checked against the planner rather than against a
+ * file list, kept so the layout can be checked against the planner rather than against a
  * list written out in a test.
  *
  * [codegenDiagnostics] is what **codegen** added, with the analysis findings already reported in
@@ -300,7 +170,7 @@ internal fun outcomeOf(seed: Long): CorpusOutcome =
  * were every member read off the wrong receiver.
  *
  * The input is the document; [seed] is a label for the failure message, which is all it ever was.
- * Nothing in [CorpusOutcome] reads the generator's `GenerationPlan`: `planned` is §16.5's own
+ * Nothing in [CorpusOutcome] reads the generator's `GenerationPlan`: `planned` is own
  * `planDocument`, which is the thing the layout is checked against either way.
  *
  * ### Why nothing is reused
@@ -394,7 +264,7 @@ internal fun firstByteDifference(left: ByteArray, right: ByteArray): String {
 }
 
 /**
- * Every way one emitted file breaks a §16.3 or §16.5 rule, as text. Empty when it breaks none.
+ * Every way one emitted file breaks a or rule, as text. Empty when it breaks none.
  *
  * Returned as a list rather than asserted inline so that one run reports every violation it found
  * instead of the first, which matters here more than usual: the rules are independent, and a file
@@ -405,8 +275,8 @@ internal fun firstByteDifference(left: ByteArray, right: ByteArray): String {
  * It reads the bytes, so it sees anything expressible *in* them: a CR, a missing newline, an
  * unsorted import, an exponent. It cannot see anything expressible only in **how** they were
  * produced — a generator that reached `Random.Default` and happened to draw the same twice, or a
- * `Double.toString()` that a different platform spells differently and a different platform never
- * runs. Those are the halves of §36.2's claim that a byte-level check is structurally unable to
+ * `Double.toString` that a different platform spells differently and a different platform never
+ * runs. Those are the halves of claim that a byte-level check is structurally unable to
  * reach, and they are what `DeterminismTest`'s other cases and the committed golden of a later
  * work unit are for.
  */
@@ -421,7 +291,7 @@ internal fun formattingViolations(outcome: CorpusOutcome): List<String> {
     return violations
 }
 
-/** §16.5's paths: relative, `/`-separated, and nothing a Windows or a shell would rewrite. */
+/** paths: relative, `/`-separated, and nothing a Windows or a shell would rewrite. */
 private fun pathViolations(file: CorpusFile): List<String> {
     val violations = mutableListOf<String>()
     if (file.path.contains("\\")) {
@@ -435,7 +305,7 @@ private fun pathViolations(file: CorpusFile): List<String> {
 /**
  * The printer's own rules, restated.
  *
- * Every one of these is a rule §16.3 or §16.4 states and `KtPrinter` implements; none of them is
+ * Every one of these is a rule or states and `KtPrinter` implements; none of them is
  * read back out of `KtPrinter`, because a check that shares the implementation's data shares its
  * bugs. The point of the file is that these lines are what the plan says, and a reader can check
  * them against the plan without running anything.
@@ -454,12 +324,8 @@ private fun contentViolations(file: CorpusFile, outcome: CorpusOutcome): List<St
     if (!content.endsWith("\n")) violations += "'${file.path}' does not end in a newline"
     if (content.endsWith("\n\n")) violations += "'${file.path}' ends in more than one newline"
 
-    // The trailing newline leaves one empty tail, which is not a line.
     val lines = content.split('\n').dropLast(1)
 
-    // The header, package and import rules are source rules. Data files such as
-    // `theme/tokens.json` still owe the text rules above, but they have no Kotlin
-    // package or import block for the printer rules below to judge.
     if (!file.path.endsWith(".kt")) return violations
 
     if (lines.firstOrNull() != CORPUS_HEADER) {
@@ -472,8 +338,6 @@ private fun contentViolations(file: CorpusFile, outcome: CorpusOutcome): List<St
     }
     if (lines.getOrNull(2) != "") violations += "'${file.path}' has no blank line after the package line"
 
-    // The import block is the run of lines straight after that blank, and nothing else: a
-    // declaration can never begin with the keyword, so the run is exactly the imports.
     val imports = lines.drop(3).takeWhile { it.startsWith("import ") }
     if (imports.isNotEmpty() && lines.getOrNull(3 + imports.size) != "") {
         violations += "'${file.path}' has no blank line after its import block"
@@ -483,11 +347,11 @@ private fun contentViolations(file: CorpusFile, outcome: CorpusOutcome): List<St
 }
 
 /**
- * §16.4's import rules: no wildcards, no duplicates, no default package, nothing of the file's
+ * import rules: no wildcards, no duplicates, no default package, nothing of the file's
  * own package, plain before aliased, each group sorted.
  *
  * The last two are restated rather than merely asserted to be sorted, because "sorted" alone does
- * not say *which* sort: `KtPrinter` returns `plain.sorted() + aliased.sorted()`, so an aliased
+ * not say *which* sort: `KtPrinter` returns `plain.sorted + aliased.sorted`, so an aliased
  * import that sorts before a plain one is still a violation. Rebuilding the expected list and
  * comparing is the only way to see that.
  */
@@ -520,16 +384,16 @@ private fun importViolations(file: CorpusFile, imports: List<String>, declaredPa
  *
  * ### What this row can and cannot reach
  *
- * PLAN §5.4's canonical formatter assembles a number's text from a scaled integer and never
- * reaches `Float.toString()` or `Double.toString()`, and `CanonicalNumbers.kt` says exactly why:
+ * canonical formatter assembles a number's text from a scaled integer and never
+ * reaches `Float.toString` or `Double.toString`, and `CanonicalNumbers.kt` says exactly why:
  * the JVM delegates to `java.lang.Double.toString`, whose algorithm JDK 19 changed, and
  * Kotlin/Native, JS and Wasm each carry their own. A document format cannot rest on that.
  *
  * `LiteralPrinter.floatText` used to be the other end of that rule and to break it: it spelled a
- * number with `Double.toString()` and appended `".0"` when the result had no fractional part, so
+ * number with `Double.toString` and appended `".0"` when the result had no fractional part, so
  * a `Value.Dp(0.0001f)` emitted `1.0E-4.dp` — a `Double` literal, where `.dp` is declared on
  * `Float` and `Int`, so the file did not compile in the consumer's tree — and a `Value.Dp(0.1f)`
- * emitted `0.10000000149011612.dp`, the widened spelling §18 refuses to write. It now goes
+ * emitted `0.10000000149011612.dp`, the widened spelling refuses to write. It now goes
  * through `fixedDecimalText` and trims to the last non-zero digit, so codegen reaches the same
  * canonical arithmetic the model does.
  *
@@ -586,7 +450,7 @@ internal fun nonCanonicalNumbers(outcome: CorpusOutcome): List<String> {
  *
  * So the filter reports itself. [exclusions] is computed from the same pass that builds
  * [components], and `LargeDocumentTest` asserts it is exactly the four types it expects. A
- * fifth is not a failure of taste, it is the signal that §29's numbers have stopped meaning what
+ * fifth is not a failure of taste, it is the signal that numbers have stopped meaning what
  * the file KDoc says they mean, and it is better as a red test than as a faster benchmark.
  */
 internal class EmittableView(

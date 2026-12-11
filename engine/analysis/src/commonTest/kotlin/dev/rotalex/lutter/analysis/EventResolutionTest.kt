@@ -29,9 +29,6 @@ import kotlin.test.assertNotNull
  */
 class EventResolutionTest {
 
-    // `actionSchema()` rather than `testSchema()`: pass 6 refuses a step whose action no schema
-    // registers, so a document carrying handlers needs the ids they name. `ui.showSnackbar` and
-    // `nav.back` stand in for what these steps are — anything registered takes an empty step.
     private val analyzer: Analyzer<ActionSpec, String, String> = Analyzer(actionSchema())
     private val home: PageId = PageId("p_home")
     private val click: EventKey = EventKey("onClick")
@@ -107,9 +104,9 @@ class EventResolutionTest {
     }
 
     /**
-     * The default the codegen and runtime fixtures are built on: a node assembled by hand with
-     * no handler reads as none, and `copy` attaches one afterwards.
-     */
+ * The default the codegen and runtime fixtures are built on: a node assembled by hand with
+ * no handler reads as none, and `copy` attaches one afterwards.
+ */
     @Test
     fun `a hand built node has no handler until one is attached`() {
         val bare = ResolvedNode(NodeId("n_1"), LinkType, emptyMap(), emptyList(), emptyMap(), emptySet())

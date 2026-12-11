@@ -18,7 +18,7 @@ import dev.rotalex.lutter.schema.component.componentSpec
  * a second path to one decision. The three slots are declared in argument order with the body
  * last, so the generated call's trailing lambda is the content — the same last-slot rule a
  * document component's own emission follows. None of the three provides a scope: Compose's
- * `Scaffold` lambdas carry no receiver (`topBar` and `fab` are `() -> Unit`, and the content
+ * `Scaffold` lambdas carry no receiver (`topBar` and `fab` are ` -> Unit`, and the content
  * lambda takes `PaddingValues` as a *parameter*, not a receiver), so unlike `Card`'s
  * `ColumnScope` there is no scope handle to open and none to read inside. V1 ignores that
  * `PaddingValues` — the document cannot ask for the insets yet, which is the one thing the slot
@@ -42,9 +42,7 @@ public object ScaffoldSpec {
         slot(content)
         composeCall(KotlinSymbol("androidx.compose.material3", "Scaffold")) {
             slot("topBar", LambdaTarget.NamedParam("topBar"))
-            // The document slot is `fab`; Compose's parameter is the longer
-            // `floatingActionButton`, so the lambda target spells the call's label and the
-            // document keeps the shorter name.
+
             slot("fab", LambdaTarget.NamedParam("floatingActionButton"))
             slot("content", LambdaTarget.Trailing)
         }

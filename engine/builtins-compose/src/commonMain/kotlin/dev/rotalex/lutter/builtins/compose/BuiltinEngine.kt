@@ -61,11 +61,11 @@ public object BuiltinEngine {
     ): AnalysisResult = Analyzer(schema).analyze(document)
 
     /**
-     * The document lowered, or a refusal naming why.
-     *
-     * For the caller that renders: a finding about a page is a blank window, so it belongs in
-     * the failure a window cannot open with rather than on the screen it opens with.
-     */
+ * The document lowered, or a refusal naming why.
+ *
+ * For the caller that renders: a finding about a page is a blank window, so it belongs in
+ * the failure a window cannot open with rather than on the screen it opens with.
+ */
     public fun resolve(
         schema: Schema<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec>,
         document: UiDocument,

@@ -10,7 +10,7 @@ import dev.rotalex.lutter.schema.SchemaView
 /**
  * A component's static contract: identity, editor metadata, typed surface and codegen.
  *
- * PLAN §7.1 field for field. A plain class, as the plan spells it: specs are filed by key
+ * field for field. A plain class, as the plan spells it: specs are filed by key
  * and never compared structurally, so data-class equality would promise what nothing uses.
  */
 public class ComponentSpec(

@@ -19,7 +19,7 @@ internal object TextFieldRenderer : ComponentRenderer {
         val props = scope.props(node)
         TextField(
             value = props[TextFieldSpec.value] ?: "",
-            // Inert: the engine holds no state to write to until Phase 6, so an edit goes nowhere.
+
             onValueChange = { },
             modifier = scope.modifierFor(node),
         )

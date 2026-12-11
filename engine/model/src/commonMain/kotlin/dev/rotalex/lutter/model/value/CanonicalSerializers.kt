@@ -10,7 +10,7 @@ import kotlinx.serialization.json.JsonEncoder
 import kotlinx.serialization.json.JsonUnquotedLiteral
 
 /**
- * The serializers that make PLAN §5.4 rule D1 true on the wire.
+ * The serializers that make rule D1 true on the wire.
  *
  * Both are referenced by the `Value` union as `@Serializable(CanonicalFloat::class)` and
  * `@Serializable(CanonicalDouble::class)`, which is why they are classes with a no-argument
@@ -21,10 +21,10 @@ import kotlinx.serialization.json.JsonUnquotedLiteral
  *
  * The JSON branch never calls `Encoder.encodeFloat` or `Encoder.encodeDouble`. Not as a
  * shortcut, not because the value has already been canonicalized — because the JSON encoder
- * writes `writer.write(value.toString())` for a floating-point value, and `toString()` is the
+ * writes `writer.write(value.toString)` for a floating-point value, and `toString` is the
  * platform-dependent formatting this whole design exists to avoid. The text is correct by the
  * time it leaves `canonicalText`, and calling `encodeDouble` would hand it to a function
- * that discards it and substitutes `Double.toString()`.
+ * that discards it and substitutes `Double.toString`.
  *
  * Writing text into a JSON document without quoting it is not something `Encoder` offers, so
  * the text goes in as an unquoted literal through [JsonEncoder.encodeJsonElement]. That is
@@ -46,12 +46,8 @@ import kotlinx.serialization.json.JsonUnquotedLiteral
  * therefore accept exactly the same documents, which is what lets the round-trip tests
  * compare the canonical JSON bytes produced from either.
  *
- * @see canonicalize for the canonical form itself, and for why `toString()` is refused.
+ * @see canonicalize for the canonical form itself, and for why `toString` is refused.
  */
-
-// ---------------------------------------------------------------------------------------
-// Writing
-// ---------------------------------------------------------------------------------------
 
 /**
  * Writes [text] into a JSON document as a bare literal rather than a quoted string, or [value]
@@ -80,19 +76,15 @@ private fun writeCanonical(encoder: Encoder, text: String, value: Double) {
     }
 }
 
-// ---------------------------------------------------------------------------------------
-// The serializers
-// ---------------------------------------------------------------------------------------
-
 /**
  * Writes a `Float` in canonical form, and reads one back canonicalized.
  *
- * Backs `Value.Float32`, `Value.Dp` and `Value.Sp` in PLAN §5.4.
+ * Backs `Value.Float32`, `Value.Dp` and `Value.Sp` in.
  *
  * ```kotlin
  * @Serializable
  * @SerialName("dp")
- * public data class Dp(@Serializable(CanonicalFloat::class) public val v: Float) : Value
+ * public data class Dp(@Serializable(CanonicalFloat::class) public val v: Float): Value
  * ```
  */
 public class CanonicalFloat : KSerializer<Float> {
@@ -113,7 +105,7 @@ public class CanonicalFloat : KSerializer<Float> {
 /**
  * Writes a `Double` in canonical form, and reads one back canonicalized.
  *
- * Backs `Value.Float64` in PLAN §5.4. The same rules as [CanonicalFloat], and the same
+ * Backs `Value.Float64` in. The same rules as [CanonicalFloat], and the same
  * refusal of a magnitude outside [MAX_CANONICAL_MAGNITUDE] — the two differ in what they can
  * hold, not in what they are allowed to write.
  */

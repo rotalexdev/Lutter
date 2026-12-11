@@ -22,8 +22,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * §15.3's store: one `mutableStateOf` per slot, a write the next read sees, and no slot at all
- * for a declaration §12.1 computes on read.
+ * store: one `mutableStateOf` per slot, a write the next read sees, and no slot at all
+ * for a declaration computes on read.
  */
 class SnapshotStateStoreTest {
 

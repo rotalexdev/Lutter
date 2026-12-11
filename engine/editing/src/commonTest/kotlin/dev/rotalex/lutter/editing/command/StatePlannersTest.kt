@@ -20,13 +20,13 @@ import kotlin.test.assertTrue
  * proves one put and one remove apply and invert. Neither can say what this file says, and each
  * case below is one of the two rules the round-trip row is silent about:
  *
- *  * **An existing id is replaced where it stands.** The editor's whole editing model is
- *    "read the declaration, copy the field, write it back", so a put that appended instead of
- *    replacing would turn every keystroke in the state panel into a second declaration with the
- *    same name — refused by the sibling rule, and the panel's second edit would never apply.
- *  * **The sibling rule ignores the declaration being written.** A rename to a *different*
- *    sibling's name is refused; a write whose name equals its own is a no-op on that field and
- *    has to be allowed, or the panel could never rewrite a declaration without changing it.
+ * * **An existing id is replaced where it stands.** The editor's whole editing model is
+ * "read the declaration, copy the field, write it back", so a put that appended instead of
+ * replacing would turn every keystroke in the state panel into a second declaration with the
+ * same name — refused by the sibling rule, and the panel's second edit would never apply.
+ * * **The sibling rule ignores the declaration being written.** A rename to a *different*
+ * sibling's name is refused; a write whose name equals its own is a no-op on that field and
+ * has to be allowed, or the panel could never rewrite a declaration without changing it.
  */
 class StatePlannersTest {
 
@@ -89,8 +89,7 @@ class StatePlannersTest {
 
     @Test
     fun `a put refuses an id an app state holds`() {
-        // The analysis pass resolves app state first, so the page declaration would shadow it
-        // rather than collide. Nothing would report the shadow; the planner is the only witness.
+
         val before = stateDocument(listOf(countDecl()), appState = listOf(StateDecl(
             id = COUNT_ID,
             name = "count",

@@ -10,7 +10,7 @@ import dev.rotalex.lutter.model.ids.StateId
 import dev.rotalex.lutter.model.value.Value
 
 /**
- * The expression half of the document DSL (Phase 29): builders over `Expr` so a
+ * The expression half of the document DSL: builders over `Expr` so a
  * declaration reads as the expression it is, instead of nested constructor calls.
  *
  * D42's rule still holds — DSL for declarations, builder for protocols — and an
@@ -18,7 +18,7 @@ import dev.rotalex.lutter.model.value.Value
  * read by every pass. These functions construct exactly the sealed variants they
  * name and nothing else; there is no precedence machinery of its own (Kotlin's
  * operator precedence applies, because infix functions are ordinary calls), and
- * no validation: the model holds shapes, analysis holds rules (§10.4's types are
+ * no validation: the model holds shapes, analysis holds rules (types are
  * analysis's to check, here as everywhere).
  *
  * Every builder here is a spelling of a constructor that already exists on
@@ -56,10 +56,10 @@ public fun eventArg(name: String): Expr = Expr.Ref(RefTarget.EventArg(name))
 /** A read of an iteration variable, by name. */
 public fun itemOf(name: String): Expr = Expr.Ref(RefTarget.Item(name))
 
-/** A field read: `user.name()` builds `Member(user, "name")`. */
+/** A field read: `user.name` builds `Member(user, "name")`. */
 public fun Expr.member(name: String, safe: Boolean = false): Expr = Expr.Member(this, name, safe)
 
-/** A safe field read: `user?.name()` builds `Member(user, "name", safe = true)`. */
+/** A safe field read: `user?.name` builds `Member(user, "name", safe = true)`. */
 public fun Expr.memberSafe(name: String): Expr = Expr.Member(this, name, safe = true)
 
 /** A call into the function registry: `callOf("str.trim", text)`. */
@@ -86,7 +86,7 @@ public infix fun Expr.times(other: Expr): Expr = Expr.Binary(BinaryOp.Mul, this,
 /** `a == b`. */
 public infix fun Expr.eq(other: Expr): Expr = Expr.Binary(BinaryOp.Eq, this, other)
 
-/** `a != b`. */
+/** `a!= b`. */
 public infix fun Expr.neq(other: Expr): Expr = Expr.Binary(BinaryOp.Neq, this, other)
 
 /** `a < b`. */
@@ -107,7 +107,7 @@ public infix fun Expr.and(other: Expr): Expr = Expr.Binary(BinaryOp.And, this, o
 /** `a || b` (short-circuiting in both backends). */
 public infix fun Expr.or(other: Expr): Expr = Expr.Binary(BinaryOp.Or, this, other)
 
-/** A conditional: `iff(count gt constOf(0), yes, no)`. Both branches are mandatory (§10.2). */
+/** A conditional: `iff(count gt constOf(0), yes, no)`. Both branches are mandatory. */
 public fun iff(cond: Expr, then: Expr, otherwise: Expr): Expr = Expr.If(cond, then, otherwise)
 
 /** A list literal: `listOfExpr(a, b)`. */
@@ -117,6 +117,6 @@ public fun listOfExpr(vararg items: Expr): Expr = Expr.ListLiteral(items.toList(
  * String interpolation over parts: `template("Hello, ", user.member("name"))`.
  *
  * Parts may be string literals or any expression; analysis checks their types
- * (§10.4), the same as every other shape here.
+ *, the same as every other shape here.
  */
 public fun template(vararg parts: Expr): Expr = Expr.Template(parts.toList())

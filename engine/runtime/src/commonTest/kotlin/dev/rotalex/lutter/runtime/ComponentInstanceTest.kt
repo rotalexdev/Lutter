@@ -48,7 +48,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 
 /**
- * §5.7's instantiation, asserted at the seam that decides it.
+ * instantiation, asserted at the seam that decides it.
  *
  * `DefaultRenderScope.expand` answers every question about the *document* — which declaration,
  * whether it exists, whether it is already open, what its params bind to — and it is not
@@ -94,17 +94,13 @@ class ComponentInstanceTest {
         val filled = leaf("n_body", "body")
         val expanded = assertNotNull(scope().expand(instance(slots = mapOf(content to listOf(filled)))))
 
-        // Null in a page's own tree, which is what keeps an outlet written outside a component
-        // body from drawing whatever the page happens to hold.
         assertNull(scope().instance)
         assertSame(filled, expanded.scope.instance?.slots?.get(content)?.single())
     }
 
     @Test
     fun `a component that instantiates itself reports and expands to nothing`() {
-        // Pass 1's cycle check walks nodes and `n_recursion` is not a descendant of `n_outer`: a
-        // declaration's body is a separate tree that the tree instantiating it merely names, so
-        // the document is structurally clean and the expansion would never end.
+
         val recursing = instance(id = NodeId("n_recursion"))
         val scope = scope(declarations = mapOf(decl to columnOf("n_decl_root", listOf(recursing))))
         val outer = assertNotNull(scope.expand(instance(id = NodeId("n_outer"))))
@@ -128,8 +124,7 @@ class ComponentInstanceTest {
 
     @Test
     fun `a type that names no document component reports rather than drawing nothing`() {
-        // What `RenderNode` hands over on a registry miss, so this is the answer for every miss
-        // that is not an instance — the case a blank column used to hide.
+
         assertNull(scope().expand(leaf("n_leaf", "hello")))
         assertEquals(
             "No renderer for 'm3.Text' and it names no document component",
@@ -145,7 +140,7 @@ class ComponentInstanceTest {
 
         // §5.5 makes composition the whole of a document component, so an instance carries a
         // modifier where a wrapping call would take one. It belongs on the body's root, because
-        // that is the node a caller would have wrapped had the component not existed.
+
         assertNotSame(Modifier, expanded.scope.modifierFor(expanded.root))
         val heading = expanded.root.slots.getValue(children).single()
         assertSame(Modifier, expanded.scope.modifierFor(heading))
@@ -155,8 +150,7 @@ class ComponentInstanceTest {
     @Test
     fun `a body reading a param the instance did not bind refuses rather than reading the page's`() {
         // §5.5 makes a declaration's params its whole input surface. Without `InstanceScope` in
-        // front, this read lands on `ScreenEvalScope`, which holds the page's params and would
-        // answer with whatever the page happened to name the same thing.
+
         val scope = InstanceScope(
             MapEvalScope(MapStateStore(), mapOf(labelName to Value.Str("page"))),
             mapOf(ParamName("title") to Value.Str("instance")),
@@ -166,10 +160,6 @@ class ComponentInstanceTest {
         val failure = assertFailsWith<IllegalStateException> { scope.read(RefTarget.Param(labelName)) }
         assertTrue(failure.message?.contains("whole input surface") == true, failure.message)
     }
-
-    // -------------------------------------------------------------------------------------
-    // Nodes
-    // -------------------------------------------------------------------------------------
 
     /** `m3.Text` reading its text from the declaration's `label` param, as pass 7 lowers it. */
     private fun heading(id: String): ResolvedNode {
@@ -232,17 +222,13 @@ class ComponentInstanceTest {
     private fun constant(key: PropertyKey, value: Value): ResolvedProp =
         ResolvedProp(key, PropertyValue.Const(value), PropOrigin.Specified, null)
 
-    // -------------------------------------------------------------------------------------
-    // Scope
-    // -------------------------------------------------------------------------------------
-
     /**
-     * A screen's scope: the same one `UiScreen` builds, with [declarations] handed over.
-     *
-     * Positional because `DefaultRenderScope` puts `declarations` after `actionEnv`, so a trailing
-     * lambda is no longer available and named arguments are not either — the last eight are the
-     * constructor's, and this test is where they are read.
-     */
+ * A screen's scope: the same one `UiScreen` builds, with [declarations] handed over.
+ *
+ * Positional because `DefaultRenderScope` puts `declarations` after `actionEnv`, so a trailing
+ * lambda is no longer available and named arguments are not either — the last eight are the
+ * constructor's, and this test is where they are read.
+ */
     private fun scope(
         declarations: Map<ComponentDeclId, ResolvedNode> =
             mapOf(decl to columnOf("n_decl_root", listOf(heading("n_heading")))),

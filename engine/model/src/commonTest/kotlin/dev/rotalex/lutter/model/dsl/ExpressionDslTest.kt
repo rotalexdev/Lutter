@@ -12,7 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Phase 29 DSL slice: every builder is a spelling of the constructor it names, so a
+ * DSL slice: every builder is a spelling of the constructor it names, so a
  * document built through the DSL is the document built by hand — the same claim
  * `DslEqualsJsonTest` makes for declarations, pinned here per expression shape.
  */

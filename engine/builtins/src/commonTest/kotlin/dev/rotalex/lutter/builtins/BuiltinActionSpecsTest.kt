@@ -20,14 +20,14 @@ import kotlin.test.assertIs
 import kotlin.test.assertSame
 
 /**
- * §11.4's six MVP actions plus §12:964's wave-two five: the key set, the shapes §11.2 and §13.1
+ * six MVP actions plus wave-two five: the key set, the shapes and
  * spell, and the registrar.
  *
  * **The handler gate is `CoverageTests` in `:engine:builtins-compose`:** it pairs every
  * registered action with the handler `IntrinsicHandlers` builds, the check this file's shape
  * suggested once became real there.
  *
- * Every assertion below is a claim PLAN makes, read back through the registry.
+ * Every assertion below is a claim makes, read back through the registry.
  */
 class BuiltinActionSpecsTest {
 
@@ -78,11 +78,6 @@ class BuiltinActionSpecsTest {
     fun `the typed arguments are the condition, the callee, the page and the presentation pair`() {
         val declared = schema.actions.all().flatMap { spec -> spec.params.map { it.key to spec.id } }
 
-        // The page and the condition are the plan's own examples; a callee is a string because the
-        // declaration behind it is one and nothing more constrains it, and a message is a string
-        // because that is all a type can say about text. The other ids declare none: `nav.back`
-        // takes nothing, and the state and list actions' two keys are shapes rather than types,
-        // asserted below. Registry order is the keys' string form, so this is sorted by action id.
         assertEquals(
             listOf(
                 PropertyKey("cond") to ActionId("flow.if"),
@@ -143,7 +138,7 @@ class BuiltinActionSpecsTest {
         val positional = rules.single { it.shape is ArgShape.Positional }
         assertEquals(PropertyKey("args"), positional.key)
         assertEquals(ArgShape.Positional(PropertyKey("name")), positional.shape)
-        // D47's bindings ride beside it, each naming a state the call writes.
+
         val stateRefs = rules.filter { it.shape == ArgShape.StateRef }.map { it.key }
         assertEquals(
             listOf(PropertyKey("result"), PropertyKey("status"), PropertyKey("error")),
@@ -179,7 +174,7 @@ class BuiltinActionSpecsTest {
     }
 
     private companion object {
-        /** §11.4's MVP list plus §12:964's wave-two five, in registry key order. */
+        /** MVP list plus wave-two five, in registry key order. */
         val MVP_IDS: List<String> = listOf(
             "flow.await", "flow.if", "host.call", "list.append", "list.remove", "nav.back", "nav.navigate",
             "state.set", "state.toggle", "ui.showBottomSheet", "ui.showDialog", "ui.showSnackbar",

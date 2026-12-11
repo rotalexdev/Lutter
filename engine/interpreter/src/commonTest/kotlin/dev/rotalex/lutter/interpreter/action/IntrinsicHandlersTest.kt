@@ -77,11 +77,11 @@ class IntrinsicHandlersTest {
     }
 
     /**
-     * The boundary of the argument a page may be written as: a literal, spelled either way.
-     *
-     * A named read cannot produce a page — there is no `RefTarget` for one — and `ActionEnv`
-     * carries neither an evaluator nor the checked expression a call would need.
-     */
+ * The boundary of the argument a page may be written as: a literal, spelled either way.
+ *
+ * A named read cannot produce a page — there is no `RefTarget` for one — and `ActionEnv`
+ * carries neither an evaluator nor the checked expression a call would need.
+ */
     @Test
     fun `a page computed by a call fails the run`() {
         val computed = step("nav.navigate").copy(
@@ -336,9 +336,7 @@ class IntrinsicHandlersTest {
 
     @Test
     fun `an append of a record adds the map the runtime holds`() {
-        // The runtime's record is a `Map`, so nothing about the append is model-aware: the test
-        // pins that the value survives untouched, which is what makes the generated constructor
-        // call and the interpreted map the same document read two ways.
+
         val store = MapStateStore(mapOf(items to Value.ListOf(emptyList())))
 
         outcomeOf(appending(literal(ada())), envOver(store))

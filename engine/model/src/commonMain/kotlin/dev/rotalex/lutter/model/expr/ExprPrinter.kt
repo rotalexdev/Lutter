@@ -4,7 +4,7 @@ import dev.rotalex.lutter.model.value.Value
 import dev.rotalex.lutter.model.value.canonicalText
 
 /**
- * §10.8's text view: the canonical spelling of an expression.
+ * text view: the canonical spelling of an expression.
  *
  * The AST is the source of truth and the text is a view, so the printer has exactly one job
  * with exactly one answer: whatever it emits, [ExprParser] must read back to a tree equal to
@@ -14,27 +14,27 @@ import dev.rotalex.lutter.model.value.canonicalText
  * The form, in one place:
  *
  * - Literals spell Kotlin-like: `"text"` with `\\`, `\"`, `\$`, `\n`, `\t`, `\r` escapes, `42`,
- *   `42L`, `1.5`, `1.5f`, `true`, `false`, `null`. A float always carries a decimal point
- *   (`16.0`, `16.0f`) because `16` is an `Int32` and the two must not collide, and a float
- *   the canonical form cannot spell bit-exactly is refused rather than silently rounded.
+ * `42L`, `1.5`, `1.5f`, `true`, `false`, `null`. A float always carries a decimal point
+ * (`16.0`, `16.0f`) because `16` is an `Int32` and the two must not collide, and a float
+ * the canonical form cannot spell bit-exactly is refused rather than silently rounded.
  * - A reference spells its binding kind: `state.s_count`, `param.title`, `event.value`,
- *   `item.product`. A bare name is not a reference — which variant a name resolves to is a
- *   question about scope, and a text view that had to guess would not round-trip.
+ * `item.product`. A bare name is not a reference — which variant a name resolves to is a
+ * question about scope, and a text view that had to guess would not round-trip.
  * - A member access spells `.` and `?.`: `state.s_user.name`, `state.s_user?.name`.
  * - A call spells its [FunctionId] in full: `list.isNotEmpty(state.s_items)`,
- *   `core.coalesce(a, b)`. There is no method-call sugar — `items.isNotEmpty()` would need
- *   the function registry to decide which namespace owns a short name, and the parser lives
- *   in a module that does not see the registry. Sugar is a parse-time convenience a caller
- *   with a registry can add later; the canonical form does not need it.
+ * `core.coalesce(a, b)`. There is no method-call sugar — `items.isNotEmpty` would need
+ * the function registry to decide which namespace owns a short name, and the parser lives
+ * in a module that does not see the registry. Sugar is a parse-time convenience a caller
+ * with a registry can add later; the canonical form does not need it.
  * - `if` spells with keywords and parenthesized compound branches:
- *   `if (state.s_c) then (state.s_a) else (if (…) then … else …)` — the parens are what
- *   keeps a nested `if`'s `else` from being read by the wrong parent.
+ * `if (state.s_c) then (state.s_a) else (if (…) then … else …)` — the parens are what
+ * keeps a nested `if`'s `else` from being read by the wrong parent.
  * - An operand that is itself a compound — [Expr.Binary], [Expr.Unary] or [Expr.If] — is
- *   wrapped in parens wherever an operand is expected, so the parser needs no precedence
- *   table: the structure is in the text. Leaves are never wrapped.
+ * wrapped in parens wherever an operand is expected, so the parser needs no precedence
+ * table: the structure is in the text. Leaves are never wrapped.
  * - A [Expr.Template] spells every part inside `${…}`, literals included:
- *   `"${"Hello "}${state.s_user.name}"`. The uniform rule is what makes an all-literal
- *   template readable back as a template rather than collapsing into one `Const`.
+ * `"${"Hello "}${state.s_user.name}"`. The uniform rule is what makes an all-literal
+ * template readable back as a template rather than collapsing into one `Const`.
  *
  * What the printer refuses, it refuses loudly: a [Value] variant the grammar does not spell
  * (`Color`, `Dp`, a resource ref…), a member or reference name that is not an identifier,
@@ -103,10 +103,10 @@ public object ExprPrinter {
     }
 
     /**
-     * An operand in a position that expects one: compounds wrap, leaves do not. The rule is
-     * what lets the parser read the text back without a precedence table — see the class
-     * KDoc.
-     */
+ * An operand in a position that expects one: compounds wrap, leaves do not. The rule is
+ * what lets the parser read the text back without a precedence table — see the class
+ * KDoc.
+ */
     private fun writeOperand(expr: Expr, out: StringBuilder) {
         if (expr is Expr.Binary || expr is Expr.Unary || expr is Expr.If) {
             out.append('(')
@@ -140,16 +140,16 @@ public object ExprPrinter {
     }
 
     /**
-     * The canonical digits of a float, guaranteed to read back bit-exactly.
-     *
-     * `canonicalText` is the document's own number text, and a float always carries a decimal
-     * point in this view because an integral spelling would parse as an `Int32`. The read-back
-     * guard is the honest edge of the format: the canonical form keeps four fractional
-     * digits, so a value below half of that scale rounds away — `1.0e-5` spells as `0`, which
-     * would not be the value it claims to be, and the printer refuses rather than guess. A
-     * float whose nearest representable neighbour is what the digits name (`839.0001` is not
-     * a `Float`) refuses for the same reason.
-     */
+ * The canonical digits of a float, guaranteed to read back bit-exactly.
+ *
+ * `canonicalText` is the document's own number text, and a float always carries a decimal
+ * point in this view because an integral spelling would parse as an `Int32`. The read-back
+ * guard is the honest edge of the format: the canonical form keeps four fractional
+ * digits, so a value below half of that scale rounds away — `1.0e-5` spells as `0`, which
+ * would not be the value it claims to be, and the printer refuses rather than guess. A
+ * float whose nearest representable neighbour is what the digits name (`839.0001` is not
+ * a `Float`) refuses for the same reason.
+ */
     private fun spellFloat(canonical: Double, original: Double): String {
         val text = canonicalText(canonical)
         val withPoint = if ('.' in text) text else "$text.0"
@@ -162,13 +162,13 @@ public object ExprPrinter {
     }
 
     /**
-     * A `Dp` or `Sp` number and its unit: `16.0.dp`, `12.5.sp`.
-     *
-     * The read-back is a `Float`, not a `Double`: the document stores these as a `Float`, so
-     * `0.1.dp` is the exact value `0.1f` even though `0.1` as a `Double` is a different number.
-     * The decimal point is not required by the grammar here — the unit already says what the
-     * number is — but it is kept so the text matches what generated Kotlin spells.
-     */
+ * A `Dp` or `Sp` number and its unit: `16.0.dp`, `12.5.sp`.
+ *
+ * The read-back is a `Float`, not a `Double`: the document stores these as a `Float`, so
+ * `0.1.dp` is the exact value `0.1f` even though `0.1` as a `Double` is a different number.
+ * The decimal point is not required by the grammar here — the unit already says what the
+ * number is — but it is kept so the text matches what generated Kotlin spells.
+ */
     private fun writeUnit(value: Float, unit: String, out: StringBuilder) {
         val text = canonicalText(value.toDouble())
         val withPoint = if ('.' in text) text else "$text.0"
@@ -205,11 +205,11 @@ public object ExprPrinter {
     }
 
     /**
-     * A binding name must be an identifier, or the text would not read back. `EventArg` and
-     * `Item` names are unbounded `String`s in the model — the scope lookup downstream is what
-     * validates them — but a name the grammar cannot spell is a name this view refuses, with
-     * the AST untouched.
-     */
+ * A binding name must be an identifier, or the text would not read back. `EventArg` and
+ * `Item` names are unbounded `String`s in the model — the scope lookup downstream is what
+ * validates them — but a name the grammar cannot spell is a name this view refuses, with
+ * the AST untouched.
+ */
     private fun writeName(kind: String, name: String, out: StringBuilder) {
         require(name.isIdentifier()) {
             "The printer cannot spell $kind binding '$name': a binding name must be an identifier"
@@ -218,8 +218,7 @@ public object ExprPrinter {
     }
 
     private fun writeMember(expr: Expr.Member, out: StringBuilder) {
-        // A numeric literal receiver carries parens: `5.name` would hand its dot to the
-        // number scan, and the parens are what keep the member readable at all.
+
         if (expr.receiver is Expr.Const && expr.receiver.value.isNumeric) {
             out.append('(')
             write(expr.receiver, out)
@@ -252,9 +251,7 @@ public object ExprPrinter {
             UnaryOp.Neg -> {
                 out.append('-')
                 if (expr.operand is Expr.Const && expr.operand.value.isNumeric) {
-                    // `-5` is the spelling of a negative literal, so negation of a numeric
-                    // literal always carries its own parens: the two readings must not share
-                    // a text.
+
                     out.append('(')
                     write(expr.operand, out)
                     out.append(')')

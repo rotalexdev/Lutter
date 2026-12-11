@@ -3,7 +3,7 @@ package dev.rotalex.lutter.model.value
 import kotlin.math.abs
 
 /**
- * The canonical form of every number a document can carry (PLAN §5.4, rule D1).
+ * The canonical form of every number a document can carry.
  *
  * A document is read by people, diffed in review, and hashed in cache keys. All three
  * break if the same logical value has more than one spelling, and floating point hands out
@@ -13,9 +13,9 @@ import kotlin.math.abs
  * prints a float. The text is assembled from a scaled integer, and the integer is the only
  * thing that decides it.
  *
- * ### Why not `toString()`
+ * ### Why not `toString`
  *
- * `Double.toString()` is not specified to be stable, and the instability is not theoretical.
+ * `Double.toString` is not specified to be stable, and the instability is not theoretical.
  * The JVM delegates to `java.lang.Double.toString`, and the JDK changed that algorithm in
  * JDK 19 to a shorter one — so the same Kotlin source, on the same machine, can print
  * different digits for the same value before and after a runtime upgrade. Kotlin/Native
@@ -26,10 +26,10 @@ import kotlin.math.abs
  * explain.
  *
  * kotlinx.serialization is not a way out either, which is worth knowing before anyone tries
- * it. Its JSON encoder writes a `Double` as `writer.write(value.toString())` — the number
+ * it. Its JSON encoder writes a `Double` as `writer.write(value.toString)` — the number
  * text is chosen by the format, after the serializer has handed over a `Double`, so a
  * serializer that calls `encoder.encodeDouble(16.5)` has already lost the argument with
- * `toString()`. The text has to be written as text. See [CanonicalDouble] for how.
+ * `toString`. The text has to be written as text. See [CanonicalDouble] for how.
  *
  * ### The shape of the thing
  *
@@ -38,14 +38,14 @@ import kotlin.math.abs
  * `16.5` with the trailing zeros trimmed off. Two properties fall out of the definition
  * rather than being bolted on:
  *
- *  * **The text is a function of the integer, not of the float.** Every digit comes from
- *    `Long` division and remainder, and `Long.toString()` is exact base-ten conversion that
- *    every platform implements identically. There is no rounding step left in the formatting
- *    path, because the rounding already happened when the integer was made.
+ * * **The text is a function of the integer, not of the float.** Every digit comes from
+ * `Long` division and remainder, and `Long.toString` is exact base-ten conversion that
+ * every platform implements identically. There is no rounding step left in the formatting
+ * path, because the rounding already happened when the integer was made.
  *
- *  * **A value has one spelling.** There is no "16.0" and no "16.0000" and no "1.6E1",
- *    because the integer part and the fractional part are emitted separately and the
- *    fractional part is trimmed to the last non-zero digit.
+ * * **A value has one spelling.** There is no "16.0" and no "16.0000" and no "1.6E1",
+ * because the integer part and the fractional part are emitted separately and the
+ * fractional part is trimmed to the last non-zero digit.
  *
  * ### What is refused, and why refusing is the honest answer
  *
@@ -62,14 +62,14 @@ import kotlin.math.abs
  *
  * ### What this does *not* cover
  *
- * PLAN §5.4 draws the line explicitly: a runtime `Value.Float64`
+ * draws the line explicitly: a runtime `Value.Float64`
  * produced by evaluation is never serialized, so it may hold any finite double, canonical or
  * not. Canonicalization is a property of the *document*, not of the arithmetic.
  *
  * ### Fixed-width text, and why one of the two is public
  *
- * §10.6 rules a float out of a template and hands `num.format(v, n)` the job. A generated call
- * carries a template and its imports and nothing else (§10.3), so the emitted Kotlin has to
+ * rules a float out of a template and hands `num.format(v, n)` the job. A generated call
+ * carries a template and its imports and nothing else, so the emitted Kotlin has to
  * *call* whatever the interpreter calls. Two implementations of the same arithmetic would
  * agree by convention until one of them was edited; one implementation cannot drift at all.
  * [fixedDecimalText] is therefore public and lives here, beside the rounding rule it reuses,
@@ -77,10 +77,6 @@ import kotlin.math.abs
  *
  * @see CanonicalDouble for the serializer, and for why the text has to bypass `encodeDouble`.
  */
-
-// ---------------------------------------------------------------------------------------
-// The contract
-// ---------------------------------------------------------------------------------------
 
 /**
  * The largest magnitude that has a canonical form: `2.0e11`.
@@ -97,7 +93,7 @@ import kotlin.math.abs
  * every round trip is not canonical, it is merely rounded:
  *
  * ```
- * units * 2^-52 < 0.5   <=>   units < 2^51   <=>   |value| < 2.25e11
+ * units * 2^-52 < 0.5 <=> units < 2^51 <=> |value| < 2.25e11
  * ```
  *
  * `2.0e11` sits inside that with 11% to spare, and it is a `Double` that is exactly
@@ -113,18 +109,18 @@ import kotlin.math.abs
  * A large number could also be *spelled* rather than refused. Both spellings that would keep
  * the value exactly are worse than the refusal, for reasons that are not about effort:
  *
- *  * **Scientific notation** needs the decimal exponent of the value. The obvious way to get
- *    it is `log10`, and `log10` is a libm call whose last bit is not guaranteed identical
- *    across platforms. Using it would reintroduce precisely the non-determinism this file
- *    exists to remove, one level up. A loop of divisions by ten is deterministic but
- *    accumulates its own rounding, and a rounding-sensitive digit count is the same class
- *    of bug with more steps.
+ * * **Scientific notation** needs the decimal exponent of the value. The obvious way to get
+ * it is `log10`, and `log10` is a libm call whose last bit is not guaranteed identical
+ * across platforms. Using it would reintroduce precisely the non-determinism this file
+ * exists to remove, one level up. A loop of divisions by ten is deterministic but
+ * accumulates its own rounding, and a rounding-sensitive digit count is the same class
+ * of bug with more steps.
  *
- *  * **The exact decimal expansion** of a large `Double` is its mantissa times a power of
- *    two, so printing it exactly means printing a 1024-bit number, which means carrying a
- *    bignum in a module whose entire job is to be a vocabulary. The output would also be a
- *    300-digit integer where the author wrote `1e30` — technically lossless, and unreadable
- *    in a document people review.
+ * * **The exact decimal expansion** of a large `Double` is its mantissa times a power of
+ * two, so printing it exactly means printing a 1024-bit number, which means carrying a
+ * bignum in a module whose entire job is to be a vocabulary. The output would also be a
+ * 300-digit integer where the author wrote `1e30` — technically lossless, and unreadable
+ * in a document people review.
  *
  * A refusal is deterministic, it is testable, and it fails at the point where the value was
  * constructed rather than somewhere downstream. A silent lossless-looking approximation
@@ -152,7 +148,7 @@ public const val MAX_CANONICAL_MAGNITUDE: Double = 2.0e11
  * with a minus sign in front of nothing.
  *
  * @throws IllegalArgumentException if [value] is NaN or infinite, or if its magnitude
- *   exceeds [MAX_CANONICAL_MAGNITUDE].
+ * exceeds [MAX_CANONICAL_MAGNITUDE].
  */
 public fun canonicalize(value: Double): Double {
     val units = requireUnits(value)
@@ -177,21 +173,14 @@ public fun canonicalize(value: Double): Double {
  * integer, and that is what makes the round trip byte-stable.
  *
  * @throws IllegalArgumentException if [value] is NaN or infinite, or if its magnitude
- *   exceeds [MAX_CANONICAL_MAGNITUDE]. The finiteness is re-checked here so the message
- *   names the `Float` the caller actually passed rather than its widened form.
+ * exceeds [MAX_CANONICAL_MAGNITUDE]. The finiteness is re-checked here so the message
+ * names the `Float` the caller actually passed rather than its widened form.
  */
 public fun canonicalize(value: Float): Float {
-    // Checked before delegating so the failure names the argument as it was written. The
-    // Double overload checks again; a `require` is free next to the arithmetic it guards,
-    // and a diagnostic that says `1.0000000150474662E30` instead of `1.0E30` costs a reader
-    // more than the second check does.
+
     require(value.isFinite()) { "Non-finite value: '$value'" }
     return canonicalize(value.toDouble()).toFloat()
 }
-
-// ---------------------------------------------------------------------------------------
-// The text
-// ---------------------------------------------------------------------------------------
 
 /**
  * The canonical text of a `Double`: what a document actually stores.
@@ -222,13 +211,12 @@ internal fun canonicalText(value: Float): String = canonicalText(value.toDouble(
  * This is the one place the two rules live: finite, and within [MAX_CANONICAL_MAGNITUDE].
  * Canonicalization and decoding both go through it, which is why a value that cannot be
  * canonicalized cannot be written either — there is no second path that forgot to ask.
- * [fixedDecimalText] is the one formatter that does not ask, and it has to leave it out: §10.6
+ * [fixedDecimalText] is the one formatter that does not ask, and it has to leave it out:
  * makes functions total, and a bound a formatter may refuse is a bound it cannot have.
  */
 private fun requireUnits(value: Double): Long {
     require(value.isFinite()) { "Non-finite value: '$value'" }
 
-    // `abs` is a sign-bit clear, not a negation, so it is exact and it maps -0.0 to 0.0.
     val magnitude = abs(value)
     require(magnitude <= MAX_CANONICAL_MAGNITUDE) {
         "Value '$value' is outside the canonical range; " +
@@ -244,10 +232,10 @@ private fun requireUnits(value: Double): Long {
  * Truncation and a comparison rather than an added `0.5`, and the comparison is what makes the
  * tie rule exact: `scaled - units` subtracts two doubles within a factor of two of each other,
  * so Sterbenz's lemma applies and the difference is the true fractional part with no rounding
- * of its own. `units.toDouble()` is exact for the same reason [MAX_CANONICAL_MAGNITUDE] is
+ * of its own. `units.toDouble` is exact for the same reason [MAX_CANONICAL_MAGNITUDE] is
  * where it is.
  *
- * `Double.toLong()` saturates, so a magnitude too large to scale answers the largest integer
+ * `Double.toLong` saturates, so a magnitude too large to scale answers the largest integer
  * instead of throwing — and the `units == Long.MAX_VALUE` guard keeps the tie from wrapping
  * that answer back to a negative one. Total arithmetic is worth exactly this much arithmetic.
  */
@@ -263,7 +251,7 @@ private fun roundedUnits(magnitude: Double, scale: Double): Long {
  * Whether a canonical value is negative — the single decision behind both the sign of the
  * value and the sign of its text.
  *
- * The `units != 0L` is not a detail, it is the point. A value small enough to round to zero
+ * The `units!= 0L` is not a detail, it is the point. A value small enough to round to zero
  * is zero as far as a document is concerned, and a document has one spelling for zero:
  * `0`. So `-2.7e-25` canonicalizes to positive zero and writes `0`, and `-0.0` does the same.
  * Asking the sign twice instead of once is how `-2.7e-25` ends up as the value `-0.0` with
@@ -275,7 +263,7 @@ private fun isNegative(value: Double, units: Long): Boolean = units != 0L && val
 /**
  * Assembles the text from a scaled integer, and from nothing else.
  *
- * Every digit below comes out of integer division or `Long.toString()`. There is no float
+ * Every digit below comes out of integer division or `Long.toString`. There is no float
  * left in this function to be formatted, which is the entire point: the caller has already
  * done the only rounding that is allowed to happen, and this only writes down the answer.
  */
@@ -286,23 +274,16 @@ private fun textOf(units: Long, negative: Boolean): String {
 
     if (fraction == 0L) return "$sign$whole"
 
-    // `units % SCALE` is never negative and never wider than SCALE, so padding to four
-    // digits and trimming the trailing zeros is the whole of the fractional formatting.
-    // `1.25` comes out as `1.25` and `1.20` as `1.2` from the same two lines.
     val digits = fraction.toString().padStart(SCALE_DIGITS, '0').trimEnd('0')
     return "$sign$whole.$digits"
 }
 
-// ---------------------------------------------------------------------------------------
-// Fixed-width text
-// ---------------------------------------------------------------------------------------
-
 /**
  * [value] as text carrying exactly [decimals] fractional digits, ties rounded away from zero.
  *
- * `num.format`'s arithmetic, and the one function both backends call: §10.6's reason for
- * ruling a float out of a template is that `Double.toString()` is not portable, so the digits
- * have to come out of an integer. Total, as §10.6 requires of every function — a non-finite
+ * `num.format`'s arithmetic, and the one function both backends call: reason for
+ * ruling a float out of a template is that `Double.toString` is not portable, so the digits
+ * have to come out of an integer. Total, as requires of every function — a non-finite
  * value is spelled rather than refused, because arithmetic reaches NaN even though no document
  * literal can, and a caller-chosen width wider than [MAX_DECIMALS] is clamped rather than
  * refused for the same reason.
@@ -314,8 +295,7 @@ public fun fixedDecimalText(value: Double, decimals: Int): String {
     if (!value.isFinite()) return nonFiniteText(value)
     val places = decimals.coerceIn(0, MAX_DECIMALS)
     val units = roundedUnits(abs(value), DECIMAL_SCALES[places])
-    // The sign is asked of the rounded integer rather than of the value, so a value that
-    // rounds to zero is written `0` and not `-0`: one spelling for zero, as above.
+
     val sign = if (units != 0L && value < 0.0) "-" else ""
     val scale = DECIMAL_SCALES[places].toLong()
     val whole = units / scale
@@ -324,9 +304,9 @@ public fun fixedDecimalText(value: Double, decimals: Int): String {
 }
 
 /**
- * The three non-finite spellings, written out instead of `toString()`ed.
+ * The three non-finite spellings, written out instead of `toString`ed.
  *
- * `toString()` on `Double` is the one thing §10.6's hazard row is about, so the formatter that
+ * `toString` on `Double` is the one thing hazard row is about, so the formatter that
  * exists to avoid it cannot be the thing that reintroduces it — and a hand-written spelling is
  * also the only one that is identical on JS, JVM, Native and Wasm.
  */
@@ -347,10 +327,6 @@ private val DECIMAL_SCALES: DoubleArray = doubleArrayOf(
     1.0, 10.0, 100.0, 1_000.0, 10_000.0,
     100_000.0, 1_000_000.0, 10_000_000.0, 100_000_000.0, 1.0e9,
 )
-
-// ---------------------------------------------------------------------------------------
-// The scale
-// ---------------------------------------------------------------------------------------
 
 /** `10^SCALE_DIGITS`: the factor between a value and the integer its text is written from. */
 private const val SCALE: Long = 10_000L

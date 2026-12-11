@@ -49,7 +49,7 @@ import dev.rotalex.lutter.schema.types.EnumTypeSpec
  * Computed values only fail when the property refuses bindings; typing them is pass 5.
  *
  * [visit] narrows the node walk to the dirty closure. One thing deliberately escapes it: the
- * §14.2 shadowing report is a claim about what the whole document writes, so [explicit] is still
+ * shadowing report is a claim about what the whole document writes, so [explicit] is still
  * built from every node when the walk is narrowed — a cheap read of each node's property names,
  * with no per-node validation. The full path keeps collecting it inside the validating walk.
  */
@@ -67,19 +67,13 @@ internal class SchemaPass(
     override fun run(document: UiDocument): List<Diagnostic> {
         asyncBoundStates = asyncBoundStatesOf(document)
         val diags = mutableListOf<Diagnostic>()
-        // A caller inside the incremental path hands over its own lookup (one node at a time);
-        // with none, the full map is built once and every ask answers from it, as before.
+
         val scopes: (NodeId) -> Set<ScopeId> = scopesOf ?: run {
             val full = ScopeAnalysis.computeScopes(document, { schema.components[it] })
             val lookup: (NodeId) -> Set<ScopeId> = { id -> full[id] ?: emptySet() }
             lookup
         }
-        // §14.2's shadowing report needs to know what the document writes explicitly, so the
-        // node walk collects one key set per component type while it validates. When the walk is
-        // narrowed to the dirty closure, the key set is collected up front from every node
-        // instead: a node whose type the schema does not register can only add keys for a type
-        // the shadowing report never consults, so reading `props.keys` without a spec lookup is
-        // not a loss of answer.
+
         val explicit: LinkedHashMap<ComponentType, MutableSet<PropertyKey>> = LinkedHashMap()
         if (visit != null) {
             for (id in document.nodes.ids()) {
@@ -113,25 +107,24 @@ internal class SchemaPass(
         checkResources(document, diags)
         checkBreakpoints(document, diags)
         checkBreakpoints(document, diags)
-        // Document-level, so unconditional: a narrowed walk is about nodes, and a plugin
-        // requirement is a statement about the document as a whole.
+
         checkPlugins(document, diags)
         return diags
     }
 
     /**
-     * §27.2: what the document says it was authored against, against what is installed.
-     *
-     * The document's `meta.plugins` is a claim the host may not be able to honour, and generating
-     * against a schema that cannot speak a document's components would produce code that compiles
-     * and does the wrong thing. Both failures are errors, not warnings: §27.2 calls this a
-     * refusal, and a warning would let `lutter generate` proceed past it.
-     *
-     * Versions compare by exact string equality — ADR-018 records why no range grammar exists.
-     * That makes a mismatch louder than a range check would be: any other spelling is refused,
-     * including a newer compatible build. It is the honest reading of a rule nobody has specified
-     * further, and widening it later is a decision with a grammar behind it.
-     */
+ *: what the document says it was authored against, against what is installed.
+ *
+ * The document's `meta.plugins` is a claim the host may not be able to honour, and generating
+ * against a schema that cannot speak a document's components would produce code that compiles
+ * and does the wrong thing. Both failures are errors, not warnings: calls this a
+ * refusal, and a warning would let `lutter generate` proceed past it.
+ *
+ * Versions compare by exact string equality — ADR-018 records why no range grammar exists.
+ * That makes a mismatch louder than a range check would be: any other spelling is refused,
+ * including a newer compatible build. It is the honest reading of a rule nobody has specified
+ * further, and widening it later is a decision with a grammar behind it.
+ */
     private fun checkPlugins(document: UiDocument, diags: MutableList<Diagnostic>) {
         for (requirement in document.meta.plugins) {
             val installed = schema.contributors.firstOrNull { it.id == requirement.id }
@@ -163,12 +156,12 @@ internal class SchemaPass(
     }
 
     /**
-     * The theme's `componentDefaults` against the schema (§14.2): a default names a component
-     * type, a property that type declares and a plain constant of that property's type. Any
-     * other spelling is theme configuration the resolver would silently ignore, which is why
-     * each one fails visibly here rather than at a node that happens to consult it. A default
-     * the document shadows is not broken, only dead — that one is a warning.
-     */
+ * The theme's `componentDefaults` against the schema: a default names a component
+ * type, a property that type declares and a plain constant of that property's type. Any
+ * other spelling is theme configuration the resolver would silently ignore, which is why
+ * each one fails visibly here rather than at a node that happens to consult it. A default
+ * the document shadows is not broken, only dead — that one is a warning.
+ */
     private fun checkThemeDefaults(
         document: UiDocument,
         explicit: Map<ComponentType, Set<PropertyKey>>,
@@ -271,8 +264,6 @@ internal class SchemaPass(
         fun location(): DiagnosticLocation =
             DiagnosticLocation(nodeId = nodeId, property = key, modifierIndex = modifierIndex)
 
-        // A modifier argument evaluates synchronously in the applier, with no scope to
-        // suspend in — an async-bound state read there would be a settled-value lie (D47).
         if (modifierIndex != null && actual is PropertyValue.Computed) {
             val target = (actual.expr as? Expr.Ref)?.target as? RefTarget.State
             if (target != null && target.id in asyncBoundStates) {
@@ -287,7 +278,7 @@ internal class SchemaPass(
         }
         val const = (actual as? PropertyValue.Const)?.value
         if (const == null) {
-            // A computed value on a property that refuses bindings; typing is pass 5.
+
             if (!bindable) {
                 val code = if (modifierIndex == null) DiagnosticCodes.PropNotBindable else DiagnosticCodes.ModifierArgInvalid
                 diags += Diagnostic(
@@ -298,10 +289,7 @@ internal class SchemaPass(
             }
             return
         }
-        // §10:795's resource row: a spec that declares a resource kind accepts a resource
-        // reference where its type says `Str`, and the kind the reference names must match
-        // the declaration. Existence is `ReferencePass`'s check — a missing declaration is
-        // reported there once, so a kind mismatch is only asked of one that exists.
+
         if (const is Value.Ref && const.kind == RefKind.Resource && resourceKind != null) {
             val decl = document.resources.keys.firstOrNull { it.value == const.id }
             if (decl != null) {
@@ -316,8 +304,7 @@ internal class SchemaPass(
             }
             return
         }
-        // A plural value stands where its declaring property says `Str` (D46), the same
-        // row a resource reference stands on — with the kind the declaration must carry.
+
         if (const is Value.Plural && resourceKind != null) {
             val decl = document.resources.keys.firstOrNull { it.value == const.id }
             if (decl != null) {
@@ -362,20 +349,10 @@ internal class SchemaPass(
         }
     }
 
-    // PLAN §9.1's row: an enum entry is valid when it exists, against the `EnumTypeSpec` the
-    // schema registered for the type. Only a `TypeId` the schema declares nothing for falls back
-    // to the document's own enum, so a plugin vocabulary is never re-declared per document.
-    // The cast is total: an assembly binding a stub in the types slot has no entry here, and the
-    // document answers for it rather than the pass throwing.
     private fun enumEntries(document: UiDocument, id: TypeId): List<String>? =
         (schema.types[id] as? EnumTypeSpec)?.entries?.map { it.name }
             ?: document.enums[id]?.entries?.map { it.name }
 
-    // §10:796's validation column: an icon is valid when the (set, name) pair its spec resolves
-    // is in the registered set. The declaration this walks is the same `ValueEmit.Icon` the
-    // generator resolves, so validation and emission cannot disagree about which pair names an
-    // icon. Constant strings only: a computed name is pass 5's business, and unresolvable ones
-    // are refused there with the same registry.
     private fun checkIcons(document: UiDocument, node: Node, spec: ComponentSpec, diags: MutableList<Diagnostic>) {
         val binding = spec.codegen as? CodegenBinding.ComposeCall ?: return
         for (param in binding.params) {
@@ -399,10 +376,10 @@ internal class SchemaPass(
     }
 
     /**
-     * A `name` reference resolves through its declaration's alias text (`set/name`).
-     * A missing declaration is `resource.unknown`'s business; a missing or malformed
-     * alias is this pass's, with the same code the constant pair uses.
-     */
+ * A `name` reference resolves through its declaration's alias text (`set/name`).
+ * A missing declaration is `resource.unknown`'s business; a missing or malformed
+ * alias is this pass's, with the same code the constant pair uses.
+ */
     private fun checkIconAlias(
         document: UiDocument,
         node: Node,
@@ -429,10 +406,10 @@ internal class SchemaPass(
     }
 
     /**
-     * The resource declarations' own shape: a default locale to fall back to (D46), plural
-     * forms only on plural declarations and always with `other`, and locale tags a platform
-     * could parse. Existence of references is `ReferencePass`'s; this is the declarations.
-     */
+ * The resource declarations' own shape: a default locale to fall back to (D46), plural
+ * forms only on plural declarations and always with `other`, and locale tags a platform
+ * could parse. Existence of references is `ReferencePass`'s; this is the declarations.
+ */
     private fun checkResources(document: UiDocument, diags: MutableList<Diagnostic>) {
         for (decl in document.resources.values) {
             if (decl.kind == ResourceKind.String || decl.kind == ResourceKind.Plural) {
@@ -509,9 +486,9 @@ internal class SchemaPass(
     }
 
     /**
-     * The document's breakpoint rows against the schema: rows ascend, selections name
-     * declared slots of existing nodes, overrides name constants for declared properties.
-     */
+ * The document's breakpoint rows against the schema: rows ascend, selections name
+ * declared slots of existing nodes, overrides name constants for declared properties.
+ */
     private fun checkBreakpoints(document: UiDocument, diags: MutableList<Diagnostic>) {
         val set: BreakpointSet = document.breakpoints ?: return
         val rows: List<BreakpointRow> = set.rows
@@ -594,10 +571,10 @@ internal class SchemaPass(
     }
 
     /**
-     * The accessibility pair: an authored role that contradicts the role the spec defaults to
-     * is an error (the spec's own default is the expected one, so this pass learns no type
-     * names), and a labelled-by-nobody control — every child a described image — warns.
-     */
+ * The accessibility pair: an authored role that contradicts the role the spec defaults to
+ * is an error (the spec's own default is the expected one, so this pass learns no type
+ * names), and a labelled-by-nobody control — every child a described image — warns.
+ */
     private fun checkA11y(document: UiDocument, node: Node, spec: ComponentSpec, diags: MutableList<Diagnostic>) {
         val roleSpec = spec.properties.firstOrNull { it.key == A11yPropertyKeys.Role }
         val authoredRole: PropertyValue? = node.props[A11yPropertyKeys.Role]
@@ -658,7 +635,7 @@ internal class SchemaPass(
             } else if (rule is PropertyRule.Range) {
                 val const = (node.props[rule.key] as? PropertyValue.Const)?.value ?: continue
                 val number = numberOf(const) ?: continue
-                // Locals, not smart casts: min/max are cross-module public properties.
+
                 val min = rule.min
                 val max = rule.max
                 if ((min != null && number < min) || (max != null && number > max)) {
@@ -751,9 +728,7 @@ internal class SchemaPass(
                 )
                 continue
             }
-            // The component's own policy first: a modifier it refuses is refused outright,
-            // whatever the modifier's arguments or scope — `m3.Dialog` (`ModifierPolicy.None`)
-            // has no modifier parameter for codegen to receive one through.
+
             val allowed = when (val policy = spec.modifiers) {
                 ModifierPolicy.All -> true
                 ModifierPolicy.None -> false
@@ -803,10 +778,7 @@ internal class SchemaPass(
             }
             checkValue(document, node.id, key, param.type, param.bindable, null, actual, index, diags)
         }
-        // A required argument the entry does not carry is the modifier's problem, not the value's,
-        // so it reports as `arg_invalid` like its other two failures: unknown, or wrongly typed.
-        // Nothing downstream survives it — the applier returns the chain untouched and codegen
-        // would emit a call Compose rejects for want of an argument.
+
         for (param in declared.params) {
             if (param.required && param.key !in entry.args) {
                 diags += Diagnostic(
@@ -820,16 +792,12 @@ internal class SchemaPass(
     }
 }
 
-// Internal rather than private because pass 6 asks the same question of an action argument, and
-// two copies of "does this value fit that type" would be two answers the day one of them moved.
 internal fun acceptsValue(declared: TypeRef, value: Value): Boolean {
-    // Dimension has no inhabitant yet: any value on it fails validation, not lookup.
+
     if (declared == TypeRef.Dimension) return false
     return ValueKinds.kindFor(declared).accepts(value)
 }
 
-// These two are internal for pass 6's messages, so a handler argument that does not fit its
-// declaration reads exactly as a property that does not — the same fact, one wording.
 internal fun labelOf(type: TypeRef): String = type::class.simpleName ?: "unknown"
 
 internal fun labelOf(value: Value): String = value::class.simpleName ?: "unknown"

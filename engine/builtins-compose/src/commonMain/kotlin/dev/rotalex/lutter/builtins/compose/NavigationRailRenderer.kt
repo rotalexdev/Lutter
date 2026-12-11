@@ -15,7 +15,7 @@ import dev.rotalex.lutter.runtime.ScopeHandle
  * `withScope`, because `NavigationRail`'s content lambda is a `ColumnScope` and the align
  * projections inside it answer to the column's axis, both at render time and in generated code
  * — the same shape [CardRenderer] opens for `Card`'s body — and the header lambda is a
- * `ColumnScope` lambda too (`header: @Composable (ColumnScope.() -> Unit)?`), so a brand inside
+ * `ColumnScope` lambda too (`header: @Composable (ColumnScope. -> Unit)?`), so a brand inside
  * it is drawn on the rail's axis the same way, opening the same handle. Colour and indicator
  * stay Material's defaults through `MaterialTheme`, because the spec declares no property that
  * could override them, and `NavigationRail` is a stable M3 API so there is no opt-in to spell.

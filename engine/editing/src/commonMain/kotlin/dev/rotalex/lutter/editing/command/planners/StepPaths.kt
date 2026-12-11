@@ -6,15 +6,6 @@ import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.BranchName
 import dev.rotalex.lutter.model.ids.PropertyKey
 
-// The arithmetic the step planners and the graph share: an `ActionSequence` walked by the path
-// spelling `ActionPass` already uses.
-//
-// `step0` names the first step of a sequence, `then` names a branch of the step before it, and a
-// sequence's path is the branch chain only (`[]` for a handler, `["step0", "then"]` for the `then`
-// arm of its first step). Every function here is total — a path that names nothing answers `null`
-// rather than throwing — because the caller is an editor's button and a `NoSuchElementException`
-// there is a crash instead of a message.
-
 /**
  * The sequence [path] names, or `null` when the branch chain does not exist.
  *

@@ -25,7 +25,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
- * §10.5's codegen column, end to end: a document's expression in, the printed Kotlin out.
+ * codegen column, end to end: a document's expression in, the printed Kotlin out.
  *
  * Every case is a hand-built tree over a hand-built registry — no schema, no analyzer, no
  * builtins — because the two facts under test are the emitter's spelling and the printer's
@@ -39,7 +39,7 @@ class ExprEmitterTest {
         id = FunctionId("core.isNull"),
         params = listOf(ParamSig("value", TypeSig.Nullable(TypeSig.Element("T")))),
         returns = TypeSig.Exact(TypeRef.Bool),
-        // §12.2's own words, not a call: `==` binds looser than any call does.
+
         kotlin = FunctionEmit("{0} == null", precedence = FunctionPrecedence.Comparison),
     )
 
@@ -189,8 +189,6 @@ class ExprEmitterTest {
             listOf(Expr.Const(Value.Str("costs \$5 ")), Expr.Ref(RefTarget.Param(ParamName("total")))),
         )
 
-        // The text part is escaped here and nowhere else: inside a template a bare `$` would
-        // start an expression, so the emitter's escape is what keeps the document's own text.
         assertEquals("\"costs \\\$5 \${total}\"", body(emit(template)))
     }
 
@@ -342,11 +340,11 @@ class ExprEmitterTest {
     }
 
     /**
-     * [expr] as the emitter receives it.
-     *
-     * [TypedExpr.type] and [TypedExpr.refs] are placeholders on purpose: §10.4 settled both
-     * before emission and nothing here reads them, so a per-case type would assert nothing.
-     */
+ * [expr] as the emitter receives it.
+ *
+ * [TypedExpr.type] and [TypedExpr.refs] are placeholders on purpose: settled both
+ * before emission and nothing here reads them, so a per-case type would assert nothing.
+ */
     private fun emit(expr: Expr): KtExpr = emitter.emit(TypedExpr(expr, ExprType.Of(TypeRef.Int32), emptySet()))
 
     private fun checked(expr: Expr): TypedExpr = TypedExpr(expr, ExprType.Of(TypeRef.Int32), emptySet())

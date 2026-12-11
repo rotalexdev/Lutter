@@ -22,13 +22,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * §32 P13's correctness spine, restated as the equality it names: **for generated documents and
+ * P13's correctness spine, restated as the equality it names: **for generated documents and
  * random patches, incremental re-analysis yields a `ResolvedDocument` equal to a from-scratch
  * analysis.**
  *
  * ### A seeded loop, because this repository has no property-testing library
  *
- * The same decision `PatchRoundTripTest` records for §26.2: nothing in
+ * The same decision `PatchRoundTripTest` records for: nothing in
  * `gradle/libs.versions.toml` draws documents, `settings.gradle.kts` takes every other
  * coordinate from the org-wide `rootLibs` catalog, and the repo's own pattern for breadth is
  * the seeded loop — `DeterminismTest` and `PermutationTest` both run `DocumentGenerator` over
@@ -57,17 +57,17 @@ import kotlin.test.assertTrue
  *
  * ### The three patch shapes, and the one the phase does not widen through this suite
  *
- * A patch is folded to its dirty set by `dirtySetFor` — the caller-side half §6.2:537 puts on
+ * A patch is folded to its dirty set by `dirtySetFor` — the caller-side half puts on
  * whoever owns both modules, which is this module (`DirtySets.kt` carries the contract). Its
  * fold has three inputs, and each is drawn here in turn by `seed % 3`:
  *
- *   * a **property edit** — the row §29:2038 is a claim about — which folds through
- *     `Patch.touchedNodes` and the ancestor closure;
- *   * a **subtree removal**, whose ids are gone from the document the index is built over and
- *     whose vacated parent is the fold's second input;
- *   * a **move**, drawn as a reposition **within one slot** (the shape §25.3's `index` is
- *     defined for), which is the fold's second input again and the one that changes the chain
- *     of the moved node's descendants without naming them.
+ * * a **property edit** — the row is a claim about — which folds through
+ * `Patch.touchedNodes` and the ancestor closure;
+ * * a **subtree removal**, whose ids are gone from the document the index is built over and
+ * whose vacated parent is the fold's second input;
+ * * a **move**, drawn as a reposition **within one slot** (the shape `index` is
+ * defined for), which is the fold's second input again and the one that changes the chain
+ * of the moved node's descendants without naming them.
  *
  * The three record kinds (`PutRecord`, `SetTheme`, `SetComponentVersion`) are not drawn:
  * `DirtySetFoldTest` pins them as inputs, and their widening — `recordsAffectAllNodes` makes
@@ -95,9 +95,7 @@ internal class IncrementalEqualityTest {
             val document = DocumentGenerator(view, seed.toLong()).generate().document
             val previousAnalysis = analyzer.analyze(document)
             val previous: ResolvedDocument = previousAnalysis.resolved ?: run {
-                // A generated document analysis cannot lower at all has no “previous
-                // resolution” to carry, so there is nothing for this suite to compare. Counted
-                // and floored rather than skipped quietly.
+
                 missed++
                 continue
             }
@@ -113,9 +111,7 @@ internal class IncrementalEqualityTest {
 
             val patched = PatchApplier.apply(accepted.second, document)
             val dirty = dirtySetFor(accepted.second, patched)
-            // The reporting carry is sound only for the property-edit shape: a removal or a move
-            // can change the graph a finding talks about, which is exactly what the caller
-            // contract excludes. The other two shapes keep the full reporting walk.
+
             val previousFindings = if (shape == PROPERTY_EDIT) previousAnalysis.diagnostics else null
             val incremental = analyzer.analyze(patched, dirty, previous, previousFindings)
             val full = analyzer.analyze(patched)
@@ -198,7 +194,7 @@ private fun propertyCandidates(document: UiDocument): List<Command> {
 }
 
 /**
- * One candidate per child that is not already first in its slot: the reposition §25.3's
+ * One candidate per child that is not already first in its slot: the reposition
  * `index` defines, which the planner accepts without a cardinality question because the slot
  * does not change.
  */

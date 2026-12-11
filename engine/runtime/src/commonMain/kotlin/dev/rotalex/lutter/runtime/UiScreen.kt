@@ -170,7 +170,7 @@ private fun AdaptiveChrome(
  * The screen: resolves [page], then renders its root through the registry.
  *
  * Unknown pages report a diagnostic and render nothing. [args] binds the page's params, which
- * §12.1 makes a scope apart from the page's own state: a `RefTarget.Param` resolves here and a
+ * makes a scope apart from the page's own state: a `RefTarget.Param` resolves here and a
  * `RefTarget.State` does not, so the two never shadow one another.
  *
  * The page's store and the read scope are built outside the `Box` so every renderer in the tree
@@ -191,7 +191,7 @@ public fun UiScreen(
         return
     }
     val pageState = rememberPageStateStore(resolved, environment.persistent)
-    // App state first and the page's last: the owner-last order pass 5 resolves a `Ref` in.
+
     val screen = ScreenEvalScope(
         document.appState + resolved.state,
         pageState,
@@ -205,28 +205,21 @@ public fun UiScreen(
             environment = environment,
             theme = DefaultThemeHandle(document.theme),
             runtime = runtime,
-            // The page's own scope owns no handle; the ones renderers open are nested inside it.
+
             handle = null,
             expressions = expressions,
-            // Material's press is a plain lambda, so dispatch cannot be composable and needs a
-            // scope held here rather than remembered per call.
+
             coroutines = run {
-                // Keyed on the page as well as the dispatcher: navigating reuses this call
-                // site with a new page, and the old page's pending sequences must die with it.
+
                 val scope = remember(environment.dispatcher, resolved.id) {
                     CoroutineScope(environment.dispatcher + SupervisorJob())
                 }
                 DisposableEffect(scope) { onDispose { scope.cancel() } }
                 scope
             },
-            // §8.4's declarations, lowered by pass 7: an instance renders one of these rather
-            // than anything the renderer registry carries.
+
             declarations = document.components,
-            // Named, not a trailing lambda. `DefaultRenderScope` grew `declarations`, `open`,
-            // `opened`, `instanceRoot` and `instanceModifier` after `actionEnv`, so a trailing
-            // lambda binds to the *last* parameter and this stopped being the argument it reads
-            // like. The compiler said "no value passed for 'actionEnv'" and "expected Modifier",
-            // which is the same mistake stated twice.
+
             actionEnv = { eventArgs -> ScreenActionEnv(screen, pageState, environment, eventArgs) },
         )
         key(resolved.root.id) {
@@ -257,7 +250,7 @@ public fun UiScreen(
 }
 
 /**
- * One node through the registry. A miss is a `doc.*` instance (§5.7), not a blank: a document
+ * One node through the registry. A miss is a `doc.*` instance, not a blank: a document
  * component has no renderer of its own because an instance draws its declaration's body.
  *
  * A type that is neither is a schema type without coverage, which construction already refused;
@@ -278,11 +271,11 @@ public fun RenderNode(runtime: UiRuntime, node: ResolvedNode, scope: RenderScope
 }
 
 /**
- * §15.3's property evaluation: the evaluator and the scope its reads resolve through.
+ * property evaluation: the evaluator and the scope its reads resolve through.
  *
  * One type rather than two constructor arguments because the two only ever travel together, and
  * one call site — a modifier entry read off a node — has neither. [eval] is the one line that
- * keeps §15.3's spelling in one place.
+ * keeps spelling in one place.
  */
 internal class ExpressionSource(
     private val evaluator: Evaluator,
@@ -291,10 +284,10 @@ internal class ExpressionSource(
     fun eval(typed: TypedExpr): Value = evaluator.eval(typed, scope)
 
     /**
-     * §15.3's row for one effective property: its constant when it has one, the evaluator when
-     * it does not. Both the renderers' reads and a component instance's params come through
-     * here, because a param is the same question asked of the node that binds it.
-     */
+ * row for one effective property: its constant when it has one, the evaluator when
+ * it does not. Both the renderers' reads and a component instance's params come through
+ * here, because a param is the same question asked of the node that binds it.
+ */
     fun valueOf(prop: ResolvedProp): Value {
         val const = prop.value.constantOrNull()
         if (const != null) return const
@@ -310,13 +303,13 @@ internal class ExpressionSource(
         ExpressionSource(evaluator, InstanceScope(scope, params))
 
     /**
-     * The same evaluator inside one item frame — an iterating slot's children for one element.
-     *
-     * The frame is the wrap, not a rebuild: state, params and event arguments are the screen's
-     * own answer and only the frame's variable is bound here, which is why [ItemScope] wraps
-     * rather than carrying one more map. A render per element costs one wrap, so a list of
-     * strings reuses the same [Evaluator] and the reads it already answers.
-     */
+ * The same evaluator inside one item frame — an iterating slot's children for one element.
+ *
+ * The frame is the wrap, not a rebuild: state, params and event arguments are the screen's
+ * own answer and only the frame's variable is bound here, which is why [ItemScope] wraps
+ * rather than carrying one more map. A render per element costs one wrap, so a list of
+ * strings reuses the same [Evaluator] and the reads it already answers.
+ */
     fun withItem(name: String, item: Value): ExpressionSource =
         ExpressionSource(evaluator, ItemScope(scope, name, item))
 }
@@ -326,9 +319,9 @@ internal class ExpressionSource(
  *
  * A constant is answered before [expressions] is consulted, so a document that resolves today
  * resolves byte for byte as it did. Only a computed value reaches the evaluator — which is the
- * whole of §15.3's property row.
+ * whole of property row.
  *
- * [expressions] is null on the modifier path, where §15.3 folds arguments through the appliers
+ * [expressions] is null on the modifier path, where folds arguments through the appliers
  * and no scope reaches one. A computed argument there is refused by name rather than guessed at.
  */
 internal class MapPropertyReader(
@@ -358,11 +351,11 @@ internal class MapPropertyReader(
 }
 
 /**
- * §14.2's runtime row: a name the document's own theme declares reads that theme, and a `md.*`
+ * runtime row: a name the document's own theme declares reads that theme, and a `md.*`
  * name reads Material 3.
  *
- * The theme is the document's rather than an ambient one, because §14.2 resolves a token against
- * the *selected* theme and §14.1's runtime column maps `md.*` through `MaterialTheme.*` — the two
+ * The theme is the document's rather than an ambient one, because resolves a token against
+ * the *selected* theme and runtime column maps `md.*` through `MaterialTheme.*` — the two
  * are one lookup from opposite ends, and this is the end the interpreter has. A document that
  * selects no theme resolves `md.*` to Material's defaults, which is what the second arm answers:
  * `MaterialTheme.typography` falls back to the Material 3 baseline when no `MaterialTheme` sits
@@ -380,11 +373,7 @@ internal class DefaultThemeHandle(theme: ResolvedTheme) : ThemeHandle {
     override fun textStyle(name: TokenName): TextStyle {
         val declared: TextStyleSpec? = typographyRole(selected, name)
         if (declared != null) return textStyleOf(declared) ?: TextStyle.Default
-        // The *bare* role, not the whole token name: codegen strips the `md.<kind>.` prefix
-        // before it writes `MaterialTheme.<group>.<role>`, and handing this table the whole
-        // name matched nothing and fell through to `TextStyle.Default` — the two backends
-        // drew the same screen at different sizes. Both read `materialRoleOf`, which lives
-        // in `:engine:analysis` because both of them may see it and not each other.
+
         val role: String = materialRoleOf(name.value, "typography") ?: return TextStyle.Default
         return materialTextStyle(role) ?: TextStyle.Default
     }
@@ -403,13 +392,13 @@ internal fun typographyRole(theme: ThemeDecl?, name: TokenName): TextStyleSpec? 
     theme?.typography?.entries?.firstOrNull { it.key.value == name.value }?.value
 
 /**
- * §14.1's typography role as a Compose `TextStyle`, or null when the role declares something this
+ * typography role as a Compose `TextStyle`, or null when the role declares something this
  * engine does not spell.
  *
  * Four keys, and they are the four a `TextStyle` argument list takes of a document's own: size,
  * line height, letter spacing and colour. The list is closed rather than open because the mirror
  * of it in `LiteralPrinter` is — a key this side silently ignores and that side writes out is two
- * backends disagreeing about a font, and §14.1 says in so many words that no section enumerates
+ * backends disagreeing about a font, and says in so many words that no section enumerates
  * the properties, so the vocabulary is the schema's and this is the schema saying which ones.
  *
  * An absent key is the `TextStyle.Default` answer and a key of the wrong kind refuses: they are
@@ -429,13 +418,11 @@ internal fun textStyleOf(spec: TextStyleSpec): TextStyle? {
     )
 }
 
-// `TextUnit.Unspecified` for an absent key, null for one whose value is not an `sp`.
 private fun spOf(spec: TextStyleSpec, key: PropertyKey): TextUnit? {
     val value: Value = spec[key] ?: return TextUnit.Unspecified
     return if (value is Value.Sp) value.v.sp else null
 }
 
-// `Color.Unspecified` for an absent key, null for one whose value is not a colour.
 private fun colorOf(spec: TextStyleSpec): Color? {
     val value: Value = spec[colorKey] ?: return Color.Unspecified
     return if (value is Value.Color) value.argb.toCompose() else null
@@ -476,8 +463,6 @@ private fun materialTextStyle(role: String): TextStyle? {
     }
 }
 
-// `textStyleOf`'s four keys, named because the same four strings are the ones
-// `LiteralPrinter` writes as Kotlin parameter names and a fifth key belongs to neither.
 private val fontSizeKey: PropertyKey = PropertyKey("fontSize")
 private val lineHeightKey: PropertyKey = PropertyKey("lineHeight")
 private val letterSpacingKey: PropertyKey = PropertyKey("letterSpacing")
@@ -487,7 +472,7 @@ private val textStyleKeys: Set<PropertyKey> = setOf(fontSizeKey, lineHeightKey, 
 /**
  * The scope renderers actually get: reads, fold, keyed slots, handle threading.
  *
- * The fields past [actionEnv] are what §5.7's instantiation needs and nothing else does:
+ * The fields past [actionEnv] are what instantiation needs and nothing else does:
  * [declarations] are the resolved bodies the overlay synthesized specs for, [open] is the
  * instance currently being expanded, and [opened] is the chain of them, which is where an
  * instantiation cycle is caught — pass 1's cycle check walks the node graph, and a `doc.*` body
@@ -510,12 +495,12 @@ internal class DefaultRenderScope(
 ) : RenderScope {
 
     /**
-     * The handler behind [node]'s [event], run against the page's own scope and store.
-     *
-     * A node declaring no such event runs nothing. That is the honest answer for a renderer
-     * binding a component whose spec declares the event: whether *this* document wrote a handler
-     * is the document's business, not a lookup failure.
-     */
+ * The handler behind [node]'s [event], run against the page's own scope and store.
+ *
+ * A node declaring no such event runs nothing. That is the honest answer for a renderer
+ * binding a component whose spec declares the event: whether *this* document wrote a handler
+ * is the document's business, not a lookup failure.
+ */
     override fun Dispatch(node: ResolvedNode, event: EventKey, args: Map<String, Value>) {
         val sequence = node.events[event] ?: return
         coroutines.launch { runtime.runActions(sequence, actionEnv(args), environment) }
@@ -526,20 +511,20 @@ internal class DefaultRenderScope(
     override val instance: ResolvedNode? get() = open?.node
 
     /**
-     * The declaration root's own modifiers, with the instance's in front of them.
-     *
-     * §5.5 makes composition the whole of a document component, so an instance carries a
-     * modifier where a wrapping call would take one and it lands on the body's root rather than
-     * on a node the document wrote. The root's own modifiers follow, which is the order the
-     * modifier list would have had if the two bodies were one node.
-     */
+ * The declaration root's own modifiers, with the instance's in front of them.
+ *
+ * makes composition the whole of a document component, so an instance carries a
+ * modifier where a wrapping call would take one and it lands on the body's root rather than
+ * on a node the document wrote. The root's own modifiers follow, which is the order the
+ * modifier list would have had if the two bodies were one node.
+ */
     /**
-     * This chain plus the one semantics segment for the accessibility props [node] authors.
-     *
-     * Specified-origin only, mirroring the generated chain: a default-filled role grows no
-     * segment the author did not ask for, and a breakpoint override (synthesized Specified)
-     * does. Focus order rides a custom property because Compose has no numeric one.
-     */
+ * This chain plus the one semantics segment for the accessibility props [node] authors.
+ *
+ * Specified-origin only, mirroring the generated chain: a default-filled role grows no
+ * segment the author did not ask for, and a breakpoint override (synthesized Specified)
+ * does. Focus order rides a custom property because Compose has no numeric one.
+ */
     private fun Modifier.withA11ySemantics(node: ResolvedNode): Modifier {
         fun authored(key: PropertyKey): Value? =
             (node.props[key]?.takeIf { it.origin == PropOrigin.Specified }?.value as? PropertyValue.Const)?.value
@@ -564,16 +549,7 @@ internal class DefaultRenderScope(
             current = applier.apply(current, entry.args, ScopeBag(node.scopes, handle))
         }
         current = current.withA11ySemantics(node)
-        // The editor's one measurement hook, and the reason it is appended here rather than by
-        // wrapping the renderer's output: `Modifier.weight` on a slot child is parent data a `Row`
-        // reads from its own child, so an extra `Box` between the two would silently drop it and
-        // move the preview's layout. Appending to the node's own chain measures the node's own box
-        // and leaves the tree alone.
-        //
-        // Guarded by identity: `RenderHooks.None` is a no-op, and a host that supplies no hooks
-        // must get back the exact `Modifier` it would have got before — `RenderScopeTest` asserts
-        // that identity, and it is the contract that keeps the preview byte-identical when a hook
-        // is absent.
+
         val hooks = environment.hooks
         if (hooks !== RenderHooks.None) {
             current = current.onGloballyPositioned { coordinates ->
@@ -616,13 +592,13 @@ internal class DefaultRenderScope(
     }
 
     /**
-     * The declaration [node] instantiates and the scope its body reads through, or null with the
-     * reason already reported.
-     *
-     * Split out of [RenderInstance] because everything it decides is a question about the
-     * document rather than about Compose: which declaration, whether it exists, whether it is
-     * already being drawn, and what its params bind to. Only the last step is composable.
-     */
+ * The declaration [node] instantiates and the scope its body reads through, or null with the
+ * reason already reported.
+ *
+ * Split out of [RenderInstance] because everything it decides is a question about the
+ * document rather than about Compose: which declaration, whether it exists, whether it is
+ * already being drawn, and what its params bind to. Only the last step is composable.
+ */
     internal fun expand(node: ResolvedNode): Expanded? {
         val decl = documentDeclIdOf(node.type.value)
         if (decl == null) {
@@ -637,9 +613,7 @@ internal class DefaultRenderScope(
             return null
         }
         if (decl in opened) {
-            // Pass 1's cycle check walks nodes, and a declaration's body is not a node of the
-            // tree that instantiates it, so `doc.a` containing an instance of `doc.a` is a tree
-            // with no cycle in it and an expansion that never ends.
+
             environment.diagnostics(
                 RuntimeDiagnostic(
                     "Component '${node.type}' instantiates itself: $decl is already open",
@@ -660,7 +634,7 @@ internal class DefaultRenderScope(
         )
     }
 
-    /** §5.5's params read off the instance's own properties, evaluated where it was written. */
+    /** params read off the instance's own properties, evaluated where it was written. */
     private fun paramsOf(node: ResolvedNode): Map<ParamName, Value> {
         val params = LinkedHashMap<ParamName, Value>()
         for ((key, prop) in node.props) params[ParamName(key.value)] = expressions.valueOf(prop)
@@ -699,7 +673,7 @@ internal class DefaultRenderScope(
  * One `doc.*` instance being expanded: the node it was written as and the declaration it names.
  *
  * The node rather than its resolved children, because that is what a `core.SlotOutlet` in the
- * body has to reach: §5.5 fills a slot at the call site and draws it in the declaration, so the
+ * body has to reach: fills a slot at the call site and draws it in the declaration, so the
  * content lives on the instance and the outlet only knows which slot to ask for.
  */
 internal class OpenInstance(
@@ -734,7 +708,7 @@ private val RtlLanguages: Set<String> = setOf(
 )
 
 /**
- * The document's own theme over the host's, §14.2's runtime row.
+ * The document's own theme over the host's, runtime row.
  *
  * Installed only when the selected theme declares colours, shapes or typography: a
  * theme-less document keeps the host's ambient theme untouched, exactly as it rendered
@@ -862,4 +836,3 @@ private fun roleNamed(name: String): Role? = when (name) {
     "Tab" -> Role.Tab
     else -> null
 }
-

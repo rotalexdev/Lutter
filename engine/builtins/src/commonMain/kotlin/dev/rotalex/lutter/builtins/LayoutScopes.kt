@@ -10,7 +10,7 @@ import dev.rotalex.lutter.schema.component.ScopeId
  * the same value.
  */
 public object LayoutScopes {
-    /** `Row.children` provides it and `layout.weight` requires it (§7.3). */
+    /** `Row.children` provides it and `layout.weight` requires it. */
     public val Row: ScopeId = ScopeId("compose.RowScope")
 
     /** `Column.children` provide it. */

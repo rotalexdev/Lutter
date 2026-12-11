@@ -15,10 +15,10 @@ import dev.rotalex.lutter.schema.component.componentSpec
 import dev.rotalex.lutter.schema.component.prop
 
 /**
- * The `m3.TextField` spec, PLAN §32's read-only scope: `value` renders, the edit does not.
+ * The `m3.TextField` spec, read-only scope: `value` renders, the edit does not.
  *
- * The edit is an event rather than a property because §11.1 puts a handler in `Node.events` as
- * an `ActionSequence` and §9.1 keeps lambdas out of `TypeRef`; a property spelling would need a
+ * The edit is an event rather than a property because puts a handler in `Node.events` as
+ * an `ActionSequence` and keeps lambdas out of `TypeRef`; a property spelling would need a
  * value kind the closed union does not have.
  */
 public object TextFieldSpec {
@@ -43,12 +43,7 @@ public object TextFieldSpec {
         event(onValueChange)
         composeCall(KotlinSymbol("androidx.compose.material3", "TextField")) {
             param("value", from = value)
-            // Compose's `TextField(value: String, onValueChange: (String) -> Unit, …)` names the
-            // change handler a required parameter with no default, and `TextFieldRenderer` binds
-            // it unconditionally — `onValueChange: (String) -> Unit = {}` — so codegen has to
-            // carry the parameter every call spells. A node with a sequence dispatches it off
-            // the same walk every bound event takes; the renderer runs it nowhere today, which
-            // is the read-only scope's own gap and not this binding's.
+
             event(onValueChange, param = "onValueChange", lambdaParams = listOf("value"))
         }
     }

@@ -18,7 +18,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /**
- * §17.2 calls the diagnostic order total and stable, and nothing held it to that.
+ * calls the diagnostic order total and stable, and nothing held it to that.
  *
  * Every row builds its own findings, because a pass decides which codes are reachable and this
  * contract is about all of them at once. Nothing here runs `Analyzer`: the keys are fields.
@@ -110,12 +110,12 @@ class DiagnosticSorterTest {
     )
 
     /**
-     * A finding whose fields carry their late value exactly where [late] says so.
-     *
-     * Two values per field because "these two findings differ here, and nowhere else" is the
-     * premise every row rests on. The late value is the greater of its pair under the key that
-     * reads it — `Info` over `Error`, `zulu` over `alpha` — so a row's expected order is no guess.
-     */
+ * A finding whose fields carry their late value exactly where [late] says so.
+ *
+ * Two values per field because "these two findings differ here, and nowhere else" is the
+ * premise every row rests on. The late value is the greater of its pair under the key that
+ * reads it — `Info` over `Error`, `zulu` over `alpha` — so a row's expected order is no guess.
+ */
     private fun probe(late: (String) -> Boolean): Diagnostic = Diagnostic(
         severity = if (late("severity")) Severity.Info else Severity.Error,
         code = if (late("code")) DiagnosticCodes.ValueNonFinite else DiagnosticCodes.ComponentUnknown,
@@ -132,12 +132,12 @@ class DiagnosticSorterTest {
     )
 
     /**
-     * Findings no two of which tie, so a permutation has exactly one possible answer.
-     *
-     * Distinct probes differ in a field the sorter reads, so deduplicating is enough to guarantee
-     * it. A corpus holding a tie would make the permutation row fail against itself rather than
-     * against the sorter, which is a failure nobody can act on.
-     */
+ * Findings no two of which tie, so a permutation has exactly one possible answer.
+ *
+ * Distinct probes differ in a field the sorter reads, so deduplicating is enough to guarantee
+ * it. A corpus holding a tie would make the permutation row fail against itself rather than
+ * against the sorter, which is a failure nobody can act on.
+ */
     private fun corpus(): List<Diagnostic> = buildList {
         for (field in FIELDS_17_2) add(probe { it == field })
         for (index in FIELDS_17_2.indices) add(probe { FIELDS_17_2.indexOf(it) >= index })
@@ -148,12 +148,12 @@ class DiagnosticSorterTest {
     private companion object {
 
         /**
-         * §17.2's fields, in the order the sorter reads them.
-         *
-         * `severity`, `code` and `message` are `Diagnostic`'s and the other seven are
-         * `DiagnosticLocation`'s, interleaved so that neither type's fields ever move: each one
-         * keeps the position its own declaration gives it.
-         */
+ * fields, in the order the sorter reads them.
+ *
+ * `severity`, `code` and `message` are `Diagnostic`'s and the other seven are
+ * `DiagnosticLocation`'s, interleaved so that neither type's fields ever move: each one
+ * keeps the position its own declaration gives it.
+ */
         val FIELDS_17_2: List<String> = listOf(
             "severity",
             "pageId",

@@ -28,9 +28,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * The S3 function surface: the §10.3 shape, element-type generics, and the S1 joint it binds.
+ * The S3 function surface: the shape, element-type generics, and the S1 joint it binds.
  *
- * The coverage rule (§10.3:848) is asserted from the spec side: every registered spec resolves
+ * The coverage rule is asserted from the spec side: every registered spec resolves
  * under its own id, so no spec is orphaned or mis-keyed before the later phase adds its impl.
  * Each promise carries its own failure: the purity default, the duplicate key, the mis-keyed
  * lookup.
