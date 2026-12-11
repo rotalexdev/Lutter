@@ -38,7 +38,7 @@ import dev.rotalex.lutter.schema.component.PlatformTag
  * @property basePackage the Kotlin package the generated sources live in, which the modules'
  * `namespace` and source directories are derived from.
  * @property targetPlatforms the runners this project is generated for — the app modules this
- * spec emits. A project with only [PlatformTag.Desktop] declares no `androidApp`.
+ * spec emits. A project with only [PlatformTag.Desktop] declares no `apps/android`.
  * @property navigation the strategy the UI was generated under, which decides the catalog
  * entries and `shared` dependencies the project needs. Defaults to [SimpleBackStack], the
  * dependency-free default, and its package is [basePackage] because that is where the

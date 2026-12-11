@@ -23,7 +23,7 @@ import kotlin.test.assertTrue
  * scaffolded project, and regeneration that is byte-stable.
  *
  * The paths are asserted individually and not as a count: a scaffold's failure mode is a file
- * that is missing or in the wrong module (`shared/` code in `androidApp`, an app module for a
+ * that is missing or in the wrong module (`shared/` code in `apps/android`, an app module for a
  * platform the project does not target), and a count would go green on a swap.
  */
 class ScaffoldGeneratorTest {

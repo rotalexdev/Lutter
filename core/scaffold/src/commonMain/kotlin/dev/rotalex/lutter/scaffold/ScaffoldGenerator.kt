@@ -57,10 +57,10 @@ public object ScaffoldGenerator {
     public const val SHARED_MODULE: String = "shared"
 
     /** The Android entry point, present when the spec targets Android. */
-    public const val ANDROID_APP_MODULE: String = "androidApp"
+    public const val ANDROID_APP_MODULE: String = "apps/android"
 
     /** The desktop entry point, present when the spec targets Desktop. */
-    public const val DESKTOP_APP_MODULE: String = "desktopApp"
+    public const val DESKTOP_APP_MODULE: String = "apps/desktop"
 
     /**
  * [spec] as a project, with [codegen]'s files placed in the shared module.
@@ -378,8 +378,8 @@ android.useAndroidX=true
         appendLine("rootProject.name = \"${spec.appName.replace(' ', '-')}\"")
         appendLine()
         appendLine("include(\":$SHARED_MODULE\")")
-        if (android) appendLine("include(\":$ANDROID_APP_MODULE\")")
-        if (desktop) appendLine("include(\":$DESKTOP_APP_MODULE\")")
+        if (android) appendLine("include(\":${ANDROID_APP_MODULE.replace('/', ':')}\")")
+        if (desktop) appendLine("include(\":${DESKTOP_APP_MODULE.replace('/', ':')}\")")
     }
 
     private fun rootBuild(
