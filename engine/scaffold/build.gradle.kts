@@ -20,26 +20,9 @@ dependencies {
     commonMainApi(project(":engine:schema"))
     commonMainApi(project(":engine:codegen"))
 
-    // The golden helper and the classpath reader are the harness, and the harness is fixtures.
     commonTestImplementation(project(":engine:test-support"))
 }
 
-// --- the versions a generated project pins, read from the catalog this build resolves against
-//
-// §32 Phase 14: "the version catalog emitted from the build's own catalog so a generated app
-// never pins a version the engine did not test". `rootLibs` is that catalog, and it is the only
-// place these numbers exist: this repo's own `libs.versions.toml` carries none of them on
-// purpose, and a constant written here by hand would be a second source of truth that drifts
-// on the first upgrade.
-//
-// Read at configuration time, passed to the task as plain strings. A task that read the catalog
-// itself would have to resolve it during execution, which the configuration cache refuses —
-// and rightly: the values are build configuration, not task input discovered mid-flight.
-// Read through the extension and not through the `rootLibs` accessor: in a module script the
-// accessor exists for the `plugins {}` block only, and `rootLibs.plugins.kotlin.multiplatform`
-// there resolves against the block's own DSL rather than against the catalog. CI proved it —
-// "None of the following candidates is applicable because of a receiver type mismatch" on the
-// very first row. `lutter/Catalogs.kt` reads the same extension for the same reason.
 val sharedCatalog: VersionCatalog =
     extensions.getByType<VersionCatalogsExtension>().named("rootLibs")
 
@@ -73,8 +56,7 @@ val scaffoldVersions: Map<String, String> = mapOf(
     "JVM_TARGET" to pinnedVersion("jvmTarget"),
     "ANDROID_COMPILE_SDK" to pinnedVersion("androidCompileSdk"),
     "ANDROID_MIN_SDK" to pinnedVersion("androidMinSdk"),
-    // Only a generated project under a non-default strategy resolves these; see
-    // `GeneratedLibrary` for which strategy needs which.
+
     "NAVIGATION_COMPOSE" to gapVersion("navigationCompose"),
     "NAVIGATION3" to gapVersion("navigation3"),
     "LIFECYCLE_VIEWMODEL_COMPOSE" to gapVersion("lifecycleViewmodelCompose"),
@@ -109,8 +91,6 @@ abstract class GenerateScaffoldVersions : DefaultTask() {
         val file = output.get().asFile.resolve("dev/rotalex/lutter/scaffold/ScaffoldVersions.kt")
         file.parentFile.mkdirs()
 
-        // Sorted, so a catalog that gains a key inserts it in a stable place rather than at
-        // whatever order the map happened to have.
         val constants = versions.get().toSortedMap().entries.joinToString("\n") { (name, value) ->
             "    public const val $name: String = \"$value\""
         }

@@ -19,11 +19,11 @@ import javax.inject.Inject
 public abstract class LutterPluginExtension @Inject constructor(objects: ObjectFactory) {
 
     /**
-     * The plugin's id, in the same namespaced shape a manifest carries (`lutter.fixture`).
-     *
-     * Validated when the container is written, not here: an `install` in a script that only lists
-     * tasks should not fail because an id is not set yet.
-     */
+ * The plugin's id, in the same namespaced shape a manifest carries (`lutter.fixture`).
+ *
+ * Validated when the container is written, not here: an `install` in a script that only lists
+ * tasks should not fail because an id is not set yet.
+ */
     public val id: Property<String> = objects.property(String::class.java)
 
     /** The plugin's own version. A document compares it by exact string equality (ADR-018). */
@@ -33,17 +33,17 @@ public abstract class LutterPluginExtension @Inject constructor(objects: ObjectF
     public val apiVersion: Property<Int> = objects.property(Int::class.java).convention(1)
 
     /**
-     * The build this container ships.
-     *
-     * Named `pluginBuild` rather than `build`: inside a build script, `build` is already the
-     * project's convention property and the `build` task, and a DSL that shadowed either would
-     * produce the kind of ambiguity a reader has to resolve from memory. The manifest field it
-     * becomes is still `build`.
-     *
-     * Defaults to `desktop-only`, which is the only value this packager accepts. The others are
-     * named in the refusal rather than silently mapped, because a build name that does not match
-     * what the container carries is the exact lie `PluginManifest.problems` exists to catch.
-     */
+ * The build this container ships.
+ *
+ * Named `pluginBuild` rather than `build`: inside a build script, `build` is already the
+ * project's convention property and the `build` task, and a DSL that shadowed either would
+ * produce the kind of ambiguity a reader has to resolve from memory. The manifest field it
+ * becomes is still `build`.
+ *
+ * Defaults to `desktop-only`, which is the only value this packager accepts. The others are
+ * named in the refusal rather than silently mapped, because a build name that does not match
+ * what the container carries is the exact lie `PluginManifest.problems` exists to catch.
+ */
     public val pluginBuild: Property<String> = objects.property(String::class.java).convention("desktop-only")
 
     /** The `SchemaContribution` fully-qualified class name a host loads, if this plugin has one. */
@@ -53,12 +53,12 @@ public abstract class LutterPluginExtension @Inject constructor(objects: ObjectF
     public val runtimeEntryPoint: Property<String> = objects.property(String::class.java)
 
     /**
-     * Plugins this one needs installed first, as id → version.
-     *
-     * A map rather than a list of formatted strings: the manifest carries two fields per entry and
-     * a `"id:version"` string would be a grammar this build has to parse and validate, which is a
-     * second version syntax beside the one ADR-018 says does not exist.
-     */
+ * Plugins this one needs installed first, as id → version.
+ *
+ * A map rather than a list of formatted strings: the manifest carries two fields per entry and
+ * a `"id:version"` string would be a grammar this build has to parse and validate, which is a
+ * second version syntax beside the one ADR-018 says does not exist.
+ */
     public val dependsOn: MapProperty<String, String> = objects.mapProperty(String::class.java, String::class.java)
 
     /** The files that become the container's `classes/jvm/` payload. Exactly one. */
