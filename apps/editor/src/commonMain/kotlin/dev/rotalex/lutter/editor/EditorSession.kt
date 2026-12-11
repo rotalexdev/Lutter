@@ -13,6 +13,7 @@ import dev.rotalex.lutter.editing.template.NodeTemplate
 import dev.rotalex.lutter.model.diagnostic.Diagnostic
 import dev.rotalex.lutter.model.diagnostic.Severity
 import dev.rotalex.lutter.model.diagnostic.DiagnosticLocation
+import dev.rotalex.lutter.model.doc.HostFunctionDecl
 import dev.rotalex.lutter.model.doc.Node
 import dev.rotalex.lutter.model.doc.Page
 import dev.rotalex.lutter.model.doc.StateDecl
@@ -694,6 +695,20 @@ public class EditorSession(
     /** One state declaration removed from [page]'s list. */
     public fun removeState(page: PageId, id: StateId): PropertyWrite =
         when (val result = dispatch(Command.RemoveState(page, id))) {
+            is CommandResult.Ok -> PropertyWrite.Applied(result.patch)
+            is CommandResult.Rejected -> PropertyWrite.Refused(result.reasons)
+        }
+
+    /** One host-function declaration written, replacing the entry of the same name. */
+    public fun declareHostFunction(function: HostFunctionDecl): PropertyWrite =
+        when (val result = dispatch(Command.PutHostFunction(function))) {
+            is CommandResult.Ok -> PropertyWrite.Applied(result.patch)
+            is CommandResult.Rejected -> PropertyWrite.Refused(result.reasons)
+        }
+
+    /** One host-function declaration removed, by the name calls use. */
+    public fun removeHostFunction(name: String): PropertyWrite =
+        when (val result = dispatch(Command.RemoveHostFunction(name))) {
             is CommandResult.Ok -> PropertyWrite.Applied(result.patch)
             is CommandResult.Rejected -> PropertyWrite.Refused(result.reasons)
         }

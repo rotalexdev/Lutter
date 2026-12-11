@@ -194,6 +194,12 @@ public object EditCodes {
     /** Adding a branch the step already holds; adding over it would empty an arm silently. */
     public val BranchExists: DiagnosticCode = DiagnosticCode("edit.branch_exists")
 
+    /** A host function's name is not a Kotlin identifier, and the name is emitted as one. */
+    public val FunctionName: DiagnosticCode = DiagnosticCode("edit.function_name")
+
+    /** Removing a host function the document does not declare. */
+    public val UnknownFunction: DiagnosticCode = DiagnosticCode("edit.function_unknown")
+
     /**
  * An argument the step's action does not declare.
  *
