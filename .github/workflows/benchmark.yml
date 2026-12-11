@@ -63,7 +63,7 @@ jobs:
       # cache scope includes the base branch (`dev`), so this is `dev`'s latest green
       # measurement; `restore-keys` takes the most recent entry under the prefix.
       - name: Restore the previous run's medians
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: bench-previous
           key: bench-previous-${{ github.run_number }}
@@ -198,7 +198,7 @@ jobs:
       # `dev`'s baseline.
       - name: Keep these medians for the next run
         if: github.event_name != 'pull_request' && steps.measure.outputs.exit == '0' && steps.compare.outcome == 'success'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: bench-previous
           key: bench-previous-${{ github.run_number }}
@@ -217,7 +217,7 @@ jobs:
       # XMLs ride along for shape parity with fuzz-batch.
       - name: Upload the measured report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: benchmark-report
           path: |
