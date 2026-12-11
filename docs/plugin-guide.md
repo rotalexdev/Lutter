@@ -9,7 +9,7 @@ composes them with one added line each.**
 
 This guide walks through the whole recipe with a real instance: the repository's
 integration tests define a component that exists nowhere in the engine — a status badge at
-`forge.status.Badge` — and every claim below is executable there, in
+`lutter.status.Badge` — and every claim below is executable there, in
 `integration/generated-compile/src/commonTest/kotlin/dev/rotalex/lutter/generated/compile/thirdparty/StatusBadge.kt`
 and `ThirdPartyEngine.kt`. Read those two files alongside this page and you will see the
 recipe compiled.
@@ -32,7 +32,7 @@ A spec declares the component's identity, its properties, its structural rules, 
 codegen should call it. All of it is a single DSL expression:
 
 ```kotlin
-const val TYPE: String = "forge.status.Badge"
+const val TYPE: String = "lutter.status.Badge"
 
 val label: PropertySpec<String> = prop("label", TypeRef.Str, required = true)
 val accent: PropertySpec<TokenName?> = prop("accent", TypeRef.Nullable(TypeRef.Token(TokenKind.Color)))
@@ -51,7 +51,7 @@ val spec: ComponentSpec = componentSpec(ComponentType(TYPE), version = 1) {
     property(unread)
     rule(PropertyRule.Range(unread.key, min = 0.0, max = 99.0))
     slot("content", Cardinality.ExactlyOne, ChildFilter.Only(setOf(contentType)))
-    composeCall(KotlinSymbol("com.forge.status", "StatusBadge")) {
+    composeCall(KotlinSymbol("com.lutter.status", "StatusBadge")) {
         param("label", from = label, positional = Positional.WhenSole)
         param("accent", from = accent)
         param("unread", from = unread)
@@ -63,7 +63,7 @@ val spec: ComponentSpec = componentSpec(ComponentType(TYPE), version = 1) {
  Things worth noticing, because they are rules, not style:
 
 - **Namespaces are mandatory.** `ComponentType` requires a namespaced string
-  (`forge.status.Badge`), and the `doc.` prefix is reserved for document-level names — a
+  (`lutter.status.Badge`), and the `doc.` prefix is reserved for document-level names — a
   plugin must not squat on it.
 - **Declarative rules need no engine code.** `rule(PropertyRule.Range(...))` is enforced by
   the schema's own pass reading `spec.rules` off the registry. Validation you can express as
@@ -116,7 +116,7 @@ The contract is sharp:
   registry refuses duplicate registrations — a plugin can never silently shadow a built-in.
 - The engine is fail-fast about coverage: constructing a `UiRuntime` over a schema whose
   components include one without a renderer refuses to construct rather than rendering a
-  blank box at layout time. If your runtime assembly forgets your renderer, you find out at
+  blank box at layout time. If your runtime assembly lutterts your renderer, you find out at
   startup, not in production pixels.
 
 ## Step 3: package the contribution
@@ -131,10 +131,10 @@ object StatusBadgeContribution :
     SchemaContribution<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> {
 
     override val descriptor: PluginDescriptor = PluginDescriptor(
-        id = PluginId("forge.status"),
+        id = PluginId("lutter.status"),
         version = "0.3.0",
         apiVersion = 1,
-        dependsOn = listOf(PluginRequirement(PluginId("forge.builtins"), "1.0")),
+        dependsOn = listOf(PluginRequirement(PluginId("lutter.builtins"), "1.0")),
     )
 
     override fun contribute(
@@ -186,8 +186,8 @@ duplicate `id` or a `dependsOn` no earlier plugin satisfies — before your `con
 plugin's line — and its tests assert that the plugin's addition changes nothing else and
 that coverage, codegen, and rendering all still hold. The host's total cost is two lines.
 
-Once the schema is composed, everything downstream is plugin-agnostic: the CLI (`forge
-check`, `forge generate`) and the codegen run over any schema the same way, and generated
+Once the schema is composed, everything downstream is plugin-agnostic: the CLI (`lutter
+check`, `lutter generate`) and the codegen run over any schema the same way, and generated
 code for your component emits calls exactly as the `composeCall` binding spelled them.
 
 **To ship it as a file**, see [Packaging and shipping a plugin](plugin-publishing.md): the
@@ -218,7 +218,7 @@ page's state holder, and everything else about the emission stays the state stra
 | `module(pages)` | empty | The bindings in `di/Injection.kt`, when the container needs a file of its own |
 | `appRoot(body, modulePackage)` | identity | What wraps the app's content, when the container must start above it |
 | `refusal(state)` and `refusal(state, targets)` | null | Why this container cannot serve a holder, or a document's platforms |
-| `scaffoldRefusal` | null | Why a `forge scaffold` project cannot host this container, when its Kotlin is still emittable |
+| `scaffoldRefusal` | null | Why a `lutter scaffold` project cannot host this container, when its Kotlin is still emittable |
 | `decorate(declarations)` | identity | What the container needs written on the holder — Hilt's `@HiltViewModel` and `@Inject` constructor |
 | `emitsModule` / `plugins` | false / empty | What the plan and the scaffold must know before anything is emitted |
 
@@ -234,7 +234,7 @@ them in that order is reading the seam's history.
 | `snapshot` | emitted | refused | refused | refused |
 | `viewmodel` | emitted | emitted | emitted | emitted (Android-only) |
 
-The `hilt` cell is emitted by `forge generate` and refused by `forge scaffold`: the generated Kotlin
+The `hilt` cell is emitted by `lutter generate` and refused by `lutter scaffold`: the generated Kotlin
 is sound (holder annotated `@HiltViewModel`, constructor `@Inject`, screens defaulting to
 `hiltViewModel()`), and the scaffolded project has nowhere to put Hilt's compiler, because every
 generated file lands in `shared/src/commonMain` and Hilt has no Kotlin Multiplatform story. The two

@@ -53,7 +53,7 @@ import kotlinx.serialization.json.jsonPrimitive
  *
  * `:engine:serialization`'s single configured instance is `internal` to that module and §23.3
  * puts it out of this module's reach, so the default `Json` is used — the same one `ValueTest`,
- * `TypeRefTest` and `NodeTest` use. The project's other spelling, `ForgeJson`'s
+ * `TypeRefTest` and `NodeTest` use. The project's other spelling, `LutterJson`'s
  * `classDiscriminator = "k"`, applies only to a hierarchy that does not pin its own key, and
  * every persisted hierarchy in `:engine:model` pins `"type"` through `@JsonClassDiscriminator`.
  * This module pins `"type"` the same way, so the default `Json` is the right one.

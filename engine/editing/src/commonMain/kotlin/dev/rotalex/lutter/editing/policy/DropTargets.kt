@@ -94,7 +94,7 @@ public object DropTargets {
      * parameter for: the node's own subtree has to be excluded, or a `Column` could be dropped
      * inside itself. That exclusion is the caller's, because it needs the node's id and this
      * signature has a type; the planner's `edit.cycle` refusal is the backstop if the caller
-     * forgets. `Command.MoveNode`'s other two rules — an index read against the slot *after*
+     * lutterts. `Command.MoveNode`'s other two rules — an index read against the slot *after*
      * the node has left it, and a cardinality that is not re-checked within one slot — are
      * about a position rather than a place, and no list of places answers either.
      */

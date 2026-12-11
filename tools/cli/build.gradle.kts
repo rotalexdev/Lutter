@@ -41,6 +41,7 @@ kotlin {
 }
 
 application {
+    applicationName.set("lutter")
     mainClass.set("dev.rotalex.lutter.cli.MainKt")
 }
 
@@ -58,7 +59,7 @@ dependencies {
     implementation(project(":engine:analysis"))
     implementation(project(":engine:codegen"))
     implementation(project(":engine:builtins"))
-    // `forge scaffold` is §32 Phase 14's CLI clause, and the scaffold is an engine module
+    // `lutter scaffold` is §32 Phase 14's CLI clause, and the scaffold is an engine module
     // with its own row in `ALLOWED`. The CLI composing the two halves of generation is the
     // whole reason that row lists `:engine:scaffold`.
     implementation(project(":engine:scaffold"))

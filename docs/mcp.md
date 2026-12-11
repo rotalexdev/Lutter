@@ -51,9 +51,9 @@ the machine-readable payload (`patch`/`inverse`, `diagnostics`, generated `files
 
 | URI | Content |
 |---|---|
-| `forge://schema` | Every component, modifier, action and function the running schema registers — generated from the registries, never restated. |
-| `forge://format` | The on-disk document format: envelope, versions, canonical encoding. |
-| `forge://document` | The currently open document as canonical JSON. |
+| `lutter://schema` | Every component, modifier, action and function the running schema registers — generated from the registries, never restated. |
+| `lutter://format` | The on-disk document format: envelope, versions, canonical encoding. |
+| `lutter://document` | The currently open document as canonical JSON. |
 
 ## The write contract
 

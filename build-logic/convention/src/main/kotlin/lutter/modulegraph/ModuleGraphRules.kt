@@ -169,7 +169,7 @@ object ModuleGraphRules {
             ":engine:builtins",
             ":engine:builtins-compose",
         ),
-        // `:engine:editing` is here for `forge diff`, and the reason it belongs is §36's claim
+        // `:engine:editing` is here for `lutter diff`, and the reason it belongs is §36's claim
         // that the architecture does not require a visual editor. Phase 9 built that layer
         // editor-agnostic on purpose, and an embedder that cannot reach it has not demonstrated
         // anything: without this edge §36's row is proven for generation and not for editing.

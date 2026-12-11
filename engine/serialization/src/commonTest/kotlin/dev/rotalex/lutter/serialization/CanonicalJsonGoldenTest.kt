@@ -129,14 +129,14 @@ class CanonicalJsonGoldenTest {
 
     @Test
     fun `the golden's own object keys are sorted at every depth`() {
-        val unsorted = unsortedObjects(ForgeJson.parseToJsonElement(goldenText()), "$")
+        val unsorted = unsortedObjects(LutterJson.parseToJsonElement(goldenText()), "$")
 
         assertEquals(emptyList<String>(), unsorted, unsorted.joinToString("\n"))
     }
 
     @Test
     fun `the golden's own numbers are canonical, with no widened float and no exponent`() {
-        val nonCanonical = nonCanonicalNumbers(ForgeJson.parseToJsonElement(goldenText()), "$")
+        val nonCanonical = nonCanonicalNumbers(LutterJson.parseToJsonElement(goldenText()), "$")
 
         assertEquals(emptyList<String>(), nonCanonical, nonCanonical.joinToString("\n"))
     }

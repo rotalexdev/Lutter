@@ -19,7 +19,7 @@ import kotlinx.serialization.json.Json
  * wire form is pinned and their reading under this configuration is not.
  */
 
-internal val ForgeJson: Json = Json {
+internal val LutterJson: Json = Json {
     encodeDefaults = false
     explicitNulls = false
     ignoreUnknownKeys = false

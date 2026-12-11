@@ -197,7 +197,7 @@ internal class StructuralPass(
      *
      * Severity is the point of the two bands in [PerformanceLimits]: at or above the warning
      * threshold the finding is a `Warning` (the document still resolves), and at or above the
-     * error ceiling it is an `Error`, which is the only severity `forge check` rejects on —
+     * error ceiling it is an `Error`, which is the only severity `lutter check` rejects on —
      * so a column past the ceiling fails CI instead of passing with a note.
      */
     private fun checkPerformance(document: UiDocument, diags: MutableList<Diagnostic>) {

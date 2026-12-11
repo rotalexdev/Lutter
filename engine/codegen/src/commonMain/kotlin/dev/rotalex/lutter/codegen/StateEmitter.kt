@@ -252,7 +252,7 @@ public class StateEmitter(
             )
         }
         // §12.1's persistent row is a property whose setter writes, so the two shapes it cannot
-        // take are refusals by name rather than a declaration that compiles and forgets.
+        // take are refusals by name rather than a declaration that compiles and lutterts.
         if (declaration.decl.persistence == Persistence.Saveable) {
             if (scopeOf(declaration.decl.id) == StateScope.Component) {
                 return finding(

@@ -374,7 +374,7 @@ class NodeTest {
         // annotation: `PropertyKey` is a `@JvmInline value class` over `String` with no natural
         // ordering, so a sorted map of them is not constructible here at all. The canonical
         // order belongs to §18's canonical writer, which is also where `FORMAT_VERSION`'s own
-        // KDoc puts "key ordering". A writer that forgets to sort fails where it lives rather
+        // KDoc puts "key ordering". A writer that lutterts to sort fails where it lives rather
         // than being assumed correct by a record that never promised it.
         //
         // The map below is built in *descending* key order on purpose, so a record that sorted
@@ -412,7 +412,7 @@ class NodeTest {
         )
 
         // Swapping the insertion order swaps the bytes, which is the other half of "nothing
-        // here sorts" and the reason a writer that forgets cannot be assumed correct.
+        // here sorts" and the reason a writer that lutterts cannot be assumed correct.
         val swapped = node.copy(
             props = mapOf(
                 PropertyKey("text") to PropertyValue.Const(Value.Str("Welcome")),

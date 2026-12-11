@@ -56,7 +56,7 @@ import dev.rotalex.lutter.schema.types.TypeSpec
  *
  * ### Why no engine file mentions any of this
  *
- * `forge.status.Badge` is not in `:engine:builtins`, `m3.Text` is not modified, and
+ * `lutter.status.Badge` is not in `:engine:builtins`, `m3.Text` is not modified, and
  * `registerBuiltinRenderers` does not grow a line. The component reaches the engine through four
  * published extension points and nothing else: `SchemaBuilder.component`, `RendererRegistryBuilder.register`,
  * `SchemaContribution.contribute`, and `ComponentRenderer`. If a fourth stage needed a fifth one,
@@ -66,7 +66,7 @@ internal object StatusBadgeSpec {
 
     /** The plugin's own namespace. Namespaced because `ComponentType` requires it, and because
      *  `doc.` is §8.4's reserved prefix and a plugin must not squat on it. */
-    const val TYPE: String = "forge.status.Badge"
+    const val TYPE: String = "lutter.status.Badge"
 
     /** The badge's line of text. Required, so a badge always says what it is about. */
     val label: PropertySpec<String> = prop("label", TypeRef.Str, required = true)
@@ -119,7 +119,7 @@ internal object StatusBadgeSpec {
         // and `SchemaPass.checkSlots` evaluates them as two independent checks, so the test has to
         // be able to fail one without the other.
         slot("content", Cardinality.ExactlyOne, ChildFilter.Only(setOf(contentType)))
-        composeCall(KotlinSymbol("com.forge.status", "StatusBadge")) {
+        composeCall(KotlinSymbol("com.lutter.status", "StatusBadge")) {
             // §7.4's own line: a lone property shortens to a positional argument.
             param("label", from = label, positional = Positional.WhenSole)
             param("accent", from = accent)
@@ -184,7 +184,7 @@ internal object StatusBadgeRenderer : ComponentRenderer {
  *
  * ### What the descriptor is for, today
  *
- * `dependsOn` names `forge.builtins`, and nothing reads it. `PluginDescriptor` is a record
+ * `dependsOn` names `lutter.builtins`, and nothing reads it. `PluginDescriptor` is a record
  * (§27.1); §27.2's check belongs to a loader that does not exist, and §8.2's `Schema` has no
  * `contributors` field, so a built schema cannot report who contributed to it either. The
  * dependency is declared anyway, because the recipe says to declare it and because a test that
@@ -194,10 +194,10 @@ internal object StatusBadgeContribution :
     SchemaContribution<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> {
 
     override val descriptor: PluginDescriptor = PluginDescriptor(
-        id = PluginId("forge.status"),
+        id = PluginId("lutter.status"),
         version = "0.3.0",
         apiVersion = 1,
-        dependsOn = listOf(PluginRequirement(PluginId("forge.builtins"), "1.0")),
+        dependsOn = listOf(PluginRequirement(PluginId("lutter.builtins"), "1.0")),
     )
 
     override fun contribute(

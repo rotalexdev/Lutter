@@ -51,7 +51,7 @@ class MigrationChainTest {
     }
 
     private fun envelopeOf(schemaVersion: Int): JsonObject {
-        val root = ForgeJson.parseToJsonElement(encodeEnvelope(document)) as JsonObject
+        val root = LutterJson.parseToJsonElement(encodeEnvelope(document)) as JsonObject
         return JsonObject(root.toMap() + ("schemaVersion" to JsonPrimitive(schemaVersion)))
     }
 
@@ -59,7 +59,7 @@ class MigrationChainTest {
     fun `a current document passes through and decodes unmigrated`() {
         val result = assertIs<MigrationResult.Current>(Migrations.migrate(envelopeOf(CURRENT_SCHEMA_VERSION)))
 
-        assertEquals(document, ForgeJson.decodeFromJsonElement(UiDocument.serializer(), result.payload))
+        assertEquals(document, LutterJson.decodeFromJsonElement(UiDocument.serializer(), result.payload))
     }
 
     @Test
@@ -69,7 +69,7 @@ class MigrationChainTest {
         )
 
         assertEquals(1, result.migratedFrom)
-        val decoded = ForgeJson.decodeFromJsonElement(UiDocument.serializer(), result.payload)
+        val decoded = LutterJson.decodeFromJsonElement(UiDocument.serializer(), result.payload)
         assertEquals(document.copy(meta = document.meta.copy(name = "Demo (migrated)")), decoded)
     }
 
@@ -100,7 +100,7 @@ class MigrationChainTest {
         val result = assertIs<MigrationResult.Migrated>(Migrations.migrate(envelopeOf(1)))
 
         assertEquals(1, result.migratedFrom)
-        assertEquals(document, ForgeJson.decodeFromJsonElement(UiDocument.serializer(), result.payload))
+        assertEquals(document, LutterJson.decodeFromJsonElement(UiDocument.serializer(), result.payload))
     }
 
     @Test

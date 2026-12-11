@@ -54,7 +54,7 @@ public object FixturePlugin : SchemaContribution<ComponentSpec, ModifierSpec, Ac
 
     /** How this plugin identifies itself to `SchemaBuilder.install` and to a document. */
     override public val descriptor: PluginDescriptor = PluginDescriptor(
-        id = PluginId("forge.fixture"),
+        id = PluginId("lutter.fixture"),
         version = "1.0.0",
         // The engine API this plugin was built against. Equal to `PluginApiVersion.Supported`, so a
         // container carrying this manifest loads in this tree and a newer engine would report the
@@ -78,7 +78,7 @@ public object FixturePlugin : SchemaContribution<ComponentSpec, ModifierSpec, Ac
         )
         property(label)
         slot("content", Cardinality.ZeroOrOne, ChildFilter.Only(setOf(ComponentType("m3.Text"))))
-        composeCall(KotlinSymbol("com.forge.fixture", "FixtureBadge")) {
+        composeCall(KotlinSymbol("com.lutter.fixture", "FixtureBadge")) {
             param("label", from = label)
             slot("content", LambdaTarget.Trailing)
         }

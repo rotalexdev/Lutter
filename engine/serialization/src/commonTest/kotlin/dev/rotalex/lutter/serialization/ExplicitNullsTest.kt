@@ -23,7 +23,7 @@ import kotlin.test.assertNull
  * The null-omission pair under the configuration the engine encodes with: a null key leaves the
  * wire, and an absent nullable comes back as that null.
  *
- * [ForgeJson] sets `explicitNulls = false`, so a null-valued nullable property is written as
+ * [LutterJson] sets `explicitNulls = false`, so a null-valued nullable property is written as
  * nothing at all, and every decode in this module is then asked to read a key that is not
  * there. kotlinx tolerates an absent nullable property under that flag and refuses it under the
  * default one, and it is that agreement between two settings rather than anything in
@@ -39,7 +39,7 @@ import kotlin.test.assertNull
  * tolerance rows are handed literal text rather than this engine's own output, so nothing they
  * assert can be satisfied by an encoder and a decoder that were wrong in the same direction.
  *
- * The dependency this pair creates across the format is written out at [ForgeJson].
+ * The dependency this pair creates across the format is written out at [LutterJson].
  */
 class ExplicitNullsTest {
 
@@ -75,7 +75,7 @@ class ExplicitNullsTest {
     fun `a unit host function writes no returns key`() {
         val text = CanonicalJsonWriter.encode(HostFunctionDecl.serializer(), unitHost)
 
-        assertEquals(listOf("name", "params"), ForgeJson.parseToJsonElement(text).jsonObject.keys.toList())
+        assertEquals(listOf("name", "params"), LutterJson.parseToJsonElement(text).jsonObject.keys.toList())
     }
 
     /**
@@ -91,7 +91,7 @@ class ExplicitNullsTest {
     fun `an absent returns key decodes as a null return`() {
         val text = """{"name":"submitOrder","params":[]}"""
 
-        val decoded = ForgeJson.decodeFromString(HostFunctionDecl.serializer(), text)
+        val decoded = LutterJson.decodeFromString(HostFunctionDecl.serializer(), text)
 
         assertEquals(unitHost, decoded)
         assertNull(decoded.returns, "the key was absent, so the null came from the decoder")
@@ -101,7 +101,7 @@ class ExplicitNullsTest {
  * The omission again, through the polymorphic form a document actually stores.
  *
  * `TypeRef.Icon` is the other defaultless nullable in the module that can reach
- * [ForgeJson], and the discriminator is what has to survive the omission: the tag is what
+ * [LutterJson], and the discriminator is what has to survive the omission: the tag is what
  * tells the decoder which variant an object is, so a `{"type": "icon"}` carrying nothing
  * else is the smallest form this variant can take on the wire.
  */
@@ -109,7 +109,7 @@ class ExplicitNullsTest {
     fun `an icon with no set writes no set key`() {
         val text = CanonicalJsonWriter.encode(TypeRef.serializer(), TypeRef.Icon(set = null))
 
-        val encoded = ForgeJson.parseToJsonElement(text).jsonObject
+        val encoded = LutterJson.parseToJsonElement(text).jsonObject
 
         assertEquals(listOf("type"), encoded.keys.toList(), "the set key survived as a null")
 
@@ -125,7 +125,7 @@ class ExplicitNullsTest {
  */
     @Test
     fun `an absent set key decodes as a null icon set`() {
-        val decoded = ForgeJson.decodeFromString(TypeRef.serializer(), """{"type": "icon"}""")
+        val decoded = LutterJson.decodeFromString(TypeRef.serializer(), """{"type": "icon"}""")
 
         assertEquals(TypeRef.Icon(set = null), decoded)
         assertNull((decoded as TypeRef.Icon).set, "the key was absent, so the null came from the decoder")
@@ -146,7 +146,7 @@ class ExplicitNullsTest {
     fun `a unit host function survives the codec with no returns key`() {
         val bytes = JsonDocumentCodec.encode(document)
 
-        val encoded = (ForgeJson.parseToJsonElement(bytes.decodeToString()) as JsonObject)
+        val encoded = (LutterJson.parseToJsonElement(bytes.decodeToString()) as JsonObject)
             .getValue("payload").jsonObject
             .getValue("hostFunctions").jsonArray.single().jsonObject
         assertEquals(listOf("name", "params"), encoded.keys.toList())

@@ -4,7 +4,7 @@ package dev.rotalex.lutter.cli
  * The two spellings of "explain yourself", accepted by every command.
  *
  * Declared once at file level rather than per command because they are not a policy of any one
- * command: `forge --help` and `forge check --help` have to answer identically, and two copies
+ * command: `lutter --help` and `lutter check --help` have to answer identically, and two copies
  * of the spelling is how they stop agreeing.
  */
 internal const val HELP: String = "--help"
@@ -38,10 +38,10 @@ internal enum class Arity {
  * A record rather than a sealed hierarchy because a command is a *row*, not a variant: there
  * is no behaviour to override and nothing to exhaustively match on, and the registry in
  * `Main.kt` is a list because it is also the source of the usage text. A hierarchy would make
- * adding a command a new class plus a new `when`, which is two places to forget instead of
+ * adding a command a new class plus a new `when`, which is two places to luttert instead of
  * one line plus one body.
  *
- * @property name what a caller types after `forge`.
+ * @property name what a caller types after `lutter`.
  * @property signature the invocation, as the usage prints it. Also the error text for a missing
  *   or surplus positional, so a command cannot describe one shape in help and another in a
  *   refusal.
@@ -125,9 +125,9 @@ internal class CommandLine(
          * A token that begins option parsing.
          *
          * `-` alone does not: it is a legal file name and a legal directory name, and a parser
-         * that refused it would make `forge check ./-` necessary to read a document called
+         * that refused it would make `lutter check ./-` necessary to read a document called
          * `-`. Everything else that starts with `-` is a flag, including one this command does
-         * not accept, so that `forge check -x` is a refusal naming `-x` rather than a path
+         * not accept, so that `lutter check -x` is a refusal naming `-x` rather than a path
          * lookup that happens to fail.
          */
         private fun looksLikeFlag(token: String): Boolean = token.startsWith("-") && token != "-"
@@ -135,7 +135,7 @@ internal class CommandLine(
         /**
          * Checks [args] against [spec].
          *
-         * **The positional count is skipped when help was asked for.** `forge check --help`
+         * **The positional count is skipped when help was asked for.** `lutter check --help`
          * names no document, and refusing that would make `--help` unusable on exactly the
          * command whose arguments someone is unsure about — so help short-circuits the parse
          * and the count is only enforced on an invocation that means to do work.
@@ -159,7 +159,7 @@ internal class CommandLine(
                     !looksLikeFlag(token) -> bare += token
                     spec.flags[token] == null -> throw CliFailure(
                         ExitCode.Unusable,
-                        "unknown flag '$token' for 'forge ${spec.name}'; accepted: " +
+                        "unknown flag '$token' for 'lutter ${spec.name}'; accepted: " +
                             spec.flags.keys.sorted().joinToString(", "),
                     )
 
@@ -168,7 +168,7 @@ internal class CommandLine(
                     // exists to remove.
                     spec.flags[token] != Arity.Many && options.containsKey(token) -> throw CliFailure(
                         ExitCode.Unusable,
-                        "flag '$token' given more than once for 'forge ${spec.name}'",
+                        "flag '$token' given more than once for 'lutter ${spec.name}'",
                     )
 
                     spec.flags[token] == Arity.None -> options[token] = ""
@@ -177,12 +177,12 @@ internal class CommandLine(
                         val value = args.getOrNull(index)
                             ?: throw CliFailure(
                                 ExitCode.Unusable,
-                                "'forge ${spec.name}' flag '$token' needs a value",
+                                "'lutter ${spec.name}' flag '$token' needs a value",
                             )
                         if (looksLikeFlag(value)) {
                             throw CliFailure(
                                 ExitCode.Unusable,
-                                "'forge ${spec.name}' flag '$token' needs a value, but '$value' is " +
+                                "'lutter ${spec.name}' flag '$token' needs a value, but '$value' is " +
                                     "a flag. Put '$FLAG_TERMINATOR' before a value that starts with '-'.",
                             )
                         }
@@ -203,14 +203,14 @@ internal class CommandLine(
             if (bare.size > spec.positionals.size) {
                 throw CliFailure(
                     ExitCode.Unusable,
-                    "'forge ${spec.name}' takes exactly ${spec.positionals.size} argument(s) " +
+                    "'lutter ${spec.name}' takes exactly ${spec.positionals.size} argument(s) " +
                         "(${spec.signature}); '${bare[spec.positionals.size]}' is unexpected",
                 )
             }
             if (bare.size < spec.positionals.size) {
                 throw CliFailure(
                     ExitCode.Unusable,
-                    "'forge ${spec.name}' needs ${spec.signature}",
+                    "'lutter ${spec.name}' needs ${spec.signature}",
                 )
             }
 

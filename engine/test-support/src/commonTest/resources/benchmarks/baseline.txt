@@ -1,4 +1,4 @@
-# Forge benchmark baseline — PLAN §29's six rows, on a document of at least 10000 nodes.
+# Lutter benchmark baseline — PLAN §29's six rows, on a document of at least 10000 nodes.
 #
 # No timings are recorded here, and that is a deliberate state rather than an oversight.
 # A wall-clock number is a fact about the machine that recorded it: a CI runner is shared,
@@ -18,9 +18,9 @@
 #
 # To record: run the harness with -Plutter.benchmark=record and paste what it prints.
 # (The system property is `lutter.benchmark`; an earlier copy of this note named a
-# `forge.benchmark` property nothing ever read.)
+# `lutter.benchmark` property nothing ever read.)
 #
-forge-benchmark-baseline 1
+lutter-benchmark-baseline 1
 baseSeed 1
 targetNodes 10000
 nodeIdPrefix bench_n_

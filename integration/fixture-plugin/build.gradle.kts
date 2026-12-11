@@ -34,7 +34,7 @@ lutterPlugin {
     // before the module it configures. The names are not left to trust: `PluginContainerRoundTrip`
     // asserts the container's manifest against the constants, so a rename that misses this block
     // fails a test instead of shipping a container a host cannot load.
-    id.set("forge.fixture")
+    id.set("lutter.fixture")
     version.set("1.0.0")
     apiVersion.set(1)
     pluginBuild.set("desktop-only")
@@ -67,7 +67,7 @@ tasks.withType<Test>().configureEach {
     // run and the test has to know where the file is. Both are wired here rather than discovered:
     // a test that guessed a path would silently pass on a stale container.
     dependsOn("lutterPluginContainer")
-    val container = layout.buildDirectory.file("lutter-plugin/forge.fixture-1.0.0.lutterplugin")
+    val container = layout.buildDirectory.file("lutter-plugin/lutter.fixture-1.0.0.lutterplugin")
     inputs.file(container).withPropertyName("pluginContainer").withPathSensitivity(PathSensitivity.NONE)
     systemProperty("lutter.plugin.container", container.get().asFile.absolutePath)
 }

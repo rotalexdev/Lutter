@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
 /**
- * `forge scaffold`, through [execute] like every other command test here.
+ * `lutter scaffold`, through [execute] like every other command test here.
  *
  * What is asserted is the tree on disk and the exit code, not the generator's internals: §32
  * Phase 14's claim is that a CLI produces a project, and a test that read
@@ -34,7 +34,7 @@ class ScaffoldCliTest {
 
     private class Invocation(val exit: Int, val out: StringBuilder, val err: StringBuilder)
 
-    private fun forge(vararg args: String): Int = execute(args.toList(), StringBuilder(), StringBuilder())
+    private fun lutter(vararg args: String): Int = execute(args.toList(), StringBuilder(), StringBuilder())
 
     private fun output(): File = File(directory, "out")
 
@@ -57,7 +57,7 @@ class ScaffoldCliTest {
 
         val report = invocation.out.toString()
         assertEquals(1, report.lines().count { it.isNotBlank() }, "one line, got: $report")
-        assertTrue(report.contains("forge scaffold: wrote"), report)
+        assertTrue(report.contains("lutter scaffold: wrote"), report)
 
         val paths = relativePaths(output())
         listOf(
@@ -72,12 +72,12 @@ class ScaffoldCliTest {
     /** `--package` reaches the files that carry a package, and the default does too. */
     @Test
     fun `the package is the flag's, or a visible placeholder`() {
-        assertEquals(ExitCode.Ok, forge("scaffold", "Sample App", "--package", "org.acme.app", "--out", output().path))
+        assertEquals(ExitCode.Ok, lutter("scaffold", "Sample App", "--package", "org.acme.app", "--out", output().path))
         val manifest = File(output(), "androidApp/src/main/AndroidManifest.xml").readText()
         assertTrue(manifest.contains("org.acme.app"), manifest)
 
         val defaulted = File(directory, "default-out")
-        assertEquals(ExitCode.Ok, forge("scaffold", "Sample App", "--out", defaulted.path))
+        assertEquals(ExitCode.Ok, lutter("scaffold", "Sample App", "--out", defaulted.path))
         val defaultedManifest = File(defaulted, "androidApp/src/main/AndroidManifest.xml").readText()
         assertTrue(defaultedManifest.contains("com.example.sampleapp"), defaultedManifest)
     }
@@ -87,7 +87,7 @@ class ScaffoldCliTest {
     fun `platforms decide which app modules exist`() {
         assertEquals(
             ExitCode.Ok,
-            forge("scaffold", "Desktop Only", "--platforms", "desktop", "--out", output().path),
+            lutter("scaffold", "Desktop Only", "--platforms", "desktop", "--out", output().path),
         )
 
         val paths = relativePaths(output())
@@ -106,7 +106,7 @@ class ScaffoldCliTest {
 
         assertEquals(
             ExitCode.Ok,
-            forge("scaffold", "Sample App", "--out", output().path, "--document", document.path),
+            lutter("scaffold", "Sample App", "--out", output().path, "--document", document.path),
         )
 
         val shared = relativePaths(File(output(), "shared/src/commonMain/kotlin"))
@@ -116,7 +116,7 @@ class ScaffoldCliTest {
     /** Absent a document there is no UI, and a scaffold that emitted one anyway would be codegen. */
     @Test
     fun `no document means no generated ui`() {
-        assertEquals(ExitCode.Ok, forge("scaffold", "Bare", "--out", output().path))
+        assertEquals(ExitCode.Ok, lutter("scaffold", "Bare", "--out", output().path))
 
         assertFalse(File(output(), "shared/src/commonMain/kotlin").exists())
     }
@@ -133,7 +133,7 @@ class ScaffoldCliTest {
 
         assertEquals(
             ExitCode.Rejected,
-            forge("scaffold", "Broken", "--out", output().path, "--document", document.path),
+            lutter("scaffold", "Broken", "--out", output().path, "--document", document.path),
         )
         assertFalse(output().exists(), "a rejected document must not create the output directory")
     }
@@ -151,7 +151,7 @@ class ScaffoldCliTest {
 
         assertEquals(
             ExitCode.Ok,
-            forge("scaffold", "Sample App", "--out", output().path, "--document", document.path),
+            lutter("scaffold", "Sample App", "--out", output().path, "--document", document.path),
         )
 
         val shared = File(output(), "shared/build.gradle.kts").readText()
@@ -175,7 +175,7 @@ class ScaffoldCliTest {
 
         assertEquals(
             ExitCode.Ok,
-            forge("scaffold", "Sample App", "--out", output().path, "--document", document.path),
+            lutter("scaffold", "Sample App", "--out", output().path, "--document", document.path),
         )
 
         val activity = File(
@@ -208,7 +208,7 @@ class ScaffoldCliTest {
 
         assertEquals(
             ExitCode.Ok,
-            forge("scaffold", "Sample App", "--out", output().path, "--document", document.path),
+            lutter("scaffold", "Sample App", "--out", output().path, "--document", document.path),
         )
 
         val copied = File(
@@ -225,7 +225,7 @@ class ScaffoldCliTest {
 
         assertEquals(
             ExitCode.Unusable,
-            forge("scaffold", "Sample App", "--out", output().path, "--document", document.path),
+            lutter("scaffold", "Sample App", "--out", output().path, "--document", document.path),
         )
         assertFalse(output().exists(), "a refused scaffold must not create the output directory")
     }
@@ -238,7 +238,7 @@ class ScaffoldCliTest {
 
         assertEquals(
             ExitCode.Ok,
-            forge("scaffold", "Sample App", "--out", output().path, "--document", document.path),
+            lutter("scaffold", "Sample App", "--out", output().path, "--document", document.path),
         )
 
         val copied = File(
@@ -255,7 +255,7 @@ class ScaffoldCliTest {
 
         assertEquals(
             ExitCode.Ok,
-            forge("scaffold", "Sample App", "--out", output().path, "--document", document.path),
+            lutter("scaffold", "Sample App", "--out", output().path, "--document", document.path),
         )
 
         val copied = File(
@@ -279,7 +279,7 @@ class ScaffoldCliTest {
 
         assertEquals(
             ExitCode.Unusable,
-            forge("scaffold", "Sample App", "--out", output().path, "--document", document.path),
+            lutter("scaffold", "Sample App", "--out", output().path, "--document", document.path),
         )
         assertFalse(output().exists(), "a refused scaffold must not create the output directory")
     }
@@ -301,7 +301,7 @@ class ScaffoldCliTest {
     fun `--resources-package is the package the project wires`() {
         assertEquals(
             ExitCode.Ok,
-            forge("scaffold", "Sample App", "--resources-package", "org.acme.resources", "--out", output().path),
+            lutter("scaffold", "Sample App", "--resources-package", "org.acme.resources", "--out", output().path),
         )
 
         val shared = File(output(), "shared/build.gradle.kts").readText()
@@ -323,7 +323,7 @@ class ScaffoldCliTest {
     fun `navigation3 reaches the project's catalog and shared module`() {
         assertEquals(
             ExitCode.Ok,
-            forge("scaffold", "Sample App", "--navigation", "navigation3", "--out", output().path),
+            lutter("scaffold", "Sample App", "--navigation", "navigation3", "--out", output().path),
         )
 
         val catalog = File(output(), "gradle/libs.versions.toml").readText()
@@ -337,7 +337,7 @@ class ScaffoldCliTest {
     fun `viewmodel state reaches the project's catalog and shared module`() {
         assertEquals(
             ExitCode.Ok,
-            forge("scaffold", "Sample App", "--state", "viewmodel", "--out", output().path),
+            lutter("scaffold", "Sample App", "--state", "viewmodel", "--out", output().path),
         )
 
         val catalog = File(output(), "gradle/libs.versions.toml").readText()
@@ -407,7 +407,7 @@ class ScaffoldCliTest {
         val message = invocation.err.toString()
         assertTrue(message.contains("hilt"), message)
         assertTrue(message.contains("commonMain"), message)
-        assertTrue(message.contains("forge generate"), message)
+        assertTrue(message.contains("lutter generate"), message)
         assertFalse(output().exists())
     }
 
@@ -422,7 +422,7 @@ class ScaffoldCliTest {
     /** The app name reaches `rootProject.name`, which Gradle will not accept with a colon in it. */
     @Test
     fun `an app name that cannot name a project is refused`() {
-        assertEquals(ExitCode.Unusable, forge("scaffold", "Sample: App", "--out", output().path))
+        assertEquals(ExitCode.Unusable, lutter("scaffold", "Sample: App", "--out", output().path))
         assertFalse(output().exists())
     }
 
@@ -433,7 +433,7 @@ class ScaffoldCliTest {
         /** The smallest clean document: two `m3.Text` children in a `core.Column`. */
         val VALID: String = """
             {
-              "format": "forge.ui-document",
+              "format": "lutter.ui-document",
               "formatVersion": 1,
               "schemaVersion": 1,
               "payload": {
@@ -479,7 +479,7 @@ class ScaffoldCliTest {
         /** One bundled font beside the document, referenced from a text. */
         val FONT_DOCUMENT: String = """
             {
-              "format": "forge.ui-document",
+              "format": "lutter.ui-document",
               "formatVersion": 1,
               "schemaVersion": 1,
               "payload": {
@@ -524,7 +524,7 @@ class ScaffoldCliTest {
         /** One bundled image beside the document, referenced from a page. */
         val IMAGE_DOCUMENT: String = """
             {
-              "format": "forge.ui-document",
+              "format": "lutter.ui-document",
               "formatVersion": 1,
               "schemaVersion": 1,
               "payload": {
@@ -569,7 +569,7 @@ class ScaffoldCliTest {
 
         val RESOURCE_DOCUMENT: String = """
             {
-              "format": "forge.ui-document",
+              "format": "lutter.ui-document",
               "formatVersion": 1,
               "schemaVersion": 1,
               "payload": {

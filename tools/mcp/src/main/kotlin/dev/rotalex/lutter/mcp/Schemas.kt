@@ -16,7 +16,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 
 /**
- * The registry snapshot the `forge://schema` resource serves, and the plan tool's input
+ * The registry snapshot the `lutter://schema` resource serves, and the plan tool's input
  * schema — both **generated from the schema the server was built with**, never restated.
  *
  * A hand-written list of component types would drift from the registry the first time a

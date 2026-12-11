@@ -61,7 +61,7 @@ internal fun labelOf(document: UiDocument, id: NodeId): String? = document.nodes
  *
  * So this renders the **whole row** instead of an enumerated subset, and it does that by
  * delegating to each record's own `toString()` rather than by hand-listing fields. A hand-listed
- * renderer goes stale the day a field is added, and would go stale silently: a field it forgets
+ * renderer goes stale the day a field is added, and would go stale silently: a field it lutterts
  * is a field whose differences stop being visible, which is the whole defect this exists to
  * remove. `Node` is a data class, so its generated `toString()` covers all seven fields and
  * keeps covering them for free.

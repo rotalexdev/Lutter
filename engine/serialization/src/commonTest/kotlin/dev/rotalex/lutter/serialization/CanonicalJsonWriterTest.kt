@@ -9,14 +9,14 @@ import kotlin.test.assertFailsWith
 /**
  * The canonical writer contract: sorted keys, model-order arrays, verbatim scalars.
  *
- * Inputs are parsed by [ForgeJson], so no hand-written JSON reaches the writer unchecked.
- * The writer owns layout; [ForgeJson] owns configuration, and no test builds a `Json {}`.
+ * Inputs are parsed by [LutterJson], so no hand-written JSON reaches the writer unchecked.
+ * The writer owns layout; [LutterJson] owns configuration, and no test builds a `Json {}`.
  */
 class CanonicalJsonWriterTest {
 
     @Test
     fun `object keys are emitted in sorted order at every depth`() {
-        val input = ForgeJson.parseToJsonElement(
+        val input = LutterJson.parseToJsonElement(
             """{"zebra":1,"apple":{"y":true,"b":false},"mango":[3,2]}""",
         )
 
@@ -30,8 +30,8 @@ class CanonicalJsonWriterTest {
 
     @Test
     fun `empty structures stay inline and every text ends with a newline`() {
-        assertEquals("{}\n", CanonicalJsonWriter.write(ForgeJson.parseToJsonElement("{}")))
-        assertEquals("[]\n", CanonicalJsonWriter.write(ForgeJson.parseToJsonElement("[]")))
+        assertEquals("{}\n", CanonicalJsonWriter.write(LutterJson.parseToJsonElement("{}")))
+        assertEquals("[]\n", CanonicalJsonWriter.write(LutterJson.parseToJsonElement("[]")))
         assertEquals("null\n", CanonicalJsonWriter.write(JsonNull))
     }
 

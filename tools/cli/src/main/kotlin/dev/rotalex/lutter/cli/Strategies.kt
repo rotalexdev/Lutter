@@ -66,7 +66,7 @@ internal object Strategies {
         val build = NAVIGATIONS[name.lowercase()]
             ?: throw CliFailure(
                 ExitCode.Unusable,
-                "forge $command: unknown navigation '$name'; accepted: ${NAVIGATIONS.keys.joinToString(", ")}",
+                "lutter $command: unknown navigation '$name'; accepted: ${NAVIGATIONS.keys.joinToString(", ")}",
             )
         return build(basePackage)
     }
@@ -77,7 +77,7 @@ internal object Strategies {
         return STATES[name.lowercase()]
             ?: throw CliFailure(
                 ExitCode.Unusable,
-                "forge $command: unknown state '$name'; accepted: ${STATES.keys.joinToString(", ")}",
+                "lutter $command: unknown state '$name'; accepted: ${STATES.keys.joinToString(", ")}",
             )
     }
 
@@ -92,7 +92,7 @@ internal object Strategies {
         return INJECTIONS[name.lowercase()]
             ?: throw CliFailure(
                 ExitCode.Unusable,
-                "forge $command: unknown injection '$name'; accepted: ${INJECTIONS.keys.joinToString(", ")}",
+                "lutter $command: unknown injection '$name'; accepted: ${INJECTIONS.keys.joinToString(", ")}",
             )
     }
 
@@ -120,7 +120,7 @@ internal object Strategies {
             .map { it.trim().lowercase() }
             .filter { it.isNotEmpty() }
         if (requested.isEmpty()) {
-            throw CliFailure(ExitCode.Unusable, "forge $command: --platforms names no platform")
+            throw CliFailure(ExitCode.Unusable, "lutter $command: --platforms names no platform")
         }
         return requested.map { name ->
             when (name) {
@@ -128,12 +128,12 @@ internal object Strategies {
                 "desktop" -> PlatformTag.Desktop
                 "ios", "web" -> throw CliFailure(
                     ExitCode.Unusable,
-                    "forge $command: '$name' is not a platform this engine emits for yet — §2 C1 " +
+                    "lutter $command: '$name' is not a platform this engine emits for yet — §2 C1 " +
                         "narrows the scope to Android and Desktop; accepted: android, desktop",
                 )
                 else -> throw CliFailure(
                     ExitCode.Unusable,
-                    "forge $command: unknown platform '$name'; accepted: android, desktop",
+                    "lutter $command: unknown platform '$name'; accepted: android, desktop",
                 )
             }
         }.toSet()

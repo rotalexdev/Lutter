@@ -30,13 +30,13 @@ class PluginContainerTest {
     lateinit var directory: File
 
     private val desktop: PluginManifest = PluginManifest(
-        id = PluginId("forge.badge"),
+        id = PluginId("lutter.badge"),
         version = "1.0.0",
         apiVersion = 1,
         build = PluginBuild.DesktopOnly,
         entryPoints = PluginEntryPoints(
-            schema = "forge.badge.BadgeSchema",
-            runtime = "forge.badge.BadgeRuntime#install",
+            schema = "lutter.badge.BadgeSchema",
+            runtime = "lutter.badge.BadgeRuntime#install",
         ),
     )
 

@@ -78,7 +78,7 @@ import kotlinx.serialization.encoding.Encoder
  * express a colour readably is a document nobody can review, and a format where `#FF6200EE`
  * round-trips through a negative integer is a format where a human edits the file. The
  * serializer is a property of the type's wire form, exactly as `@SerialName` is, and it stays
- * on the class so that a use site cannot forget it: `Value.Color` and a future
+ * on the class so that a use site cannot luttert it: `Value.Color` and a future
  * `ColorSpec` both get `#AARRGGBB` without either of them saying so.
  *
  * Unlike [CanonicalFloat] this serializer is not restricted to JSON, and the difference is
@@ -141,7 +141,7 @@ public value class ColorArgb(public val argb: Int) {
         /**
          * An opaque colour from three channels.
          *
-         * The case a document writes ninety-nine times, and the one where forgetting the alpha
+         * The case a document writes ninety-nine times, and the one where luttertting the alpha
          * channel would be a bug rather than a decision.
          *
          * @throws IllegalArgumentException if a channel is outside `0..255`.

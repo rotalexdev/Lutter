@@ -16,14 +16,14 @@ import kotlin.test.assertTrue
 class PluginManifestTest {
 
     private val material3: PluginManifest = PluginManifest(
-        id = PluginId("forge.material3"),
+        id = PluginId("lutter.material3"),
         version = "1.4.0",
         apiVersion = PluginApiVersion.Supported,
         build = PluginBuild.Full,
-        dependsOn = listOf(PluginRequirement(PluginId("forge.builtins"), "1.0")),
+        dependsOn = listOf(PluginRequirement(PluginId("lutter.builtins"), "1.0")),
         entryPoints = PluginEntryPoints(
-            schema = "forge.material3.Material3Schema",
-            runtime = "forge.material3.Material3Runtime#install",
+            schema = "lutter.material3.Material3Schema",
+            runtime = "lutter.material3.Material3Runtime#install",
         ),
     )
 

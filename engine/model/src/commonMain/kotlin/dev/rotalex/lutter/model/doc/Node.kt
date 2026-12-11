@@ -223,7 +223,7 @@ public data class Node(
      * which emits object keys in sorted order, UTF-16 lexicographic and locale-independent, and
      * which §6.2's "Deterministic serialization" row and `FORMAT_VERSION`'s own KDoc both name.
      * `NodeTest` pins this from both ends — that insertion order survives untouched here, and
-     * that sorting the entries is what produces the canonical order — so a writer that forgets
+     * that sorting the entries is what produces the canonical order — so a writer that lutterts
      * to sort fails where it lives instead of being assumed correct by a record that never
      * promised it.
      */

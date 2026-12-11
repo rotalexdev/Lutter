@@ -15,9 +15,9 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 internal object CanonicalJsonWriter {
 
-    /** Canonical text of [value]: encoded through [ForgeJson], keys sorted, pretty. */
+    /** Canonical text of [value]: encoded through [LutterJson], keys sorted, pretty. */
     internal fun <T> encode(serializer: KSerializer<T>, value: T): String =
-        write(ForgeJson.encodeToJsonElement(serializer, value))
+        write(LutterJson.encodeToJsonElement(serializer, value))
 
     /** Canonical text of [element]. */
     internal fun write(element: JsonElement): String = buildString {

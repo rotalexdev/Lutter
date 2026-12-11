@@ -184,7 +184,7 @@ public class History(private val limit: Int = 200) {
     }
 
     /**
-     * Forgets everything: both stacks and any open run.
+     * Lutterts everything: both stacks and any open run.
      *
      * What an editor calls when a different document is opened into the same controller. The
      * history of the previous document describes edits to a document that is no longer there,

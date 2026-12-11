@@ -220,14 +220,14 @@ class McpStdioTest {
                     )
 
                     val resources = client.listResources().resources.map { it.uri }.toSet()
-                    assertEquals(setOf("forge://schema", "forge://format", "forge://document"), resources)
+                    assertEquals(setOf("lutter://schema", "lutter://format", "lutter://document"), resources)
 
-                    val schemaRead = client.readResource(ReadResourceRequest(ReadResourceRequestParams(uri = "forge://schema")))
+                    val schemaRead = client.readResource(ReadResourceRequest(ReadResourceRequestParams(uri = "lutter://schema")))
                     val text = (schemaRead.contents.first() as io.modelcontextprotocol.kotlin.sdk.types.TextResourceContents).text
                     assertTrue(text.contains("core.Column"), "schema resource carries the registry: ${text.take(200)}")
                     assertTrue(text.contains("properties"), "schema resource carries property shapes")
 
-                    val format = client.readResource(ReadResourceRequest(ReadResourceRequestParams(uri = "forge://format")))
+                    val format = client.readResource(ReadResourceRequest(ReadResourceRequestParams(uri = "lutter://format")))
                     val formatText = (format.contents.first() as io.modelcontextprotocol.kotlin.sdk.types.TextResourceContents).text
                     assertTrue(formatText.contains("formatVersion"), "format resource states the envelope")
 

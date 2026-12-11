@@ -35,7 +35,7 @@ import org.junit.jupiter.api.Test
  * classpaths through derived configurations it creates itself
  * (`add(cliRuntime.name, …)`, `add(fuzzRuntime.name, …)`). Those are runtime paths of named
  * tasks rather than compiles of shipped code, so the Gradle gate has nothing to hold them
- * to — and the modules they name are exactly `forge diff`'s CLI and the readiness harness
+ * to — and the modules they name are exactly `lutter diff`'s CLI and the readiness harness
  * both plan sections already bless. The exhaustive pair list is kept here, because the
  * point of the enumeration is that a *third* derived edge cannot appear unnoticed: adding
  * one is an edit to this set, which is a decision in review rather than a build-file line.
