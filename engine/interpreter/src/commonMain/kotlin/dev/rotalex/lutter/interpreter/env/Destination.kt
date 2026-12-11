@@ -15,6 +15,8 @@ import dev.rotalex.lutter.model.value.Value
  * an unknown one is reported.
  */
 public data class Destination(
+    /** The page this entry opens. */
     public val page: PageId,
+    /** The arguments it was opened with, by parameter name. */
     public val args: Map<ParamName, Value>,
 )
