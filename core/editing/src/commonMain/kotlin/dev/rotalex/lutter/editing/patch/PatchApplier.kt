@@ -601,12 +601,13 @@ public object PatchApplier {
  * another document.
  *
  * **A removal is checked against the occupant and a write is not**, which is the asymmetry
- * the whole of the protocol rests on. A write at `i` replaces whatever is there, so the
- * only thing that can disagree is the record's own id against [id]; a removal at `i`
- * deletes whatever is there, so it also has to check that the thing there is the thing
- * being removed. A caller that removes by a position something else has already shifted
- * gets the wrong declaration deleted, and "ids are never reused" means nothing
- * would ever report it.
+ * the whole of the protocol rests on. A write at `i` replaces whatever is there when it is
+ * the declaration [id] names, and inserts before it when it is not — the insert is what the
+ * inverse of a removal needs, since the slot the removed declaration vacated now holds its
+ * successor. A removal at `i` deletes whatever is there, so it also has to check that the
+ * thing there is the thing being removed. A caller that removes by a position something
+ * else has already shifted gets the wrong declaration deleted, and "ids are never reused"
+ * means nothing would ever report it.
  *
  * [idOf] is how a declaration names itself, and it is a parameter rather than a comparison
  * written here because the two containers disagree about what a name is: `appState` keys a
@@ -646,7 +647,11 @@ public object PatchApplier {
         require(idOf(replacement) == id) {
             "$address cannot carry a declaration whose id is '${idOf(replacement)}'"
         }
-        if (occupant == null) updated.add(index, replacement) else updated[index] = replacement
+        if (occupant == null || idOf(occupant) != id) {
+            updated.add(index, replacement)
+        } else {
+            updated[index] = replacement
+        }
         return updated
     }
 
