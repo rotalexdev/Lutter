@@ -41,7 +41,7 @@ kotlin {
 }
 
 application {
-    applicationName.set("lutter")
+    applicationName = "lutter"
     mainClass.set("dev.rotalex.lutter.cli.MainKt")
 }
 
