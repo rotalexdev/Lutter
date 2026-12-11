@@ -13,6 +13,8 @@ import dev.rotalex.lutter.editing.template.NodeTemplate
 import dev.rotalex.lutter.model.diagnostic.Diagnostic
 import dev.rotalex.lutter.model.diagnostic.Severity
 import dev.rotalex.lutter.model.diagnostic.DiagnosticLocation
+import dev.rotalex.lutter.model.doc.Node
+import dev.rotalex.lutter.model.doc.Page
 import dev.rotalex.lutter.model.doc.StateDecl
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.expr.PropertyValue
@@ -408,6 +410,40 @@ public class EditorSession(
         val result: CommandResult = controller.dispatch(command, label)
         reconcile()
         return result
+    }
+
+    /**
+     * A new page with one empty root, selected.
+     *
+     * The page id is minted from [name] and stepped until unused, so two pages called
+     * "Settings" are `settings` and `settings_2` rather than a refusal; the root id comes
+     * from the same collision-free minting inserts use. Route uniqueness is analysis's to
+     * diagnose, not this call's to refuse.
+     */
+    public fun addPage(
+        name: String,
+        route: String,
+        rootType: ComponentType = ComponentType("core.Column"),
+    ): CommandResult {
+        val rootId = IdRemapper(document, ids).fresh()
+        val page = Page(id = freshPageId(name), name = name, route = route, root = rootId)
+        val result = dispatch(
+            Command.AddPage(page, NodeTemplate(listOf(Node(id = rootId, type = rootType)))),
+            label = "Add page $name",
+        )
+        if (result is CommandResult.Ok) selectionFlow.value = EditorSelection.Page(page.id)
+        return result
+    }
+
+    private fun freshPageId(name: String): PageId {
+        val base = name.lowercase().filter { it.isLetterOrDigit() }.ifEmpty { "page" }
+        var candidate = PageId(base)
+        var suffix = 2
+        while (candidate in document.pages) {
+            candidate = PageId("${base}_$suffix")
+            suffix += 1
+        }
+        return candidate
     }
 
     /**

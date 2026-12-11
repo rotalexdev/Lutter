@@ -76,6 +76,8 @@ public final class dev/rotalex/lutter/editor/EditorSession {
 	public static final field Companion Ldev/rotalex/lutter/editor/EditorSession$Companion;
 	public fun <init> (Ldev/rotalex/lutter/editing/DocumentController;Ldev/rotalex/lutter/schema/SchemaView;Ldev/rotalex/lutter/model/ids/IdGenerator;)V
 	public synthetic fun <init> (Ldev/rotalex/lutter/editing/DocumentController;Ldev/rotalex/lutter/schema/SchemaView;Ldev/rotalex/lutter/model/ids/IdGenerator;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun addPage-WyKeCbM (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/rotalex/lutter/editing/command/CommandResult;
+	public static synthetic fun addPage-WyKeCbM$default (Ldev/rotalex/lutter/editor/EditorSession;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/rotalex/lutter/editing/command/CommandResult;
 	public final fun clearStepArg-mjx1zWA (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;)Ldev/rotalex/lutter/editor/PropertyWrite;
 	public final fun copySelection (Ldev/rotalex/lutter/editor/EditorClipboard;)Z
 	public final fun cutSelection (Ldev/rotalex/lutter/editor/EditorClipboard;)Ldev/rotalex/lutter/editing/command/CommandResult;

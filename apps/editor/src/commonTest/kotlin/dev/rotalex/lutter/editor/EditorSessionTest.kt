@@ -14,6 +14,44 @@ import kotlin.test.assertTrue
 class EditorSessionTest {
 
     @Test
+    fun `addPage adds the page and its root and selects it`() {
+        val session = session()
+
+        val result = session.addPage("Settings", "/settings")
+
+        assertIs<CommandResult.Ok>(result)
+        val page = session.document.pages.values.single { it.route == "/settings" }
+        assertEquals("Settings", page.name)
+        assertEquals("core.Column", session.document.nodes.require(page.root).type.value)
+        assertEquals(EditorSelection.Page(page.id), session.selection.value)
+    }
+
+    @Test
+    fun `addPage mints a fresh id when the name is taken`() {
+        val session = session()
+        session.addPage("Settings", "/settings")
+
+        val result = session.addPage("Settings", "/settings-2")
+
+        assertIs<CommandResult.Ok>(result)
+        val ids = session.document.pages.keys.map { it.value }.toSet()
+        assertEquals(3, ids.size)
+        assertTrue(ids.contains("settings"))
+    }
+
+    @Test
+    fun `undoing an added page removes it and its root`() {
+        val session = session()
+        val before = session.document
+
+        session.addPage("Settings", "/settings")
+        val undone = session.undo()
+
+        assertTrue(undone)
+        assertEquals(before, session.document)
+    }
+
+    @Test
     fun `a fresh session has nothing selected and no inspector`() {
         val session = session()
 
