@@ -12,6 +12,7 @@ import dev.rotalex.lutter.editing.command.baseRows
 import dev.rotalex.lutter.editing.command.freshIds
 import dev.rotalex.lutter.editing.command.plannerDocument
 import dev.rotalex.lutter.editing.command.plannerSchema
+import dev.rotalex.lutter.editing.patch.PatchApplier
 import dev.rotalex.lutter.editing.patch.PatchOp
 import dev.rotalex.lutter.model.action.ActionSequence
 import dev.rotalex.lutter.model.action.ActionStep
@@ -153,6 +154,42 @@ class StepPlannersTest {
         )
 
         assertEquals(EditCodes.IndexOutOfRange, refused.reasons.single().code)
+    }
+
+    @Test
+    fun `add branch gives a then-only step its empty else and leaves the arm alone`() {
+        val step = tagged("flow.if", "only", then = sequence(tag("nav.back", "first")))
+        val document = documentWith(sequence(step))
+
+        val after = handlerOf(Command.AddBranch(ALPHA, ON_CLICK, listOf("step0"), BranchName("else")), document)
+
+        val updated = after.steps.single()
+        assertEquals(tagsIn(branchOf(updated, "then")), listOf("first"))
+        assertEquals(ActionSequence(emptyList()), branchOf(updated, "else"))
+
+        val patch = planned(Command.AddBranch(ALPHA, ON_CLICK, listOf("step0"), BranchName("else")), document)
+        val applied = PatchApplier.apply(dev.rotalex.lutter.editing.patch.Patch(listOf(patch)), document)
+        assertEquals(after, applied.nodes[ALPHA]!!.events[ON_CLICK])
+        val restored = PatchApplier.apply(
+            dev.rotalex.lutter.editing.patch.Patch(listOf(patch)).inverse(),
+            applied,
+        )
+        assertEquals(document, restored)
+    }
+
+    @Test
+    fun `add branch reaches a step nested inside another branch`() {
+        val inner = tagged("flow.if", "inner", then = sequence(tag("nav.back", "deep")))
+        val document = documentWith(sequence(tagged("flow.if", "outer", then = sequence(inner))))
+
+        val after = handlerOf(
+            Command.AddBranch(ALPHA, ON_CLICK, listOf("step0", "then", "step0"), BranchName("else")),
+            document,
+        )
+
+        val updatedInner = branchOf(after.steps.single(), "then")!!.steps.single()
+        assertEquals(ActionSequence(emptyList()), branchOf(updatedInner, "else"))
+        assertEquals(tagsIn(branchOf(updatedInner, "then")), listOf("deep"))
     }
 
     @Test

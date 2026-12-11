@@ -166,6 +166,68 @@ internal fun <A : Any, F : Any, T : Any> planWrapInBranch(
     return reasons.result(listOf(PatchOp.SetHandler(command.node, command.event, old, next)))
 }
 
+/** Adds one empty branch to the step at the command's path, when the step's action declares it. */
+internal fun <A : Any, F : Any, T : Any> planAddBranch(
+    command: Command.AddBranch,
+    document: UiDocument,
+    schema: SchemaView<ComponentSpec, ModifierSpec, A, F, T>,
+): CommandResult {
+    val reasons = Rejections()
+    val node: Node = document.nodes[command.node] ?: return unknownNode(reasons, command.node, command.event)
+    val old: ActionSequence = node.events[command.event]
+        ?: return noHandler(reasons, command.node, command.event)
+    val step = old.stepAt(command.step)
+    if (step == null) {
+        reasons.add(
+            EditCodes.StepPath,
+            command.node,
+            "no step at '${command.step.joinToString(".")}'",
+            mapOf("path" to command.step.joinToString(".")),
+        )
+        return reasons.result(emptyList())
+    }
+    val spec = actionSpec(schema, step.action)
+    if (spec == null) {
+        reasons.add(
+            EditCodes.UnknownAction,
+            command.node,
+            "action '${step.action}' is not declared by the schema",
+            mapOf("action" to step.action.value),
+        )
+        return reasons.result(emptyList())
+    }
+    if (spec.branches.none { it.name == command.branch }) {
+        reasons.add(
+            EditCodes.UndeclaredBranch,
+            command.node,
+            "action '${step.action}' has no branch '${command.branch.value}'",
+            mapOf("action" to step.action.value, "branch" to command.branch.value),
+        )
+        return reasons.result(emptyList())
+    }
+    if (command.branch in step.branches) {
+        reasons.add(
+            EditCodes.BranchExists,
+            command.node,
+            "the step at '${command.step.joinToString(".")}' already has a branch '${command.branch.value}'",
+            mapOf("path" to command.step.joinToString("."), "branch" to command.branch.value),
+        )
+        return reasons.result(emptyList())
+    }
+
+    val next = old.addBranch(command.step, command.branch) ?: run {
+        reasons.add(
+            EditCodes.StepPath,
+            command.node,
+            "no step at '${command.step.joinToString(".")}'",
+            mapOf("path" to command.step.joinToString(".")),
+        )
+        return reasons.result(emptyList())
+    }
+
+    return reasons.result(listOf(PatchOp.SetHandler(command.node, command.event, old, next)))
+}
+
 /**
  * Writes, replaces or clears one argument of one step.
  *

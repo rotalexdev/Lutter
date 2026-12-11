@@ -393,6 +393,27 @@ public sealed interface Command {
     ) : Command
 
     /**
+     * One new empty branch on the step at [step].
+     *
+     * The branch is one the step's action declares and the step does not already hold; both are
+     * checked here, for the same reason [WrapInBranch] checks its branch. The new branch starts
+     * empty: filling it is `InsertStep`'s work, at the address the branch creates.
+     */
+    public data class AddBranch(
+        /** The node whose handler is edited. */
+        public val node: NodeId,
+
+        /** Which handler. */
+        public val event: EventKey,
+
+        /** The step gaining the branch, as an analysis path. */
+        public val step: List<String>,
+
+        /** The branch to add, by the name the action declares it. */
+        public val branch: BranchName,
+    ) : Command
+
+    /**
  * One argument of one step written, replaced or cleared.
  *
  * ### Why a step's argument is a command of its own

@@ -136,6 +136,29 @@ internal fun ActionSequence.wrapInBranch(
 }
 
 /**
+ * This sequence with one branch added, empty, to the step at [path].
+ *
+ * Refused (`null`) when the step is not there or already holds a branch of that name: adding
+ * over an existing arm would silently empty it.
+ */
+internal fun ActionSequence.addBranch(path: List<String>, branch: BranchName): ActionSequence? {
+    val position = stepPosition(path.lastOrNull() ?: return null) ?: return null
+    return rewrite(path.dropLast(1)) { sequence ->
+        val step = sequence.steps.getOrNull(position) ?: return@rewrite null
+        if (branch in step.branches) return@rewrite null
+        ActionSequence(
+            sequence.steps.mapIndexed { index, row ->
+                if (index == position) {
+                    row.copy(branches = row.branches + (branch to ActionSequence(emptyList())))
+                } else {
+                    row
+                }
+            },
+        )
+    }
+}
+
+/**
  * The sequence [path] names, replaced by what [transform] returns; `null` when the path or the
  * transform refuses.
  *
