@@ -7,9 +7,9 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
- * §10.4's four template part types have exactly one text each, and a fifth has none.
+ * four template part types have exactly one text each, and a fifth has none.
  *
- * The absence is the assertion. §10.6's first hazard row is `Double.toString()` differing
+ * The absence is the assertion. first hazard row is `Double.toString` differing
  * between hosts, so the fix is not a better number printer here — it is that a floating value
  * never reaches a template, and `num.format` writes it with integer arithmetic on both sides.
  */

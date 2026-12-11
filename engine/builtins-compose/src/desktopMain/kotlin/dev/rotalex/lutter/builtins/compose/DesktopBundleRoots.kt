@@ -11,7 +11,7 @@ import java.nio.file.Path
  * untrusted input the moment a user opens someone else's file, so `../../etc/passwd` must
  * resolve to nothing rather than to a read.
  *
- * Both sides are resolved with `toRealPath()` first, which is what makes the check hold on
+ * Both sides are resolved with `toRealPath` first, which is what makes the check hold on
  * every target rather than only on Unix: it normalises `..` and redundant separators, and it
  * follows symlinks and Windows reparse points, which `File.canonicalFile` does not do on
  * Windows. The resolved file must then be a regular file inside the resolved root. An absolute

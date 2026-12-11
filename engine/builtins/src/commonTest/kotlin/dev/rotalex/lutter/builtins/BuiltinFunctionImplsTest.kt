@@ -10,14 +10,14 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
- * The seed set's implementations: what each one answers, and the totality §10.6 asks of all of
+ * The seed set's implementations: what each one answers, and the totality asks of all of
  * them.
  *
  * Two things are being defended. **Totality**: an index a list does not have and an element it
- * does not hold are values the document does not have, which §10.6 answers with `Null` and
+ * does not hold are values the document does not have, which answers with `Null` and
  * `false` — never an exception. **Agreement**: `num.format` is asserted against
  * [fixedDecimalText] rather than against a literal, because the generated call goes through the
- * same function and the two halves agreeing is the whole claim §10.6 makes.
+ * same function and the two halves agreeing is the whole claim makes.
  */
 class BuiltinFunctionImplsTest {
 
@@ -33,8 +33,7 @@ class BuiltinFunctionImplsTest {
 
     @Test
     fun `a missing element is a value the document does not have, not an error`() {
-        // §10.6's worked example, and the reason `list.get`'s template is `getOrNull` rather than
-        // an index: Kotlin's `List.get` throws where the interpreter answers Null.
+
         val pair = items(str("a"), str("b"))
 
         assertEquals(Value.Str("a"), call("list.get", listOf(pair, Value.Int32(0))))
@@ -129,7 +128,7 @@ class BuiltinFunctionImplsTest {
     @Test
     fun `an argument the signature does not declare is the two halves disagreeing`() {
         // The other half of §10.6's totality row: a document that could not have got here at all
-        // throws, because pass 5 refused it first and silence would let the backends differ.
+
         val failure = assertFailsWith<IllegalStateException> { call("str.trim", listOf(Value.Int32(1))) }
 
         assertTrue(failure.message?.contains("str.trim") == true, "got ${failure.message}")

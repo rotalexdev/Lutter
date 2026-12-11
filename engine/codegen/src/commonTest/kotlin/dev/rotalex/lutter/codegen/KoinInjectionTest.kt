@@ -72,7 +72,7 @@ class KoinInjectionTest {
         assertContains(printed, "KoinApplication(")
         assertContains(printed, "configuration = koinConfiguration {")
         assertContains(printed, "modules(LutterModule)")
-        // The module lives in another package, so its name has to be imported to resolve at all.
+
         assertContains(printed, "import com.example.app.di.LutterModule")
         assertContains(printed, "HomeScreen")
         assertContains(printed, "import org.koin.compose.KoinApplication")

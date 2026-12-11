@@ -11,7 +11,7 @@ import dev.rotalex.lutter.schema.component.ValueEmit
 import dev.rotalex.lutter.schema.modifier.ModifierSpec
 
 /**
- * The §4.5 fail-fast for generation: every spec emits, or construction refuses.
+ * The fail-fast for generation: every spec emits, or construction refuses.
  *
  * Each refusal mirrors a generator diagnostic lifted to build time, so a gap
  * fails when the generator is created rather than when a document arrives.
@@ -32,17 +32,16 @@ public object CodegenCoverage {
     }
 
     /**
-     * An action that claims engine-owned emission must find an emitter for its id.
-     *
-     * The same lift to build time the component rules make, over the one gap they cannot: the
-     * generator throws for an intrinsic action nothing emits, so a schema carrying one would fail
-     * on its first document instead of on its construction.
-     */
+ * An action that claims engine-owned emission must find an emitter for its id.
+ *
+ * The same lift to build time the component rules make, over the one gap they cannot: the
+ * generator throws for an intrinsic action nothing emits, so a schema carrying one would fail
+ * on its first document instead of on its construction.
+ */
     private fun actionProblems(schema: SchemaView<ComponentSpec, ModifierSpec, *, *, *>): List<Pair<String, String>> {
         val missing = mutableListOf<Pair<String, String>>()
         for (registered in schema.actions.all()) {
-            // An assembly binding a stub in the actions slot has no spec to read, and the action
-            // pass already reports a step such a schema cannot describe as an unknown action.
+
             val spec = registered as? ActionSpec ?: continue
             if (spec.emit !is ActionEmit.Intrinsic) continue
             if (IntrinsicActions.kindOf(spec.id) != null) continue
@@ -68,18 +67,6 @@ public object CodegenCoverage {
         return spec.type.value to reason
     }
 
-    // The engine-owned path reads a node's properties and the synthesis around it; a slot or an
-    // event on the spec is one that path has nowhere to put, so it fails rather than vanishes.
-    //
-    // A `doc.*` spec is the one exemption, and it is an exemption rather than a gap: an instance's
-    // params and slots are emitted — passed at the call site, declared on the function — so the
-    // rule below would refuse the very shape the document path depends on. It is keyed on
-    // [SpecOrigin] rather than on the `doc.` spelling because that is the field that says the spec
-    // was synthesized, and the two would otherwise be two answers to one question.
-    //
-    // `core.SlotOutlet` is **not** exempt: its emitter writes a call to a slot parameter and
-    // nothing else, so a slot or an event added to that spec would still have nowhere to go. It
-    // passes today because it declares neither, which is the correct reason.
     private fun intrinsicProblem(spec: ComponentSpec): String? {
         if (spec.origin is SpecOrigin.Document) return null
         spec.slots.firstOrNull()?.let { return "slot '${it.name.value}' emits nothing yet" }
@@ -87,7 +74,6 @@ public object CodegenCoverage {
         return null
     }
 
-    // One reason per spec: the first gap is the fix, the rest is the same fix repeated.
     private fun callProblem(spec: ComponentSpec, binding: CodegenBinding.ComposeCall): String? {
         for (param in binding.params) {
             paramProblem(spec, param.param, param.from, param.emit)?.let { return it }
@@ -104,7 +90,7 @@ public object CodegenCoverage {
                     }
                 }
                 is ValueEmit.Icon -> {
-                    // Both keys are the emission's inputs: an undeclared one resolves nothing.
+
                     for (key in listOf(emit.setKey, emit.nameKey)) {
                         if (spec.properties.none { it.key == key }) {
                             return "param '${param.param}' resolves undeclared '${key.value}'"
@@ -115,9 +101,7 @@ public object CodegenCoverage {
                     if (emit.text.isBlank()) return "param '${param.param}' emits a blank literal"
                 }
                 is ValueEmit.Resource -> {
-                    // One bound property, and one whose spec makes a reference legal: a
-                    // property that does not declare a resource kind is a `Str` whose ref
-                    // would fail analysis, and two sources say nothing about which one meant.
+
                     if (param.from.size != 1) {
                         return "param '${param.param}' emits a resource reference from " +
                             "${param.from.size} properties"
@@ -128,7 +112,7 @@ public object CodegenCoverage {
                             "that declares no resource kind"
                     }
                 }
-                is ValueEmit.Direct -> {} // the from-list check above owns it
+                is ValueEmit.Direct -> {}
             }
         }
         for (slot in binding.slots) {
@@ -137,8 +121,7 @@ public object CodegenCoverage {
             }
             if (slot.receiver != null) return "scoped slots emit nothing yet"
         }
-        // The same rule as a slot: a parameter fed by an event the spec does not raise is written
-        // into a call whose signature nothing in this repository declares.
+
         for (event in binding.events) {
             if (spec.events.none { it.key == event.event }) {
                 return "event '${event.event}' is not declared"
@@ -153,8 +136,7 @@ public object CodegenCoverage {
         from: List<PropertyKey>,
         emit: ValueEmit? = null,
     ): String? {
-        // A literal is intentionally property-free: it exists to fill a required argument the
-        // spec declares no property for, so an empty source list is its shape, not a dead bind.
+
         if (from.isEmpty() && emit !is ValueEmit.Literal) return "param '$param' binds no property"
         for (key in from) {
             if (spec.properties.none { it.key == key }) {
@@ -164,7 +146,6 @@ public object CodegenCoverage {
         return null
     }
 
-    // Same `{key}` scan as the generator: an unclosed brace is text, not a key.
     private fun patternProblem(spec: ComponentSpec, param: String, pattern: String): String? {
         var index = 0
         while (index < pattern.length) {

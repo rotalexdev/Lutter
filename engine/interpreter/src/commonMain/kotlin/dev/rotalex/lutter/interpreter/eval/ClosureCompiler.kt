@@ -5,7 +5,7 @@ import dev.rotalex.lutter.model.expr.Expr
 import dev.rotalex.lutter.model.value.Value
 
 /**
- * §29.1's expression compilation: a `TypedExpr`'s tree becomes one closure per node, built once
+ * expression compilation: a `TypedExpr`'s tree becomes one closure per node, built once
  * and invoked for every later evaluation.
  *
  * The closure this returns takes its [EvalScope] at call time and closes over nothing but its
@@ -19,7 +19,7 @@ import dev.rotalex.lutter.model.value.Value
  *
  * **A closure reuses the [Evaluator] helpers; it never states a semantics rule of its own.**
  * [Evaluator.fieldRead], [Evaluator.branch], [Evaluator.call] and the operator rows are the
- * single definition of §10.5's totality rules and §10.6's refusals, and the compiled path runs
+ * single definition of totality rules and refusals, and the compiled path runs
  * through them on purpose: a closure that spelled a rule differently would be a second
  * evaluator, and the two backends would be free to disagree again. Compiling therefore does
  * exactly one thing per variant — bind sub-closures and constants — and hands every decision
@@ -31,7 +31,7 @@ import dev.rotalex.lutter.model.value.Value
  */
 internal class ClosureCompiler(private val evaluator: Evaluator) {
 
-    /** The nine §10.1 variants, one closure each, in the same order the walk reads them. */
+    /** The nine variants, one closure each, in the same order the walk reads them. */
     internal fun compile(expr: Expr): (EvalScope) -> Value = when (expr) {
         is Expr.Const -> {
             val value = expr.value

@@ -59,8 +59,8 @@ import dev.rotalex.lutter.model.value.Value
 /**
  * The generic builder DSL: the programmatic way to construct a [UiDocument].
  *
- * PLAN §33.1:2400 names three types — [buildDocument], [NodeScope], [PageScope] — and
- * §24.2:1780 fixes the layering: this is the generic layer (`node(type) { prop; slot }`),
+ * names three types — [buildDocument], [NodeScope], [PageScope] — and
+ * fixes the layering: this is the generic layer (`node(type) { prop; slot }`),
  * and typed sugar over it lives in `:engine:builtins`. Nothing here names a real component,
  * modifier or action, so adding one never touches this file.
  *
@@ -69,7 +69,7 @@ import dev.rotalex.lutter.model.value.Value
  *
  * What this refuses, and what it does not: a missing root, a duplicated id and an empty
  * document are refused here, because the records give them no default. A dangling
- * reference decodes, because §17.1's passes own that verdict and a builder that refused
+ * reference decodes, because passes own that verdict and a builder that refused
  * it would be a second validator to keep in step.
  *
  * ### Scalars are parameters, aggregates are calls
@@ -95,7 +95,7 @@ import dev.rotalex.lutter.model.value.Value
  * node both decode, and refusing a third kind here would be a second validator for a class of rule
  * that belongs to analysis rather than to a builder.
  *
- * What §14.2 makes total is the *resolution*, not the reference, and that is why leaving it alone
+ * What makes total is the *resolution*, not the reference, and that is why leaving it alone
  * is loud rather than silent: a selection that resolves to nothing leaves every custom token as
  * `token.unknown`, which is exactly the answer a document with two themes and no selection already
  * gets, and it is an answer a reader sees in a diagnostic rather than a file that will not open.
@@ -138,7 +138,7 @@ public fun buildDocument(
 /**
  * The receiver of the [buildDocument] block: the document's declarations, and the node table.
  *
- * One global table, per §5.6: every `node` in every page and component lands in the same
+ * One global table, per: every `node` in every page and component lands in the same
  * [NodeTable], starting from [NodeTable.EMPTY]. Registration refuses a duplicated node id
  * outright — `NodeTable.with` replaces silently, which is right for a patch and wrong for
  * a builder, where it would mean two declarations collided.
@@ -179,10 +179,6 @@ public class DocumentScope internal constructor(private val ids: IdGenerator) {
 
     internal val pageOrder: MutableList<PageId> = mutableListOf()
 
-    // The accumulators the calls below fill are `declaredX` where `x` is a call's own name, and
-    // that is one convention for the whole file rather than a per-class choice: `appState` and
-    // `hostFunction` are singular, so the obvious field name would be the call's own, and a
-    // reader who writes `appState` wants the call.
     internal val declaredAppState: MutableList<StateDecl> = mutableListOf()
 
     internal val dataModels: LinkedHashMap<DataModelId, DataModelDecl> = LinkedHashMap()
@@ -237,14 +233,14 @@ public class DocumentScope internal constructor(private val ids: IdGenerator) {
     }
 
     /**
-     * A structured type the document declares for itself, keyed as `UiDocument.dataModels`.
-     *
-     * The id stays explicit, the way [component]'s does and [page]'s does not: a page's id is
-     * reachable from the route and from `AppSpec.startPage`, while a data model's is the target
-     * of every `TypeRef.Object` and every `Value.Obj` that mentions the type — so deriving it
-     * from the Kotlin class name would make the §16.6:1307 rename a change to every reference in
-     * the document, which is the failure §6.2's "ids are assigned once" exists to prevent.
-     */
+ * A structured type the document declares for itself, keyed as `UiDocument.dataModels`.
+ *
+ * The id stays explicit, the way [component]'s does and [page]'s does not: a page's id is
+ * reachable from the route and from `AppSpec.startPage`, while a data model's is the target
+ * of every `TypeRef.Object` and every `Value.Obj` that mentions the type — so deriving it
+ * from the Kotlin class name would make the rename a change to every reference in
+ * the document, which is the failure "ids are assigned once" exists to prevent.
+ */
     public fun dataModel(id: DataModelId, name: String, block: DataModelScope.() -> Unit = {}): DataModelId {
         refuseDuplicateId(dataModels, id, "data model")
         refuseForeignType(TypeId(id.value), "an enum type")
@@ -273,17 +269,17 @@ public class DocumentScope internal constructor(private val ids: IdGenerator) {
         enumType(TypeId(id), name, block)
 
     /**
-     * A function the embedding application implements.
-     *
-     * [returns] has no default, which is §11.6's position and not an oversight, and the
-     * protection is at this call site rather than on the wire: it is a required positional
-     * parameter, so a function that returns nothing has to say `returns = null` and a typo
-     * cannot quietly become one. Under the canonical `Json` an omitted key is read back as null
-     * whether the record declares a default or not, so defaulting it would buy nothing here.
-     * Appending rather than refusing a repeated [name] is deliberate too — §11.6 declares no
-     * uniqueness rule, and §13.1 hands `Page.route`'s to analysis rather than to a builder, so
-     * inventing one here would be a second validator for a rule the plan does not state.
-     */
+ * A function the embedding application implements.
+ *
+ * [returns] has no default, which is position and not an oversight, and the
+ * protection is at this call site rather than on the wire: it is a required positional
+ * parameter, so a function that returns nothing has to say `returns = null` and a typo
+ * cannot quietly become one. Under the canonical `Json` an omitted key is read back as null
+ * whether the record declares a default or not, so defaulting it would buy nothing here.
+ * Appending rather than refusing a repeated [name] is deliberate too — declares no
+ * uniqueness rule, and hands `Page.route`'s to analysis rather than to a builder, so
+ * inventing one here would be a second validator for a rule the plan does not state.
+ */
     public fun hostFunction(
         name: String,
         returns: TypeRef?,
@@ -296,14 +292,14 @@ public class DocumentScope internal constructor(private val ids: IdGenerator) {
     }
 
     /**
-     * A theme, keyed as `UiDocument.themes`.
-     *
-     * This call plus its block covers all nine of [ThemeDecl]'s fields. `base` is a parameter
-     * because it is a selection like `buildDocument`'s `theme`; the six maps are calls
-     * because they are collections. The five token maps that were here before
-     * [componentDefaults] joined them are the five token resolution consults; the sixth is
-     * the map the resolver consults for per-component defaults (§14.2).
-     */
+ * A theme, keyed as `UiDocument.themes`.
+ *
+ * This call plus its block covers all nine of [ThemeDecl]'s fields. `base` is a parameter
+ * because it is a selection like `buildDocument`'s `theme`; the six maps are calls
+ * because they are collections. The five token maps that were here before
+ * [componentDefaults] joined them are the five token resolution consults; the sixth is
+ * the map the resolver consults for per-component defaults.
+ */
     public fun theme(
         id: ThemeId,
         name: String,
@@ -348,11 +344,11 @@ public class DocumentScope internal constructor(private val ids: IdGenerator) {
     ): ResourceId = resource(ResourceId(id), name, kind, block)
 
     /**
-     * The document's width rows.
-     *
-     * One declaration, built by [BreakpointSetScope]: a second call is refused here, where
-     * the collision is visible, rather than in analysis.
-     */
+ * The document's width rows.
+ *
+ * One declaration, built by [BreakpointSetScope]: a second call is refused here, where
+ * the collision is visible, rather than in analysis.
+ */
     public fun breakpoints(block: BreakpointSetScope.() -> Unit) {
         require(breakpoints == null) {
             "duplicate breakpoints declaration: a document declares one breakpoint set"
@@ -373,11 +369,11 @@ public class DocumentScope internal constructor(private val ids: IdGenerator) {
     }
 
     /**
-     * Refuses an id a map already holds, naming the kind so the message is actionable.
-     *
-     * One function rather than five copies because the rule is one rule, and a rule with five
-     * copies is a rule whose fifth message will say something the other four do not.
-     */
+ * Refuses an id a map already holds, naming the kind so the message is actionable.
+ *
+ * One function rather than five copies because the rule is one rule, and a rule with five
+ * copies is a rule whose fifth message will say something the other four do not.
+ */
     private fun <K> refuseDuplicateId(declared: Map<K, *>, id: K, kind: String) {
         if (declared.containsKey(id)) {
             throw IllegalArgumentException("duplicate $kind id '$id': two ${kind}s share one id")
@@ -398,7 +394,7 @@ public class DocumentScope internal constructor(private val ids: IdGenerator) {
 /**
  * One data model's fields, in declaration order.
  *
- * The order is §16.6:1307's — the generated `data class` takes its properties in this order —
+ * The order is — the generated `data class` takes its properties in this order —
  * so appending is the only thing this scope does, and there is no way to reorder a field after
  * the fact without changing the shape of the type it generates.
  */
@@ -444,7 +440,7 @@ public class EnumTypeScope internal constructor(
 /**
  * One host function's typed inputs, in declaration order.
  *
- * A list rather than a map for the reason `HostFunctionDecl.params` is one: §16.4's generated
+ * A list rather than a map for the reason `HostFunctionDecl.params` is one: generated
  * interface has the parameters in declaration order and a call site has to name them the same
  * way, so reordering two of different types is a different function rather than a cosmetic
  * change.
@@ -504,10 +500,10 @@ public class ThemeScope internal constructor(
     private val declaredDefaults: LinkedHashMap<ComponentType, Map<PropertyKey, PropertyValue>> = LinkedHashMap()
 
     /**
-     * One component's per-property defaults, the map the resolver consults when a node of
-     * [type] names no value of its own (§14.2). Explicit always wins: a default the document
-     * shadows is dead config, which the analysis reports rather than silently dropping.
-     */
+ * One component's per-property defaults, the map the resolver consults when a node of
+ * [type] names no value of its own. Explicit always wins: a default the document
+ * shadows is dead config, which the analysis reports rather than silently dropping.
+ */
     public fun componentDefaults(type: ComponentType, block: ComponentDefaultScope.() -> Unit) {
         refuseDuplicate(declaredDefaults, type, "component defaults")
         val body = ComponentDefaultScope(type)
@@ -519,23 +515,23 @@ public class ThemeScope internal constructor(
     public fun componentDefaults(type: String, block: ComponentDefaultScope.() -> Unit): Unit =
         componentDefaults(ComponentType(type), block)
 
-    /** One colour role, as the light/dark pair §14.1 declares it. */
+    /** One colour role, as the light/dark pair declares it. */
     public fun color(role: ColorRole, spec: ColorSpec): Unit {
         refuseDuplicate(declaredColors, role, "colour role")
         declaredColors[role] = spec
     }
 
     /**
-     * One colour role, spelled as a string and with the pair written inline.
-     *
-     * Inline rather than a `ColorSpec` argument because the pair is the only payload, so asking
-     * a caller to wrap two values in a record to hand them back is the ceremony the DSL exists
-     * to avoid — and `prop("text", Value.Str("Welcome"))` is the same call, made the same way.
-     */
+ * One colour role, spelled as a string and with the pair written inline.
+ *
+ * Inline rather than a `ColorSpec` argument because the pair is the only payload, so asking
+ * a caller to wrap two values in a record to hand them back is the ceremony the DSL exists
+ * to avoid — and `prop("text", Value.Str("Welcome"))` is the same call, made the same way.
+ */
     public fun color(role: String, light: ColorArgb, dark: ColorArgb? = null): Unit =
         color(ColorRole(role), ColorSpec(light, dark))
 
-    /** One typography role, as the open property map §14.1 declares rather than a closed record. */
+    /** One typography role, as the open property map declares rather than a closed record. */
     public fun typography(role: TextRole, style: TextStyleSpec): Unit {
         refuseDuplicate(declaredTypography, role, "typography role")
         declaredTypography[role] = style
@@ -632,7 +628,7 @@ public class ComponentDefaultScope internal constructor(
 /**
  * One resource's variants: the ways of reaching it.
  *
- * Two variants answering to the same qualifiers are refused, because §20 selects a variant by
+ * Two variants answering to the same qualifiers are refused, because selects a variant by
  * set membership against the environment and two members would make that choice arbitrary —
  * which is the only reason [ResourceVariant.qualifiers] stays a `Set` in the first place.
  */
@@ -697,7 +693,7 @@ public class PageScope internal constructor(private val documents: DocumentScope
         block: NodeScope.() -> Unit = {},
     ): NodeId = node(ComponentType(type), id, name, block)
 
-    /** Pins the root explicitly. A dangling id decodes; §17.1 reports it. */
+    /** Pins the root explicitly. A dangling id decodes; reports it. */
     public fun root(id: NodeId): Unit {
         pinnedRoot = id
     }
@@ -717,7 +713,7 @@ public class PageScope internal constructor(private val documents: DocumentScope
  * One node under construction: its props, modifiers, slots and events.
  *
  * Children reach a slot only through [slot]: a `node` whose id is never slotted is an
- * orphan, and orphans are §17.1's to report, not this scope's to forbid. Every id-typed
+ * orphan, and orphans are to report, not this scope's to forbid. Every id-typed
  * argument validates its own syntax in its constructor, so an ill-formed name fails here
  * with the record's own message rather than somewhere downstream.
  */
@@ -757,7 +753,7 @@ public class NodeScope internal constructor(
     ): NodeId = node(ComponentType(type), id, name, block)
 
     /** Fills a slot with children, in render order. A list and not a `vararg`: Kotlin
-     * forbids a `vararg` of a value class, and [NodeId] is one. */
+ * forbids a `vararg` of a value class, and [NodeId] is one. */
     public fun slot(name: SlotName, children: List<NodeId>): Unit {
         slots.getOrPut(name) { mutableListOf() }.addAll(children)
     }
@@ -773,7 +769,7 @@ public class NodeScope internal constructor(
     /** A literal property, spelling the key as a string. */
     public fun prop(key: String, value: Value): Unit = prop(PropertyKey(key), value)
 
-    /** A computed property. Whether it typechecks is §17.1's ExpressionPass, not this. */
+    /** A computed property. Whether it typechecks is ExpressionPass, not this. */
     public fun computed(key: PropertyKey, expr: Expr): Unit {
         props[key] = PropertyValue.Computed(expr)
     }
@@ -790,7 +786,7 @@ public class NodeScope internal constructor(
     public fun modifier(type: String, args: Map<PropertyKey, PropertyValue> = emptyMap()): Unit =
         modifier(ModifierType(type), args)
 
-    /** An event handler. Unknown keys decode; §17.1 reports them. */
+    /** An event handler. Unknown keys decode; reports them. */
     public fun event(key: EventKey, sequence: ActionSequence): Unit {
         events[key] = sequence
     }

@@ -17,7 +17,7 @@ import dev.rotalex.lutter.schema.component.prop
  * The `m3.RadioButton` spec, the wave-2 selection shape: `selected` renders, the press is an event.
  *
  * The state follows [CheckboxSpec]'s split with one difference: Material's radio press hands its
- * handler no argument (`onClick: (() -> Unit)?`), because a radio's new state is not the press's
+ * handler no argument (`onClick: (-> Unit)?`), because a radio's new state is not the press's
  * news — the group decides which button is selected. The event therefore carries no args, the
  * same shape [ButtonSpec] binds, and the renderer's dispatch has nothing to pass.
  */

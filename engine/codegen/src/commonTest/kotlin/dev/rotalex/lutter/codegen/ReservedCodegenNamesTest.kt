@@ -39,7 +39,7 @@ import kotlin.test.assertTrue
  *
  * The refusals are the substance: a name nobody is refused today is one only the compile harness
  * finds. The accepted case is here for the other reason — a rule that only ever says no is
- * indistinguishable from one that says no too much, and §12.1 writes a state name as a class
+ * indistinguishable from one that says no too much, and writes a state name as a class
  * member, which is the fact that keeps this from refusing every declaration of a state.
  */
 class ReservedCodegenNamesTest {
@@ -90,8 +90,7 @@ class ReservedCodegenNamesTest {
 
     @Test
     fun `under the viewmodel strategy the reserved names say which layer is which`() {
-        // The state keeps its name and the ViewModel takes its own, so a document cannot declare
-        // either one out from under the file: two names, two layers, nothing renamed into a lie.
+
         assertEquals(
             setOf("HomeScreen", "HomeScreenState", "HomeViewModel"),
             ReservedCodegenNames.derivedFor("Home", ViewModelState),
@@ -138,9 +137,7 @@ class ReservedCodegenNamesTest {
 
     @Test
     fun `a state named after a generated type is not refused`() {
-        // §12.1 writes a declaration as a member of the page or app holder, or as a local of the
-        // composable. None of the reserved names is in that scope, so naming one is legal today —
-        // and it is the review's list that says otherwise, not the generator.
+
         val document: ResolvedDocument =
             document(pages = listOf(home to "Home"), pageState = listOf(held("Route")))
 
@@ -185,9 +182,7 @@ class ReservedCodegenNamesTest {
 
     @Test
     fun `a model named after a generated route is refused`() {
-        // D27 could not check this one: the name was not on `ResolvedDocument`, so nothing could
-        // read it. `model/Models.kt` emits it as a top-level declaration, which is the same fact
-        // that makes a page named `Route` a refusal.
+
         val document: ResolvedDocument = document(dataModels = listOf(model("Route")))
 
         assertEquals(listOf("name.reserved"), codesOf(document))

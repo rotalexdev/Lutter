@@ -16,7 +16,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * §32 Phase 19's scaffold half: the resource directory and the Gradle wiring the generated
+ * scaffold half: the resource directory and the Gradle wiring the generated
  * Kotlin imports `Res` from.
  *
  * The claim under test is one agreement, not two facts: the package the strategy names is the
@@ -68,9 +68,9 @@ class ScaffoldResourcesTest {
             .content
 
     /**
-     * A strategy names a package, and the project generates `Res` there: the plugin block and
-     * the artifact that creates the accessors both have to exist, or the import is unresolved.
-     */
+ * A strategy names a package, and the project generates `Res` there: the plugin block and
+ * the artifact that creates the accessors both have to exist, or the import is unresolved.
+ */
     @Test
     fun `a resources strategy wires the plugin and the artifact`() {
         val shared = content("shared/build.gradle.kts")
@@ -92,12 +92,12 @@ class ScaffoldResourcesTest {
     }
 
     /**
-     * A wired project always writes the `values` file, even with nothing to put in it.
-     *
-     * An absent directory and an empty one differ: compose-resources generates `Res` for a module
-     * that has the directory, so a package flag with no document still has to create it or the
-     * generated code imports a class nothing declared.
-     */
+ * A wired project always writes the `values` file, even with nothing to put in it.
+ *
+ * An absent directory and an empty one differ: compose-resources generates `Res` for a module
+ * that has the directory, so a package flag with no document still has to create it or the
+ * generated code imports a class nothing declared.
+ */
     @Test
     fun `a wired project with no declarations writes an empty values file`() {
         val xml = stringsXml(emptyMap())
@@ -117,11 +117,11 @@ class ScaffoldResourcesTest {
     }
 
     /**
-     * XML metacharacters are escaped and nothing else is.
-     *
-     * compose-resources' own rule: `@` and `?` need no Android-style escaping, so escaping them
-     * here would put a backslash in the rendered text.
-     */
+ * XML metacharacters are escaped and nothing else is.
+ *
+ * compose-resources' own rule: `@` and `?` need no Android-style escaping, so escaping them
+ * here would put a backslash in the rendered text.
+ */
     @Test
     fun `xml metacharacters are escaped and android's extra escapes are not`() {
         val xml = stringsXml(
@@ -218,11 +218,11 @@ class ScaffoldResourcesTest {
     }
 
     /**
-     * A string with no unqualified text is refused, not written under the wrong locale.
-     *
-     * The generated code references the accessor either way; a silent skip turns a document
-     * shape into a compile error in a project the user never edited.
-     */
+ * A string with no unqualified text is refused, not written under the wrong locale.
+ *
+ * The generated code references the accessor either way; a silent skip turns a document
+ * shape into a compile error in a project the user never edited.
+ */
     @Test
     fun `a string with no unqualified variant is refused`() {
         val resources = mapOf(
@@ -292,7 +292,7 @@ class ScaffoldResourcesTest {
         assertTrue(xml.indexOf("apple") < xml.indexOf("zebra"), xml)
     }
 
-    /** §32's determinism obligation holds for the resource half too. */
+    /** determinism obligation holds for the resource half too. */
     @Test
     fun `emitting a resource project twice is byte-identical`() {
         val resources = mapOf(decl("r_greeting", "greeting", variants = listOf(variant(text("Hello")))))

@@ -18,10 +18,10 @@ import dev.rotalex.lutter.model.value.Value
  * Who mentions a page, a resource, a state or a document component — the index behind a safe
  * delete and a safe rename.
  *
- * PLAN §5.6:442 declares this class with **no members**: the whole of it is a constructor and
+ * declares this class with **no members**: the whole of it is a constructor and
  * the comment *"who references state/page/resource/component (safe delete & rename)"*. The
- * four queries below are the narrowest set that answers §6.2:507's question — "who uses X" —
- * for the four kinds §5.6 names, and the one thing worth being explicit about is that they
+ * four queries below are the narrowest set that answers question — "who uses X" —
+ * for the four kinds names, and the one thing worth being explicit about is that they
  * are named after what they answer rather than after a plan line, because there is no plan
  * line to name.
  *
@@ -35,7 +35,7 @@ import dev.rotalex.lutter.model.value.Value
  * `custom` map is a bag of them, so a document *can* put a `Value.Ref` somewhere with no node
  * behind it, and this index will not see it. That is a real limit and it is stated rather than
  * hidden, because the alternative is a second locator type: a `NodeId` is the only place this
- * module can point at (§17.2's `DiagnosticLocation` lives in `:engine:analysis` and §23.3
+ * module can point at (`DiagnosticLocation` lives in `:engine:analysis` and
  * puts it out of reach), so a reference with no node has nowhere to be reported from. A
  * maintainer's answer to this gap is a plan amendment, not a guess here.
  *
@@ -64,14 +64,14 @@ public class ReferenceIndex(document: UiDocument) {
         found.resources[resource.value] ?: emptySet()
 
     /**
-     * The nodes that use [component]: a `Value.Ref` naming it, and a node whose `type` is
-     * `doc.<id>`.
-     *
-     * The second is the ordinary one. §5.7 defines an instance as a node whose type is
-     * `doc.<ComponentDeclId>`, so an instance references its declaration by its component type
-     * rather than by a reference value, and an index that only looked for the value would
-     * report every component in a document as unused.
-     */
+ * The nodes that use [component]: a `Value.Ref` naming it, and a node whose `type` is
+ * `doc.<id>`.
+ *
+ * The second is the ordinary one. defines an instance as a node whose type is
+ * `doc.<ComponentDeclId>`, so an instance references its declaration by its component type
+ * rather than by a reference value, and an index that only looked for the value would
+ * report every component in a document as unused.
+ */
     public fun componentReferrers(component: ComponentDeclId): Set<NodeId> =
         found.components[component.value] ?: emptySet()
 }
@@ -98,7 +98,7 @@ private class Scan {
     private val resources = mutableMapOf<String, MutableSet<NodeId>>()
     private val components = mutableMapOf<String, MutableSet<NodeId>>()
 
-    /** A `Value.Ref`. `RefKind.DataModel` is not one of the four kinds §5.6 asks about. */
+    /** A `Value.Ref`. `RefKind.DataModel` is not one of the four kinds asks about. */
     fun reference(node: NodeId, kind: RefKind, id: String): Unit {
         val target = when (kind) {
             RefKind.Page -> pages
@@ -124,7 +124,7 @@ private fun Map<String, MutableSet<NodeId>>.readOnly(): Map<String, Set<NodeId>>
     mapValues { (_, nodes) -> nodes.toSet() }
 
 /**
- * The `doc.` prefix §5.7 gives an instance's component type, and nothing else.
+ * The `doc.` prefix gives an instance's component type, and nothing else.
  *
  * `ComponentType` validates as a *namespaced* id — two or more dotted segments — so
  * `doc.<id>` is already well formed, and a type that is not an instance of a document
@@ -207,9 +207,7 @@ private fun scanValue(value: Value, node: NodeId, scan: Scan) {
         }
 
         is Value.Obj -> value.fields.values.forEach { scanValue(it, node, scan) }
-        // Every remaining variant is a leaf: a scalar, an entry name, a URL, an icon or a
-        // token. Listed rather than an `else`, so a nineteenth variant fails to compile here
-        // instead of quietly stopping being scanned.
+
         is Value.Null, is Value.Bool, is Value.Int32, is Value.Int64, is Value.Float32,
         is Value.Float64, is Value.Str, is Value.Color, is Value.Dp, is Value.Sp,
         is Value.Enum, is Value.Url, is Value.Icon, is Value.Token -> Unit

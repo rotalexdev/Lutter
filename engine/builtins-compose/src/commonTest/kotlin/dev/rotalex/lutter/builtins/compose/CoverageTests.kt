@@ -14,16 +14,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * PLAN §36.2's coverage gate, read back through the registries rather than through any one
+ * coverage gate, read back through the registries rather than through any one
  * assembly: every builtin `ActionSpec` has a handler, and every enum entry has a Kotlin symbol
  * plus an explicit runtime mapping on every axis the runtime consumes it on.
  *
- * The action rows compare `BuiltinEngine.schema()`'s registered set against the handlers
+ * The action rows compare `BuiltinEngine.schema`'s registered set against the handlers
  * `IntrinsicHandlers.handlers` builds, because a registered spec without its handler is the
  * failure `ui.showSnackbar` once slipped through: registration alone never failed, and the
  * executor answered the unhandled action with its own diagnostic.
  *
- * The renderer and emitter halves of §36.2's coverage claim stay where their halves live:
+ * The renderer and emitter halves of coverage claim stay where their halves live:
  * `BuiltinCoverageTest` walks `CodegenCoverage.check` and `ConformanceHarness.runtime`, and
  * `CodegenCoverage.actionProblems` holds the emitter's gate.
  */

@@ -15,7 +15,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * §6.2:537's dirty set: the touched ids closed over their ancestors, and the record edit's
+ * dirty set: the touched ids closed over their ancestors, and the record edit's
  * conservative answer.
  *
  * The document is [DocumentIndexTest]'s shape minus the declarations the closure does not read:
@@ -64,9 +64,9 @@ class DirtyNodesTest {
     private val index = DocumentIndex(document)
 
     /**
-     * The same document with the button subtree removed — the shape a removal leaves behind,
-     * whose touched ids the document no longer holds.
-     */
+ * The same document with the button subtree removed — the shape a removal leaves behind,
+ * whose touched ids the document no longer holds.
+ */
     private val withoutButton = UiDocument(
         meta = DocumentMeta("Demo"),
         app = AppSpec("com.example.demo", PageId("p_home")),
@@ -105,9 +105,7 @@ class DirtyNodesTest {
 
     @Test
     fun `an id no node holds contributes nothing`() {
-        // The ordinary shape of a removal: the ops name the id, the document no longer holds it,
-        // and there is nothing left to re-analyse. This is `ancestorsOf`'s own rule surfacing
-        // through the factory.
+
         val dirty = DirtyNodes.of(setOf(NodeId("n_absent")), index)
 
         assertFalse(NodeId("n_absent") in dirty)
@@ -116,11 +114,7 @@ class DirtyNodesTest {
 
     @Test
     fun `a removal dirties the parent through the vacated placement the caller folds in`() {
-        // The index is over the document as the edits left it, so the removed ids contribute
-        // nothing and the parent they were lifted from is dirty only because the caller put its
-        // id in the touched set. That fold is the factory's documented seam contract, and this
-        // is the closure the folded set buys: the parent whose slot list changed re-analyses,
-        // the surviving sibling does not, and nothing names a node the document no longer holds.
+
         val dirty = DirtyNodes.of(setOf(NodeId("n_root")), DocumentIndex(withoutButton))
 
         assertTrue(NodeId("n_root") in dirty)

@@ -51,7 +51,7 @@ import kotlin.test.assertTrue
  * holds. Encodes pin their base type — `encodeToString<UiDocument>` — because the
  * inferred concrete serializer would drop the union discriminator.
  *
- * The rows past the node table are about reachability, which is what PLAN §36.1's first
+ * The rows past the node table are about reachability, which is what first
  * bullet asks for and what the DSL could not offer until every aggregate had a call. The
  * twelve-field row is the one that would have failed before: a document carrying an app
  * state, a data model, an enum type, a host function, a theme or a resource could not be
@@ -87,12 +87,12 @@ class DslTest {
     }
 
     /**
-     * A document carrying one declaration of everything `UiDocument` declares past its nodes.
-     *
-     * The typed overloads rather than the string ones, because `DslEqualsJsonTest` in
-     * `:engine:serialization` writes the string ones against a hand-written envelope and a
-     * declaration only both sides reach is one neither test would ever compile.
-     */
+ * A document carrying one declaration of everything `UiDocument` declares past its nodes.
+ *
+ * The typed overloads rather than the string ones, because `DslEqualsJsonTest` in
+ * `:engine:serialization` writes the string ones against a hand-written envelope and a
+ * declaration only both sides reach is one neither test would ever compile.
+ */
     private fun complete(): UiDocument = buildDocument("Complete", theme = ThemeId("t_brand")) {
         appState(
             listOf(
@@ -132,12 +132,12 @@ class DslTest {
     }
 
     /**
-     * The message from repeating [again] inside a theme that already declares all five maps.
-     *
-     * One body and five callers, because the five refusals are one rule spelled five ways and a
-     * row that proved only the first would leave four of them untested — including the two
-     * whose keys are dotted names rather than roles, which is where a copy-paste would slip.
-     */
+ * The message from repeating [again] inside a theme that already declares all five maps.
+ *
+ * One body and five callers, because the five refusals are one rule spelled five ways and a
+ * row that proved only the first would leave four of them untested — including the two
+ * whose keys are dotted names rather than roles, which is where a copy-paste would slip.
+ */
     private fun refuseSecondRole(again: ThemeScope.() -> Unit): String {
         val failure = assertFailsWith<IllegalArgumentException> {
             buildDocument("DupRole") {
@@ -361,8 +361,6 @@ class DslTest {
         assertEquals(ThemeId("t_brand"), document.theme)
         assertEquals(setOf(ResourceId("r_greeting")), document.resources.keys)
 
-        // And the whole of it survives the wire, which is the only way "reachable" is worth
-        // anything: a field that reaches the record and not the bytes has been declared twice.
         val text = Json.encodeToString<UiDocument>(document)
         assertEquals(document, Json.decodeFromString<UiDocument>(text))
     }
@@ -417,8 +415,7 @@ class DslTest {
 
     @Test
     fun `a data model and an enum type share one id namespace`() {
-        // §5.5 declares the two maps as two halves of one `TypeId`, and neither record can see
-        // the other map — so this is the one collision no pass downstream could ever name.
+
         val modelFirst = assertFailsWith<IllegalArgumentException> {
             buildDocument("Shared") {
                 page("Home", route = "/home") { node("core.Column") }
@@ -455,8 +452,6 @@ class DslTest {
             refuseSecondRole { custom("brand.accent", Value.Str("y")) },
         )
 
-        // Compared as lists and not per case, so a map that named the wrong one of the five fails
-        // here rather than passing every individual assertion.
         assertEquals(
             expected,
             messages.map { message -> expected.firstOrNull { message.contains(it) } },
@@ -481,9 +476,7 @@ class DslTest {
 
     @Test
     fun `a list is not a map, so app state and host functions append`() {
-        // The other half of the duplicate rule, and the half a builder gets wrong by reaching
-        // for one check: `Page.state` has always accepted two of the same `StateId`, so the two
-        // document-level lists are held to the same ground and not to the maps'.
+
         val document = buildDocument("Lists") {
             page("Home", route = "/home") { node("core.Column") }
             appState(

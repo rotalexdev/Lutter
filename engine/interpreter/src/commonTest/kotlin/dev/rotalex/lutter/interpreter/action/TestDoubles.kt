@@ -1,7 +1,4 @@
-// Doubles and two control primitives shared by the action tests: an environment that can be
-// inspected afterwards, handlers that record or refuse, and a way to run a suspend function
-// without a dispatcher. They live together because a test that reads one of them mid-flight
-// is reading all of them.
+
 package dev.rotalex.lutter.interpreter.action
 
 import dev.rotalex.lutter.interpreter.EvalScope

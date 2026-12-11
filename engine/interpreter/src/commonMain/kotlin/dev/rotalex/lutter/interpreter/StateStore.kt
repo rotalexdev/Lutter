@@ -5,7 +5,7 @@ import dev.rotalex.lutter.model.value.Value
 
 /**
  * Reads of state by declaration id. The interpreter depends only on this;
- * snapshot-backed implementations live in `:engine:runtime` (PLAN §12.2).
+ * snapshot-backed implementations live in `:engine:runtime`.
  */
 public interface StateStore {
     /** The current value of [id], or null when nothing holds it. */
@@ -14,7 +14,7 @@ public interface StateStore {
 
 /**
  * Writes of state by declaration id. Separate from [StateStore] so derived
- * state can expose reads without accepting writes (PLAN §12.3).
+ * state can expose reads without accepting writes.
  */
 public interface StateWriter {
     /** Replaces the value held under [id]. */

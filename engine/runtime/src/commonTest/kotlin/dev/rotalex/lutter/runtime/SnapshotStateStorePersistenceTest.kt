@@ -13,12 +13,12 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * §12.1's persistent-state row: a `Persistence.Saveable` declaration is read back from and written
+ * persistent-state row: a `Persistence.Saveable` declaration is read back from and written
  * to a [PersistentStore], so a value outlives the composition that held it.
  *
  * "Outlives" is tested the only way a unit test can: a second store over the same persisted
  * entries, which is what a restarted process sees. The entries themselves are a test double —
- * the runtime never owns an encoding, and §12.1 calls `PersistentStore` a hook, not a format.
+ * the runtime never owns an encoding, and calls `PersistentStore` a hook, not a format.
  */
 class SnapshotStateStorePersistenceTest {
 
@@ -49,9 +49,6 @@ class SnapshotStateStorePersistenceTest {
         val before = storeOf(persistent, page, saveable(count, "count", Value.Int32(0)))
         before.set(count, Value.Int32(7))
 
-        // Same id, same scope, but a document that no longer asks for it to be saved: §12.1's
-        // `None` means the composition is the whole lifetime, so a stale entry is not this
-        // declaration's value.
         val after = storeOf(persistent, page, held(count, "count", Value.Int32(1)))
 
         assertEquals(Value.Int32(1), after.get(count))

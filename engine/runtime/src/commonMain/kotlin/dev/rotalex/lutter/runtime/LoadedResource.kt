@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.font.FontFamily
 
 /**
- * What a resource load produced, per [ResourceKind]'s wave-2 reading (§20:1598).
+ * What a resource load produced, per [ResourceKind]'s wave-2 reading.
  *
  * The decode is the provider's job, not the renderer's: Compose ships no common
  * byte-level image decoder, and a font family is built from platform machinery, so
@@ -12,7 +12,7 @@ import androidx.compose.ui.text.font.FontFamily
  *
  * The arms are the three kinds a load can satisfy. `String` has [ResourceProvider.stringFor]
  * instead — a string needs a locale argument and is not bytes — and `Icon` never goes through
- * a load at all: it resolves through an `IconSet` in the `TypeRegistry` (§20:1560).
+ * a load at all: it resolves through an `IconSet` in the `TypeRegistry`.
  */
 public sealed interface LoadedResource {
 

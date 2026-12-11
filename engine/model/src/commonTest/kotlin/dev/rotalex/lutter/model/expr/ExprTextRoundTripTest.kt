@@ -10,7 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 /**
- * §10.8's text view: `parse(print(ast)) == ast` and the canonical spellings are pinned.
+ * text view: `parse(print(ast)) == ast` and the canonical spellings are pinned.
  *
  * The AST is the source of truth and the text is a view, so the property the plan names is
  * the whole contract: whatever [ExprPrinter] emits, [ExprParser] must read back to the exact
@@ -19,8 +19,6 @@ import kotlin.test.assertFailsWith
  * property across the nine variants.
  */
 class ExprTextRoundTripTest {
-
-    // --- the canonical spellings a reader sees ---
 
     @Test
     fun `refs spell with their binding kind`() {
@@ -232,8 +230,6 @@ class ExprTextRoundTripTest {
         )
     }
 
-    // --- the property ---
-
     @Test
     fun `parse of print is the exact tree across the nine variants`() {
         val random = Random(13)
@@ -242,8 +238,6 @@ class ExprTextRoundTripTest {
             assertEquals(expr, ExprParser.parse(ExprPrinter.print(expr)), "seed draw $it")
         }
     }
-
-    // --- the refusals ---
 
     @Test
     fun `garbage text refuses with the position named`() {
@@ -285,8 +279,6 @@ class ExprTextRoundTripTest {
             ExprPrinter.print(Expr.Const(Value.Icon(set = "Filled", name = "Home")))
         }
     }
-
-    // --- the generator ---
 
     /** A bounded random expression over the nine variants, spellable values only. */
     private fun randomExpr(random: Random, depth: Int): Expr {

@@ -7,7 +7,7 @@ import dev.rotalex.lutter.model.value.ColorArgb
 import dev.rotalex.lutter.schema.component.KotlinSymbol
 
 /**
- * §14.2's theme files: the schemes the document declares, spelled once.
+ * theme files: the schemes the document declares, spelled once.
  *
  * The runtime twin builds the same schemes from the same decl, so the role
  * vocabularies here and in `UiScreen` are a pair — a role either side knows and

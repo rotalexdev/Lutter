@@ -8,14 +8,14 @@ import dev.rotalex.lutter.model.ids.TypeId
 import dev.rotalex.lutter.schema.component.KotlinSymbol
 import dev.rotalex.lutter.schema.component.PlatformTag
 
-/** The package §16.5 files `model/Models.kt` under: one level below the app's own. */
+/** The package files `model/Models.kt` under: one level below the app's own. */
 internal fun modelPackage(basePackage: String): String = basePackage + ".model"
 
 /**
  * Every declared type as the symbol it is emitted under, keyed by the `TypeId` a `TypeRef` names
  * it by.
  *
- * `DataModelId` and `TypeId` are two value classes over one value space (§5.5:366), so the key is
+ * `DataModelId` and `TypeId` are two value classes over one value space, so the key is
  * the string they share; the enum already uses `TypeId` directly. The symbol rather than the bare
  * name is what lets a file outside the model package import it.
  */
@@ -50,21 +50,20 @@ public data class FormattingOptions(
     public val lineWidth: Int = 100,
 )
 
-/** Generator inputs, PLAN §16.8 field for field at skeleton scope. */
+/** Generator inputs, field for field at skeleton scope. */
 public data class CodegenOptions(
     /** The generated app's root package; every file hangs below it. */
     public val basePackage: String,
     /** Which file layout to follow. */
     public val layout: GeneratedLayout = GeneratedLayout.Standard,
-    // The default names the package above because `emitNavigateCall` is handed no file to read
-    // it from, and a navigator that cannot say where `Route` lives cannot name it in a screen.
+
     public val navigation: NavigationStrategy = SimpleBackStack(basePackage),
     /** How state declarations become holders and reads. */
     public val state: StateStrategy = ComposeSnapshotState,
     /**
-     * Who builds a page's state holder. Defaults to [NoInjection], which is whatever [state] says
-     * — so a run that selects nothing emits the bytes it emitted before this option existed.
-     */
+ * Who builds a page's state holder. Defaults to [NoInjection], which is whatever [state] says
+ * — so a run that selects nothing emits the bytes it emitted before this option existed.
+ */
     public val injection: InjectionStrategy = NoInjection,
     /** How resource references spell; `None` refuses them by name. */
     public val resources: ResourceStrategy = ResourceStrategy.None,
@@ -115,13 +114,13 @@ public enum class PlannedFileKind {
     /** `di/Injection.kt`: what a container needs declared before a screen's lookup finds it. */
     Injection,
 
-    /** `model/Models.kt`: the document's own object and enum types, §16.5 and §16.6. */
+    /** `model/Models.kt`: the document's own object and enum types, and. */
     Model,
 
-    /** `theme/AppTheme.kt`: the document theme's schemes, shapes and typography, §14.2. */
+    /** `theme/AppTheme.kt`: the document theme's schemes, shapes and typography,. */
     Theme,
 
-    /** `theme/AppTokens.kt`: the custom token values and their composition local, §14.2. */
+    /** `theme/AppTokens.kt`: the custom token values and their composition local,. */
     AppTokens,
 
     /** `theme/tokens.json`: the same values as data, beside the theme they spell. */
@@ -170,7 +169,7 @@ public data class GenPlan(
 )
 
 /**
- * §16.5's paths: `App.kt`, `Navigation.kt`, `AppHost.kt`, one screen per page, one component file
+ * paths: `App.kt`, `Navigation.kt`, `AppHost.kt`, one screen per page, one component file
  * each, and the app state holder.
  *
  * `Navigation.kt` and `AppHost.kt` are planned whatever the document declares, because both are
@@ -186,8 +185,7 @@ public fun planDocument(
     files += PlannedFile("App.kt", basePackage, PlannedFileKind.App, null, null)
     files += PlannedFile("Navigation.kt", basePackage, PlannedFileKind.Navigation, null, null)
     files += PlannedFile("AppHost.kt", basePackage, PlannedFileKind.AppHost, null, null)
-    // The app-state holder is a file of its own only when something declares app state: an
-    // empty class and a local nobody reads would compile and prove nothing.
+
     if (document.appState.isNotEmpty()) {
         files += PlannedFile(
             "state/" + StateEmitter.AppStateName + ".kt",
@@ -197,8 +195,7 @@ public fun planDocument(
             null,
         )
     }
-    // §16.5's `model/Models.kt` exists only when there is a declaration to put in it: a file
-    // with no data class would be a package nobody imports and a golden that proves nothing.
+
     if (emitsTheme(document.theme.theme)) {
         files += PlannedFile(
             "theme/AppTheme.kt",
@@ -231,8 +228,7 @@ public fun planDocument(
             null,
         )
     }
-    // A container's bindings are a file of their own, and only a container has any: the plan asks
-    // the strategy rather than guessing, so a run that selected nothing plans nothing new.
+
     if (injection.emitsModule && document.pages.isNotEmpty()) {
         files += PlannedFile(
             "di/Injection.kt",
@@ -242,8 +238,7 @@ public fun planDocument(
             null,
         )
     }
-    // §12.1's persistent row is the only document fact that asks for a store, so a document
-    // without one plans no file and emits no local.
+
     if (StateEmitter.savesAnything(document)) {
         files += PlannedFile(
             "state/" + StateEmitter.PersistentStoreName + ".kt",

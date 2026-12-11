@@ -1,6 +1,4 @@
-// One file for the three contracts a step runs against: what a handler is handed, what it
-// reports back, and what it may reach through. They are only readable together — a handler's
-// signature is what says what the environment is for.
+
 package dev.rotalex.lutter.interpreter.action
 
 import dev.rotalex.lutter.interpreter.EvalScope
@@ -25,13 +23,13 @@ import dev.rotalex.lutter.model.action.ActionStep
 public interface ActionHandler {
 
     /**
-     * Performs [step]'s own effect against [env].
-     *
-     * [run] is how the one action with arms asks for the one it chose. It is handed in rather than
-     * held, because a handler cannot hold the executor that is built out of the table it sits in:
-     * the table is copied into that executor, so the only reference between the two is the one
-     * passed here. A handler with no arms has nothing to do with it.
-     */
+ * Performs [step]'s own effect against [env].
+ *
+ * [run] is how the one action with arms asks for the one it chose. It is handed in rather than
+ * held, because a handler cannot hold the executor that is built out of the table it sits in:
+ * the table is copied into that executor, so the only reference between the two is the one
+ * passed here. A handler with no arms has nothing to do with it.
+ */
     public suspend fun execute(step: ActionStep, env: ActionEnv, run: SequenceRunner): ActionOutcome
 }
 

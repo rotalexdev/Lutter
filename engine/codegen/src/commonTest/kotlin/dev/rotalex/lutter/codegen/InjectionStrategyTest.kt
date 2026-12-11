@@ -16,7 +16,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * §15.5's seam before any container exists: `NoInjection` must be the state strategy's own answer.
+ * seam before any container exists: `NoInjection` must be the state strategy's own answer.
  *
  * The test is about *identity*, not about text: a container strategy replaces who builds a holder,
  * and the only way for the default to be provably a no-op is for it to forward the same `KtParam`
@@ -34,9 +34,9 @@ class InjectionStrategyTest {
     }
 
     /**
-     * Both state strategies, because the forwarding must not assume one: `rememberHomeScreenState()`
-     * and `viewModel()` are different parameters of different types with different defaults.
-     */
+ * Both state strategies, because the forwarding must not assume one: `rememberHomeScreenState`
+ * and `viewModel` are different parameters of different types with different defaults.
+ */
     @Test
     fun `no injection forwards the state strategy's own parameter`() {
         assertEquals(

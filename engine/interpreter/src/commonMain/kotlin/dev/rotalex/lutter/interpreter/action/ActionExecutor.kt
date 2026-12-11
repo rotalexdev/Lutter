@@ -19,19 +19,18 @@ public class ActionExecutor(
     handlers: Map<ActionId, ActionHandler>,
 ) {
 
-    // Copied so a table a composition builds cannot change under a sequence already running.
     private val handlers: Map<ActionId, ActionHandler> = handlers.toMap()
 
     /**
-     * Runs [sequence] against [env] and reports what stopped it, or that nothing did.
-     *
-     * The outcome is returned rather than routed from here because the diagnostic's
-     * destination belongs to the host, and the host is not visible from this module.
-     *
-     * The runner passed down recurses through this method, so a failure inside an arm stops that
-     * arm and the steps after the step carrying it — and the depth it reaches is bounded by
-     * nothing but the stack, which is the same answer the model gives for a document's own nesting.
-     */
+ * Runs [sequence] against [env] and reports what stopped it, or that nothing did.
+ *
+ * The outcome is returned rather than routed from here because the diagnostic's
+ * destination belongs to the host, and the host is not visible from this module.
+ *
+ * The runner passed down recurses through this method, so a failure inside an arm stops that
+ * arm and the steps after the step carrying it — and the depth it reaches is bounded by
+ * nothing but the stack, which is the same answer the model gives for a document's own nesting.
+ */
     public suspend fun run(sequence: ActionSequence, env: ActionEnv): ActionOutcome {
         for (step in sequence.steps) {
             val handler = handlers[step.action]

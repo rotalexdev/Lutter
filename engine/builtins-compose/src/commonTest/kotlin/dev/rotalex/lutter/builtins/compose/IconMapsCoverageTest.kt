@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 /**
  * The icon maps' bijection: the schema side and the runtime side must know the same names.
  *
- * §20:1599's two halves live on opposite sides of the module graph — `MaterialIconSet` maps
+ * two halves live on opposite sides of the module graph — `MaterialIconSet` maps
  * names to Kotlin symbols for validation and codegen, `MaterialIconImages` maps them to
  * vectors for composition — and nothing at construction time sees both. The registry
  * key is what they share, so that is what this holds: a name registered on one side only
