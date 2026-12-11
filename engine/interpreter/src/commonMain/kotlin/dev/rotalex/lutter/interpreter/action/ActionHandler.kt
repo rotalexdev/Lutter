@@ -54,11 +54,17 @@ public typealias SequenceRunner = suspend (ActionSequence) -> ActionOutcome
  * [snackbars] is the other presentation slot, and unlike [dialogs] the MVP does write to it.
  */
 public interface ActionEnv {
+    /** What expressions in this sequence may read. */
     public val scope: EvalScope
+    /** Where state writes go. */
     public val state: StateWriter
+    /** Where navigation goes. */
     public val navigator: Navigator
+    /** Dialog presentation; no MVP action writes to it yet. */
     public val dialogs: DialogHost
+    /** Snackbar presentation. */
     public val snackbars: SnackbarHost
+    /** Host functions beyond the engine's own table. */
     public val host: HostFunctions
 }
 
