@@ -93,7 +93,7 @@ import kotlin.test.assertTrue
  *
  * ### Two documents differing inside the node table print identically
  *
- * `NodeTable.toString()` is `NodeTable(size=13)`. An `assertEquals` over two `UiDocument`s
+ * `NodeTable.toString` is `NodeTable(size=13)`. An `assertEquals` over two `UiDocument`s
  * reports a difference inside the table as two byte-identical strings, and a diagnostic that
  * cannot name the difference is a diagnostic somebody has to re-derive by hand. This module has
  * lost three debugging rounds to exactly that, so every assertion here goes through
@@ -103,7 +103,7 @@ import kotlin.test.assertTrue
  * ### What these tests cannot reach, and it is not the same thing as what they do reach
  *
  * Two ops of the ten never appear in a diff's output at all — [PatchOp.InsertNodes] and
- * [PatchOp.MoveNode] — because §5.6's normalization means a node that moved is a change to its
+ * [PatchOp.MoveNode] — because normalization means a node that moved is a change to its
  * *parent*, and a rewritten row is written whole. `PatchRoundTripTest` covers both; the coverage
  * test below asserts their absence so that the gap is stated rather than assumed.
  *
@@ -113,39 +113,35 @@ import kotlin.test.assertTrue
  */
 class DocumentDiffTest {
 
-    // -----------------------------------------------------------------------------------
-    // The round trip
-    // -----------------------------------------------------------------------------------
-
     /**
-     * One pair, differing in every way the vocabulary can express, and one assertion.
-     *
-     * The pair is built as "the document" and "the same document after an editing session", so
-     * every difference is something a person could have done: a row added under a row, a page
-     * and its root removed, a node dragged from one parent to another, a node renamed, a
-     * property set and another cleared, a handler removed, a modifier chain extended, a state
-     * declaration renamed and another deleted, a host function replaced and another dropped, and
-     * the document's theme selection moved to a theme the session also declared.
-     *
-     * **The coverage test below is what makes this assertion worth anything.** A round trip over
-     * a pair that quietly changed nothing is a round trip over two equal documents, and it
-     * passes.
-     */
+ * One pair, differing in every way the vocabulary can express, and one assertion.
+ *
+ * The pair is built as "the document" and "the same document after an editing session", so
+ * every difference is something a person could have done: a row added under a row, a page
+ * and its root removed, a node dragged from one parent to another, a node renamed, a
+ * property set and another cleared, a handler removed, a modifier chain extended, a state
+ * declaration renamed and another deleted, a host function replaced and another dropped, and
+ * the document's theme selection moved to a theme the session also declared.
+ *
+ * **The coverage test below is what makes this assertion worth anything.** A round trip over
+ * a pair that quietly changed nothing is a round trip over two equal documents, and it
+ * passes.
+ */
     @Test
     fun `the round trip holds for a pair that differs in every way the vocabulary can express`() {
         assertRoundTrip(BEFORE, AFTER)
     }
 
     /**
-     * The pairs that isolate one rule each, because a table's rows are cheaper to read than one
-     * large pair's every-field.
-     *
-     * Each row is a pair of documents and nothing else: the diff is computed and applied and the
-     * result compared. The fourth row is the ordering limit `DocumentDiff` documents rather
-     * than solves — removing a theme and deselecting it in one patch leaves one intermediate
-     * document out of step whichever order it chooses — and the last is the one the
-     * implementation got wrong, which has a test of its own below.
-     */
+ * The pairs that isolate one rule each, because a table's rows are cheaper to read than one
+ * large pair's every-field.
+ *
+ * Each row is a pair of documents and nothing else: the diff is computed and applied and the
+ * result compared. The fourth row is the ordering limit `DocumentDiff` documents rather
+ * than solves — removing a theme and deselecting it in one patch leaves one intermediate
+ * document out of step whichever order it chooses — and the last is the one the
+ * implementation got wrong, which has a test of its own below.
+ */
     @Test
     fun `the round trip holds for the pairs that isolate one rule each`() {
         for ((name, before, after) in ISOLATED) {
@@ -154,20 +150,20 @@ class DocumentDiffTest {
     }
 
     /**
-     * A node dragged out of a subtree that is being deleted survives.
-     *
-     * This is the case the implementation got wrong, and it is wrong *silently*: the removal
-     * captures the subtree, the subtree includes the node that was reparented out of it, the
-     * applier deletes every row in the capture, and nothing writes the node back — because the
-     * node is in the first document, so no group considers it added. The patch applies without
-     * complaint and the result is missing a row that the second document still has a parent for,
-     * which is the one class of corruption §6.2's structural pass cannot see, because every
-     * reference in it resolves.
-     *
-     * The row is asserted present *and* asserted identical to the second document's row, because
-     * "the node came back" is not the claim — "the node came back unchanged, and its parent
-     * points at it" is.
-     */
+ * A node dragged out of a subtree that is being deleted survives.
+ *
+ * This is the case the implementation got wrong, and it is wrong *silently*: the removal
+ * captures the subtree, the subtree includes the node that was reparented out of it, the
+ * applier deletes every row in the capture, and nothing writes the node back — because the
+ * node is in the first document, so no group considers it added. The patch applies without
+ * complaint and the result is missing a row that the second document still has a parent for,
+ * which is the one class of corruption structural pass cannot see, because every
+ * reference in it resolves.
+ *
+ * The row is asserted present *and* asserted identical to the second document's row, because
+ * "the node came back" is not the claim — "the node came back unchanged, and its parent
+ * points at it" is.
+ */
     @Test
     fun `a node reparented out of a subtree that is removed is not removed with it`() {
         val patch = DocumentDiff.compute(ISOLATED_BEFORE, ISOLATED_AFTER)
@@ -183,17 +179,17 @@ class DocumentDiffTest {
     }
 
     /**
-     * A kept row whose `type` changed is the one pair this cannot say, asserted as a fact.
-     *
-     * There is no op for a component type, so [DocumentDiff] emits nothing and the row keeps the
-     * type it had. The patch is empty and the round trip does not hold — both asserted, because
-     * a test that asserted only the empty patch would stop failing the day someone implemented
-     * the eleventh op and had to update this file anyway.
-     *
-     * The day that happens, this test fails, and that is the point of writing it in the negative:
-     * §5.7's component pasting edits a type today, and a diff that cannot see it is a diff that
-     * will quietly drop an edit.
-     */
+ * A kept row whose `type` changed is the one pair this cannot say, asserted as a fact.
+ *
+ * There is no op for a component type, so [DocumentDiff] emits nothing and the row keeps the
+ * type it had. The patch is empty and the round trip does not hold — both asserted, because
+ * a test that asserted only the empty patch would stop failing the day someone implemented
+ * the eleventh op and had to update this file anyway.
+ *
+ * The day that happens, this test fails, and that is the point of writing it in the negative:
+ * component pasting edits a type today, and a diff that cannot see it is a diff that
+ * will quietly drop an edit.
+ */
     @Test
     fun `a kept row whose type changed is the one pair the diff cannot express`() {
         val before = isolated()
@@ -209,46 +205,39 @@ class DocumentDiffTest {
         assertTrue(after != before, "the pair is supposed to differ")
     }
 
-    // -----------------------------------------------------------------------------------
-    // Determinism
-    // -----------------------------------------------------------------------------------
-
     /**
-     * Two calls, two lists, equal — the weakest half of §6.2's claim and the half a reader can
-     * check by looking.
-     *
-     * Asserted on the op list rather than on a rendering, because `Patch` is a `data class` over
-     * a `List` and list equality *is* order equality: a patch that emitted the same ops in a
-     * different order on a second call would fail here rather than pass.
-     */
+ * Two calls, two lists, equal — the weakest half of claim and the half a reader can
+ * check by looking.
+ *
+ * Asserted on the op list rather than on a rendering, because `Patch` is a `data class` over
+ * a `List` and list equality *is* order equality: a patch that emitted the same ops in a
+ * different order on a second call would fail here rather than pass.
+ */
     @Test
     fun `the same pair diffed twice gives equal patches`() {
         assertEquals(DocumentDiff.compute(BEFORE, AFTER), DocumentDiff.compute(BEFORE, AFTER))
     }
 
     /**
-     * Two documents with the same content, built in a different insertion order, diff to the
-     * same patch.
-     *
-     * **The order is reversed rather than merely retyped.** `mapOf` with more than one entry
-     * builds a `LinkedHashMap` too, so writing the same pairs in the same order would produce a
-     * document that *looks* like the test and has the iteration order it already had. The two
-     * `assertEquals` calls are what make this a test rather than a tautology: they say the
-     * documents really do hold the same content, so the third says something about the diff and
-     * not about the fixtures. Without them, a difference in the patch could be explained by a
-     * difference in the documents.
-     *
-     * §6.2's determinism is a claim about bytes, and this is where it is either true of this
-     * file or not: a `PersistentHashMap`'s iteration order differs per target, so a diff that
-     * walked a document map without sorting would produce different patches on a JVM and on
-     * whatever else this module is ever built for.
-     */
+ * Two documents with the same content, built in a different insertion order, diff to the
+ * same patch.
+ *
+ * **The order is reversed rather than merely retyped.** `mapOf` with more than one entry
+ * builds a `LinkedHashMap` too, so writing the same pairs in the same order would produce a
+ * document that *looks* like the test and has the iteration order it already had. The two
+ * `assertEquals` calls are what make this a test rather than a tautology: they say the
+ * documents really do hold the same content, so the third says something about the diff and
+ * not about the fixtures. Without them, a difference in the patch could be explained by a
+ * difference in the documents.
+ *
+ * determinism is a claim about bytes, and this is where it is either true of this
+ * file or not: a `PersistentHashMap`'s iteration order differs per target, so a diff that
+ * walked a document map without sorting would produce different patches on a JVM and on
+ * whatever else this module is ever built for.
+ */
     @Test
     fun `two documents with the same content in different insertion order diff identically`() {
-        // The same two documents as the main pair, written in the opposite order. Only the two
-        // maps that hold more than one declaration are worth reversing; `NodeTable` needs nothing
-        // because its own KDoc says the backing map's order is unspecified and `ids()` imposes
-        // the ascending one, and the two lists are positions rather than orders.
+
         val beforeReordered = isolated(
             pages = linkedMapOf(NEW to page(NEW, PAGE_ROOT), HOME to page(HOME)),
             themes = linkedMapOf(DARK_THEME to darkTheme()),
@@ -258,9 +247,7 @@ class DocumentDiffTest {
             hostFunctions = listOf(hostFunction(REFRESH), hostFunction(SUBMIT), hostFunction(PING)),
             rootChildren = listOf(ALPHA, BETA, GAMMA, FOXTROT, GOLF),
             rows = beforeRows(),
-            // Reversed for the same reason as the maps above: `componentVersions` is a map, and
-            // a two-entry one built in a different order is the group most likely to be walked
-            // in hash order by something added later.
+
             componentVersions = linkedMapOf(COLUMN to 1, TEXT to 1),
         )
         val afterReordered = isolated(
@@ -288,39 +275,35 @@ class DocumentDiffTest {
         )
     }
 
-    // -----------------------------------------------------------------------------------
-    // Refusal
-    // -----------------------------------------------------------------------------------
-
     /**
-     * A pair that disagrees on `meta`'s identity or on `app` is refused, and the message names
-     * both.
-     *
-     * Both fields in every message, deliberately: the refusal is about the *pair*, and naming
-     * only the field that happened to differ would send a reader looking for one difference when
-     * there are two more to find. The assertion is on the message rather than on the exception
-     * type alone, because a message that does not say which fields is a message that has to be
-     * re-derived from the source.
-     *
-     * `app` is compared on its package and start page rather than on the whole [AppSpec]:
-     * `NavigationSpec` has `equals(other) = other is NavigationSpec` and a constant `hashCode`,
-     * so two documents built by two separate calls are equal while their `toString` differs, and
-     * printing one would put an identity hash in the message and a phantom difference in front
-     * of whoever reads it.
-     *
-     * **`plugins` is a second `meta` case and not an accident of the fixture.** The refusal is
-     * now `identityOf(old) == identityOf(new)`, which blanks `componentVersions` and compares
-     * everything else, so `name` and `plugins` are what is left — and a rule that had narrowed
-     * to `name` alone would have let a pair disagreeing about which plugins a document was
-     * authored against through as a patch that reproduces every other field.
-     *
-     * **`lutter.material3` and not a bare `m3`, because `PluginId` validates its own syntax.** A
-     * namespaced id is two or more dotted segments (`IdSyntax.NAMESPACED`) — one segment is "a
-     * simple id wearing a dot" — so a single-segment plugin id throws from its own constructor,
-     * *before* this test's `assertFailsWith` is ever entered, and the failure looks like a broken
-     * assertion rather than a fixture that could not be built. It is the same rule that makes
-     * `ComponentType("m3.Text")` legal and `ComponentType("m3")` not.
-     */
+ * A pair that disagrees on `meta`'s identity or on `app` is refused, and the message names
+ * both.
+ *
+ * Both fields in every message, deliberately: the refusal is about the *pair*, and naming
+ * only the field that happened to differ would send a reader looking for one difference when
+ * there are two more to find. The assertion is on the message rather than on the exception
+ * type alone, because a message that does not say which fields is a message that has to be
+ * re-derived from the source.
+ *
+ * `app` is compared on its package and start page rather than on the whole [AppSpec]:
+ * `NavigationSpec` has `equals(other) = other is NavigationSpec` and a constant `hashCode`,
+ * so two documents built by two separate calls are equal while their `toString` differs, and
+ * printing one would put an identity hash in the message and a phantom difference in front
+ * of whoever reads it.
+ *
+ * **`plugins` is a second `meta` case and not an accident of the fixture.** The refusal is
+ * now `identityOf(old) == identityOf(new)`, which blanks `componentVersions` and compares
+ * everything else, so `name` and `plugins` are what is left — and a rule that had narrowed
+ * to `name` alone would have let a pair disagreeing about which plugins a document was
+ * authored against through as a patch that reproduces every other field.
+ *
+ * **`lutter.material3` and not a bare `m3`, because `PluginId` validates its own syntax.** A
+ * namespaced id is two or more dotted segments (`IdSyntax.NAMESPACED`) — one segment is "a
+ * simple id wearing a dot" — so a single-segment plugin id throws from its own constructor,
+ * *before* this test's `assertFailsWith` is ever entered, and the failure looks like a broken
+ * assertion rather than a fixture that could not be built. It is the same rule that makes
+ * `ComponentType("m3.Text")` legal and `ComponentType("m3")` not.
+ */
     @Test
     fun `a pair that disagrees on meta's identity or on app is refused and names both`() {
         val base = isolated()
@@ -377,7 +360,7 @@ class DocumentDiffTest {
 
         assertEquals(
             listOf(
-                // Ascending by the type's string form: "core.Column" < "m3.Banner" < "m3.Text".
+
                 PatchOp.SetComponentVersion(COLUMN, old = 1, new = null),
                 PatchOp.SetComponentVersion(BANNER, old = null, new = 1),
                 PatchOp.SetComponentVersion(TEXT, old = 1, new = 2),
@@ -389,27 +372,23 @@ class DocumentDiffTest {
         assertSameDocument(before, PatchApplier.apply(patch.inverse(), after), "and its inverse")
     }
 
-    // -----------------------------------------------------------------------------------
-    // The ordering rule, pinned by watching something fail
-    // -----------------------------------------------------------------------------------
-
     /**
-     * A rewritten row is removed before it is replaced, and the other order round does not
-     * merely differ — it is refused.
-     *
-     * This is the one ordering constraint in `DocumentDiff` that a test can pin by watching an
-     * exception, and the reason it is worth a test of its own is that the constraint lives in
-     * the applier's guard rather than in any rule this file could state. `applyPutNodes` refuses
-     * an id the table already holds, so writing the replacement first is not a silent
-     * replacement of a live node — it is an `IllegalArgumentException` naming the id.
-     *
-     * **Everything else about the order is free, and that is why this test is narrow.** The five
-     * group boundaries touch disjoint ids, containers and positions: removals and additions
-     * cannot collide because §6.2 never reuses an id, a rewrite and a field edit cannot collide
-     * because a rewritten row is skipped by the field pass, and two record containers cannot see
-     * each other at all. The next test pins the sequence itself, as an assertion about the ops
-     * rather than about the applier.
-     */
+ * A rewritten row is removed before it is replaced, and the other order round does not
+ * merely differ — it is refused.
+ *
+ * This is the one ordering constraint in `DocumentDiff` that a test can pin by watching an
+ * exception, and the reason it is worth a test of its own is that the constraint lives in
+ * the applier's guard rather than in any rule this file could state. `applyPutNodes` refuses
+ * an id the table already holds, so writing the replacement first is not a silent
+ * replacement of a live node — it is an `IllegalArgumentException` naming the id.
+ *
+ * **Everything else about the order is free, and that is why this test is narrow.** The five
+ * group boundaries touch disjoint ids, containers and positions: removals and additions
+ * cannot collide because never reuses an id, a rewrite and a field edit cannot collide
+ * because a rewritten row is skipped by the field pass, and two record containers cannot see
+ * each other at all. The next test pins the sequence itself, as an assertion about the ops
+ * rather than about the applier.
+ */
     @Test
     fun `a rewritten row is removed before it is replaced, and the other order is refused`() {
         val before = isolated(
@@ -431,10 +410,8 @@ class DocumentDiffTest {
         assertEquals(ROOT, removal.root)
         assertEquals(ROOT, replacement.nodes.single().id)
 
-        // The chosen order produces the second document.
         assertEquals(after, PatchApplier.apply(Patch(listOf(removal, replacement)), before))
 
-        // And the same two ops, the other way round, are refused rather than applied.
         assertFailsWith<IllegalArgumentException>(
             message = "replacing a live row was not refused",
         ) {
@@ -443,17 +420,17 @@ class DocumentDiffTest {
     }
 
     /**
-     * The six groups run in the documented order, checked on the ops themselves.
-     *
-     * One representative per group, and their positions must increase. Each representative is
-     * picked to be unambiguous — the `PutNodes` of the additions group is the one whose first
-     * row is the added page's root, not any of the rewrites — because a representative that
-     * could be one of two ops would assert nothing about the boundary between them.
-     *
-     * The last position is asserted against the whole list rather than against the next group,
-     * because "the theme selection is last" is a stronger claim than "it comes after the
-     * records" and it is the one `DocumentDiff`'s KDoc makes.
-     */
+ * The six groups run in the documented order, checked on the ops themselves.
+ *
+ * One representative per group, and their positions must increase. Each representative is
+ * picked to be unambiguous — the `PutNodes` of the additions group is the one whose first
+ * row is the added page's root, not any of the rewrites — because a representative that
+ * could be one of two ops would assert nothing about the boundary between them.
+ *
+ * The last position is asserted against the whole list rather than against the next group,
+ * because "the theme selection is last" is a stronger claim than "it comes after the
+ * records" and it is the one `DocumentDiff`'s KDoc makes.
+ */
     @Test
     fun `the op groups run in the order the diff documents`() {
         val ops = DocumentDiff.compute(BEFORE, AFTER).ops
@@ -484,10 +461,6 @@ class DocumentDiffTest {
         )
     }
 
-    // -----------------------------------------------------------------------------------
-    // What the pair covers, asserted so the round trip cannot quietly shrink
-    // -----------------------------------------------------------------------------------
-
     @Test
     fun `a breakpoint set diffs whole and round-trips`() {
         val withSet = BEFORE.copy(
@@ -500,20 +473,20 @@ class DocumentDiffTest {
     }
 
     /**
-     * The pair reaches every op a diff can emit, every container, and nothing it cannot.
-     *
-     * **This is the test that keeps the round trip honest.** Without it, a fixture that stopped
-     * exercising, say, `SetModifiers` would leave the round-trip test passing over a smaller
-     * pair — the failure mode this repository has already paid for twice in this area.
-     *
-     * The absence assertions are the other half and they are load-bearing too: `InsertNodes` and
-     * `MoveNode` are not missing from this file by accident, they are structurally unreachable
-     * from a diff, and an assertion is what stops somebody reading "eight of ten ops covered"
-     * as a gap to close. `SetComponentVersion` is the twelfth and it is here for the opposite
-     * reason: §19.3's upgrade writes one, so a diff that could not see it would report two
-     * documents that are the same tree and a different answer to "what was this written
-     * against" — and the *same tree* is what makes it worth asserting rather than assuming.
-     */
+ * The pair reaches every op a diff can emit, every container, and nothing it cannot.
+ *
+ * **This is the test that keeps the round trip honest.** Without it, a fixture that stopped
+ * exercising, say, `SetModifiers` would leave the round-trip test passing over a smaller
+ * pair — the failure mode this repository has already paid for twice in this area.
+ *
+ * The absence assertions are the other half and they are load-bearing too: `InsertNodes` and
+ * `MoveNode` are not missing from this file by accident, they are structurally unreachable
+ * from a diff, and an assertion is what stops somebody reading "eight of ten ops covered"
+ * as a gap to close. `SetComponentVersion` is the twelfth and it is here for the opposite
+ * reason: upgrade writes one, so a diff that could not see it would report two
+ * documents that are the same tree and a different answer to "what was this written
+ * against" — and the *same tree* is what makes it worth asserting rather than assuming.
+ */
     @Test
     fun `the pair exercises every op a diff can emit and every declaration container`() {
         val ops = DocumentDiff.compute(BEFORE, AFTER).ops
@@ -552,9 +525,7 @@ class DocumentDiffTest {
                 RecordRef.Resource(LOGO),
                 RecordRef.DataModel(USER_MODEL),
                 RecordRef.EnumType(COLOR_TYPE),
-                // `t_status` is in `old` and not in `new`, so it is written with `new = null`.
-                // A removal is a write like any other: without this the round trip would leave
-                // the enum in place, and this row is the only thing that would have noticed.
+
                 RecordRef.EnumType(STATUS_TYPE),
                 RecordRef.State(DISPLAY_NAME.id, 1),
                 RecordRef.State(EXTRA.id, 2),
@@ -567,10 +538,6 @@ class DocumentDiffTest {
         )
     }
 
-    // -----------------------------------------------------------------------------------
-    // Helpers
-    // -----------------------------------------------------------------------------------
-
     /** `apply(compute(before, after), before) == after`, reported the way this module reports. */
     private fun assertRoundTrip(before: UiDocument, after: UiDocument, name: String = "the pair") {
         assertSameDocument(
@@ -580,10 +547,6 @@ class DocumentDiffTest {
         )
     }
 }
-
-// ---------------------------------------------------------------------------------------
-// The documents
-// ---------------------------------------------------------------------------------------
 
 /**
  * The shared document builder, and the reason it takes eleven defaulted arguments.
@@ -762,17 +725,13 @@ private fun afterRows(): List<Node> = listOf(
     columnRow(BETA, listOf(DELTA)),
     columnRow(GAMMA, listOf(GAMMA_CHILD, ADDED_CHILD)),
     Node(id = FOXTROT, type = CARD, slots = mapOf(CONTENT to listOf(HOTEL))),
-    // The emptied slot is spelled as an empty list on purpose: a rewrite writes `new`'s row
-    // verbatim, so no op here is asked whether the key existed, and the round trip depends on
-    // that rather than on the applier having an opinion about it.
+
     Node(id = GOLF, type = BANNER, slots = mapOf(TOP_BAR to emptyList())),
     textRow(DELTA),
     textRow(HOTEL, modifiers = listOf(PADDING, BACKGROUND)),
     textRow(INDIA),
     columnRow(JULIET, listOf(KILO, LIMA, INDIA)),
-    // `FOXTROT`'s handler is cleared and this one is added, because the two null directions of
-    // `SetHandler` are two different claims: "there was nothing here" and "there was something
-    // and it is gone" are not the same edit, and only one of them is exercised by clearing.
+
     textRow(KILO, events = mapOf(ON_TAP to CLICK)),
     textRow(LIMA),
     textRow(GAMMA_CHILD),
@@ -790,9 +749,7 @@ private val BEFORE: UiDocument = isolated(
     hostFunctions = listOf(hostFunction(REFRESH), hostFunction(SUBMIT), hostFunction(PING)),
     rootChildren = listOf(ALPHA, BETA, GAMMA, FOXTROT, GOLF),
     rows = beforeRows(),
-    // The one pair of documents in this file that differ on `meta`, and they differ on exactly
-    // the one field of it a `PatchOp` can edit — which is what §19.3's upgrade produces and what
-    // `SpecMigrationPassTest` pins the patch for.
+
     componentVersions = mapOf(TEXT to 1, COLUMN to 1),
 )
 
@@ -837,7 +794,7 @@ private val ISOLATED_AFTER: UiDocument = isolated(
  * The pairs that isolate one rule, each a different reason the diff could get it wrong.
  *
  * A row is three values because that is all a pair is, and the names are the claims: the first
- * three are the directions §14.2's selection can take, the fourth is the ordering limit the
+ * three are the directions selection can take, the fourth is the ordering limit the
  * implementation documents and the last is the capture that is a subtree walk and not a removal.
  */
 private val ISOLATED: List<Triple<String, UiDocument, UiDocument>> = listOf(

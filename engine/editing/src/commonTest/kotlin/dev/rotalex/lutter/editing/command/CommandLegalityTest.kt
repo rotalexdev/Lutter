@@ -28,7 +28,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * PLAN §32's Phase 9 test by name: *"command legality tests"*.
+ * test by name: *"command legality tests"*.
  *
  * ### What the table asserts
  *
@@ -38,7 +38,7 @@ import kotlin.test.assertTrue
  * exactly that — one counts the codes in [EditCodes] the table reaches, the other counts the
  * [Command] variants the two tables between them name.
  *
- * **Membership rather than equality, and deliberately.** §25.3's policies are independent: a
+ * **Membership rather than equality, and deliberately.** policies are independent: a
  * slot that is both full and closed is two true things, and the planner reports both so an
  * editor can say both at once. A test asserting a single code would then be asserting which
  * of two genuine facts the planner noticed first, and a change to the order of two checks
@@ -47,16 +47,16 @@ import kotlin.test.assertTrue
  *
  * ### Three properties asserted for every row, not just the code
  *
- *  * **No patch.** `CommandResult.Rejected` has no patch field, so this is structural rather
- *    than asserted: a refused command cannot hand one back. [a refusal carries no patch] states
- *    it out loud so the next reader does not have to re-derive it from the type.
- *  * **No exception.** A planner that throws has produced a refusal an editor cannot render,
- *    so every row below runs through an ordinary call and there is no `assertFailsWith`
- *    anywhere in this file. The absence is the assertion.
- *  * **Determinism.** The same command planned twice against the same document gives the same
- *    refusal. That is checkable and it is not automatic — two of the planners consult an id
- *    generator, and one that read its state differently on the second call would produce a
- *    different answer for the same edit.
+ * * **No patch.** `CommandResult.Rejected` has no patch field, so this is structural rather
+ * than asserted: a refused command cannot hand one back. [a refusal carries no patch] states
+ * it out loud so the next reader does not have to re-derive it from the type.
+ * * **No exception.** A planner that throws has produced a refusal an editor cannot render,
+ * so every row below runs through an ordinary call and there is no `assertFailsWith`
+ * anywhere in this file. The absence is the assertion.
+ * * **Determinism.** The same command planned twice against the same document gives the same
+ * refusal. That is checkable and it is not automatic — two of the planners consult an id
+ * generator, and one that read its state differently on the second call would produce a
+ * different answer for the same edit.
  */
 class CommandLegalityTest {
 
@@ -76,8 +76,6 @@ class CommandLegalityTest {
                 assertEquals(listOf(case.expected), codes, "${case.name}: expected one reason, got $reasons")
             }
 
-            // A refusal is never bare, and it is always an Error: §25.2 hands it to an editor
-            // that has to say why, and §26.3 has no place to put an ignored refusal.
             for (reason in reasons) {
                 assertTrue(reason.message.isNotBlank(), "${case.name}: a refusal with no message")
                 assertEquals(Severity.Error, reason.severity, "${case.name}: a refusal that is not an error")
@@ -86,14 +84,14 @@ class CommandLegalityTest {
     }
 
     /**
-     * A refusal carries no patch, so a rejected command has produced nothing to apply.
-     *
-     * `CommandResult` is a sealed interface of two arms and only one of them has a patch, so
-     * there is no accessor to call here and nothing to assert beyond the type. That is the
-     * point of the assertion being written at all: "a rejected command produced no patch" is a
-     * claim about a design rather than about a run, and a reader who is told so does not go
-     * looking for the null check.
-     */
+ * A refusal carries no patch, so a rejected command has produced nothing to apply.
+ *
+ * `CommandResult` is a sealed interface of two arms and only one of them has a patch, so
+ * there is no accessor to call here and nothing to assert beyond the type. That is the
+ * point of the assertion being written at all: "a rejected command produced no patch" is a
+ * claim about a design rather than about a run, and a reader who is told so does not go
+ * looking for the null check.
+ */
     @Test
     fun `a refusal carries no patch`() {
         val rejected: CommandResult = CommandPlanner.plan(
@@ -108,14 +106,14 @@ class CommandLegalityTest {
     }
 
     /**
-     * The same refusal twice, from the same document, with a generator that starts over.
-     *
-     * This is the strongest statement about "a refusal touches no state" that a pure function
-     * admits. The weaker version — assert the caller's document still equals itself — would
-     * pass against a planner that silently rebuilt it, because `UiDocument` is an immutable
-     * value and the caller holds its own reference either way. What can actually differ
-     * between two runs is the *answer*, so the answer is what is compared.
-     */
+ * The same refusal twice, from the same document, with a generator that starts over.
+ *
+ * This is the strongest statement about "a refusal touches no state" that a pure function
+ * admits. The weaker version — assert the caller's document still equals itself — would
+ * pass against a planner that silently rebuilt it, because `UiDocument` is an immutable
+ * value and the caller holds its own reference either way. What can actually differ
+ * between two runs is the *answer*, so the answer is what is compared.
+ */
     @Test
     fun `a refusal is the same refusal every time`() {
         for (case in REFUSALS) {
@@ -127,13 +125,13 @@ class CommandLegalityTest {
     }
 
     /**
-     * The table reaches every code, so no refusal path was forgotten.
-     *
-     * A missing row leaves no trace: the test above still passes, because it only checks the
-     * rows it has. This turns that into a failure — and it is the reason the codes are a closed
-     * catalog rather than strings at call sites, since a new code cannot be added without this
-     * test going red until somebody says which command produces it.
-     */
+ * The table reaches every code, so no refusal path was forgotten.
+ *
+ * A missing row leaves no trace: the test above still passes, because it only checks the
+ * rows it has. This turns that into a failure — and it is the reason the codes are a closed
+ * catalog rather than strings at call sites, since a new code cannot be added without this
+ * test going red until somebody says which command produces it.
+ */
     @Test
     fun `every refusal code in the catalogue is reached by a row`() {
         val reached: Set<DiagnosticCode> = REFUSALS.map { it.expected }.toSet()
@@ -146,16 +144,16 @@ class CommandLegalityTest {
     }
 
     /**
-     * Every command in §25.3's closed set is named by one of the two tables.
-     *
-     * This file and [CommandPlannerRoundTripTest] are the only places a `Command` is
-     * constructed by name, and a variant neither names would have no test at all — while the
-     * `when` over the sealed interface would still compile and still handle it.
-     *
-     * The variant list is written out rather than read from `KClass.sealedSubclasses`, which
-     * would need `kotlin-reflect` on the test classpath. The count assertion below is what
-     * keeps the written-out list honest.
-     */
+ * Every command in closed set is named by one of the two tables.
+ *
+ * This file and [CommandPlannerRoundTripTest] are the only places a `Command` is
+ * constructed by name, and a variant neither names would have no test at all — while the
+ * `when` over the sealed interface would still compile and still handle it.
+ *
+ * The variant list is written out rather than read from `KClass.sealedSubclasses`, which
+ * would need `kotlin-reflect` on the test classpath. The count assertion below is what
+ * keeps the written-out list honest.
+ */
     @Test
     fun `every command in the closed set is named by one of the two tables`() {
         val named: Set<KClass<out Command>> = REFUSED_COMMANDS + CommandPlannerRoundTripTest.PLANNED_COMMANDS
@@ -218,7 +216,7 @@ private val ALL_CODES: List<DiagnosticCode> = listOf(
 )
 
 /**
- * §25.3's closed set, complete — `ExtractComponent` arrived in wave 2 and the story of its
+ * closed set, complete — `ExtractComponent` arrived in wave 2 and the story of its
  * four deferred decisions is on the variant's KDoc; the four step commands arrived in Phase
  * 18.7, and [Command.SetStepArg] joined them there for the argument editor. [Command.PutState]
  * and [Command.RemoveState] arrived with the state panel. Twenty-one, asserted below.
@@ -257,7 +255,7 @@ private val TEMPLATE_TEXT = NodeTemplate(listOf(freeText()))
  * A page to add, with its root named explicitly.
  *
  * Named `pageFor` rather than `newPage` so it cannot be confused with the fixture's
- * zero-argument `newPage()`, and so this file's private declaration is not shadowing a
+ * zero-argument `newPage`, and so this file's private declaration is not shadowing a
  * same-named one in another file of the same package.
  */
 private fun pageFor(id: PageId, root: NodeId): Page =
@@ -296,9 +294,7 @@ private fun outletNode(): Node = Node(
 )
 
 private val REFUSALS: List<RejectionCase> = listOf(
-    // -----------------------------------------------------------------------------------
-    // Slots: the policies §25.3 names, and the shape of each refusal
-    // -----------------------------------------------------------------------------------
+
     RejectionCase(
         name = "insert into a slot the parent does not declare",
         document = plannerDocument(),
@@ -386,9 +382,6 @@ private val REFUSALS: List<RejectionCase> = listOf(
         expected = EditCodes.SlotCardinality,
     ),
 
-    // -----------------------------------------------------------------------------------
-    // Nodes the document does not hold, and nodes whose component type nothing registered
-    // -----------------------------------------------------------------------------------
     RejectionCase(
         name = "insert into a node the document does not hold",
         document = plannerDocument(),
@@ -454,9 +447,6 @@ private val REFUSALS: List<RejectionCase> = listOf(
         only = true,
     ),
 
-    // -----------------------------------------------------------------------------------
-    // Roots, which have no position to change
-    // -----------------------------------------------------------------------------------
     RejectionCase(
         name = "remove a root",
         document = plannerDocument(),
@@ -498,9 +488,6 @@ private val REFUSALS: List<RejectionCase> = listOf(
         only = true,
     ),
 
-    // -----------------------------------------------------------------------------------
-    // Faults a patch would otherwise carry into the applier as an exception
-    // -----------------------------------------------------------------------------------
     RejectionCase(
         name = "insert at an index past the end of the slot",
         document = plannerDocument(),
@@ -589,9 +576,6 @@ private val REFUSALS: List<RejectionCase> = listOf(
         only = true,
     ),
 
-    // -----------------------------------------------------------------------------------
-    // The four field setters: node existence is the only question they ask
-    // -----------------------------------------------------------------------------------
     RejectionCase(
         name = "set a property on a node the document does not hold",
         document = plannerDocument(),
@@ -625,9 +609,6 @@ private val REFUSALS: List<RejectionCase> = listOf(
         only = true,
     ),
 
-    // -----------------------------------------------------------------------------------
-    // Adding a page: what D30's ninth op made expressible, and what it did not make legal
-    // -----------------------------------------------------------------------------------
     RejectionCase(
         name = "add a page whose id the document already holds",
         document = plannerDocument(),
@@ -660,9 +641,7 @@ private val REFUSALS: List<RejectionCase> = listOf(
         expected = EditCodes.DuplicateId,
         only = true,
     ),
-    // -----------------------------------------------------------------------------------
-    // ExtractComponent: the four decisions wave 2 settled, as the refusals they make
-    // -----------------------------------------------------------------------------------
+
     RejectionCase(
         name = "extract under a name that is not a Kotlin identifier",
         document = plannerDocument(),
@@ -729,9 +708,7 @@ private val REFUSALS: List<RejectionCase> = listOf(
         expected = EditCodes.SlotChildNotAllowed,
         only = true,
     ),
-    // -----------------------------------------------------------------------------------
-    // Steps: what a step command can know without analysing the step it writes
-    // -----------------------------------------------------------------------------------
+
     RejectionCase(
         name = "insert a step of an action the schema does not declare",
         document = plannerDocument(),

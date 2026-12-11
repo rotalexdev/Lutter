@@ -46,18 +46,18 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * PLAN §36.2's bullet, over a thousand generated documents instead of Phase 9's fifteen rows:
- * *"`apply(patch.inverse(), apply(patch, d)) == d` for all commands over at least 1,000
+ * bullet, over a thousand generated documents instead of fifteen rows:
+ * *"`apply(patch.inverse, apply(patch, d)) == d` for all commands over at least 1,000
  * generated documents; `apply(diff(a, b), a) == b`"*.
  *
  * ### What "all commands" is taken to mean here, stated before the results
  *
- * §25.3 declared thirteen commands; the set is fifteen now, wave 2 having built the thirteenth,
- * `ExtractComponent`, and Phase 18.7 the two state commands. **"all commands" here means: every
+ * declared thirteen commands; the set is fifteen now, wave 2 having built the thirteenth,
+ * `ExtractComponent`, and the two state commands. **"all commands" here means: every
  * one of the fifteen is planned against every generated
  * document, and every planning that the planner accepts is checked.** It does *not* mean every
  * *instance* of every command — a document with forty nodes has forty `RemoveNode`s and about
- * eleven thousand `MoveNode`s, and §36 asks for a thousand documents, not for the cross product.
+ * eleven thousand `MoveNode`s, and asks for a thousand documents, not for the cross product.
  * So each document contributes one instance per command family, drawn off its own seed, plus a
  * second `MoveNode` whose target is guaranteed to be refused.
  *
@@ -67,22 +67,22 @@ import kotlin.test.assertTrue
  * a node into its own subtree, inserting a `m3.Text` into a slot whose `ChildFilter` excludes
  * it, renaming a node that a previous command in the same session removed: each is
  * `CommandResult.Rejected`, and each carries a code from [dev.rotalex.lutter.editing.command.EditCodes].
- * Those are not failures of §26.2's property — no patch was produced, so there is nothing to
+ * Those are not failures of property — no patch was produced, so there is nothing to
  * invert — and treating them as failures would make the test green for the wrong reason.
  *
  * So the two answers are kept apart by construction, and the difference is visible in the
  * failure message rather than inferred from it:
  *
- *  * **`CommandResult.Rejected`** increments a census keyed by `DiagnosticCode` and contributes
- *    nothing else. No inverse is attempted, because none exists.
- *  * **`CommandResult.Ok`** is the only arm that reaches `PatchApplier`, and the only one whose
- *    round trip is asserted.
+ * * **`CommandResult.Rejected`** increments a census keyed by `DiagnosticCode` and contributes
+ * nothing else. No inverse is attempted, because none exists.
+ * * **`CommandResult.Ok`** is the only arm that reaches `PatchApplier`, and the only one whose
+ * round trip is asserted.
  *
  * The census is not decoration, it is the second half of the proof. **A loop whose every
  * instance is refused is a loop that asserts nothing while passing**, so the test refuses to go
  * green until all fifteen command families have produced at least one accepted patch — and
  * compares that set against `CommandPlannerRoundTripTest.PLANNED_COMMANDS`, which
- * `CommandLegalityTest` already proves equal to §25.3's closed set. In the other direction, the
+ * `CommandLegalityTest` already proves equal to closed set. In the other direction, the
  * test also refuses to go green when *nothing* was refused, because a corpus that never meets a
  * refusal is a corpus that is not exercising the planner at all.
  *
@@ -90,29 +90,29 @@ import kotlin.test.assertTrue
  *
  * Honestly, because the corpus is generated rather than written and the differences matter:
  *
- *  * **All fifteen are reachable, and all fifteen are reached** — the coverage assertion above is
- *    what says so rather than this sentence.
- *  * **`InsertNode` carries a real subtree**, captured out of the document itself and remapped
- *    through [IdRemapper], so the `InsertNodes`/`RemoveSubtree` pair is exercised on more than
- *    one row.
- *  * **The four field setters are exercised with a key the component does not declare** on about
- *    half their instances. That is deliberate and it is `FieldPlanners.kt`'s stated policy: §25.3
- *    names slot `accepts` and slot `cardinality` and nothing else, so an undeclared property key
- *    is an *accepted* command. The resulting document is invalid and the inverse must still
- *    restore it — which is a stronger claim than only ever writing legal keys.
- *  * **`ExtractComponent` draws a random row and a fixed valid name.** Roots are not excluded
- *    on purpose, for the same reason `RemoveNode` draws them: the refused draws are census
- *    rows, and the interior rows of the same draw feed the accepted arm.
- *  * **`Command.ApplyPatch` plans to itself.** The instance this loop builds hands it a patch
- *    another command in the same document produced, which is the real use — "a diff, a
- *    migration, a collaborator's queue" — and it re-proves the same identity for that patch. It
- *    is in the census because the variant exists and must plan, not because it finds anything a
- *    planner would not.
- *  * **What this cannot reach:** a command against a document whose structure is *already*
- *    malformed (two parents for one node, a dangling child reference), because every document
- *    here is valid — `DocumentGeneratorValidityTest` holds that and this file relies on it.
- *    The refusal arms that need a malformed document are covered by `CommandLegalityTest`'s
- *    hand-written table instead.
+ * * **All fifteen are reachable, and all fifteen are reached** — the coverage assertion above is
+ * what says so rather than this sentence.
+ * * **`InsertNode` carries a real subtree**, captured out of the document itself and remapped
+ * through [IdRemapper], so the `InsertNodes`/`RemoveSubtree` pair is exercised on more than
+ * one row.
+ * * **The four field setters are exercised with a key the component does not declare** on about
+ * half their instances. That is deliberate and it is `FieldPlanners.kt`'s stated policy:
+ * names slot `accepts` and slot `cardinality` and nothing else, so an undeclared property key
+ * is an *accepted* command. The resulting document is invalid and the inverse must still
+ * restore it — which is a stronger claim than only ever writing legal keys.
+ * * **`ExtractComponent` draws a random row and a fixed valid name.** Roots are not excluded
+ * on purpose, for the same reason `RemoveNode` draws them: the refused draws are census
+ * rows, and the interior rows of the same draw feed the accepted arm.
+ * * **`Command.ApplyPatch` plans to itself.** The instance this loop builds hands it a patch
+ * another command in the same document produced, which is the real use — "a diff, a
+ * migration, a collaborator's queue" — and it re-proves the same identity for that patch. It
+ * is in the census because the variant exists and must plan, not because it finds anything a
+ * planner would not.
+ * * **What this cannot reach:** a command against a document whose structure is *already*
+ * malformed (two parents for one node, a dangling child reference), because every document
+ * here is valid — `DocumentGeneratorValidityTest` holds that and this file relies on it.
+ * The refusal arms that need a malformed document are covered by `CommandLegalityTest`'s
+ * hand-written table instead.
  *
  * ### The second property, and why its second document is a session
  *
@@ -129,7 +129,7 @@ import kotlin.test.assertTrue
  *
  * ### The thousand, and what it costs
  *
- * Contiguous seeds `0 .. 999`, for the two reasons a property test needs at once: seed 417 is
+ * Contiguous seeds `0.. 999`, for the two reasons a property test needs at once: seed 417 is
  * the same document on every machine and on every run, and a thousand consecutive integers are a
  * thousand *different* documents rather than a thousand draws that might collide. Nothing is
  * read from `Random.Default` anywhere in this file — every draw is off a [Random] built from the
@@ -145,15 +145,15 @@ import kotlin.test.assertTrue
 class PatchInversePropertyTest {
 
     /**
-     * §26.2's property, over the corpus: a planned patch, applied and then undone, returns the
-     * document it was planned against.
-     *
-     * The coverage assertions come **before** the round trip is reported, and the reason is
-     * this file's whole subject. If every `UnwrapNode` in a thousand documents were refused, the
-     * loop below would record zero failures and this test would pass having proved nothing
-     * about unwrapping. So the corpus is asked to account for all sixteen families first, and
-     * only then is a failure rendered.
-     */
+ * property, over the corpus: a planned patch, applied and then undone, returns the
+ * document it was planned against.
+ *
+ * The coverage assertions come **before** the round trip is reported, and the reason is
+ * this file's whole subject. If every `UnwrapNode` in a thousand documents were refused, the
+ * loop below would record zero failures and this test would pass having proved nothing
+ * about unwrapping. So the corpus is asked to account for all sixteen families first, and
+ * only then is a failure rendered.
+ */
     @Test
     fun `every command a generated document admits round trips through its inverse`() {
         val accepted: MutableSet<KClass<out Command>> = mutableSetOf()
@@ -188,9 +188,6 @@ class PatchInversePropertyTest {
                 }
             }
 
-            // The twelfth family. `Command.ApplyPatch` is the one command that plans to itself,
-            // and the only interesting thing to hand it is a patch the engine produced for this
-            // very document — a diff, a migration or a collaborator's queue all arrive that way.
             val incoming = replayed
             if (incoming != null) {
                 planned += 1
@@ -242,21 +239,21 @@ class PatchInversePropertyTest {
     }
 
     /**
-     * `apply(diff(a, b), a) == b`, where `b` is `a` after a scripted session of planned
-     * commands.
-     *
-     * A different failure from the test above and in a different place. `PatchRoundTripTest`
-     * already checks that `PatchApplier` is right about every op it is handed, and what is not
-     * checked anywhere is that the ops `DocumentDiff` **chooses** compose into a patch that
-     * produces the second document. An applier can be right about all eleven ops and a diff can
-     * still emit the wrong set — a row removed from a parent that is also removed, a rewrite
-     * issued before the removal it depends on, a declaration written into the wrong container.
-     *
-     * One pair per document rather than several, because a session is what produces the rich
-     * side of the diff: removals, additions, structural rewrites, field edits and records all
-     * in one patch, in the order `DocumentDiff.compute` documents. A single `RenameNode` would
-     * exercise one group and read as coverage.
-     */
+ * `apply(diff(a, b), a) == b`, where `b` is `a` after a scripted session of planned
+ * commands.
+ *
+ * A different failure from the test above and in a different place. `PatchRoundTripTest`
+ * already checks that `PatchApplier` is right about every op it is handed, and what is not
+ * checked anywhere is that the ops `DocumentDiff` **chooses** compose into a patch that
+ * produces the second document. An applier can be right about all eleven ops and a diff can
+ * still emit the wrong set — a row removed from a parent that is also removed, a rewrite
+ * issued before the removal it depends on, a declaration written into the wrong container.
+ *
+ * One pair per document rather than several, because a session is what produces the rich
+ * side of the diff: removals, additions, structural rewrites, field edits and records all
+ * in one patch, in the order `DocumentDiff.compute` documents. A single `RenameNode` would
+ * exercise one group and read as coverage.
+ */
     @Test
     fun `a document and the result of one session differ by a patch that reproduces the second`() {
         var documents = 0
@@ -278,8 +275,6 @@ class PatchInversePropertyTest {
                 if (result is CommandResult.Ok) current = PatchApplier.apply(result.patch, current)
             }
 
-            // A session that changed nothing makes the identity vacuous, and counting it would
-            // inflate the denominator with a patch of zero ops.
             if (current == first) {
                 identical += 1
                 continue
@@ -292,11 +287,6 @@ class PatchInversePropertyTest {
             }
         }
 
-        // `assertSameDocument` is the assertion and the report: it fails exactly when the two
-        // documents differ, which is the condition being measured, and it renders both. A
-        // separate `assertTrue` first would throw before the rendering ran, which is the one
-        // thing this file exists to avoid. Named `witness` rather than `first` so it cannot be
-        // confused with the `a` the loop above calls `first`.
         val witness = failure
         if (witness != null) {
             assertSameDocument(
@@ -315,14 +305,10 @@ class PatchInversePropertyTest {
     }
 }
 
-// -------------------------------------------------------------------------------------------
-// One failure, kept whole so both documents can be rendered
-// -------------------------------------------------------------------------------------------
-
 /**
  * The first command that applied and then failed to undo, with both documents kept whole.
  *
- * `NodeTable.toString()` is `NodeTable(size=13)`, so an `assertEquals` over two documents
+ * `NodeTable.toString` is `NodeTable(size=13)`, so an `assertEquals` over two documents
  * reports a difference inside the table as two renderings that are byte-identical — which is
  * why the pair is handed to [assertSameDocument] rather than compared here. That helper already
  * exists in this module's test sources and delegates every row's fields to the record's own
@@ -347,10 +333,6 @@ private class DiffFailure(
     val expected: UiDocument,
     val actual: UiDocument,
 )
-
-// -------------------------------------------------------------------------------------------
-// The census, which is what makes the loop's silence mean something
-// -------------------------------------------------------------------------------------------
 
 /**
  * Counts one refusal and contributes nothing else.
@@ -397,25 +379,21 @@ private fun censusOf(
         .joinToString(", ")
         .ifEmpty { "none" }
 
-/** [patch] applied to [document] and then undone, which is §26.2's identity as one expression. */
+/** [patch] applied to [document] and then undone, which is identity as one expression. */
 private fun undoOf(patch: Patch, document: UiDocument): UiDocument =
     PatchApplier.apply(patch.inverse(), PatchApplier.apply(patch, document))
-
-// -------------------------------------------------------------------------------------------
-// The schema, the seeds and the ids a planned command needs
-// -------------------------------------------------------------------------------------------
 
 /**
  * The schema the corpus is generated against and the commands are planned with.
  *
- * One instance, for the reason `generatorSchema()` is a function rather than a value: the
+ * One instance, for the reason `generatorSchema` is a function rather than a value: the
  * registry is immutable and rebuilding it a thousand times is a thousand allocations doing
  * nothing, while a shared `static` schema would be shared mutable state by another name.
  */
 private val propertySchema: Schema<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> =
     generatorSchema()
 
-/** PLAN §36.2's "at least 1,000". See the class KDoc for what that number buys. */
+/** "at least 1,000". See the class KDoc for what that number buys. */
 private const val PROPERTY_SEED_COUNT: Int = 1_000
 
 /** Enough failures to show every distinct cause, few enough to stay readable. */
@@ -436,7 +414,7 @@ private fun seeds(count: Int): List<Long> = (0L until count.toLong()).toList()
  * **The underscore is load-bearing.** `IdMint`'s alphabet is
  * `abcdefghijkmnpqrstuvwxyz23456789`, which contains no underscore, so an id of this shape —
  * `n_w1_417_0` — cannot be an id the generated document already holds. That matters because
- * §6.2 assigns an id once and `NodeTable.with` answers a collision by *replacing* a live row,
+ * assigns an id once and `NodeTable.with` answers a collision by *replacing* a live row,
  * so a generator that repeated one would quietly delete a node rather than fail, and
  * `IdRemapper.fresh` would retry eight times before giving up and handing back a duplicate
  * anyway.
@@ -451,7 +429,7 @@ private class TestIds(private val label: String) : IdGenerator {
 /**
  * The component registry a document's commands are planned against.
  *
- * §8.4's overlay when the document declares components of its own, the schema's own registry
+ * overlay when the document declares components of its own, the schema's own registry
  * when it does not — which is exactly the branch `CommandPlanner.componentRegistry` makes. It is
  * `internal` to this module's `commonMain`, and it is reproduced here rather than reached for
  * because a test source set in the same module is the one place `internal` *is* visible:
@@ -478,7 +456,7 @@ private fun slotsOf(
     return registry[type]?.slots.orEmpty()
 }
 
-/** §7.1's three filters, one question. `PlannerSupport.admits` is `internal`; this is its twin. */
+/** three filters, one question. `PlannerSupport.admits` is `internal`; this is its twin. */
 private fun admits(filter: ChildFilter, type: ComponentType): Boolean = when (filter) {
     ChildFilter.Any -> true
     is ChildFilter.Only -> type in filter.types
@@ -547,17 +525,13 @@ private val UNDECLARED_PROPERTY: PropertyKey = PropertyKey("w1Undeclared")
 /** An event key no component in this schema declares, for the same reason. */
 private val UNDECLARED_EVENT: EventKey = EventKey("w1Undeclared")
 
-// -------------------------------------------------------------------------------------------
-// The script: one instance per command family, drawn off the seed
-// -------------------------------------------------------------------------------------------
-
 /**
  * One command instance and the family it belongs to.
  *
  * The label rather than `command::class` in the failure message, because a message that reads
  * `class dev.rotalex.lutter.editing.command.Command$UnwrapNode` costs the reader a step that
  * `unwrap` does not. The set comparison further down uses the class, because that is what ties
- * the run to §25.3's closed set.
+ * the run to closed set.
  */
 private class Candidate(val kind: String, val command: Command)
 
@@ -568,7 +542,7 @@ private class Candidate(val kind: String, val command: Command)
  *
  * A generated document holds tens of nodes, and the instances available for `MoveNode` alone are
  * the product of "which nodes" and "which targets" and "which slots" and "which indices" —
- * thousands. §36 asks for a thousand *documents*, and a corpus of a thousand documents crossed
+ * thousands. asks for a thousand *documents*, and a corpus of a thousand documents crossed
  * with every instance of fifteen commands would be a million patches and a test nobody runs.
  * One instance per family per document is the reading that keeps both halves of the sentence,
  * and the number of families that produce an accepted patch is asserted rather than assumed.
@@ -577,7 +551,7 @@ private class Candidate(val kind: String, val command: Command)
  *
  * Every node, slot, index, wrapper and key below is chosen off `random`, which is a [Random]
  * built from the seed and is the **only** random source in this file. W0's determinism test
- * exists because a single `pool.randomOrNull()` reading `Random.Default` survived every other
+ * exists because a single `pool.randomOrNull` reading `Random.Default` survived every other
  * test in the module; the rule this file follows is the simpler one, which has no exception to
  * remember: construct the generator, or do not draw.
  *
@@ -620,11 +594,11 @@ private fun plannedCommands(
  * `InsertNode` into a declared slot, carrying a subtree taken out of this document.
  *
  * The subtree is captured and remapped rather than written out, which is the clipboard path
- * §25.4 names — `NodeTemplate.capture(doc, ids)` / `InsertNode(...)` with `IdRemapper` — and
+ * names — `NodeTemplate.capture(doc, ids)` / `InsertNode(...)` with `IdRemapper` — and
  * it means `InsertNodes` and its `RemoveSubtree` inverse are exercised on real rows with real
  * ids. A hand-written one-row leaf would have been simpler and would have tested less.
  *
- * The index is drawn over `0 .. size` inclusive because `size` is a legal insertion and the
+ * The index is drawn over `0.. size` inclusive because `size` is a legal insertion and the
  * boundary is one of the things worth reaching; the planner refuses anything past it as
  * `edit.index_out_of_range`, which is a refusal this file counts rather than asserts against.
  *
@@ -741,7 +715,7 @@ private fun extractComponentCommand(document: UiDocument, random: Random): Comma
  *
  * ### The cycle instance is not drawn, it is built
  *
- * `MoveNode(id, id, ...)` — a node moved into itself — is always available for any node that
+ * `MoveNode(id, id,...)` — a node moved into itself — is always available for any node that
  * has a parent, and `planMoveNode` answers it with `edit.cycle` whatever the target's slots
  * look like, because the cycle check runs before the slot checks. Leaving it to a draw would
  * make the refusal census depend on a coincidence of shape, and a census that can come out
@@ -750,7 +724,7 @@ private fun extractComponentCommand(document: UiDocument, random: Random): Comma
  * never reaches the slot question anyway.
  *
  * The second instance is a normal move into a random node that declares at least one slot,
- * with a drawn index over `0 .. size`. It reaches the refusals a real drag reaches:
+ * with a drawn index over `0.. size`. It reaches the refusals a real drag reaches:
  * `slot_cardinality` when the target slot is `ExactlyOne` or `ZeroOrOne` and already full,
  * `slot_child_not_allowed` when the filter excludes the node's type, and `slot_undeclared`
  * never — because the target is chosen among nodes that declare slots.
@@ -834,12 +808,12 @@ private fun unwrapCommand(document: UiDocument, random: Random): Command? {
 /**
  * `SetProperty`, with a declared key half the time and an undeclared one the other half.
  *
- * **The undeclared key is the point, not a shortcut.** `FieldPlanners` states the policy: §25.3
+ * **The undeclared key is the point, not a shortcut.** `FieldPlanners` states the policy:
  * names `SlotSpec.accepts` and `SlotSpec.cardinality`, both about slots, so the four setters
  * check nothing but the node's existence. A property key no component declares is therefore an
  * *accepted* command that produces a document `prop.unknown` would report — and whose inverse
  * still has to restore the document. Restricting this to declared keys would have asserted the
- * property over the easy half and left §17's boundary untested.
+ * property over the easy half and left boundary untested.
  *
  * The value is a constant or `null`, and both arms matter: `Node.props` is a map, so an absent
  * key and a key holding nothing are different facts, and the `null` arm is the one that turns a
@@ -921,8 +895,8 @@ private fun setModifiersCommand(document: UiDocument, random: Random): Command? 
  * `SetEventHandler` with a declared event half the time and an undeclared one the other half.
  *
  * Same reasoning as [setPropertyCommand] and for the same stated policy: `event.unknown` is
- * §17 pass 4's, not a planner's. The sequence written is one `nav.back` step rather than a
- * generated handler, because §26.2's property is about whether the inverse restores what the
+ * pass 4's, not a planner's. The sequence written is one `nav.back` step rather than a
+ * generated handler, because property is about whether the inverse restores what the
  * old side carried, not about what a handler means; the document's own handlers are already in
  * the corpus and `SetEventHandler` over them is what `planSetEventHandler` captures.
  */
