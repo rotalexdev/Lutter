@@ -10,7 +10,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 
 /** Envelope `format` id. The codec reuses it as its `formatId` in P2. */
-public const val FORMAT_ID: String = "forge.ui-document"
+public const val FORMAT_ID: String = "lutter.ui-document"
 
 /**
  * The envelope: format identity, two versions, and the payload.
@@ -20,7 +20,7 @@ public const val FORMAT_ID: String = "forge.ui-document"
  */
 @Serializable
 public data class Envelope(
-    /** The format id (`forge.ui-document`); a mismatch is an error, never a guess. */
+    /** The format id (`lutter.ui-document`); a mismatch is an error, never a guess. */
     public val format: String,
     /** Envelope layout version (moves rarely; see `FORMAT_VERSION`). */
     public val formatVersion: Int,
@@ -68,7 +68,7 @@ public fun decodeEnvelope(text: String): UiDocument = decodeEnvelopeResult(text)
  *
  * [DecodeResult.migratedFrom] is `null` when the envelope was already current and the
  * version it named when the chain carried it forward. This is the side of the decode the
- * CLI's `forge migrate` prints, and the only place a caller can tell a migrated document
+ * CLI's `lutter migrate` prints, and the only place a caller can tell a migrated document
  * from one that arrived current.
  *
  * @throws UnsupportedFutureVersion newer payload; [SerializationException] for the rest.
@@ -86,7 +86,7 @@ public fun decodeEnvelopeResult(text: String): DecodeResult {
 }
 
 private fun envelopeObject(text: String): JsonObject {
-    val root = ForgeJson.parseToJsonElement(text)
+    val root = LutterJson.parseToJsonElement(text)
     if (root !is JsonObject) throw SerializationException("envelope must be a JSON object")
     val unknown = root.keys - ENVELOPE_KEYS
     if (unknown.isNotEmpty()) throw SerializationException("unknown envelope field(s): $unknown")
@@ -102,6 +102,6 @@ private fun envelopeObject(text: String): JsonObject {
 }
 
 private fun decodePayload(payload: JsonObject): UiDocument =
-    ForgeJson.decodeFromJsonElement(UiDocument.serializer(), payload)
+    LutterJson.decodeFromJsonElement(UiDocument.serializer(), payload)
 
 private val ENVELOPE_KEYS: Set<String> = setOf("format", "formatVersion", "schemaVersion", "payload")

@@ -19,7 +19,7 @@ internal val COMMANDS: List<CommandSpec> = listOf(
 )
 
 /**
- * The `forge` entry point.
+ * The `lutter` entry point.
  *
  * The body is one statement because everything else is in [execute]: [exitProcess] is called
  * exactly once, here, and nowhere else in the module. Both are deliberate. One place that exits
@@ -32,7 +32,7 @@ public fun main(args: Array<String>) {
 }
 
 /**
- * The whole of `forge`, as a value rather than a process.
+ * The whole of `lutter`, as a value rather than a process.
  *
  * ### Why the exit code is a return value
  *
@@ -61,10 +61,10 @@ public fun main(args: Array<String>) {
 internal fun execute(args: List<String>, out: Appendable, err: Appendable): Int = try {
     dispatch(args, out, err)
 } catch (failure: CliFailure) {
-    err.appendLine("forge: ${failure.message}")
+    err.appendLine("lutter: ${failure.message}")
     failure.code
 } catch (failure: Exception) {
-    err.appendLine("forge: the engine failed: ${failure::class.simpleName}: ${failure.message}")
+    err.appendLine("lutter: the engine failed: ${failure::class.simpleName}: ${failure.message}")
     ExitCode.EngineFailure
 }
 
@@ -73,11 +73,11 @@ internal fun execute(args: List<String>, out: Appendable, err: Appendable): Int 
  *
  * **No arguments is [ExitCode.Unusable], not [ExitCode.Ok].** It used to be zero, and that was
  * the defect: an invocation that named no command printed the help and reported success, so a
- * pipeline whose first step was `forge` passed forever without ever checking a document. The
+ * pipeline whose first step was `lutter` passed forever without ever checking a document. The
  * distinction this draws is between *asking for the help* and *running nothing*: the first is a
  * request and is answered on stdout with [ExitCode.Ok], the second is a mistake and is
- * answered on stderr with [ExitCode.Unusable]. A build tool that runs `forge --help` to prove
- * the binary works keeps working; a build step that runs bare `forge` now fails, which is the
+ * answered on stderr with [ExitCode.Unusable]. A build tool that runs `lutter --help` to prove
+ * the binary works keeps working; a build step that runs bare `lutter` now fails, which is the
  * whole point.
  */
 private fun dispatch(args: List<String>, out: Appendable, err: Appendable): Int {
@@ -95,7 +95,7 @@ private fun dispatch(args: List<String>, out: Appendable, err: Appendable): Int 
         ?: throw CliFailure(
             ExitCode.Unusable,
             "unknown command '$command'; known: ${COMMANDS.joinToString(", ") { it.name }}. " +
-                "Run 'forge --help'.",
+                "Run 'lutter --help'.",
         )
 
     val line = CommandLine.parse(spec, args.drop(1))
@@ -115,13 +115,13 @@ private fun dispatch(args: List<String>, out: Appendable, err: Appendable): Int 
  * are the same string.
  */
 private fun usage(): String = buildString {
-    appendLine("forge — Forge Engine CLI")
+    appendLine("lutter — Lutter Engine CLI")
     appendLine()
     for (spec in COMMANDS) {
-        appendLine("  forge ${spec.signature}")
+        appendLine("  lutter ${spec.signature}")
         appendLine("      ${spec.summary}")
     }
-    appendLine("  forge $HELP")
+    appendLine("  lutter $HELP")
     appendLine("      this text")
     appendLine()
     appendLine("Exit codes:")

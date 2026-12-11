@@ -162,7 +162,7 @@ public class EditorShellSave(
  * tablet build, a browser) is a window around this composable.
  *
  * `Autosave` is started here for the same reason: a shell that showed the save line but left the
- * writing to its host would let a host forget it, which is what the desktop window's close
+ * writing to its host would let a host luttert it, which is what the desktop window's close
  * handler already had to work around.
  *
  * ### Settings

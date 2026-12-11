@@ -54,7 +54,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "forge-engine"
+rootProject.name = "lutter"
 
 // Lets `project(":engine:model")` be written as `projects.engine.model`, with the
 // accessor regenerated when the module graph changes. Nothing uses it yet — the

@@ -32,7 +32,7 @@ import kotlinx.io.buffered
  *
  * The schema is the builtin registry, built exactly as the CLI builds it: the server
  * validates and generates against the same specs the CLI ships, so a document an agent
- * opens here is the document `forge check` would judge. Plugin contributions are a
+ * opens here is the document `lutter check` would judge. Plugin contributions are a
  * follow-up: the CLI's loader is deliberately not copied into a second host.
  */
 public fun main(args: Array<String>): Unit {

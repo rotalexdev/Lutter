@@ -42,7 +42,7 @@ class EnvelopeTest {
         CanonicalJsonWriter.write(JsonObject(mapOf(*entries)))
 
     private fun payloadOf(document: UiDocument): JsonObject =
-        ForgeJson.encodeToJsonElement(UiDocument.serializer(), document) as JsonObject
+        LutterJson.encodeToJsonElement(UiDocument.serializer(), document) as JsonObject
 
     private fun validHeader(payload: JsonElement): String = headerOf(
         "format" to JsonPrimitive(FORMAT_ID),
@@ -59,7 +59,7 @@ class EnvelopeTest {
         assertTrue(text.endsWith("\n"), "canonical text ends with a newline")
         assertEquals(document, decodeEnvelope(text))
 
-        assertEquals(document, ForgeJson.decodeFromJsonElement(UiDocument.serializer(), payloadOf(document)))
+        assertEquals(document, LutterJson.decodeFromJsonElement(UiDocument.serializer(), payloadOf(document)))
     }
 
     @Test
@@ -140,7 +140,7 @@ class EnvelopeTest {
     @Test
     fun `unknown envelope fields and unknown model fields are errors`() {
         val extraEnvelope = JsonObject(
-            (ForgeJson.parseToJsonElement(validHeader(payloadOf(document))) as JsonObject).toMap() +
+            (LutterJson.parseToJsonElement(validHeader(payloadOf(document))) as JsonObject).toMap() +
                 ("extra" to JsonPrimitive(1)),
         )
         assertFailsWith<SerializationException> { decodeEnvelope(CanonicalJsonWriter.write(extraEnvelope)) }
@@ -161,5 +161,5 @@ class EnvelopeTest {
     }
 
     private fun headerKeys(text: String): List<String> =
-        (ForgeJson.parseToJsonElement(text) as JsonObject).keys.toList()
+        (LutterJson.parseToJsonElement(text) as JsonObject).keys.toList()
 }

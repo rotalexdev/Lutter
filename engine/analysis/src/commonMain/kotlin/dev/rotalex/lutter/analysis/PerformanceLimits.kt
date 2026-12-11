@@ -5,7 +5,7 @@ package dev.rotalex.lutter.analysis
  *
  * Two bands per metric, because a gate needs both: an early [Warning] that says a document is
  * heading somewhere expensive, and an [Error] ceiling that makes it fail. The warning alone
- * would never fail CI — `forge check` rejects only on `Severity.Error` — and an error with no
+ * would never fail CI — `lutter check` rejects only on `Severity.Error` — and an error with no
  * warning band would arrive without notice.
  *
  * Defaults are derived from the measured fixture corpus, not guessed: the largest column in

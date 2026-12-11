@@ -21,7 +21,7 @@ import kotlinx.serialization.Serializable
  * The two serializer annotations sit on the properties rather than on `ColorArgb` itself,
  * which is this project's decision and not a preference: `@Serializable(with = …)` on the
  * value class compiles and then throws on Wasm, so the wire form is declared where a use site
- * cannot forget it. `Value.Color` already carries the same two annotations, and `#AARRGGBB` is
+ * cannot luttert it. `Value.Color` already carries the same two annotations, and `#AARRGGBB` is
  * the form §9.2's Serialization column specifies.
  *
  * `ThemeDecl` and the theme vocabulary — `ThemeBase`, the four role value classes and the two

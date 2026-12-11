@@ -19,7 +19,7 @@ import javax.inject.Inject
 public abstract class LutterPluginExtension @Inject constructor(objects: ObjectFactory) {
 
     /**
-     * The plugin's id, in the same namespaced shape a manifest carries (`forge.fixture`).
+     * The plugin's id, in the same namespaced shape a manifest carries (`lutter.fixture`).
      *
      * Validated when the container is written, not here: an `install` in a script that only lists
      * tasks should not fail because an id is not set yet.

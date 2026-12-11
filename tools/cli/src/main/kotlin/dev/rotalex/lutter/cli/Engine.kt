@@ -110,7 +110,7 @@ internal object Engine {
         } catch (failure: IllegalArgumentException) {
             throw CliFailure(
                 ExitCode.Unusable,
-                "forge $command: the plugin set was refused: ${failure.message}",
+                "lutter $command: the plugin set was refused: ${failure.message}",
             )
         }
 
@@ -129,11 +129,11 @@ internal object Engine {
      * recognise is exactly what the author needs told.
      *
      * @param command the command's name, for the message prefix, so a refusal reads
-     *   `forge check: …` rather than naming whichever command happens to be calling.
+     *   `lutter check: …` rather than naming whichever command happens to be calling.
      */
     fun readDocument(file: File, command: String): UiDocument {
         if (!file.isFile) {
-            throw CliFailure(ExitCode.Unusable, "forge $command: no such file '${file.path}'")
+            throw CliFailure(ExitCode.Unusable, "lutter $command: no such file '${file.path}'")
         }
         return try {
             JsonDocumentCodec.decode(file.readBytes()).document
@@ -144,7 +144,7 @@ internal object Engine {
             // than as a usage error, and the type is the only place that branch can read.
             throw CliFailure(
                 ExitCode.Unusable,
-                "forge $command: cannot decode '${file.path}': ${failure.message}",
+                "lutter $command: cannot decode '${file.path}': ${failure.message}",
                 failure,
             )
         }
@@ -163,14 +163,14 @@ internal object Engine {
      */
     fun migrate(file: File, command: String): MigratedDocument {
         if (!file.isFile) {
-            throw CliFailure(ExitCode.Unusable, "forge $command: no such file '${file.path}'")
+            throw CliFailure(ExitCode.Unusable, "lutter $command: no such file '${file.path}'")
         }
         return try {
             migrateEnvelope(file.readText())
         } catch (failure: Exception) {
             throw CliFailure(
                 ExitCode.Unusable,
-                "forge $command: cannot migrate '${file.path}': ${failure.message}",
+                "lutter $command: cannot migrate '${file.path}': ${failure.message}",
                 failure,
             )
         }

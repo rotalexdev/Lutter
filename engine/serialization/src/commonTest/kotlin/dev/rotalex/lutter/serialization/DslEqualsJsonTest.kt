@@ -233,7 +233,7 @@ class DslEqualsJsonTest {
         assertContentEquals(first, second, "two encodes of one document produced different bytes")
 
         val text = first.decodeToString()
-        val unsorted = unsortedKeyPaths(ForgeJson.parseToJsonElement(text), "envelope")
+        val unsorted = unsortedKeyPaths(LutterJson.parseToJsonElement(text), "envelope")
         assertTrue(
             unsorted.isEmpty(),
             "canonical text writes every object's keys sorted; these are not:\n" + unsorted.joinToString("\n"),
@@ -507,7 +507,7 @@ private val SET_LABEL_ON_CLICK: ActionSequence = ActionSequence(
  */
 private val HAND_WRITTEN_ENVELOPE: String = """
     {
-      "format": "forge.ui-document",
+      "format": "lutter.ui-document",
       "formatVersion": 1,
       "schemaVersion": 2,
       "payload": {

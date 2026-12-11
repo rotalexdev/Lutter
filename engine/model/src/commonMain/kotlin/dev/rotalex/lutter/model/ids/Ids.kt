@@ -242,7 +242,7 @@ public value class FunctionId(public val value: String) {
     override fun toString(): String = value
 }
 
-/** A plugin id, such as `forge.material3`. */
+/** A plugin id, such as `lutter.material3`. */
 @JvmInline
 @Serializable
 public value class PluginId(public val value: String) {

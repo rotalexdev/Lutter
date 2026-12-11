@@ -105,7 +105,7 @@ public data object Hilt : InjectionStrategy {
      * anyway would produce a project that resolves no graph and fails on its first build, which is
      * the one outcome this seam exists to prevent.
      *
-     * The emission itself is sound and stays available: `forge generate --injection hilt
+     * The emission itself is sound and stays available: `lutter generate --injection hilt
      * --platforms android` writes the annotated Kotlin, which is what a hand-written Android
      * module can compile.
      */
@@ -113,7 +113,7 @@ public data object Hilt : InjectionStrategy {
         "injection 'hilt' cannot be scaffolded: Hilt's compiler only runs in an Android " +
             "compilation, and every generated file lands in shared/src/commonMain, where no " +
             "Android compiler sees it. Use 'koin' or 'metro' for a scaffolded project, or " +
-            "'forge generate --injection hilt --platforms android' for the Kotlin alone."
+            "'lutter generate --injection hilt --platforms android' for the Kotlin alone."
 
     /** `androidx.hilt.navigation.compose.hiltViewModel`: the composable lookup. */
     /** `dagger.hilt.android.lifecycle.HiltViewModel`: what `hiltViewModel()` resolves. */

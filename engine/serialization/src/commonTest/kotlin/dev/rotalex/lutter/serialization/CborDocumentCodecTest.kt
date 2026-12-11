@@ -116,7 +116,7 @@ class CborDocumentCodecTest {
     }
 
     @Test
-    fun `an older schema version is refused and names forge migrate`() {
+    fun `an older schema version is refused and names lutter migrate`() {
         val bytes = writer.encodeToByteArray(
             Envelope.serializer(),
             Envelope(FORMAT_ID, FORMAT_VERSION, 1, document),
@@ -124,7 +124,7 @@ class CborDocumentCodecTest {
 
         val failure = assertFailsWith<SerializationException> { CborDocumentCodec.decode(bytes) }
         assertTrue(
-            "forge migrate" in (failure.message ?: ""),
+            "lutter migrate" in (failure.message ?: ""),
             "the refusal must name the command that can carry the document forward: ${failure.message}",
         )
     }

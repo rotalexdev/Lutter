@@ -31,7 +31,7 @@ internal fun installCrashLog(target: File) {
 internal fun readCrashLog(target: File): String? =
     if (target.isFile) target.readText().takeIf { it.isNotBlank() } else null
 
-/** Forgets the record, so the launch after the report opens the editor. */
+/** Lutterts the record, so the launch after the report opens the editor. */
 internal fun clearCrashLog(target: File) {
     runCatching { target.delete() }
 }

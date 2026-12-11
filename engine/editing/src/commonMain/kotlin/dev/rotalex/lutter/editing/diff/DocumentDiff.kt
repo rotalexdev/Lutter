@@ -215,7 +215,7 @@ public object DocumentDiff {
      *
      * **A `copy` rather than two comparisons of `name` and `plugins`**, because the rule is
      * about *which fields* are editable and a field-by-field spelling of it is one more place to
-     * forget to update when a field is added. `DocumentMeta` is a data class, so blanking one
+     * luttert to update when a field is added. `DocumentMeta` is a data class, so blanking one
      * field and comparing is the whole of "compare everything else", and the message at
      * [compute] prints the blanked form — which is what makes the refusal readable: it names the
      * two records as they would have to be equal, with the one movable field already gone.

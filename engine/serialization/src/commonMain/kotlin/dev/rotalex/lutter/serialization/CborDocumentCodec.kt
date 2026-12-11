@@ -20,7 +20,7 @@ import kotlinx.serialization.cbor.Cbor
  *
  * It is **not** a migration target. Migrations operate on a JSON tree (ADR-006), so this
  * codec carries the current schema only: an older `schemaVersion` is refused with a message
- * naming `forge migrate`, and a newer one throws [UnsupportedFutureVersion]. That is the
+ * naming `lutter migrate`, and a newer one throws [UnsupportedFutureVersion]. That is the
  * whole of the binary contract — a cache or transport of what the engine can write *now*.
  *
  * ### The two reads
@@ -97,7 +97,7 @@ public object CborDocumentCodec : DocumentCodec {
             throw SerializationException(
                 "schemaVersion ${header.schemaVersion} is not the current " +
                     "$CURRENT_SCHEMA_VERSION; CBOR carries the current schema only — " +
-                    "migrate the JSON document with 'forge migrate'",
+                    "migrate the JSON document with 'lutter migrate'",
             )
         }
 
@@ -116,10 +116,10 @@ public object CborDocumentCodec : DocumentCodec {
  * actually written to binary.
  */
 private fun canonical(document: UiDocument): UiDocument =
-    ForgeJson.decodeFromJsonElement(
+    LutterJson.decodeFromJsonElement(
         UiDocument.serializer(),
         CanonicalJsonWriter.canonicalize(
-            ForgeJson.encodeToJsonElement(UiDocument.serializer(), document),
+            LutterJson.encodeToJsonElement(UiDocument.serializer(), document),
         ),
     )
 

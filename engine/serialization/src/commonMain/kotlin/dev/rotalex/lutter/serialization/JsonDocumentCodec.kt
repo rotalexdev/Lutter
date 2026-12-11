@@ -28,7 +28,7 @@ public object JsonDocumentCodec : DocumentCodec {
     }
 
     private fun decodeLenient(text: String): DecodeResult {
-        val root = ForgeJson.parseToJsonElement(text)
+        val root = LutterJson.parseToJsonElement(text)
         if (root !is JsonObject) throw SerializationException("envelope must be a JSON object")
         val stripped = JsonObject(root.filterKeys { it in ENVELOPE_HEADER_KEYS })
         return decodeEnvelopeResult(CanonicalJsonWriter.write(stripped))

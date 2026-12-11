@@ -74,7 +74,7 @@ public sealed interface PropertyWrite {
  * document: which node a person clicked is not a fact about the document, it must not enter
  * history, and it must not survive a command that removes the node. [dispatch] is therefore
  * the one method that both edits and reconciles the selection — a UI that had to remember to
- * re-check after every command would forget once, and the failure is an inspector showing a
+ * re-check after every command would luttert once, and the failure is an inspector showing a
  * node that is gone.
  *
  * **History is not persisted** (§26.3): a session is reopened with an empty undo stack, which
@@ -402,7 +402,7 @@ public class EditorSession(
      * One command, planned and applied by the controller, with the selection reconciled.
      *
      * A refused command changes nothing, and the selection is reconciled either way: a
-     * refusal is a fact about one command, not a reason to forget what was selected.
+     * refusal is a fact about one command, not a reason to luttert what was selected.
      */
     public fun dispatch(command: Command, label: String = ""): CommandResult {
         val result: CommandResult = controller.dispatch(command, label)

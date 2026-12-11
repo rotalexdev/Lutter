@@ -72,7 +72,7 @@ class JsonDocumentCodecTest {
 
     @Test
     fun `unknown envelope fields fail strictly and decode leniently`() {
-        val root = ForgeJson.parseToJsonElement(encodeEnvelope(document)) as JsonObject
+        val root = LutterJson.parseToJsonElement(encodeEnvelope(document)) as JsonObject
         val bytes = CanonicalJsonWriter.write(
             JsonObject(root.toMap() + ("trace" to JsonPrimitive("debug"))),
         ).encodeToByteArray()
@@ -83,7 +83,7 @@ class JsonDocumentCodecTest {
 
     @Test
     fun `unknown model fields, old versions and malformed bytes fail as serialization errors`() {
-        val envelope = ForgeJson.parseToJsonElement(encodeEnvelope(document)) as JsonObject
+        val envelope = LutterJson.parseToJsonElement(encodeEnvelope(document)) as JsonObject
         val payload = envelope["payload"] as JsonObject
         val extraModel = JsonObject(
             envelope.toMap() + ("payload" to JsonObject(payload.toMap() + ("unknownField" to JsonPrimitive(1)))),

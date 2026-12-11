@@ -39,7 +39,7 @@ class FixturePluginTest {
     fun `installing the fixture records it as a contributor`() {
         val built = schema()
 
-        assertEquals(listOf(PluginId("forge.fixture")), built.contributors.map { it.id })
+        assertEquals(listOf(PluginId("lutter.fixture")), built.contributors.map { it.id })
         assertEquals(listOf("1.0.0"), built.contributors.map { it.version })
     }
 
@@ -53,7 +53,7 @@ class FixturePluginTest {
     /** The manifest the packaging plugin writes and the descriptor the schema records are one value. */
     @Test
     fun `the manifest identity matches the descriptor`() {
-        assertEquals(FixturePlugin.descriptor.id, PluginId("forge.fixture"))
+        assertEquals(FixturePlugin.descriptor.id, PluginId("lutter.fixture"))
         assertEquals(FixturePlugin.descriptor.version, "1.0.0")
         assertTrue(
             FixturePlugin.descriptor.apiVersion == PluginApiVersion.Supported,

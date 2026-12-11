@@ -8,7 +8,7 @@ import org.gradle.language.base.plugins.LifecycleBasePlugin
 
 // The policy is ModuleGraphRules.ALLOWED (PLAN §23.2) plus ModuleGraphRules.ALLOWED_IN_TESTS
 // for test-scoped edges. Both are referenced, not restated: a second copy in a Gradle script
-// is a second thing to forget to update.
+// is a second thing to luttert to update.
 //
 // The *configuration names* live in ModuleGraphRules too, and for the same reason with one
 // extra edge to the argument: which allow-list an edge is held to is a policy decision, so

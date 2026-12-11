@@ -32,18 +32,18 @@ class PluginRequirementTest {
 
     @Test
     fun `a required plugin this schema does not provide is a missing plugin`() {
-        val result = analyzing().analyze(homeDocumentRequiring(requirement("forge.badge", "1.0.0")))
+        val result = analyzing().analyze(homeDocumentRequiring(requirement("lutter.badge", "1.0.0")))
 
         val finding = result.diagnostics.single { it.code == DiagnosticCodes.PluginMissing }
-        assertTrue(finding.message.contains("forge.badge"), finding.message)
+        assertTrue(finding.message.contains("lutter.badge"), finding.message)
         assertTrue(finding.message.contains("1.0.0"), finding.message)
         assertEquals(null, result.resolved, "a document naming a plugin nowhere will not be lowered")
     }
 
     @Test
     fun `a required plugin installed at another version is a version mismatch naming both`() {
-        val result = analyzing(descriptor("forge.badge", "1.0.0"))
-            .analyze(homeDocumentRequiring(requirement("forge.badge", "2.0.0")))
+        val result = analyzing(descriptor("lutter.badge", "1.0.0"))
+            .analyze(homeDocumentRequiring(requirement("lutter.badge", "2.0.0")))
 
         val finding = result.diagnostics.single { it.code == DiagnosticCodes.PluginVersionMismatch }
         assertTrue(finding.message.contains("2.0.0"), finding.message)
@@ -53,16 +53,16 @@ class PluginRequirementTest {
     /** ADR-018: equality, and only equality. Anything else — including a newer build — is refused. */
     @Test
     fun `the required version must match exactly`() {
-        val result = analyzing(descriptor("forge.badge", "1.0.0"))
-            .analyze(homeDocumentRequiring(requirement("forge.badge", "1.0")))
+        val result = analyzing(descriptor("lutter.badge", "1.0.0"))
+            .analyze(homeDocumentRequiring(requirement("lutter.badge", "1.0")))
 
         assertTrue(result.diagnostics.any { it.code == DiagnosticCodes.PluginVersionMismatch })
     }
 
     @Test
     fun `a satisfied requirement reports nothing`() {
-        val result = analyzing(descriptor("forge.badge", "1.0.0"))
-            .analyze(homeDocumentRequiring(requirement("forge.badge", "1.0.0")))
+        val result = analyzing(descriptor("lutter.badge", "1.0.0"))
+            .analyze(homeDocumentRequiring(requirement("lutter.badge", "1.0.0")))
 
         assertTrue(result.diagnostics.isEmpty(), "got ${result.diagnostics.map { it.code.value }}")
         assertTrue(result.resolved != null, "a clean document lowers")
@@ -81,10 +81,10 @@ class PluginRequirementTest {
 
     @Test
     fun `every unsatisfied requirement is reported, not only the first`() {
-        val result = analyzing(descriptor("forge.badge", "1.0.0")).analyze(
+        val result = analyzing(descriptor("lutter.badge", "1.0.0")).analyze(
             homeDocumentRequiring(
-                requirement("forge.badge", "2.0.0"),
-                requirement("forge.absent", "3.0.0"),
+                requirement("lutter.badge", "2.0.0"),
+                requirement("lutter.absent", "3.0.0"),
             ),
         )
 

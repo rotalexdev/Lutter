@@ -28,8 +28,8 @@ import dev.rotalex.lutter.schema.types.TypeSpec
  * lets a ten-line fixture stand in for a third party's.
  *
  * The identity differs from the integration fixture for a second reason: an assertion that the
- * loaded manifest's `id` is `forge.clitest` cannot accidentally pass because some other plugin
- * in the tree happens to be called `forge.fixture`.
+ * loaded manifest's `id` is `lutter.clitest` cannot accidentally pass because some other plugin
+ * in the tree happens to be called `lutter.fixture`.
  */
 public object CliFixturePlugin :
     SchemaContribution<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> {
@@ -38,7 +38,7 @@ public object CliFixturePlugin :
     public const val SCHEMA_ENTRY_POINT: String = "dev.rotalex.lutter.cli.plugin.CliFixturePlugin"
 
     /** The plugin's identity: what a document's `meta.plugins` has to name. */
-    public const val PLUGIN_ID: String = "forge.clitest"
+    public const val PLUGIN_ID: String = "lutter.clitest"
 
     /** The plugin's version. Exact string equality, per ADR-018. */
     public const val PLUGIN_VERSION: String = "1.0.0"
@@ -64,7 +64,7 @@ public object CliFixturePlugin :
             keywords = listOf("fixture", "notice", "cli"),
         )
         property(text)
-        composeCall(KotlinSymbol("com.forge.clifixture", "CliFixtureNotice")) {
+        composeCall(KotlinSymbol("com.lutter.clifixture", "CliFixtureNotice")) {
             param("text", from = text)
         }
     }

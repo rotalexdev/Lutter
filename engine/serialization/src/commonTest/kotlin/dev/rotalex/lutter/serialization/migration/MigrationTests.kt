@@ -97,7 +97,7 @@ class MigrationTests {
     /** The fixture at [name], or the test-authoring error [Golden.read] raises when absent. */
     private fun fixture(name: String): JsonObject =
         assertIs<JsonObject>(
-            ForgeJson.parseToJsonElement(Golden.read(name, classpathGoldenSource())),
+            LutterJson.parseToJsonElement(Golden.read(name, classpathGoldenSource())),
             "$name must be a JSON envelope object",
         )
 
