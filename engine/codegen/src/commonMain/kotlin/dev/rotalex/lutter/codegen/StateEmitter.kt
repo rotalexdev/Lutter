@@ -141,6 +141,13 @@ public class StateEmitter(
      */
     public fun hasHolder(page: ResolvedPage): Boolean = page.state.isNotEmpty()
 
+    /**
+     * The page's state holder, or null when [hasHolder] is false.
+     *
+     * External values are not members of the returned class: they travel to the strategy's
+     * extras instead (see the body), so the list holds the holder and any companions the
+     * strategy attaches to it.
+     */
     public fun pageState(page: ResolvedPage): List<KtDeclaration>? {
         if (page.state.isEmpty()) return null
         val name: String = classNameOf(page)

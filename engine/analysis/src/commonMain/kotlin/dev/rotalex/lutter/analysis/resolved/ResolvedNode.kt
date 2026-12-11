@@ -20,11 +20,17 @@ import dev.rotalex.lutter.schema.component.ScopeId
  * default cannot stand in for a handler that was in the document.
  */
 public data class ResolvedNode(
+    /** The node id from the document, stable across edits. */
     public val id: NodeId,
+    /** The component type this node instantiates. */
     public val type: ComponentType,
+    /** Effective properties (authored, theme- and spec-defaulted), by key. */
     public val props: Map<PropertyKey, ResolvedProp>,
+    /** Modifiers in application order. */
     public val modifiers: List<ResolvedModifier>,
+    /** Lowered children, by slot name. */
     public val slots: Map<SlotName, List<ResolvedNode>>,
+    /** Codegen receiver scopes this node sits inside. */
     public val scopes: Set<ScopeId>,
 
     /**
