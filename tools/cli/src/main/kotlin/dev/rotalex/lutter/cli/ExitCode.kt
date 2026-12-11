@@ -24,7 +24,7 @@ package dev.rotalex.lutter.cli
  * "the command printed something". A `Severity.Warning` is a finding the engine chose to
  * report without refusing the document — `AnalysisResult.hasErrors` is the engine's own
  * statement of that rule, and the CLI reads it rather than restating it. Note that no pass in
- * `:engine:analysis` emits a `Warning` today, so [Rejected] is presently the only non-zero
+ * `:core:analysis` emits a `Warning` today, so [Rejected] is presently the only non-zero
  * answer a valid invocation can give; the rule is stated for the day one appears rather than
  * for the day it does.
  *

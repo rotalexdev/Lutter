@@ -21,7 +21,7 @@ import kotlin.reflect.KClass
 
 /**
  * The host half of ADR-018: the CLI reads containers and opens the classloader, and no
- * `:engine:*` module ever does (phase 16 S8).
+ * `:core:*` module ever does (phase 16 S8).
  *
  * ### What "host" means here, precisely
  *
@@ -109,7 +109,7 @@ internal object PluginHost {
  * `INSTANCE` rather than `KClass.objectInstance` because that property lives in
  * `kotlin-reflect`, which this CLI does not ship — so a loader that needed it would work in a
  * test and fail in the artifact. A `Jar`-per-plugin classloader, whose parent is this class's
- * own, is what lets a plugin's `:engine:schema` types be the same classes the host compares
+ * own, is what lets a plugin's `:core:schema` types be the same classes the host compares
  * against.
  */
     private fun instantiate(

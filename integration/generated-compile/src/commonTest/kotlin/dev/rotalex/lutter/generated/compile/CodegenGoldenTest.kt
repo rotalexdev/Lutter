@@ -548,7 +548,7 @@ class CodegenGoldenTest {
 
         /**
  * Shared with `GenerateCodegenGoldens` by spelling. It cannot be a declaration the two
- * share, because the task cannot see `commonTest` and `:engine:test-support` is not a build
+ * share, because the task cannot see `commonTest` and `:core:test-support` is not a build
  * input — so the constant is written twice and the golden is what notices a disagreement.
  */
         const val MARKER: String = "### file: "

@@ -152,7 +152,7 @@ internal object SourceRules {
  * This is the replacement for a compiler that is no longer asked. `wasmJs` was what used
  * to prove `commonMain` was pure: `owners.putIfAbsent(name, page.name)` in
  * `ReservedCodegenNames.kt` resolved on desktop and failed only on
- * `:engine:codegen:compileKotlinWasmJs`, with `Unresolved reference 'putIfAbsent'`. That
+ * `:core:codegen:compileKotlinWasmJs`, with `Unresolved reference 'putIfAbsent'`. That
  * call carried no `java.` import, so `NoPlatformApisInCommonMainTest` would not have
  * reported it either. With the Wasm target gone nothing is left that notices, which is
  * what this function and the test that drives it are for.

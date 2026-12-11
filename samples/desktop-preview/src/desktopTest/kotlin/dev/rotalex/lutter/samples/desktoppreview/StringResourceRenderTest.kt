@@ -21,7 +21,7 @@ import kotlin.test.Test
 /**
  * A `text` that references a `String` resource renders what the document declares, on a host.
  *
- * The unit below `:engine:builtins-compose` proves the provider's selection; this proves the
+ * The unit below `:core:builtins-compose` proves the provider's selection; this proves the
  * wiring the acceptance names (S5): the reference reaches the provider through the renderer,
  * the environment's locale picks the variant, and the unqualified variant answers a locale the
  * document never spelled. It renders through [UiApp] over a real document, so nothing here is

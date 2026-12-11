@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test
  *
  * An untyped string map is where the type system stops: once a document value crosses into
  * `Any`, the analyzer cannot check it, the serializer cannot infer a schema for it, and the
- * failure surfaces at runtime. `Value` and `TypeRef` in `:engine:model` exist to make that
+ * failure surfaces at runtime. `Value` and `TypeRef` in `:core:model` exist to make that
  * representation impossible rather than discouraged.
  */
 class NoUntypedStringMapTest {

@@ -32,7 +32,7 @@ import kotlin.test.assertTrue
 /**
  * What a `doc.*` instance actually draws, on the runtime, with a real composition.
  *
- * `:engine:runtime`'s own tests stop at `DefaultRenderScope.expand`, which decides everything
+ * `:core:runtime`'s own tests stop at `DefaultRenderScope.expand`, which decides everything
  * about the document and nothing about pixels. These close that half: a real schema, a real
  * analyzer, a real `UiScreen`, and the tree Compose produced.
  *

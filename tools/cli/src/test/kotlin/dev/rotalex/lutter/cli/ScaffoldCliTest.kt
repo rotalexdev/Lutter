@@ -60,8 +60,8 @@ class ScaffoldCliTest {
             "settings.gradle.kts",
             "gradle/libs.versions.toml",
             "shared/build.gradle.kts",
-            "androidApp/build.gradle.kts",
-            "desktopApp/build.gradle.kts",
+            "apps/android/build.gradle.kts",
+            "apps/desktop/build.gradle.kts",
         ).forEach { assertTrue(it in paths, "missing '$it' in $paths") }
     }
 
@@ -69,12 +69,12 @@ class ScaffoldCliTest {
     @Test
     fun `the package is the flag's, or a visible placeholder`() {
         assertEquals(ExitCode.Ok, lutter("scaffold", "Sample App", "--package", "org.acme.app", "--out", output().path))
-        val manifest = File(output(), "androidApp/src/main/AndroidManifest.xml").readText()
+        val manifest = File(output(), "apps/android/src/main/AndroidManifest.xml").readText()
         assertTrue(manifest.contains("org.acme.app"), manifest)
 
         val defaulted = File(directory, "default-out")
         assertEquals(ExitCode.Ok, lutter("scaffold", "Sample App", "--out", defaulted.path))
-        val defaultedManifest = File(defaulted, "androidApp/src/main/AndroidManifest.xml").readText()
+        val defaultedManifest = File(defaulted, "apps/android/src/main/AndroidManifest.xml").readText()
         assertTrue(defaultedManifest.contains("com.example.sampleapp"), defaultedManifest)
     }
 
@@ -87,8 +87,8 @@ class ScaffoldCliTest {
         )
 
         val paths = relativePaths(output())
-        assertFalse(paths.any { it.startsWith("androidApp/") }, "got $paths")
-        assertTrue("desktopApp/build.gradle.kts" in paths, "got $paths")
+        assertFalse(paths.any { it.startsWith("apps/android/") }, "got $paths")
+        assertTrue("apps/desktop/build.gradle.kts" in paths, "got $paths")
     }
 
     /** The two halves of generation meet: `--document` puts the UI in `shared/`. */
@@ -172,13 +172,13 @@ class ScaffoldCliTest {
 
         val activity = File(
             output(),
-            "androidApp/src/main/kotlin/com/example/sampleapp/androidapp/MainActivity.kt",
+            "apps/android/src/main/kotlin/com/example/sampleapp/androidapp/MainActivity.kt",
         ).readText()
         assertTrue(activity.contains("setContent { GeneratedAppRoot() }"), activity)
 
         val main = File(
             output(),
-            "desktopApp/src/main/kotlin/com/example/sampleapp/desktopapp/Main.kt",
+            "apps/desktop/src/main/kotlin/com/example/sampleapp/desktopapp/Main.kt",
         ).readText()
         assertTrue(main.contains("Window(onCloseRequest = ::exitApplication"), main)
 
@@ -186,8 +186,8 @@ class ScaffoldCliTest {
         assertTrue(host.contains("AppRoot(navigator = navigator)"), host)
         assertTrue(host.contains("remember { AppNavigator() }"), host)
 
-        val androidJson = File(output(), "androidApp/src/main/assets/document.json").readText()
-        val desktopJson = File(output(), "desktopApp/src/main/resources/document.json").readText()
+        val androidJson = File(output(), "apps/android/src/main/assets/document.json").readText()
+        val desktopJson = File(output(), "apps/desktop/src/main/resources/document.json").readText()
         assertEquals(androidJson, desktopJson)
         assertTrue(androidJson.contains("ScaffoldResource"), androidJson)
     }

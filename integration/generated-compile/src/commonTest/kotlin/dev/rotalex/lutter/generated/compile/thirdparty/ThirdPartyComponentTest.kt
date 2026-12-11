@@ -59,9 +59,9 @@ import kotlin.test.assertTrue
  * ### What "only in a test module" is, concretely
  *
  * `lutter.status.Badge` is declared in `integration/generated-compile/src/commonTest`, a module
- * that is not an `engine:*` module at all. Not one line of `:engine:model`, `:engine:schema`,
- * `:engine:serialization`, `:engine:analysis`, `:engine:codegen`, `:engine:runtime`,
- * `:engine:builtins` or `:engine:builtins-compose` mentions it, and nothing here adds one. The
+ * that is not an `engine:*` module at all. Not one line of `:core:model`, `:core:schema`,
+ * `:core:serialization`, `:core:analysis`, `:core:codegen`, `:core:runtime`,
+ * `:core:builtins` or `:core:builtins-compose` mentions it, and nothing here adds one. The
  * only build file involved is this module's, which already declared every edge it needs:
  * `ALLOWED[":integration:generated-compile"]` covers `analysis`, `codegen`, `runtime`,
  * `serialization`, `builtins` and `builtins-compose`, and a test source set may reach everything

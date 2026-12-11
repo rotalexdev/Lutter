@@ -27,7 +27,7 @@ import dev.rotalex.lutter.schema.types.TypeSpec
  *
  * This module exists so the rest of the phase has something real to package and load: P6's Gradle
  * plugin turns it into a `*.lutterplugin`, and P7's CLI loads that container and installs what is
- * inside. Nothing in `:engine:*` names this file — the component reaches the engine through
+ * inside. Nothing in `:core:*` names this file — the component reaches the engine through
  * `SchemaBuilder.component` and `SchemaContribution`, which are published extension points.
  *
  * Two choices worth stating, because they are the ones a reader of a fixture should be able to

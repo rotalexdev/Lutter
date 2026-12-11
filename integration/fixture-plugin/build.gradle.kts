@@ -32,8 +32,8 @@ lutterPlugin {
 
 dependencies {
 
-    implementation(project(":engine:model"))
-    implementation(project(":engine:schema"))
+    implementation(project(":core:model"))
+    implementation(project(":core:schema"))
 
     testImplementation(project(":tools:plugin-container"))
 

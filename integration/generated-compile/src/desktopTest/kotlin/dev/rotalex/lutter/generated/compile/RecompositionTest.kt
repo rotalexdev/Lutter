@@ -33,8 +33,8 @@ import kotlin.test.assertTrue
  *
  * ### Why this module
  *
- * `:engine:runtime` holds the store and the evaluator this exercises, and it has no Compose UI
- * test dependency at all — `engine/runtime/build.gradle.kts` declares none and its `src` has no
+ * `:core:runtime` holds the store and the evaluator this exercises, and it has no Compose UI
+ * test dependency at all — `core/runtime/build.gradle.kts` declares none and its `src` has no
  * `desktopTest` — so a test there would mean re-earning the configuration and the headless
  * runner this module already has at `integration/generated-compile/build.gradle.kts:31-34`.
  * Both CI jobs run this source set: `conformance` names `:integration:generated-compile:desktopTest`
@@ -46,7 +46,7 @@ import kotlin.test.assertTrue
  * emitted and nothing has executed yet. The runtime screen is written through a
  * [SnapshotStateStore] the test holds, which is the other `mutableStateOf` behind
  * `MapPropertyReader.get` → `source.eval`. The store's own `set`/`get` is unit-tested in
- * `:engine:runtime`; what is new here is that either write reaches a composition.
+ * `:core:runtime`; what is new here is that either write reaches a composition.
  *
  * The runtime document is declared here rather than as a fixture because it reads **app** state,
  * and the conformance registry composes a bare screen: a generated read of app state is
@@ -66,7 +66,7 @@ class RecompositionTest {
  *
  * App state because that is the store a host writes to: puts the page's own store
  * inside the screen, and `rememberPageStateStore` is internal, so nothing outside
- * `:engine:runtime` can reach it.
+ * `:core:runtime` can reach it.
  */
         val DOCUMENT: String =
             """

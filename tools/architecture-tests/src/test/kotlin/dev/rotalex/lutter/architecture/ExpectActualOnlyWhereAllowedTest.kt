@@ -63,7 +63,7 @@ class ExpectActualOnlyWhereAllowedTest {
 
     private companion object {
 
-        const val HARNESS: String = "engine/test-support/src"
+        const val HARNESS: String = "core/test-support/src"
         private const val PACKAGE: String = "kotlin/dev/rotalex/lutter/testsupport"
 
         /**
@@ -76,12 +76,12 @@ class ExpectActualOnlyWhereAllowedTest {
             "$HARNESS/commonMain/$PACKAGE/ClasspathGoldenSource.kt" to FILESYSTEM_SHIM,
             "$HARNESS/androidMain/$PACKAGE/ClasspathGoldenSource.android.kt" to FILESYSTEM_SHIM,
             "$HARNESS/desktopMain/$PACKAGE/ClasspathGoldenSource.desktop.kt" to FILESYSTEM_SHIM,
-            "engine/builtins-compose/src/commonMain/kotlin/dev/rotalex/lutter/builtins/compose/FontDecoding.kt" to FONT_DECODING,
-            "engine/builtins-compose/src/androidMain/kotlin/dev/rotalex/lutter/builtins/compose/FontDecoding.android.kt" to FONT_DECODING,
-            "engine/builtins-compose/src/desktopMain/kotlin/dev/rotalex/lutter/builtins/compose/FontDecoding.desktop.kt" to FONT_DECODING,
-            "engine/builtins-compose/src/commonMain/kotlin/dev/rotalex/lutter/builtins/compose/Hashing.kt" to HASHING,
-            "engine/builtins-compose/src/androidMain/kotlin/dev/rotalex/lutter/builtins/compose/Hashing.android.kt" to HASHING,
-            "engine/builtins-compose/src/desktopMain/kotlin/dev/rotalex/lutter/builtins/compose/Hashing.desktop.kt" to HASHING,
+            "core/builtins-compose/src/commonMain/kotlin/dev/rotalex/lutter/builtins/compose/FontDecoding.kt" to FONT_DECODING,
+            "core/builtins-compose/src/androidMain/kotlin/dev/rotalex/lutter/builtins/compose/FontDecoding.android.kt" to FONT_DECODING,
+            "core/builtins-compose/src/desktopMain/kotlin/dev/rotalex/lutter/builtins/compose/FontDecoding.desktop.kt" to FONT_DECODING,
+            "core/builtins-compose/src/commonMain/kotlin/dev/rotalex/lutter/builtins/compose/Hashing.kt" to HASHING,
+            "core/builtins-compose/src/androidMain/kotlin/dev/rotalex/lutter/builtins/compose/Hashing.android.kt" to HASHING,
+            "core/builtins-compose/src/desktopMain/kotlin/dev/rotalex/lutter/builtins/compose/Hashing.desktop.kt" to HASHING,
         )
 
         const val FONT_DECODING: String =

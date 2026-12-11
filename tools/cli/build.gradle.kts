@@ -27,14 +27,14 @@ application {
 
 dependencies {
 
-    implementation(project(":engine:model"))
-    implementation(project(":engine:schema"))
-    implementation(project(":engine:serialization"))
-    implementation(project(":engine:analysis"))
-    implementation(project(":engine:codegen"))
-    implementation(project(":engine:builtins"))
+    implementation(project(":core:model"))
+    implementation(project(":core:schema"))
+    implementation(project(":core:serialization"))
+    implementation(project(":core:analysis"))
+    implementation(project(":core:codegen"))
+    implementation(project(":core:builtins"))
 
-    implementation(project(":engine:scaffold"))
+    implementation(project(":core:scaffold"))
 
     implementation(project(":tools:plugin-container"))
 

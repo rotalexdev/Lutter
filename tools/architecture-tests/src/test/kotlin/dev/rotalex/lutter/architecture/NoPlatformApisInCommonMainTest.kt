@@ -45,7 +45,7 @@ class NoPlatformApisInCommonMainTest {
 
                 import kotlin.reflect.KClass
             """.trimIndent(),
-            relativePath = "engine/template/src/commonMain/kotlin/Reflect.kt",
+            relativePath = "core/template/src/commonMain/kotlin/Reflect.kt",
         )
 
         assertTrue(forbiddenImports(template) == listOf("kotlin.reflect.KClass")) {
@@ -62,7 +62,7 @@ class NoPlatformApisInCommonMainTest {
 
                 import java.util.zip.ZipFile
             """.trimIndent(),
-            relativePath = "engine/template/src/commonMain/kotlin/Container.kt",
+            relativePath = "core/template/src/commonMain/kotlin/Container.kt",
         )
 
         assertTrue(forbiddenImports(template) == listOf("java.util.zip.ZipFile")) {
@@ -73,7 +73,7 @@ class NoPlatformApisInCommonMainTest {
     /**
  * The rule is about what a module compiles, not about the characters it contains.
  *
- * `:engine:scaffold` emits Kotlin that imports `android.app.Activity` as text. Counting
+ * `:core:scaffold` emits Kotlin that imports `android.app.Activity` as text. Counting
  * that as a platform-API import would forbid every generator in the repository from
  * emitting platform code, which is the opposite of point.
  */
@@ -86,7 +86,7 @@ class NoPlatformApisInCommonMainTest {
 
                 private fun emit(): String = "import android.app.Activity"
             """.trimIndent(),
-            relativePath = "engine/template/src/commonMain/kotlin/Template.kt",
+            relativePath = "core/template/src/commonMain/kotlin/Template.kt",
         )
 
         assertTrue(template.imports.isEmpty()) { "got ${template.imports}" }

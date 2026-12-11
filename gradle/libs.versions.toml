@@ -41,7 +41,7 @@ androidx-compose = "1.11.2"
 
 # The navigation and lifecycle lines a *generated* project may pin, absent from rootLibs 1.2.7
 # for the same reason as the two above: the shared catalog carries no entry yet. They live here
-# because `:engine:scaffold` reads its emitted versions from a catalog this build resolved
+# because `:core:scaffold` reads its emitted versions from a catalog this build resolved
 # against (§32 Phase 14), and a number typed into the generator would be the second source of
 # truth that rule exists to prevent. Only a project generated with a non-default strategy ever
 # resolves one of them; the default generated app still depends on nothing.

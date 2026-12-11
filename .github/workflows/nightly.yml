@@ -216,21 +216,21 @@ jobs:
         env:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
-          gradle :desktopApp:createDistributable :desktopApp:packageDistributionForCurrentOS \
+          gradle :apps:desktop:createDistributable :apps:desktop:packageDistributionForCurrentOS \
             -PpackageVersion="${VERSION%%-*}" -PpackageVersionSuffix="${VERSION#*-}"
 
       # The only step that executes the launcher. An incomplete jlink image fails here rather than
       # in somebody's hands.
       - name: Probe the packaged editor
-        run: scripts/probe-desktop-package.sh LutterEditor desktopApp editor-probe
+        run: scripts/probe-desktop-package.sh LutterEditor apps/desktop editor-probe
 
       - name: Upload the installer
         uses: actions/upload-artifact@v7
         with:
           name: installer-${{ matrix.os }}
           path: |
-            desktopApp/build/compose/binaries/main/msi/
-            desktopApp/build/compose/binaries/main/deb/
+            apps/desktop/build/compose/binaries/main/msi/
+            apps/desktop/build/compose/binaries/main/deb/
           if-no-files-found: error
           retention-days: 7
 
@@ -274,14 +274,14 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
           VERSION_CODE: ${{ needs.version.outputs.version_code }}
         run: |
-          gradle :androidApp:assembleDebug \
+          gradle :apps:android:assembleDebug \
             -PversionCode="$VERSION_CODE" -PversionName="$VERSION"
 
       - name: Upload the APK
         uses: actions/upload-artifact@v7
         with:
           name: apk
-          path: androidApp/build/outputs/apk/debug/*.apk
+          path: apps/android/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 7
 

@@ -17,7 +17,7 @@ import org.gradle.api.tasks.TaskAction
  * satisfied by an accidental dependency and it leaves no state behind.
  *
  * Four cases, and the last two are a pair that only means something together.
- * `:engine:test-support` is reachable from a module's *test* sources and from nowhere else,
+ * `:core:test-support` is reachable from a module's *test* sources and from nowhere else,
  * so the split into [ModuleGraphRules.ALLOWED] and [ModuleGraphRules.ALLOWED_IN_TESTS] is
  * a narrowing only if the main-scope edge is still refused for every module in the graph.
  * A test harness in `commonMain` is a shipped dependency on a module whose types are
@@ -46,7 +46,7 @@ abstract class SelfTestModuleGraphTask : DefaultTask() {
 
     @TaskAction
     fun run() {
-        val badGraph = mapOf(":engine:model" to setOf(":engine:runtime"))
+        val badGraph = mapOf(":core:model" to setOf(":core:runtime"))
         val badViolations = ModuleGraphRules.validate(DeclaredGraph(main = badGraph, test = emptyMap()))
 
         if (badViolations.isEmpty()) {
@@ -61,7 +61,7 @@ abstract class SelfTestModuleGraphTask : DefaultTask() {
         val testScopedHarness = ModuleGraphRules.validate(
             DeclaredGraph(
                 main = emptyMap(),
-                test = mapOf(":engine:serialization" to setOf(":engine:test-support")),
+                test = mapOf(":core:serialization" to setOf(":core:test-support")),
             ),
         )
 
@@ -78,7 +78,7 @@ abstract class SelfTestModuleGraphTask : DefaultTask() {
             .filter { module ->
                 ModuleGraphRules.validate(
                     DeclaredGraph(
-                        main = mapOf(module to setOf(":engine:test-support")),
+                        main = mapOf(module to setOf(":core:test-support")),
                         test = emptyMap(),
                     ),
                 ).isEmpty()
@@ -95,9 +95,9 @@ abstract class SelfTestModuleGraphTask : DefaultTask() {
         }
 
         val cleanGraph = mapOf(
-            ":engine:model" to emptySet(),
-            ":engine:schema" to setOf(":engine:model"),
-            ":engine:builtins-compose" to setOf(":engine:runtime", ":engine:builtins"),
+            ":core:model" to emptySet(),
+            ":core:schema" to setOf(":core:model"),
+            ":core:builtins-compose" to setOf(":core:runtime", ":core:builtins"),
         )
         val cleanViolations = ModuleGraphRules.validate(DeclaredGraph(main = cleanGraph, test = emptyMap()))
 

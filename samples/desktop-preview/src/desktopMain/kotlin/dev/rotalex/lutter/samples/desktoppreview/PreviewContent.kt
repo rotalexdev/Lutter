@@ -56,7 +56,7 @@ import dev.rotalex.lutter.runtime.UiRuntime
  * value it never agreed to. `key` throws the subtree away so `SnapshotStateStore.seeded` runs
  * again from the new document's declarations.
  *
- * Both are here rather than in `:engine:runtime` because the answer is a preview's answer. The
+ * Both are here rather than in `:core:runtime` because the answer is a preview's answer. The
  * engine's contract is that a host decides what its own state does when the document changes,
  * and a host that patched a live screen would be a different host with a different contract.
  *

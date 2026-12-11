@@ -27,7 +27,7 @@ import dev.rotalex.lutter.schema.component.PlatformTag
  *
  * The accepted values are the strategy's identity as a *choice* — `simple`, `navigation3`,
  * `viewmodel` — not its Kotlin type. A caller types a flag, and the refusal lists what the flag
- * accepts; naming a class in a CLI flag would make a rename in `:engine:codegen` a breaking
+ * accepts; naming a class in a CLI flag would make a rename in `:core:codegen` a breaking
  * change to something a shell script depends on. The mapping is one `when` per flag, so a
  * strategy added to codegen and left unreachable here is a gap in a list a reader can see.
  */

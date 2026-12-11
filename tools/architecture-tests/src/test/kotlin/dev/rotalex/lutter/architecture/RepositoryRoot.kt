@@ -86,7 +86,7 @@ internal class KotlinFile(
  * nominates Konsist, and it was used here first. It turned out to be the wrong
  * tool twice over: `Konsist.scopeFromDirectory` refuses any path outside the project it
  * detects, and this test JVM's project is `tools/architecture-tests`, so every scan of
- * `engine/…` died with `IllegalArgumentException` before a single rule ran. It was also
+ * `core/…` died with `IllegalArgumentException` before a single rule ran. It was also
  * never doing the work — Konsist supplied file names, text and imports, and the rules
  * themselves were already the text scanners in `SourceRules`. Removing it deletes a
  * dependency whose last release predates the Kotlin version this build uses, and changes no
@@ -153,7 +153,7 @@ internal object RepositoryRoot {
     fun engineSourceDirectories(): List<Path> = childDirectoriesOf("engine").map { it.resolve("src") }
 
     /**
- * Every module under `engine/`, by name, to its source root.
+ * Every module under `core/`, by name, to its source root.
  *
  * The keyed form is what lets a rule classify modules instead of listing them: a name is
  * the thing a rule's failure message needs and the thing a classification is keyed on.

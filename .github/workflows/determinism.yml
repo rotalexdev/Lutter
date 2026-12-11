@@ -77,7 +77,7 @@ jobs:
         shell: bash
         run: |
           start=$(date +%s)
-          if gradle :engine:test-support:check :integration:generated-compile:check; then status=0; else status=$?; fi
+          if gradle :core:test-support:check :integration:generated-compile:check; then status=0; else status=$?; fi
           echo "determinism: os=$(uname -s) elapsed=$(( $(date +%s) - start ))s"
           exit $status
 

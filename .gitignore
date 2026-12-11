@@ -40,7 +40,7 @@ opencode.json
 #
 # The reasoning is not lost. A "why" belongs next to the code it explains,
 # where it cannot drift, so it lives in KDoc — see
-# `engine/model/.../value/CanonicalNumbers.kt` for the canonical-numerics
+# `core/model/.../value/CanonicalNumbers.kt` for the canonical-numerics
 # rationale as the worked example. PLAN.md stays committed because it is
 # the spec, not the process.
 odd/
