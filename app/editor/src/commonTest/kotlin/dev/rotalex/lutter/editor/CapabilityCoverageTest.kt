@@ -99,12 +99,12 @@ class CapabilityCoverageTest {
     }
 
     /**
-     * A document holding one node of [type] as the page root.
-     *
-     * The inspector reads the node and its spec and nothing else, so the smallest document that
-     * names the component is enough — and it needs no legal drop target, which is what lets this
-     * test ask about every component instead of only the ones the fixture page can host.
-     */
+ * A document holding one node of [type] as the page root.
+ *
+ * The inspector reads the node and its spec and nothing else, so the smallest document that
+ * names the component is enough — and it needs no legal drop target, which is what lets this
+ * test ask about every component instead of only the ones the fixture page can host.
+ */
     private fun documentWith(type: ComponentType): UiDocument = UiDocument(
         meta = DocumentMeta("Coverage"),
         app = AppSpec("com.example.coverage", HOME),

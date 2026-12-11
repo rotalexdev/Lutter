@@ -69,8 +69,7 @@ class PluginContainerRoundTripTest {
             val jarEntry = zip.getEntry("classes/jvm/${names.single()}")
             assertNotNull(jarEntry, "the manifest names ${names.single()} but the container does not carry it")
             val jarBytes = zip.getInputStream(jarEntry).readBytes()
-            // The payload is a jar of its own, so it is read as one rather than by looking for
-            // bytes: a container that stored the wrong file would pass a byte search and fail here.
+
             val payload = File.createTempFile("lutter-payload", ".jar").apply { writeBytes(jarBytes) }
             try {
                 ZipFile(payload).use { inner ->

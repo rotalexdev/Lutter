@@ -214,9 +214,6 @@ class UiDocumentTest {
         assertEquals(one.hashCode(), one.copy().hashCode())
         assertNotEquals(one, other, "two documents with different start pages compared equal")
 
-        // Rebuilt from the nodes in the opposite order. A document is comparable by value only
-        // because `nodes` is, and a `NodeTable` built by hand would be a second document with
-        // the same meaning.
         val rebuilt = one.copy(
             nodes = NodeTable.EMPTY.with(label).with(root),
         )

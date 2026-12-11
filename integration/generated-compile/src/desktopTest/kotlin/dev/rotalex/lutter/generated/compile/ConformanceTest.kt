@@ -278,9 +278,6 @@ class ConformanceTest {
             val generatedAfter = dumpSemantics()
             val generatedPixels = pixelBytes()
 
-            // 30sp against 12sp: the shadowed row is the taller one by a margin no rounding
-            // explains. Both rows are 30 and 12 because the theme said so, so a fixture that
-            // rendered Material's 14sp for the shadowed row would fail this on either side.
             assertTrue(runtimeRows.first > runtimeRows.second * 2f, "runtime heights $runtimeRows")
             assertTrue(generatedRows.first > generatedRows.second * 2f, "generated heights $generatedRows")
             assertEquals(runtimeRows, generatedRows, "the rows are not the same height on both paths")

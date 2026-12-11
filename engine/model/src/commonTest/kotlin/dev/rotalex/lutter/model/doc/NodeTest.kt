@@ -286,11 +286,6 @@ class NodeTest {
 
     @Test
     fun `props are written in the map's own order and this record does not sort them`() {
-        // §5.3 annotates this field *sorted by key when written*, and that promise has to be
-        // split in two, because the halves live in different places.
-        //
-        // What this record can deliver — and does, which is what the first assertion pins — is
-        // fidelity: the map's iteration order is written, unchanged. The generated serializer
 
         val node = Node(
             id = NodeId("n_title"),

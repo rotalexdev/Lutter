@@ -119,8 +119,7 @@ class ThirdPartyComponentTest {
             schema.components.all().size,
             "the pack has twenty-three components and the plugin added a twenty-fourth",
         )
-        // Side by side, not instead. A contribution that replaced the pack would satisfy the two
-        // lines above, and "registry-driven extensibility" is a claim about addition.
+
         assertEquals("Text", schema.components.require(TEXT).metadata.displayName)
     }
 
@@ -164,7 +163,6 @@ class ThirdPartyComponentTest {
             listOf(PluginRequirement(PluginId("lutter.builtins"), "1.0")),
             descriptor.dependsOn,
         )
-        // Nothing reads those four fields. §8.2's `Schema` carries a `contributors` list and the
 
     }
 
@@ -260,7 +258,6 @@ class ThirdPartyComponentTest {
 
     @Test
     fun `the plugin's spec survives the document overlay`() {
-        // `Analyzer` builds §8.4's `SchemaOverlay` whenever `document.components` is non-empty, and
 
         val document = buildDocument("ThirdPartyBadgeWithADeclaration") {
             component(
@@ -315,11 +312,7 @@ class ThirdPartyComponentTest {
 
     @Test
     fun `the generator refuses to start when the plugin's binding is missing`() {
-        // The codegen half of §4.5, and the reason the codegen section below can assume a
-        // generator exists at all. `KotlinGenerator.init` runs `CodegenCoverage.check`, which
-        // reads the binding off the registry entry; a `custom` binding naming an emitter nobody
-        // registered refuses construction for the same reason `UiRuntime` refuses a missing
-        // renderer, and names the type rather than throwing on the first document.
+
         val schema = Schema.build<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> {
             registerBuiltinSpecs()
             registerBuiltinModifiers()
@@ -340,10 +333,6 @@ class ThirdPartyComponentTest {
 
         assertTrue(failure.message?.contains(UNBOUND) == true, failure.message)
     }
-
-    // -----------------------------------------------------------------------------------------
-    // Codegen — §7.2's binding drives §16's emitter
-    // -----------------------------------------------------------------------------------------
 
     @Test
     fun `the generator emits the plugin's component from its binding alone`() {
@@ -406,10 +395,6 @@ class ThirdPartyComponentTest {
 
         assertEquals(document, decoded)
 
-        // Equality above is the strong claim; these two are what it is made of, and they say which
-        // part of the plugin survived. A codec that dropped unknown component types would still
-        // produce a document — `Value` is closed, `Node.type` is a string, and §5.4's D4 says a
-
         val badgeNode = decoded.nodes.require(NodeId(BADGE))
         assertEquals(badge, badgeNode.type)
 
@@ -443,26 +428,19 @@ class ThirdPartyComponentTest {
         val spec = StatusBadgeSpec.spec
         val content = assertNotNull(spec.slots.firstOrNull { it.name == StatusBadgeSpec.content })
 
-        // The two slot facts, read back as data. Five of the validation rows above are only
-        // meaningful while these hold, and a spec edited to match a broken expectation would
-        // otherwise take all of them with it.
         assertEquals(Cardinality.ExactlyOne, content.cardinality)
         assertEquals(ChildFilter.Only(setOf(StatusBadgeSpec.contentType)), content.accepts)
         assertEquals(listOf("label", "accent", "unread"), spec.properties.map { it.key.value })
         assertTrue(StatusBadgeSpec.label.required, "the required row needs it required")
     }
 
-    // -----------------------------------------------------------------------------------------
-    // Documents
-    // -----------------------------------------------------------------------------------------
-
     /**
-     * One page, one column, one plugin badge with its slot filled — the document every stage runs.
-     *
-     * [contentChildren] is a list of type-to-properties pairs rather than of text, because the
-     * filter row needs a child that takes no properties at all. `core.Spacer` is the only child
-     * type in the pack that refuses one, which is what makes it the one that proves the filter.
-     */
+ * One page, one column, one plugin badge with its slot filled — the document every stage runs.
+ *
+ * [contentChildren] is a list of type-to-properties pairs rather than of text, because the
+ * filter row needs a child that takes no properties at all. `core.Spacer` is the only child
+ * type in the pack that refuses one, which is what makes it the one that proves the filter.
+ */
     private fun badgeDocument(
         badgeProps: List<Pair<String, Value>> = DEFAULT_PROPS,
         badgeModifiers: Boolean = true,
@@ -471,13 +449,7 @@ class ThirdPartyComponentTest {
     ): UiDocument = buildDocument("ThirdPartyBadge") {
         page(name = "Home", route = "home", id = HOME) {
             node("core.Column") {
-                // The `slot` call is what puts the badge in the tree. `PageScope.node` records a
-                // top-level node and `NodeScope.node` returns an id; neither links one, and
-                // `StructuralPass.checkOrphans` walks from the page root through slot edges only.
-                // A badge no slot names is in the table and in no tree, which every row that
-                // analyzes this document then reads as `struct.orphan` and nothing else — pass 1
-                // is blocking, so passes 3 to 7 never run and the check each row is about is
-                // never reached.
+
                 val badgeNode: NodeId = node(StatusBadgeSpec.TYPE) {
                     for ((key, value) in badgeProps) prop(key, value)
                     if (badgeModifiers) {
@@ -497,20 +469,16 @@ class ThirdPartyComponentTest {
         }
     }
 
-    // -----------------------------------------------------------------------------------------
-    // Harness
-    // -----------------------------------------------------------------------------------------
-
     private fun analyze(document: UiDocument): AnalysisResult =
         Analyzer<ActionSpec, FunctionSpec, TypeSpec>(ThirdPartyEngine.schema()).analyze(document)
 
     /**
-     * Generation over the analyzed document, with the analysis asserted first.
-     *
-     * `generate` refuses an error-carrying document by echoing the incoming diagnostics back
-     * (`KotlinGenerator.generate`), so a validation regression here would read as a codegen
-     * failure. This check makes the stage that failed the first one to say so.
-     */
+ * Generation over the analyzed document, with the analysis asserted first.
+ *
+ * `generate` refuses an error-carrying document by echoing the incoming diagnostics back
+ * (`KotlinGenerator.generate`), so a validation regression here would read as a codegen
+ * failure. This check makes the stage that failed the first one to say so.
+ */
     private fun generate(document: UiDocument): CodegenResult {
         val analyzed = analyze(document)
         val resolved = assertNotNull(analyzed.resolved, "the document does not resolve: ${analyzed.diagnostics}")
@@ -536,7 +504,7 @@ class ThirdPartyComponentTest {
         const val BASE_PACKAGE: String = "com.example.app"
         const val SCREEN: String = "screens/HomeScreen.kt"
 
-        /** `registerBuiltinSpecs` registers thirty components; §7.5's MVP layout row, wave 2's leaves, wave 3's containers, its windows, its frame and its navigation family. */
+        /** `registerBuiltinSpecs` registers thirty components; MVP layout row, wave 2's leaves, wave 3's containers, its windows, its frame and its navigation family. */
         const val BUILTIN_COUNT: Int = 30
 
         val HOME: PageId = PageId("p_home")

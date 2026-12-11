@@ -114,7 +114,7 @@ private val Sheet = DarkScheme.surfaceContainer
 private val FrameEdge = DarkScheme.outline
 
 /**
- * Idealised reference prototypes of the Lutter Android editor (Phase 19+24), preserved as design
+ * Idealised reference prototypes of the Lutter Android editor, preserved as design
  * assets — the compact siblings of `lutter-editor-prototype-desktop.kt`. Not compiled by any module
  * (`docs/` is not a source set); render with:
  * `fast-compose render docs/assets/android/lutter-editor-prototype-android.kt -o docs/assets --density 2 --wait 0`.
@@ -125,7 +125,7 @@ private val FrameEdge = DarkScheme.outline
  * bar: a floating Design/Code icon toggle and icon buttons that raise the palette, inspector and
  * actions sheets over the canvas.
  *
- * Sync status (2026-12-09, Phase 27 audit): the editor screen's chrome (mode toggle,
+ * Sync status: the editor screen's chrome (mode toggle,
  * sheets, commands search) matches the shipped shell. Still target-only, not built: the
  * Projects hub, the new-project flow, recents, and the platform clipboard between windows.
  */
@@ -338,8 +338,7 @@ private fun CanvasArea(modifier: Modifier = Modifier) {
         modifier.fillMaxSize().background(Panel2).padding(20.dp),
         contentAlignment = Alignment.Center,
     ) {
-        // The card and its selection furniture share one wrapper sized to the card, so the
-        // outline hugs the greeting node wherever the sheet over the canvas pushes the card.
+
         Box(Modifier.size(300.dp, 430.dp).offset(y = 48.dp)) {
             Column(
                 Modifier

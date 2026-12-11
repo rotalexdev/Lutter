@@ -227,8 +227,6 @@ class ExprEmitterTest {
             listOf(param("a"), Expr.Binary(BinaryOp.Add, param("x"), param("y"))),
         )
 
-        // The parentheses around `x + y` are the price of not reading the pattern for a binding
-        // level: a `{0}` may be a receiver inside one, and only the pattern knows that.
         assertEquals("a ?: (x + y)", body(emit(call)))
     }
 
@@ -278,8 +276,7 @@ class ExprEmitterTest {
 
     @Test
     fun `the resolved targets beside a tree are never read as expressions`() {
-        // `refs` is a set of `RefTarget`, not of `Expr.Ref`. A tree that names nothing still
-        // emits, and a tree that names a state emits nothing else for having been checked.
+
         val checked = TypedExpr(
             Expr.Const(Value.Int32(1)),
             ExprType.Of(TypeRef.Int32),
@@ -291,8 +288,7 @@ class ExprEmitterTest {
 
     @Test
     fun `a state reference reads through whatever the caller bound`() {
-        // §12.1 makes the identifier the document's and §12.2 makes the receiver the strategy's,
-        // so the emitter holds neither: the read arrives whole, and this only asserts it is used.
+
         val screen = ExprEmitter(functions, StateRead { id -> KtExpr.Member(KtExpr.Name("state"), id.value) })
 
         assertEquals("state.s_count", body(screen.emit(checked(Expr.Ref(RefTarget.State(StateId("s_count")))))))
@@ -300,8 +296,7 @@ class ExprEmitterTest {
 
     @Test
     fun `a state reference no declaration carries is a bug rather than a document fault`() {
-        // Pass 5 refuses an unresolved `RefTarget.State` upstream as `expr.unresolved_ref`, so a
-        // null read means the binding table lost a declaration — never something a user wrote.
+
         val blind = ExprEmitter(functions, StateRead { null })
 
         val failure = assertFailsWith<CodegenBug> {
@@ -316,8 +311,7 @@ class ExprEmitterTest {
 
     @Test
     fun `an item reference spells the loop variable the frame bound`() {
-        // Pass 5 owns the frame check — an item read outside an iteration is `expr.unresolved_ref`
-        // upstream — so the emitter holds no refusal of its own and spells §11.1's identifier.
+
         assertEquals("row", body(emitter.emit(checked(Expr.Ref(RefTarget.Item("row"))))))
     }
 

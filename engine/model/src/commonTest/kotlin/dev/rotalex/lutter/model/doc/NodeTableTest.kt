@@ -166,8 +166,6 @@ class NodeTableTest {
 
     @Test
     fun `the body's id is the key, so a document that disagrees with itself loads by the body`() {
-        // The key is derived from `Node.id` and this is what that means. §5.3 makes the id the
-        // identity and the section that reports a wrong key is §17.1's, not this one, so a
 
         val text = """{"n_other":{"id":"n_a","type":"core.Column"}}"""
 

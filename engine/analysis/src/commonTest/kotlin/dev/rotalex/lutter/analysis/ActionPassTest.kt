@@ -271,9 +271,7 @@ class ActionPassTest {
 
     @Test
     fun `a host call carrying no argument list to a callee taking one reports arg invalid`() {
-        // Was asserted clean, and that was the hole: `args` is optional so a zero-parameter
-        // callee need not spell an empty list, which means absence has to be judged as the empty
-        // list it is. `submit` takes one argument, so omitting them is wrong here.
+
         val finding = findingOf(
             DiagnosticCodes.ActionArgInvalid,
             callingHost { handler(hostCall(submit = null)) },
@@ -289,10 +287,6 @@ class ActionPassTest {
 
         assertClean(document)
     }
-
-    // ---------------------------------------------------------------------------------
-    // `state.set`: arguments the spec declares as shapes
-    // ---------------------------------------------------------------------------------
 
     @Test
     fun `a write naming a state and a value it accepts reports nothing`() {
@@ -314,8 +308,7 @@ class ActionPassTest {
 
     @Test
     fun `a read of something other than a state reports arg invalid`() {
-        // A computed read is not enough: only `RefTarget.State` names one, and this is the read
-        // §11.2 introduces an event argument under.
+
         val finding = findingOf(
             DiagnosticCodes.ActionArgInvalid,
             fieldWith(listOf(count)) {
@@ -352,8 +345,7 @@ class ActionPassTest {
         val finding = findingOf(
             DiagnosticCodes.ActionArgInvalid,
             fieldWith(listOf(count)) {
-                // `value` is present so the unnamed key is the only finding: a required rule left
-                // out would report its own absence and the assertion could not tell them apart.
+
                 handler(
                     stateSet(
                         mapOf(
@@ -371,15 +363,10 @@ class ActionPassTest {
 
     @Test
     fun `a value argument read from state is evaluated rather than refused`() {
-        // The whole point of the second shape: `value` carries a `PropertyValue`, so an
-        // expression over the state it writes is what the check is asked about.
+
         val written = PropertyValue.Computed(incremented(count.id))
         assertClean(fieldWith(listOf(count)) { handler(write(count.id, written)) })
     }
-
-    // ---------------------------------------------------------------------------------
-    // action.state_not_writable
-    // ---------------------------------------------------------------------------------
 
     @Test
     fun `a write to a derived state reports state not writable`() {
@@ -393,7 +380,6 @@ class ActionPassTest {
 
     @Test
     fun `a write to a state the host produces reports state not writable`() {
-        // The generated property for §12.1's external row is a getter, so a write that reached the
 
         val streamed = count.copy(external = ExternalStateDecl("clock"))
         val finding = findingOf(

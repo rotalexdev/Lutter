@@ -80,11 +80,8 @@ class ComponentInstanceTest {
     fun `an instance expands to its declaration body with the instance's params bound`() {
         val expanded = assertNotNull(scope().expand(instance()))
 
-        // The body is the declaration's, not the call site's: §5.5 gives an instance no body of
-        // its own, which is why a `doc.*` type needs no renderer.
         assertEquals(column, expanded.root.type)
-        // And the label the body reads is the one the instance carried. A scope that forgot to
-        // bind would resolve `@label` against the page's params and throw over there instead.
+
         val heading = expanded.root.slots.getValue(children).single()
         assertEquals("Live", expanded.scope.props(heading)[text])
     }
@@ -138,9 +135,6 @@ class ComponentInstanceTest {
         val node = instance(modifiers = listOf(ResolvedModifier(padded, emptyMap())))
         val expanded = assertNotNull(scope(applier = applier).expand(node))
 
-        // §5.5 makes composition the whole of a document component, so an instance carries a
-        // modifier where a wrapping call would take one. It belongs on the body's root, because
-
         assertNotSame(Modifier, expanded.scope.modifierFor(expanded.root))
         val heading = expanded.root.slots.getValue(children).single()
         assertSame(Modifier, expanded.scope.modifierFor(heading))
@@ -149,7 +143,6 @@ class ComponentInstanceTest {
 
     @Test
     fun `a body reading a param the instance did not bind refuses rather than reading the page's`() {
-        // §5.5 makes a declaration's params its whole input surface. Without `InstanceScope` in
 
         val scope = InstanceScope(
             MapEvalScope(MapStateStore(), mapOf(labelName to Value.Str("page"))),

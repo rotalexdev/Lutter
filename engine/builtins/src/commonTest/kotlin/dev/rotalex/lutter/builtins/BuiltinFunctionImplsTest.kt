@@ -62,16 +62,14 @@ class BuiltinFunctionImplsTest {
 
     @Test
     fun `a case fold is the root locale and not the platform's`() {
-        // §10.6 rules locale-dependent text operations out, and this is the assertion that pins
-        // it: a Turkish-locale fold answers `İ` here and the root locale answers `I`.
+
         assertEquals(Value.Str("I"), call("str.uppercase", listOf(str("i"))))
         assertEquals(Value.Str("i"), call("str.lowercase", listOf(str("I"))))
     }
 
     @Test
     fun `a formatted number keeps the width the caller asked for`() {
-        // The case `canonicalText` cannot answer: at two decimals `1.2` is `1.20`, and the
-        // trailing zero is the difference between a price and a fraction.
+
         assertEquals(Value.Str("1.20"), format(1.2, 2))
         assertEquals(Value.Str("1.23"), format(1.234, 2))
         assertEquals(Value.Str("2"), format(1.5, 0))
@@ -82,8 +80,7 @@ class BuiltinFunctionImplsTest {
 
     @Test
     fun `a width outside the scale is clamped rather than refused`() {
-        // §10.6 makes functions total, so a decimal count no scaled integer can hold is an answer
-        // and not an exception. Both sides see the same clamp because both call one function.
+
         assertEquals(Value.Str(fixedDecimalText(1.5, 9)), format(1.5, 40))
         assertEquals(Value.Str("2"), format(1.5, -3))
     }
@@ -97,15 +94,13 @@ class BuiltinFunctionImplsTest {
 
     @Test
     fun `a magnitude too large to scale saturates rather than overflowing`() {
-        // §5.4 lets a runtime Float64 hold any finite double, so the scaled integer can be larger
-        // than a `Long`. Saturating is total and identical on both sides; throwing is neither.
+
         assertEquals(Value.Str("92233720368547758.07"), format(1e308, 2))
     }
 
     @Test
     fun `a float formats as the double it is`() {
-        // The signature is a union because §10.4 routes both floating types here, and widening a
-        // Float is exact — so the two document values take one path and one answer.
+
         assertEquals(Value.Str(fixedDecimalText(1.5, 3)), format(Value.Float32(1.5f), 3))
     }
 
@@ -127,7 +122,6 @@ class BuiltinFunctionImplsTest {
 
     @Test
     fun `an argument the signature does not declare is the two halves disagreeing`() {
-        // The other half of §10.6's totality row: a document that could not have got here at all
 
         val failure = assertFailsWith<IllegalStateException> { call("str.trim", listOf(Value.Int32(1))) }
 

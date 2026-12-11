@@ -62,26 +62,24 @@ class ThirdPartyRenderTest {
     @Test
     fun `the plugin's component draws its own label, its own count and its own slot`() {
         draw(badgeDocument()) { texts ->
-            // The whole ordered list rather than three "is this present" checks, because the order
-            // is half of what a renderer that ignored the slot would get wrong: a badge drawing
-            // nothing for `content` would still put every word it does draw in the right order.
+
             assertEquals(listOf("Inbox", "3", "body"), texts)
         }
     }
 
     /**
-     * The disagreement `ThirdPartyComponentTest` refuses to generate from.
-     *
-     * `md.typography.bodyLarge` carrying `TokenKind.Color` inside a property that declares
-     * `Token(Color)` analyses clean, and `LiteralPrinter` refuses it because the name's
-     * `md.<kind>.` segment is not the one the kind addresses. The runtime reads the *name*:
-     * `DefaultThemeHandle.textStyle` asks `materialRoleOf` for `"typography"` whatever the
-     * declared kind was, matches, and hands the renderer a real `TextStyle`.
-     *
-     * So one valid document renders here and is refused by the generator. That is §4.5's
-     * consistency guarantee failing for a property a plugin declared, and it is worth a test
-     * rather than a paragraph: a disagreement nobody renders is one nobody has noticed.
-     */
+ * The disagreement `ThirdPartyComponentTest` refuses to generate from.
+ *
+ * `md.typography.bodyLarge` carrying `TokenKind.Color` inside a property that declares
+ * `Token(Color)` analyses clean, and `LiteralPrinter` refuses it because the name's
+ * `md.<kind>.` segment is not the one the kind addresses. The runtime reads the *name*:
+ * `DefaultThemeHandle.textStyle` asks `materialRoleOf` for `"typography"` whatever the
+ * declared kind was, matches, and hands the renderer a real `TextStyle`.
+ *
+ * So one valid document renders here and is refused by the generator. That is
+ * consistency guarantee failing for a property a plugin declared, and it is worth a test
+ * rather than a paragraph: a disagreement nobody renders is one nobody has noticed.
+ */
     @Test
     fun `a token whose name its kind does not address still draws on the runtime`() {
         draw(badgeDocument(mismatchedAccent = true)) { texts ->
@@ -90,14 +88,14 @@ class ThirdPartyRenderTest {
     }
 
     /**
-     * The badge with a slot the document never filled.
-     *
-     * `ThirdPartyComponentTest` records that `ExactlyOne` is not enforced for a slot the node does
-     * not write. The rendering consequence is the half that matters: the renderer calls
-     * `RenderSlot` on a key pass 7 carries as an empty list, draws nothing for it, and reports
-     * nothing. A renderer that assumed the key was present — or a plugin that read the declaration
-     * as a guarantee — is what this catches.
-     */
+ * The badge with a slot the document never filled.
+ *
+ * `ThirdPartyComponentTest` records that `ExactlyOne` is not enforced for a slot the node does
+ * not write. The rendering consequence is the half that matters: the renderer calls
+ * `RenderSlot` on a key pass 7 carries as an empty list, draws nothing for it, and reports
+ * nothing. A renderer that assumed the key was present — or a plugin that read the declaration
+ * as a guarantee — is what this catches.
+ */
     @Test
     fun `the badge draws without a child when the document fills no slot`() {
         draw(badgeDocument(writeContentSlot = false)) { texts ->
@@ -105,19 +103,15 @@ class ThirdPartyRenderTest {
         }
     }
 
-    // -----------------------------------------------------------------------------------------
-    // Documents
-    // -----------------------------------------------------------------------------------------
-
     /**
-     * The fixture `ThirdPartyComponentTest` builds, at one node.
-     *
-     * Re-spelled rather than shared because the fixture there is private to it, and a fixture
-     * shared between a `commonTest` file and a `desktopTest` assertion is a second thing to move
-     * when the component's shape changes. What is *not* re-spelled is the claim: this is the same
-     * schema, the same analyzer and the same engine assembly, or the composition would be proving
-     * something about a different setup.
-     */
+ * The fixture `ThirdPartyComponentTest` builds, at one node.
+ *
+ * Re-spelled rather than shared because the fixture there is private to it, and a fixture
+ * shared between a `commonTest` file and a `desktopTest` assertion is a second thing to move
+ * when the component's shape changes. What is *not* re-spelled is the claim: this is the same
+ * schema, the same analyzer and the same engine assembly, or the composition would be proving
+ * something about a different setup.
+ */
     private fun badgeDocument(
         mismatchedAccent: Boolean = false,
         writeContentSlot: Boolean = true,

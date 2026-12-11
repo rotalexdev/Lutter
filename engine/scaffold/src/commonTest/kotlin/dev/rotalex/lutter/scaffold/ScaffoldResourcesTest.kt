@@ -132,11 +132,11 @@ class ScaffoldResourcesTest {
     }
 
     /**
-     * The base `values/` file carries the unqualified variant, not the locale-specific one.
-     *
-     * Locale directories are Phase 23's; writing `Hola` here would make the default environment
-     * answer Spanish and give localization two sources.
-     */
+ * The base `values/` file carries the unqualified variant, not the locale-specific one.
+ *
+ * Locale directories are; writing `Hola` here would make the default environment
+ * answer Spanish and give localization two sources.
+ */
     @Test
     fun `only the unqualified variant reaches the base file`() {
         val xml = stringsXml(

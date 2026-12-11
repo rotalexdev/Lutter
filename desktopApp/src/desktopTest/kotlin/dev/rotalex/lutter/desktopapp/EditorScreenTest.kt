@@ -155,8 +155,6 @@ class EditorScreenTest {
         waitForIdle()
         assertEquals(before + 1, session.document.nodes.size)
 
-        // The button, not the session: a frame that drew an undo that did nothing would pass a
-        // session-level test and fail the person.
         onNodeWithContentDescription("Undo").performClick()
         waitForIdle()
 
@@ -180,7 +178,6 @@ class EditorScreenTest {
 
         onNodeWithTag("inspector:text").performTextClearance()
         onNodeWithTag("inspector:text").performTextInput("\"Edited\"")
-        // The field commits on the keyboard's Done, which is one of the two ways out of it; the
 
         onNodeWithTag("inspector:text").performImeAction()
         waitForIdle()
@@ -343,8 +340,6 @@ class EditorScreenTest {
             LutterTheme { EditorShell(session, preview, BuiltinEngine.runtime(schema), save = null) }
         }
         waitForIdle()
-
-        // The pane takes the inspector's place, exactly as the code pane does: the canvas keeps
 
         onNodeWithTag("actions-toggle").performClick()
         waitForIdle()

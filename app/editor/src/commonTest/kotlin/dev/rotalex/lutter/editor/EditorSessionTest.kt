@@ -63,7 +63,6 @@ class EditorSessionTest {
         val session = session()
         val before = session.document
 
-        // ABSENT is not in the document, so the planner refuses the command it would produce.
         val result = session.setProperty(ABSENT, TEXT, "\"nowhere\"")
 
         assertIs<PropertyWrite.Refused>(result)
@@ -93,8 +92,6 @@ class EditorSessionTest {
             session.dispatch(Command.RemoveNode(ABSENT)),
         )
 
-        // A refusal is a fact about the command, not about the node that happens to be
-        // selected, so a selection the document still holds survives it untouched.
         assertEquals(EditorSelection.Node(LEAF), session.selection.value)
         assertNotNull(session.inspector())
     }
@@ -104,9 +101,6 @@ class EditorSessionTest {
         val session = session()
         session.select(EditorSelection.Node(ABSENT))
 
-        // Nothing is dispatched here: the reconciliation that follows a command also runs on a
-        // selection that never pointed at anything, and it is what keeps the inspector from
-        // having to guard against a stale id.
         session.dispatch(Command.RemoveNode(ABSENT))
 
         assertEquals(EditorSelection.None, session.selection.value)

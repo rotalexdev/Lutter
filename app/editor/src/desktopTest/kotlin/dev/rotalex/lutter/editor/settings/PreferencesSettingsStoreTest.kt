@@ -67,13 +67,13 @@ class PreferencesSettingsStoreTest {
     }
 
     /**
-     * The restart: a second store over the same file reads what the first one wrote.
-     *
-     * The first store's scope is cancelled and joined before the second is created, because
-     * DataStore permits one instance per file per process and releases the file when the scope
-     * that owns it completes. That is the same order a process restart gets from the operating
-     * system, made explicit.
-     */
+ * The restart: a second store over the same file reads what the first one wrote.
+ *
+ * The first store's scope is cancelled and joined before the second is created, because
+ * DataStore permits one instance per file per process and releases the file when the scope
+ * that owns it completes. That is the same order a process restart gets from the operating
+ * system, made explicit.
+ */
     @Test
 
     fun `the settings survive a restart`() = runBlocking<Unit> {

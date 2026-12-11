@@ -406,8 +406,6 @@ class KtPrinterTest {
             ),
         )
 
-        // Three symbols in three fields of one member property, through the class walk: a
-        // path collectSymbols does not reach is an import the emitted file needs and misses.
         assertEquals(
             """
             package com.example.app
@@ -505,8 +503,7 @@ class KtPrinterTest {
 
     @Test
     fun `a binary operator parenthesises a right operand that binds as loosely as itself`() {
-        // `a - (b - c)` and `(a - b) - c` are different trees, so the right operand of a
-        // left-associative operator asks for one level more than the left one does.
+
         val right = KtExpr.Binary(
             KtOp.Sub,
             KtExpr.Name("a"),
@@ -547,8 +544,7 @@ class KtPrinterTest {
 
     @Test
     fun `an equality template is parenthesised on the right of another equality`() {
-        // Left-associative, so only the right one needs parentheses: `a == null == b == null`
-        // is four operands and two of them are `null`, which is not what the tree says.
+
         val printed = KtPrinter().print(
             ktFile(drawn(KtExpr.Binary(KtOp.Eq, isNullOf("a"), isNullOf("b")))),
         )
@@ -558,10 +554,7 @@ class KtPrinterTest {
 
     @Test
     fun `an elvis template needs no parentheses under equality, comparison or conjunction`() {
-        // `?:` binds tighter than `==`, `<` and `&&`, so every one of them reads the elvis as its
-        // own left operand: `(a ?: b) == c` and `a ?: b == c` are the same tree, and only the
-        // bare text proves the ladder says so. `+` is the other side of the level, and its
-        // assertion is [an elvis template parenthesises under addition].
+
         val equality = KtPrinter().print(
             ktFile(drawn(KtExpr.Binary(KtOp.Eq, coalesceOf("a", "b"), KtExpr.Name("c")))),
         )
@@ -579,8 +572,7 @@ class KtPrinterTest {
 
     @Test
     fun `an elvis template parenthesises under addition`() {
-        // The other side of the level: `?:` is looser than `+`, so `a ?: b + c` is `a ?: (b + c)`
-        // and the parentheses are the only spelling of the tree the IR holds.
+
         val sum = KtPrinter().print(
             ktFile(drawn(KtExpr.Binary(KtOp.Add, coalesceOf("a", "b"), KtExpr.Name("c")))),
         )
@@ -602,7 +594,7 @@ class KtPrinterTest {
 
     @Test
     fun `a string template refuses an interpolation that spans lines`() {
-        // A literal cannot hold a newline, and §16.3 forbids reflowing one to make room.
+
         val expanded = KtExpr.Call(
             KtExpr.Name("row"),
             listOf(KtArg(null, KtExpr.Name("a")), KtArg(null, KtExpr.Name("b"))),
@@ -634,7 +626,6 @@ class KtPrinterTest {
 
     @Test
     fun `two type arguments separate with a comma and a space`() {
-        // §16.3's one-argument-per-line rule belongs to calls; a type argument list is short by
 
         val printed = KtPrinter().print(ktFile(property("ages", typeApplied("Map", "String", "Int"))))
 

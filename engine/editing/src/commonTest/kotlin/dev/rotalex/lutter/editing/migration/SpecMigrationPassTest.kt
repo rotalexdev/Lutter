@@ -139,20 +139,18 @@ class SpecMigrationPassTest {
     }
 
     /**
-     * The record is part of the undo, not a side effect of it.
-     *
-     * Worth a test of its own because it is the half an upgrade that only rewrote nodes would
-     * get right: every row above comes back and the document still claims `m3.Text` is at v3,
-     * which is a document that renders and is wrong, and which the next load then declines to
-     * migrate.
-     */
+ * The record is part of the undo, not a side effect of it.
+ *
+ * Worth a test of its own because it is the half an upgrade that only rewrote nodes would
+ * get right: every row above comes back and the document still claims `m3.Text` is at v3,
+ * which is a document that renders and is wrong, and which the next load then declines to
+ * migrate.
+ */
     @Test
     fun `the inverse moves the recorded version back as well as the rows`() {
         val inverse = SpecMigrationPass.plan(BEFORE, REGISTRY, TARGETS).inverse()
 
         assertEquals(
-            // Reversed, because `Patch.inverse` reverses the op list as well as each op — the
-            // two version ops do not see each other's effects, so this is the one place in the
 
             listOf(
                 PatchOp.SetComponentVersion(TEXT, old = 3, new = 1),
@@ -258,13 +256,13 @@ class SpecMigrationPassTest {
     }
 
     /**
-     * A document written against a newer contract than this engine ships is not downgraded.
-     *
-     * The refusal is the registry's and it is the right one: a migration is not a downgrade, and
-     * an engine that rewrote a v3 document back to v2 would produce a document its own runtime
-     * cannot read. The message has to say which direction, because "cannot migrate" without the
-     * two versions is a sentence nobody can act on.
-     */
+ * A document written against a newer contract than this engine ships is not downgraded.
+ *
+ * The refusal is the registry's and it is the right one: a migration is not a downgrade, and
+ * an engine that rewrote a v3 document back to v2 would produce a document its own runtime
+ * cannot read. The message has to say which direction, because "cannot migrate" without the
+ * two versions is a sentence nobody can act on.
+ */
     @Test
     fun `a document newer than the target throws rather than being downgraded`() {
         val ahead = document(LABEL, CHILDREN, mapOf(CARD to 2, COLUMN to 2, TEXT to 4))
@@ -320,23 +318,21 @@ class SpecMigrationPassTest {
         }
         val message = failure.message.orEmpty()
 
-        // The first `core.Column` row in `NodeTable.ids` order, which is the one the walk
-        // reached first and the one the message therefore names.
         assertTrue(message.contains(BETA.value), "the message does not name the node: $message")
         assertTrue(message.contains(COLUMN.value), "the message does not name the migration: $message")
         assertTrue(message.contains(TEXT.value), "the message does not name the type it became: $message")
     }
 
     /**
-     * The targets the rest of this file migrates to are the ones the registry reports.
-     *
-     * Without this the fixture asserts its own literals: `TARGETS` says `m3.Text` is at v3 and
-     * the tests would pass whether or not that is where the registry's own steps stop. Asserting
-     * `latest` here is what makes "the document ends up at the registry's latest" mean something.
-     *
-     * `core.Card` is the third case and the reason [TARGETS] can have a literal in it at all: a
-     * component with no steps has no `latest`, so there is nothing to read one from.
-     */
+ * The targets the rest of this file migrates to are the ones the registry reports.
+ *
+ * Without this the fixture asserts its own literals: `TARGETS` says `m3.Text` is at v3 and
+ * the tests would pass whether or not that is where the registry's own steps stop. Asserting
+ * `latest` here is what makes "the document ends up at the registry's latest" mean something.
+ *
+ * `core.Card` is the third case and the reason [TARGETS] can have a literal in it at all: a
+ * component with no steps has no `latest`, so there is nothing to read one from.
+ */
     @Test
     fun `the targets the fixture migrates to are the ones the registry reports`() {
         assertEquals(2, REGISTRY.latest(COLUMN), "core.Column's steps stop at v2")

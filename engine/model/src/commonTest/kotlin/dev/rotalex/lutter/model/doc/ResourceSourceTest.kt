@@ -58,10 +58,7 @@ class ResourceSourceTest {
 
     @Test
     fun `each arm names its own payload and no arm borrows another's field`() {
-        // The four payloads are deliberately *not* the same field: `path` is project-relative
-        // and `url` is absolute, and a document that wrote one where the other belongs would
-        // decode into a resource provider pointed at nothing. One field per arm keeps that a
-        // decode error instead of a runtime one.
+
         assertEquals(
             """{"type":"text","value":"Submit"}""",
             Json.encodeToString<ResourceSource>(ResourceSource.Text("Submit")),
@@ -96,10 +93,7 @@ class ResourceSourceTest {
 
     @Test
     fun `an arm reads back as the arm it was written as`() {
-        // The discriminator is what separates four `String`-payload objects that would
-        // otherwise be indistinguishable, so this asserts the *type* of the result and not
-        // only its field values. A decoder that picked `Text` for a `remote` fragment would
-        // satisfy a value-equality check and still point at the wrong thing.
+
         val remote = assertIs<ResourceSource.Remote>(
             Json.decodeFromString<ResourceSource>(
                 """{"type":"remote","url":"https://lutter.test/a.png"}""",
@@ -112,8 +106,6 @@ class ResourceSourceTest {
         )
         assertEquals("a/b.png", bundled.path)
 
-        // An empty payload is a real value, not a missing one: an empty string resource is a
-        // thing a document can legitimately say, and it must not be confused with an absent key.
         assertEquals(
             ResourceSource.Text(""),
             Json.decodeFromString<ResourceSource>("""{"type":"text","value":""}"""),
@@ -122,9 +114,7 @@ class ResourceSourceTest {
 
     @Test
     fun `a tag the union does not have is refused`() {
-        // The honest limit of D4 on this record. A *payload* the engine does not understand
-        // survives, because it is a string; an *arm* it does not have does not, because the
-        // union is closed and a fifth is a `FORMAT_VERSION` event.
+
         assertFailsWith<SerializationException> {
             Json.decodeFromString<ResourceSource>("""{"type":"generated","value":"x"}""")
         }
@@ -137,11 +127,11 @@ class ResourceSourceTest {
     }
 
     /**
-     * The discriminator, read out of encoded JSON rather than off the annotation.
-     *
-     * Parsing the text back is the point: reading the tag off the serializer descriptor would
-     * be reading the same declaration the test is supposed to be checking.
-     */
+ * The discriminator, read out of encoded JSON rather than off the annotation.
+ *
+ * Parsing the text back is the point: reading the tag off the serializer descriptor would
+ * be reading the same declaration the test is supposed to be checking.
+ */
     private fun discriminatorOf(text: String): String =
         Json.parseToJsonElement(text).jsonObject.getValue("type").jsonPrimitive.content
 }

@@ -120,14 +120,14 @@ private val OnDark = DarkScheme.onSurface
 private val Ink = DarkScheme.onPrimary
 
 /**
- * Idealised reference prototype of the Lutter desktop editor (Phase 19), preserved as a design
+ * Idealised reference prototype of the Lutter desktop editor, preserved as a design
  * asset. It is not compiled by any module — `docs/` is not a source set — and exists to be
  * rendered with fast-compose and compared against the real editor as each phase lands:
  * `fast-compose render docs/assets/windows/lutter-editor-prototype-windows.kt -o docs/assets --density 2 --wait 0`.
  * The phone on the canvas is the todo document the scaffold generates: its greeting is the
  * `r_greeting` string resource the selection outline names.
  *
- * Sync status (2026-12-09, Phase 27 audit): the top bar and the four inspector tabs now
+ * Sync status: the top bar and the four inspector tabs now
  * match the shipped shell. Still target-only, not built: the diagnostics drawer below,
  * document tabs, and the projects home / new-project flow in the Android sibling.
  */
@@ -200,10 +200,7 @@ private fun TopBar() {
         Spacer(Modifier.width(6.dp))
         Text("Saved", fontSize = 12.sp, color = Muted)
         Spacer(Modifier.width(18.dp))
-        // The real editor's action set (EditorTopBar): history first, then the three
-        // right-column toggles, the command list and settings. There is no Check/Run
-        // button in the shipped shell — preview follows the canvas, and the top bar
-        // never grows a button the registry does not back.
+
         UndoGlyph(tint = OnDark)
         Spacer(Modifier.width(12.dp))
         RedoGlyph(tint = Muted)
@@ -906,7 +903,7 @@ private fun DesktopTemplateCard(title: String, detail: String, selected: Boolean
 
 @Composable
 /**
- * The diagnostics drawer (Phase 27 target, not yet built): every finding the document
+ * The diagnostics drawer: every finding the document
  * carries, one row each. The generated-Kotlin half of the old bottom panel moved out when
  * the real shell made code a right-column tab beside the inspector; what remains here is
  * the part still ahead of the implementation.
@@ -920,7 +917,6 @@ private fun DiagnosticsDrawer() {
         DiagRow(Accent, "r_greeting", "resolves for locale en")
     }
 }
-
 
 @Composable
 private fun DiagRow(dot: Color, head: String, detail: String) {
