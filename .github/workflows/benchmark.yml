@@ -94,7 +94,7 @@ jobs:
           while [ $attempt -le $attempts ]; do
             pass_file="$RUNNER_TEMP/pass-$attempt.txt"
             if gradle -Plutter.benchmark="$mode" -Plutter.benchmarkPreviousFile="$PREVIOUS" \
-                 :engine:test-support:desktopTest \
+                 :core:test-support:desktopTest \
                  --tests "dev.rotalex.lutter.testsupport.benchmark.PerformanceHarnessTest" \
                  > "$pass_file" 2>&1; then pass_status=0; else pass_status=$?; fi
             echo "pass $attempt: exit=$pass_status"

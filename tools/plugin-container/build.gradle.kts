@@ -21,7 +21,7 @@ kotlin {
 
 dependencies {
 
-    implementation(project(":engine:model"))
+    implementation(project(":core:model"))
 
     implementation(rootLibs.kotlinx.serialization.json)
 

@@ -211,8 +211,8 @@ jobs:
       # the exact outcome the comment at the regenerate step is written to prevent.
       #
       # It also had a file check standing in for the real signal: `[ -f .../model.api ]` passed
-      # on that run, because `:engine:model` happened to be recorded before the build died in
-      # `:engine:codegen`. One module's dump says nothing about whether the set is complete.
+      # on that run, because `:core:model` happened to be recorded before the build died in
+      # `:core:codegen`. One module's dump says nothing about whether the set is complete.
       #
       # So there are two comments now, mutually exclusive, and the condition is `regenerate`'s
       # own outcome - the only thing that knows whether anything was produced.
@@ -337,7 +337,7 @@ jobs:
           name: smoke-screenshot
           path: |
             integration/generated-compile/build/screenshots/*.png
-            app/editor/build/screenshots/*.png
+            apps/editor/build/screenshots/*.png
           if-no-files-found: ignore
           retention-days: 14
 
@@ -451,12 +451,12 @@ jobs:
           for relative in settings.gradle.kts build.gradle.kts gradle.properties gradle/libs.versions.toml \
                           shared/build.gradle.kts shared/src/commonMain/kotlin/GeneratedApp.kt \
                           shared/src/commonMain/composeResources/drawable/hero.png \
-                          androidApp/build.gradle.kts androidApp/src/main/AndroidManifest.xml \
-                          androidApp/src/main/kotlin/com/example/sample/androidapp/MainActivity.kt \
-                          androidApp/src/main/assets/document.json \
-                          desktopApp/build.gradle.kts \
-                          desktopApp/src/main/kotlin/com/example/sample/desktopapp/Main.kt \
-                          desktopApp/src/main/resources/document.json; do
+                          apps/android/build.gradle.kts apps/android/src/main/AndroidManifest.xml \
+                          apps/android/src/main/kotlin/com/example/sample/androidapp/MainActivity.kt \
+                          apps/android/src/main/assets/document.json \
+                          apps/desktop/build.gradle.kts \
+                          apps/desktop/src/main/kotlin/com/example/sample/desktopapp/Main.kt \
+                          apps/desktop/src/main/resources/document.json; do
             if [ ! -f "$OUT/$relative" ]; then
               echo "::error::the scaffold did not write '$relative'"
               ls -R "$OUT" || true
@@ -474,4 +474,4 @@ jobs:
         shell: bash
         env:
           OUT: ${{ runner.temp }}/scaffolded
-        run: gradle -p "$OUT" :androidApp:assembleDebug :desktopApp:build --stacktrace
+        run: gradle -p "$OUT" :apps:android:assembleDebug :apps:desktop:build --stacktrace

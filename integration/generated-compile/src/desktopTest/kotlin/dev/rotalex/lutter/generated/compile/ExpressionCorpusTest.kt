@@ -103,7 +103,7 @@ import kotlin.test.assertTrue
  * A `dp` or `sp` in a template part is refusal, and it cannot be a row: a fixture that
  * carries a finding fails `FixtureValidationTest`, and `ConformanceTest.resolve` refuses an
  * errored document before it renders anything. The rule is asserted where it lives, at
- * `ExpressionPassTest` in `:engine:analysis`, and repeating it here would test analysis rather
+ * `ExpressionPassTest` in `:core:analysis`, and repeating it here would test analysis rather
  * than agreement.
  *
  * **Mixed integer widths.** `i32 + i64` is not a row because refuses it: an arithmetic row

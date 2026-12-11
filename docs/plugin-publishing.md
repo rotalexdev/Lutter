@@ -123,7 +123,7 @@ point of verifying rather than assuming: a malformed container cannot execute co
 built against a different API version produces a fact about versions rather than a `LinkageError`
 somewhere in the middle of rendering.
 
-The boundary that makes this possible is ADR-018's: **no `:engine:*` module reads a container or
+The boundary that makes this possible is ADR-018's: **no `:core:*` module reads a container or
 names a `ClassLoader`**. The reader lives in `:tools:plugin-container`, which depends only on the
 model, and the host that owns a JVM opens the classloader. A schema, a document and a generator
 stay plain data and plain functions.

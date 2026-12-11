@@ -125,11 +125,11 @@ the factory learned to stamp it, and the tests proved all three agree.
 
 | Plain-language name | Where it is      | What it is                          |
 |---------------------|------------------|-------------------------------------|
-| The recipe format   | `engine/model`   | What a description may say          |
-| The vocabulary      | `engine/schema`  | Every building block and its rules  |
-| The checker         | `engine/analysis`| Finds mistakes before building      |
-| The workshop        | `engine/runtime` | Builds screens live, from the recipe|
-| The factory         | `engine/codegen` | Writes real app code from the recipe|
+| The recipe format   | `core/model`   | What a description may say          |
+| The vocabulary      | `core/schema`  | Every building block and its rules  |
+| The checker         | `core/analysis`| Finds mistakes before building      |
+| The workshop        | `core/runtime` | Builds screens live, from the recipe|
+| The factory         | `core/codegen` | Writes real app code from the recipe|
 | The toolkit         | `tools/cli`      | The command that does it all (`lutter`)|
 
 If you read nothing else: **Lutter means a screen you can describe, check, and build —

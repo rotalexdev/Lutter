@@ -79,7 +79,7 @@ Add a dedicated acyclicity check over the **component declaration graph**: for e
 No change to `ComponentDecl`, `SlotOutlet`, or the overlay mechanism (§5.7, §8.4). This is a pure addition to the validation pipeline; documents without instantiation cycles are unaffected.
 
 #### Impacted modules
-`:engine:analysis` (new pass or `ReferencePass` extension; add `component.cycle` to the diagnostic catalog, `pass/` directory per §33.5).
+`:core:analysis` (new pass or `ReferencePass` extension; add `component.cycle` to the diagnostic catalog, `pass/` directory per §33.5).
 
 #### Migration required
 None (new validation rule; no document format change).
@@ -93,7 +93,7 @@ Must run after `ReferencePass` establishes that every `doc.<id>` reference resol
 ### D2 — Derived-state dependency cycles are undetected
 
 #### Change
-Add the same cycle check for `StateDecl.derived: Expr` dependencies: build a graph where each derived `StateId` has edges to every other `StateId` its `derived` expression references (via `RefTarget.State`), and reject cycles with diagnostic code `state.derived_cycle`. Implement this and D1 as **one shared, reusable utility** — e.g. `GraphCycleCheck<N>(nodes, edges): List<N>` in `:engine:analysis` — invoked by both the component-graph check and the derived-state check, rather than two independent implementations.
+Add the same cycle check for `StateDecl.derived: Expr` dependencies: build a graph where each derived `StateId` has edges to every other `StateId` its `derived` expression references (via `RefTarget.State`), and reject cycles with diagnostic code `state.derived_cycle`. Implement this and D1 as **one shared, reusable utility** — e.g. `GraphCycleCheck<N>(nodes, edges): List<N>` in `:core:analysis` — invoked by both the component-graph check and the derived-state check, rather than two independent implementations.
 
 #### Reason
 This is structurally the same defect as D1: a `derived` expression that (directly or transitively) references itself type-checks fine per-edge in `ExpressionPass` (§17.1, pass 5) but causes unbounded recursion at evaluation time in the interpreter, and in generated code becomes a Kotlin property getter that compiles but stack-overflows the first time it's read (`val doubled: Int get() = count * 2` — if `count` were itself derived from `doubled`, this compiles and crashes identically to D1). Finding two independent instances of the same missing-invariant class in one review is a strong signal that the *general* capability ("detect cycles in a reference graph") is the actual missing piece, not two unrelated point fixes — hence the shared-utility recommendation.
@@ -102,7 +102,7 @@ This is structurally the same defect as D1: a `derived` expression that (directl
 No change to `StateDecl`, `Expr`, or the evaluator (§10, §12). Pure validation addition.
 
 #### Impacted modules
-`:engine:analysis` (new shared `GraphCycleCheck` utility + its two call sites in `ExpressionPass`/a new pass; new diagnostic code).
+`:core:analysis` (new shared `GraphCycleCheck` utility + its two call sites in `ExpressionPass`/a new pass; new diagnostic code).
 
 #### Migration required
 None.
@@ -130,7 +130,7 @@ Must run after `ExpressionPass` resolves every `Expr.Ref(RefTarget.State(...))` 
 ### R1 — No cross-check that Runtime and Codegen share the same Schema
 
 #### Change
-Add `Schema.fingerprint: String` — a stable hash computed once at `Schema.build{}` time over the sorted list of `(ComponentType, version)`, `(ModifierType)`, `(ActionId)`, `(FunctionId)`, `(TypeId)` entries. Introduce a thin, optional facade (e.g. `EngineSession(schema: Schema)`, `@EngineInternalApi`, living in `:engine:schema` or a new tiny coordination point) that any consumer needing **both** a runtime and a codegen path in the same process (the eventual visual editor, primarily) is encouraged to go through, so that `UiRuntime` and `KotlinGenerator` are constructed from the literal same `Schema` value by construction rather than by caller discipline. At minimum, document this as a hard rule with a runtime-checkable assertion: if an `EngineSession`-style facade is not adopted immediately, add a debug-mode check (`require(runtime.schemaFingerprint == generator.schemaFingerprint)`) usable by integration tests.
+Add `Schema.fingerprint: String` — a stable hash computed once at `Schema.build{}` time over the sorted list of `(ComponentType, version)`, `(ModifierType)`, `(ActionId)`, `(FunctionId)`, `(TypeId)` entries. Introduce a thin, optional facade (e.g. `EngineSession(schema: Schema)`, `@EngineInternalApi`, living in `:core:schema` or a new tiny coordination point) that any consumer needing **both** a runtime and a codegen path in the same process (the eventual visual editor, primarily) is encouraged to go through, so that `UiRuntime` and `KotlinGenerator` are constructed from the literal same `Schema` value by construction rather than by caller discipline. At minimum, document this as a hard rule with a runtime-checkable assertion: if an `EngineSession`-style facade is not adopted immediately, add a debug-mode check (`require(runtime.schemaFingerprint == generator.schemaFingerprint)`) usable by integration tests.
 
 #### Reason
 §4.5 states "the runtime and generator must consume the same authoritative model" and ADR-015 formalizes `ResolvedDocument` as the shared input — but `ResolvedDocument` is produced by `Analyzer(schema)`, and `UiRuntime` is independently constructed with its *own* `schema` argument (§15.2: `UiRuntime(renderers, modifiers, implementations, schema)`). The facade example in §24.2 happens to reuse one `schema` value for both paths, which is correct, but that is a usage convention shown in an example, not a contract enforced by any type or runtime check. In a long-lived process (the main place this risk materializes: a future editor or a long-running server), it is entirely possible for `Analyzer`'s schema to be built from a different pack-installation call site than `UiRuntime`'s schema (e.g., one omits a late-added plugin, or installs a different version of `Material3Pack`) without any error — `RuntimeCoverage.check()` and `CodegenCoverage.check()` each independently pass (each schema is internally coverage-complete), so nothing catches the *mismatch between the two*. This directly undermines the single most important architectural guarantee in the whole plan (G1, §4.5) through a hole that is pure accident-of-call-site, not a deliberate design choice — exactly the kind of "registry lifecycle / cross-module consistency" problem the review was asked to find.
@@ -139,7 +139,7 @@ Add `Schema.fingerprint: String` — a stable hash computed once at `Schema.buil
 `Schema`, `SchemaBuilder`, `UiRuntime`, `Analyzer`, `KotlinGenerator` keep their existing constructors and semantics. `fingerprint` is an additive field; nothing currently reading `Schema` is affected.
 
 #### Impacted modules
-`:engine:schema` (`Schema.kt`: add `fingerprint`), optionally a new small coordination type (`EngineSession.kt`, `:engine:schema` or a new minimal module-free top-level file — **not** a new Gradle module; this does not warrant one), `:engine:test-support` (an integration test asserting `UiRuntime.schemaFingerprint == KotlinGenerator`'s schema fingerprint for every conformance fixture's construction path, §28.4).
+`:core:schema` (`Schema.kt`: add `fingerprint`), optionally a new small coordination type (`EngineSession.kt`, `:core:schema` or a new minimal module-free top-level file — **not** a new Gradle module; this does not warrant one), `:core:test-support` (an integration test asserting `UiRuntime.schemaFingerprint == KotlinGenerator`'s schema fingerprint for every conformance fixture's construction path, §28.4).
 
 #### Migration required
 None.
@@ -168,7 +168,7 @@ Generated `theme/AppTheme.kt` should expose `@Composable fun AppTheme(darkTheme:
 No model or analysis change — this only refines what `ThemeEmitter` (§33.7) emits.
 
 #### Impacted modules
-`:engine:codegen` (`emit/ThemeEmitter.kt`).
+`:core:codegen` (`emit/ThemeEmitter.kt`).
 
 #### Migration required
 None (codegen output change, covered by updating the relevant golden fixture).
@@ -201,7 +201,7 @@ Introduce a `ReservedCodegenNames` set, parameterized by the active `NavigationS
 No change to `NamingPolicy`'s existing library/user collision rules (§16.4, first bullet). This is an additive check layered on top.
 
 #### Impacted modules
-`:engine:codegen` (`naming/NamingPolicy.kt`, new `ReservedCodegenNames` keyed by `CodegenOptions`), `:engine:analysis` (`FeasibilityPass`, new diagnostic code `name.reserved` in the catalog, §17.3).
+`:core:codegen` (`naming/NamingPolicy.kt`, new `ReservedCodegenNames` keyed by `CodegenOptions`), `:core:analysis` (`FeasibilityPass`, new diagnostic code `name.reserved` in the catalog, §17.3).
 
 #### Migration required
 None.
@@ -224,7 +224,7 @@ Clarify explicitly in §17.1/§17.3 (`NamingPass`) that uniqueness of `Page.name
 This is a clarification, not a behavior change, assuming per-kind scoping was the intent (which the file-layout design strongly implies).
 
 #### Impacted modules
-`:engine:analysis` (`pass/NamingPass.kt` — documentation/implementation clarity only), `:engine:codegen` (one new golden fixture).
+`:core:analysis` (`pass/NamingPass.kt` — documentation/implementation clarity only), `:core:codegen` (one new golden fixture).
 
 #### Migration required
 None.
@@ -257,16 +257,16 @@ public fun <R> transaction(label: String, block: TransactionScope.() -> R): Tran
 All `Command`s issued inside one `transaction {}` block are planned and validated as a batch; if any one is rejected, **none** are applied and the whole transaction returns `RolledBack` — never a partially-applied state and never a thrown exception for an ordinary (expected) rejection.
 
 #### Reason
-§25.2's current signature (`fun <R> transaction(label: String, block: TransactionScope.() -> R): R`) does not say what happens when a command partway through the block is illegal (e.g., an `InsertNode` into a slot that turns out not to accept the given component type). Editors will routinely build compound operations this way (e.g., "wrap in Card" = insert wrapper + move original + set one default property, or "paste" = insert N nodes + remap M references) — if a later step in such a sequence can fail, leaving the first N steps applied and silently "committed" to history is a correctness hazard for undo/redo (the user undoes once, expecting to undo "paste," but only undoes the last of several partially-applied ops, or worse, never gets a chance to undo a never-rejected-but-garbled state). Atomic, all-or-nothing transactions are the standard, expected semantics for this kind of API and cost nothing to specify now, before `:engine:editing` (Phase 9) is implemented.
+§25.2's current signature (`fun <R> transaction(label: String, block: TransactionScope.() -> R): R`) does not say what happens when a command partway through the block is illegal (e.g., an `InsertNode` into a slot that turns out not to accept the given component type). Editors will routinely build compound operations this way (e.g., "wrap in Card" = insert wrapper + move original + set one default property, or "paste" = insert N nodes + remap M references) — if a later step in such a sequence can fail, leaving the first N steps applied and silently "committed" to history is a correctness hazard for undo/redo (the user undoes once, expecting to undo "paste," but only undoes the last of several partially-applied ops, or worse, never gets a chance to undo a never-rejected-but-garbled state). Atomic, all-or-nothing transactions are the standard, expected semantics for this kind of API and cost nothing to specify now, before `:core:editing` (Phase 9) is implemented.
 
 #### Existing behavior preserved
 `Command`, `Patch`, `PatchOp`, `History`'s merge-by-`mergeKey` behavior (§26.2–§26.3) are unchanged. Single-command `dispatch()` (`CommandResult = Ok(patch) | Rejected(reasons)`, §25.2) is unaffected — this refinement is scoped to the multi-command `transaction {}` path only.
 
 #### Impacted modules
-`:engine:editing` (`DocumentController.kt`, new `TransactionResult` type).
+`:core:editing` (`DocumentController.kt`, new `TransactionResult` type).
 
 #### Migration required
-None — `:engine:editing` is Phase 9, not yet implemented per the phase plan.
+None — `:core:editing` is Phase 9, not yet implemented per the phase plan.
 
 #### Risk
 Low. The only behavior change versus an unspecified baseline is that failures now roll back instead of leaving an undefined partial state — this is a strict improvement in predictability.
@@ -326,7 +326,7 @@ Every other field on `DiagnosticLocation` (`nodeId`, `property`, `modifierIndex`
 `DiagnosticLocation`'s other fields and `Diagnostic`'s overall shape are unchanged; `path` can remain as a true last-resort fallback for genuinely unanticipated cases.
 
 #### Impacted modules
-`:engine:analysis` (`diagnostic/DiagnosticLocation.kt`, `pass/ActionPass.kt`).
+`:core:analysis` (`diagnostic/DiagnosticLocation.kt`, `pass/ActionPass.kt`).
 
 #### Migration required
 None (`Diagnostic` is not a persisted document type).
@@ -355,7 +355,7 @@ Add a short, explicit specification to `FunctionSpec`'s type-signature model (§
 No change to the MVP function set (§10.2's seed list) or to ADR-008's closed-AST philosophy — this only pins down a mechanism already implied by existing specs.
 
 #### Impacted modules
-`:engine:analysis` (`typing/TypeChecker.kt`), `:engine:schema` (`function/FunctionSpec.kt` — add `TypeVar.Element` to `TypeSig`'s sealed hierarchy).
+`:core:analysis` (`typing/TypeChecker.kt`), `:core:schema` (`function/FunctionSpec.kt` — add `TypeVar.Element` to `TypeSig`'s sealed hierarchy).
 
 #### Migration required
 None.
@@ -413,7 +413,7 @@ Clarify explicitly, in §12.1's state-scope table, that `Persistence` governs **
 This confirms and sharpens the reading already implied by the existing sentence; it does not propose a new mechanism.
 
 #### Impacted modules
-Documentation only (§12.1); if Phase 6's implementation (`:engine:runtime`, `SnapshotStateStore`/`PageStateHost`, §33.8) had been built against the opposite (gated) reading, this would need a one-line code change to make `rememberSaveable` usage type-driven rather than `Persistence`-driven — flagged here precisely so that choice is made deliberately during Phase 6, not accidentally.
+Documentation only (§12.1); if Phase 6's implementation (`:core:runtime`, `SnapshotStateStore`/`PageStateHost`, §33.8) had been built against the opposite (gated) reading, this would need a one-line code change to make `rememberSaveable` usage type-driven rather than `Persistence`-driven — flagged here precisely so that choice is made deliberately during Phase 6, not accidentally.
 
 #### Migration required
 None (state representation is runtime/codegen behavior, not a persisted document field).
@@ -448,7 +448,7 @@ The current MVP modifier set (§31.2: `fillMaxSize, fillMaxWidth, fillMaxHeight,
 No new mechanism. Fits the existing `ModifierSpec`/`CodegenBinding` shape exactly as every other modifier in §31.2 does.
 
 #### Impacted modules
-`:engine:builtins` (`modifiers/LayoutModifiers.kt`, §33.9), `:engine:builtins-compose` (one new modifier applier), `:engine:codegen` (one new `ModifierEmit` entry — purely data, no new emitter code path).
+`:core:builtins` (`modifiers/LayoutModifiers.kt`, §33.9), `:core:builtins-compose` (one new modifier applier), `:core:codegen` (one new `ModifierEmit` entry — purely data, no new emitter code path).
 
 #### Migration required
 None.
@@ -501,13 +501,13 @@ public sealed interface DecodeFailureReason {
 `Success`'s fields are exactly what §18.3 already describes; this is additive (naming the failure side that was already implied by `UnsupportedFutureVersion` being mentioned) rather than a redesign of the success path.
 
 #### Impacted modules
-`:engine:serialization` (`DocumentCodec.kt`, `JsonDocumentCodec.kt`), `:tools:cli` (`commands/ValidateCommand.kt`/`MigrateCommand.kt` — update to pattern-match the new sealed result instead of catching exceptions).
+`:core:serialization` (`DocumentCodec.kt`, `JsonDocumentCodec.kt`), `:tools:cli` (`commands/ValidateCommand.kt`/`MigrateCommand.kt` — update to pattern-match the new sealed result instead of catching exceptions).
 
 #### Migration required
 None (this is an in-memory API shape, not a document format change).
 
 #### Risk
-Low. This is an API-surface clarification made before `:engine:serialization` is implemented (Phase 3, §32) — cheapest possible time to fix.
+Low. This is an API-surface clarification made before `:core:serialization` is implemented (Phase 3, §32) — cheapest possible time to fix.
 
 #### Implementation constraint
 Each `DecodeFailureReason` case needs at least one test fixture (truncated JSON, valid-JSON-wrong-shape, future `schemaVersion`, a migration that throws) exercising the corresponding branch — add these to the existing migration test suite (§19.5, §28.1).
@@ -530,10 +530,10 @@ Since the *only* two targets are `android()` and `jvm("desktop")` — both of wh
 `DocumentStorage`'s public interface (§18.3) is unchanged — this only changes the *implementation* source set and its dependency, not any public API. `expect/actual` is not needed for this concern at all once both targets are JVM-based (the existing `expect/actual` allow-list, §21.3, keeps its other entries — back-press handling, default font resolution, benchmark clocks — untouched).
 
 #### Impacted modules
-`:engine:serialization` (`storage/DocumentStorage.kt` interface unchanged; `FileDocumentStorage.kt` implementation moves from a `nonWebMain` source set to a shared `jvmCommon` source set, §33.3), `build-logic` (`lutter.kmp.library` — add the `jvmCommon` intermediate source set wiring), version catalog (remove `kotlinx-io` if it has no other use in the project).
+`:core:serialization` (`storage/DocumentStorage.kt` interface unchanged; `FileDocumentStorage.kt` implementation moves from a `nonWebMain` source set to a shared `jvmCommon` source set, §33.3), `build-logic` (`lutter.kmp.library` — add the `jvmCommon` intermediate source set wiring), version catalog (remove `kotlinx-io` if it has no other use in the project).
 
 #### Migration required
-None if Phase 3 has not yet been implemented (the normal case per the phase plan, §32). **If `:engine:serialization`'s file storage has already been implemented against `kotlinx-io`/`nonWebMain`,** this becomes optional cleanup rather than a required change — the existing implementation continues to work correctly on both Android and Desktop/JVM (`kotlinx-io` runs fine on the JVM); do not force a rewrite of working, tested code purely for this simplification.
+None if Phase 3 has not yet been implemented (the normal case per the phase plan, §32). **If `:core:serialization`'s file storage has already been implemented against `kotlinx-io`/`nonWebMain`,** this becomes optional cleanup rather than a required change — the existing implementation continues to work correctly on both Android and Desktop/JVM (`kotlinx-io` runs fine on the JVM); do not force a rewrite of working, tested code purely for this simplification.
 
 #### Risk
 Low either way: adopting it pre-implementation is strictly simpler; declining it post-implementation costs nothing but one unnecessary dependency.
@@ -576,7 +576,7 @@ If adopted, confirm the KMP Gradle DSL pattern for a custom intermediate source 
 | A document containing a derived-state dependency cycle is rejected with `state.derived_cycle` | D2 | Unit (analysis), same pattern as above |
 | A document using a reserved codegen infrastructure name (e.g. a `DataModel` named `Route`) is rejected with `name.reserved` before codegen runs | G1 | Unit (analysis/codegen feasibility) |
 | A `Page` and a `ComponentDecl` sharing a simple name generate and compile without ambiguity | G2 | Golden + conformance (existing §28.2/§28.4 machinery, one new fixture) |
-| `transaction {}` is atomic: for any sequence of commands containing at least one illegal command, the document is unchanged after the transaction returns `RolledBack` | M1 | Property-based (`:engine:editing`, same style as the existing patch/inverse property test, §28.1) |
+| `transaction {}` is atomic: for any sequence of commands containing at least one illegal command, the document is unchanged after the transaction returns `RolledBack` | M1 | Property-based (`:core:editing`, same style as the existing patch/inverse property test, §28.1) |
 | `DocumentCodec.decode` never throws for malformed/truncated/non-envelope/future-version input; it always returns a `DecodeResult` | SR1 | Unit (serialization), fuzz-style: feed random byte garbage and assert no exception escapes, only `Failure` results |
 | `UiRuntime` and `KotlinGenerator` constructed for the same conformance fixture always share an equal `Schema.fingerprint` | R1 | Integration (`:integration:generated-compile`, alongside the existing conformance suite, §28.4) |
 
@@ -615,7 +615,7 @@ None.
 
 ## 22. Dependency Hygiene
 
-§23's dependency matrix and forbidden-dependency list (§23.3) plus Konsist/module-graph enforcement (§23.4) are exactly right and require no change. The one dependency-hygiene-flavored finding from this review — that `Analyzer`'s schema and `UiRuntime`'s schema can diverge *by convention rather than by enforced contract* (R1, §5 above) — is a parity/consistency issue, not a module-graph violation (both already depend on `:engine:schema` correctly; the gap is a missing *runtime value* check, not a missing or cyclic *module* dependency), so it is detailed in §5/§6 rather than here, to avoid double-counting it as two different kinds of problem. No other dependency-hygiene issues were found; AD1 (§17 above) *removes* a dependency (`kotlinx-io`) rather than adding one, which is a net hygiene improvement in the same direction §23 already pushes.
+§23's dependency matrix and forbidden-dependency list (§23.3) plus Konsist/module-graph enforcement (§23.4) are exactly right and require no change. The one dependency-hygiene-flavored finding from this review — that `Analyzer`'s schema and `UiRuntime`'s schema can diverge *by convention rather than by enforced contract* (R1, §5 above) — is a parity/consistency issue, not a module-graph violation (both already depend on `:core:schema` correctly; the gap is a missing *runtime value* check, not a missing or cyclic *module* dependency), so it is detailed in §5/§6 rather than here, to avoid double-counting it as two different kinds of problem. No other dependency-hygiene issues were found; AD1 (§17 above) *removes* a dependency (`kotlinx-io`) rather than adding one, which is a net hygiene improvement in the same direction §23 already pushes.
 
 ---
 
@@ -664,7 +664,7 @@ All items are positioned relative to the **existing, unchanged** phase plan (§3
 
 1. **Before Phase 0 starts:** C1 (drop iOS/wasmJs targets) — this changes what Phase 0's convention plugin sets up, so it must land first.
 2. **During Phase 2 (Schema):** R1's `Schema.fingerprint` field — cheap to add while `Schema.kt` is first being written.
-3. **During Phase 3 (Serialization):** SR1 (`DecodeResult` as sealed success/failure) and, where applicable, AD1 (shared-JVM file storage) — both are foundational to how `:engine:serialization`'s public surface looks from day one.
+3. **During Phase 3 (Serialization):** SR1 (`DecodeResult` as sealed success/failure) and, where applicable, AD1 (shared-JVM file storage) — both are foundational to how `:core:serialization`'s public surface looks from day one.
 4. **During Phase 4 (Analysis + walking skeleton):** G2 (per-kind naming scope + fixture) — cheap to settle while `NamingPass` is first written; R1's cross-check wiring into the conformance harness (§28.4) belongs here too, since Phase 4 is where the conformance harness is first stood up.
 5. **During Phase 5 (Component wave 1):** L1 (scroll modifiers) — add alongside the rest of the wave-1 modifier set.
 6. **During Phase 6 (Expressions and state):** D2 (derived-state cycle check, introducing the shared `GraphCycleCheck` utility), E1 (element-type-variable spec), S1 (Persistence/rotation clarification).
@@ -680,10 +680,10 @@ All items are positioned relative to the **existing, unchanged** phase plan (§3
 1. `PLAN.md` remains authoritative; this document is a patch set against it, not a replacement.
 2. No architectural rewrite without a demonstrated defect — every item above is additive or clarifying, not a redesign.
 3. **Android and Desktop/JVM are the only supported build targets.** No Gradle target, CI job, or abstraction exists solely to anticipate iOS/wasm/JS; purity that protects future portability is enforced statically (Konsist), not by live cross-compilation.
-4. The domain model (`:engine:model`, `:engine:schema`, `:engine:serialization`, `:engine:interpreter`, `:engine:analysis`, `:engine:editing`, `:engine:codegen`, `:engine:builtins`) remains Compose-independent, with zero exceptions.
+4. The domain model (`:core:model`, `:core:schema`, `:core:serialization`, `:core:interpreter`, `:core:analysis`, `:core:editing`, `:core:codegen`, `:core:builtins`) remains Compose-independent, with zero exceptions.
 5. Runtime and code generation consume the same `ResolvedDocument`, built from the same `Schema` instance — the latter is now a checkable invariant (`Schema.fingerprint`), not just a convention.
 6. Registries are deterministic, immutable after `Schema.build{}`, and never silently overridden; "override" means "register a new type under a new namespace," never "redefine an existing one."
-7. Every static reference graph the model allows (node parent/child, component-declaration instantiation, derived-state dependencies, and any future graph introduced by a later phase) must have an explicit acyclicity check in `:engine:analysis` before `ResolutionPass` runs. A new kind of reference in a future phase is not considered validated until its cycle behavior (if any) has been decided and, if cycles are structurally possible, checked.
+7. Every static reference graph the model allows (node parent/child, component-declaration instantiation, derived-state dependencies, and any future graph introduced by a later phase) must have an explicit acyclicity check in `:core:analysis` before `ResolutionPass` runs. A new kind of reference in a future phase is not considered validated until its cycle behavior (if any) has been decided and, if cycles are structurally possible, checked.
 8. Serialization is versioned, and `DocumentCodec.decode` never throws for bad input data — every decode outcome, including corruption, is a structured, catchable result.
 9. Generated code is deterministic, and no engine-generated infrastructure identifier may silently collide with a document-declared name — reserved names are validated, not discovered at compile time.
 10. Editor mutations go through `DocumentController`/`Command` only; multi-command `transaction {}` blocks are atomic — no partially-applied transaction is ever observable or enters history.

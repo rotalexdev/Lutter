@@ -76,7 +76,7 @@ val spec: ComponentSpec = componentSpec(ComponentType(TYPE), version = 1) {
   Kotlin calls your component: which package/class, which properties become arguments, how
   slots map (a lone property shortens to a positional argument with `Positional.WhenSole`).
   Binding variants and their generator dispatch live in
-  `engine/schema/src/commonMain/kotlin/dev/rotalex/lutter/schema/component/CodegenBinding.kt`.
+  `core/schema/src/commonMain/kotlin/dev/rotalex/lutter/schema/component/CodegenBinding.kt`.
 - **Child filters may name engine components.** `ChildFilter.Only(setOf(ComponentType("m3.Text")))`
   is compared against the shared component registry, so your filter and the engine agree
   about what matches — you never re-declare an engine type.

@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test
  * asked the pure modules for an `iosSimulatorArm64` and a `wasmJs` target, and the
  * Wasm compiler was what held the line: `owners.putIfAbsent(name, page.name)` in
  * `ReservedCodegenNames.kt` is `java.util.Map`'s Java 8 default method reached through interop,
- * so it compiled for desktop and failed on `:engine:codegen:compileKotlinWasmJs` alone.
+ * so it compiled for desktop and failed on `:core:codegen:compileKotlinWasmJs` alone.
  *
  * That call carries no `java.` import, which is the part that matters here.
  * `NoPlatformApisInCommonMainTest` reads `imports`, so it never saw this and would not have.

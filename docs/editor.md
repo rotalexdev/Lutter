@@ -4,7 +4,7 @@ Lutter ships an editor in this repository (PLAN §32 Phase 17, D28's amended dec
 two screens over one document. The **Editor** screen is three panes: a palette on the left, a
 live preview in the middle, an inspector on the right — the desktop window shows them in a row,
 the Android app shows the same three in a column. The **Code** screen is what that document
-becomes: the Kotlin `:engine:codegen` emits for it, one block per file, read-only.
+becomes: the Kotlin `:core:codegen` emits for it, one block per file, read-only.
 
 Both hosts reach the two screens the same way — a bottom navigation bar on a phone, a navigation
 rail on a desktop, both over one back stack — and both keep the save line visible on either
@@ -20,11 +20,11 @@ disagree, that is a reportable bug.
 From the repository root:
 
 ```
-gradle :desktopApp:run
+gradle :apps:desktop:run
 ```
 
 The window opens on the starter document,
-`desktopApp/src/commonMain/resources/default-document.json`: an About screen built from the
+`apps/desktop/src/commonMain/resources/default-document.json`: an About screen built from the
 palette — a surface, a header row with an icon and a headline, a tagline, a divider, three
 label/value rows and a button — plus a second page the button navigates to. It is a preset, so it
 shows what the components do without pretending to be an app, and it is the only document in the
@@ -34,7 +34,7 @@ also resolves it with the engine so a schema change that invalidates it fails th
 Pass one or more documents as arguments and each opens in its own tab:
 
 ```
-gradle :desktopApp:run --args="path/to/document.json other.json"
+gradle :apps:desktop:run --args="path/to/document.json other.json"
 ```
 
 Tabs are the editor's multi-document shape (Phase 27): every open document carries its own
@@ -43,7 +43,7 @@ them, and each tab autosaves on its own subscription. The last open tab cannot c
 workspace model always has exactly one answer to "where does this save" — and opening a
 location that is already open activates its tab instead of doubling its history.
 
-The Android host is `:androidApp`, a single activity. It packages that same starter file as an
+The Android host is `:apps:android`, a single activity. It packages that same starter file as an
 asset — the desktop module's resources directory is one of its asset roots, so the phone opens on
 the screen the desktop opens on, and there is no second copy to fall behind.
 
@@ -87,7 +87,7 @@ not been able to make.
 
 ## The frame
 
-`EditorShell` — in `:app:editor`, drawn by both hosts — owns everything between the window and
+`EditorShell` — in `:apps:editor`, drawn by both hosts — owns everything between the window and
 the panes: the app bar, the primary navigation, the destination the back stack is showing, and
 the save line. Each host now only opens a window, a theme and a session: the arrangement is not
 implemented twice, which is also why the Android activity and the desktop window stopped
@@ -227,7 +227,7 @@ move. A node's own subtree is never offered, because a move into it would cut th
 under the node being moved.
 
 Positions on the canvas are *measured*, not stored: a document is a layout and its nodes have no
-`x`/`y`. `RenderHooks.onNodeMeasured` reports each node's box from `:engine:runtime`, and
+`x`/`y`. `RenderHooks.onNodeMeasured` reports each node's box from `:core:runtime`, and
 `NodeBounds` keeps those boxes for the overlay. Placement is therefore a **modifier**, not a
 coordinate field: a drag writes `layout.offset(x, y)` and a handle writes `layout.size(width,
 height)`, both of which the runtime's applier draws and the generator emits (D36). A document that
@@ -543,7 +543,7 @@ owns one document at one location, chosen once when it opens. `WorkspaceSaver` c
 nothing) with `selection` and writes the pair; the desktop window's close handler then performs one
 final synchronous write, because a coroutine would be cancelled by `exitApplication()` first.
 
-The rule lives in `:app:editor` (`EditorWorkspace`, `WorkspaceSaver`, `Autosave`, `SaveStatusBar`)
+The rule lives in `:apps:editor` (`EditorWorkspace`, `WorkspaceSaver`, `Autosave`, `SaveStatusBar`)
 and both hosts use it. A host decides only **where** the two locations point, through the
 `DocumentStorage` seam.
 

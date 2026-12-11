@@ -94,12 +94,12 @@ class NoComposeInPureModulesTest {
  * The three declarations, and nothing looser.
  *
  * Anchored on the declaration so a comment cannot classify a module as exempt —
- * `:engine:runtime`'s own build file has a comment saying a property is Compose UI's —
+ * `:core:runtime`'s own build file has a comment saying a property is Compose UI's —
  * and so a hyphenated project name is not one: `:samples:compose-preview` reads as pure,
  * because `-` is neither a word character nor a dot.
  */
         val COMPOSE_DECLARATION = Regex(
-            """id\(\s*"lutter\.kmp\.compose"|[\w.]*compose[\w.]*\s*\)|project\(":engine:builtins-compose"\)""",
+            """id\(\s*"lutter\.kmp\.compose"|[\w.]*compose[\w.]*\s*\)|project\(":core:builtins-compose"\)""",
         )
     }
 }

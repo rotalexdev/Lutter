@@ -31,7 +31,7 @@ tests that fail the build on forbidden module edges. For a faster inner loop, sc
 build to a module:
 
 ```
-gradle :engine:schema:test
+gradle :core:schema:test
 ```
 
 ## The modules

@@ -56,7 +56,7 @@ import dev.rotalex.lutter.schema.types.TypeSpec
  *
  * ### Why no engine file mentions any of this
  *
- * `lutter.status.Badge` is not in `:engine:builtins`, `m3.Text` is not modified, and
+ * `lutter.status.Badge` is not in `:core:builtins`, `m3.Text` is not modified, and
  * `registerBuiltinRenderers` does not grow a line. The component reaches the engine through four
  * published extension points and nothing else: `SchemaBuilder.component`, `RendererRegistryBuilder.register`,
  * `SchemaContribution.contribute`, and `ComponentRenderer`. If a fourth stage needed a fifth one,
@@ -143,7 +143,7 @@ internal object StatusBadgeSpec {
  *
  * [RenderScope] exposes `props`, `theme`, `modifierFor`, `RenderSlot`, `withScope`, `Dispatch` and
  * `instance` — and no way to draw text. So the Compose `Text` below is reached directly, exactly
- * as `TextRenderer` in `:engine:builtins-compose` reaches it, and own step (2) snippet is
+ * as `TextRenderer` in `:core:builtins-compose` reaches it, and own step (2) snippet is
  * that call. What the contract withholds is the *engine's* knowledge, not Compose's: the values
  * all arrive through the scope, and a renderer that read a document, a schema or a registry would
  * have no way to get them.

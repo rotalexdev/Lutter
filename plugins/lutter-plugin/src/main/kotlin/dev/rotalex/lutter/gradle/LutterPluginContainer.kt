@@ -28,7 +28,7 @@ import java.util.zip.ZipOutputStream
  *
  * ### Why this file repeats the format
  *
- * The format lives in `:engine:model` (`PluginContainerLayout`) and its writer in
+ * The format lives in `:core:model` (`PluginContainerLayout`) and its writer in
  * `:tools:plugin-container`, and an included build cannot depend on either: the main build applies
  * this plugin, so this build is configured first, and a dependency back into the main build is a
  * cycle. The alternatives were worse — packaging through the CLI puts a JVM launch inside a
@@ -199,7 +199,7 @@ public abstract class LutterPluginContainer : DefaultTask() {
 
     private companion object {
         /**
- * The format's own paths, repeated from `:engine:model`'s `PluginContainerLayout` for the
+ * The format's own paths, repeated from `:core:model`'s `PluginContainerLayout` for the
  * reason the class documentation gives: this build cannot see that module.
  */
         const val MANIFEST_PATH: String = "META-INF/lutter/plugin.json"

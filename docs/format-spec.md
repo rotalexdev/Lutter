@@ -2,8 +2,8 @@
 
 Status: the wire contract as implemented. Where this document and the code disagree,
 fix the code first and then mirror it here — never the reverse. Anchors are file names
-(line numbers drift); the serializer code lives in `engine/serialization` and the
-annotated model lives in `engine/model`.
+(line numbers drift); the serializer code lives in `core/serialization` and the
+annotated model lives in `core/model`.
 
 Applies to `formatVersion = 1`, frozen with the MVP envelope layout, and
 `schemaVersion = 2`, the current payload contract. A version 1 document is read through
@@ -65,7 +65,7 @@ why omitting a nullable was safe to make legal at all.
 ## 3. Canonical numbers
 
 Floats and doubles serialize through `CanonicalFloat`/`CanonicalDouble` and
-`CanonicalNumbers.kt` (engine/model), not through the platform's own number wording:
+`CanonicalNumbers.kt` (core/model), not through the platform's own number wording:
 
 - Text is produced from a scaled integer (`value × 10⁴`), rounded to the *nearest with
   ties away from zero*; at most four fractional digits, trailing zeros trimmed.
@@ -94,10 +94,10 @@ annotation and writes the same tags in kotlinx's binary framing (§7).
 ## 5. The `@SerialName` catalog
 
 90 tags across 13 type families, extracted mechanically from the annotation uses in
-`engine/model` (comment mentions of `@SerialName` excluded). The union's declaration
+`core/model` (comment mentions of `@SerialName` excluded). The union's declaration
 file is named because a tag is only meaningful within its union's scope.
 
-| Union (file in engine/model) | Tags |
+| Union (file in core/model) | Tags |
 |---|---|
 | `Value` (value/Value.kt) | `null, bool, i32, i64, f32, f64, str, color, dp, sp, enum, url, ref, icon, token, plural, list, obj, map` |
 | `TypeRef` (type/TypeRef.kt) | `bool, i32, i64, f32, f64, str, color, dp, sp, url, nullable, list, map, enum, object, ref, token, icon, dimension` |
@@ -167,7 +167,7 @@ plural forms on non-plural declarations and malformed locale tags.
 
 ## 6. Versions, migrations, and the future
 
-The migration machinery (`Migrations.kt`, `Migration.kt`, engine/serialization):
+The migration machinery (`Migrations.kt`, `Migration.kt`, core/serialization):
 
 - The registry holds one step, `1 → 2`. Phases 18–24 added only defaulted fields
   (D44/D46), so a v1 payload is already a valid v2 payload and the step returns it
@@ -213,7 +213,7 @@ the same `UiDocument` payload through kotlinx-serialization-cbor:
 
 Reference fixtures, real bytes as committed:
 
-- `engine/serialization/src/commonTest/resources/migrations/v1.json` — a canonical v1
+- `core/serialization/src/commonTest/resources/migrations/v1.json` — a canonical v1
   document, kept forever and never edited,
 - `…/migrations/v1.migrated.json` — what the `1 → 2` chain produces from it; it differs
   from `v1.json` only in `schemaVersion`,
@@ -252,7 +252,7 @@ Recorded here so the spec never teaches a fiction — each bullet holds on today
   future version with its own migration.
 - Set-typed values have no ordering rule — only object keys are sorted.
   `ResourceVariant.qualifiers` is the current field that notices the difference.
-- The version constants live in `engine/model`'s `SchemaVersion.kt`
+- The version constants live in `core/model`'s `SchemaVersion.kt`
   (`dev.rotalex.lutter.model.CURRENT_SCHEMA_VERSION` and `FORMAT_VERSION`) and are
   imported by the serializer; which module owns them is a cosmetic choice and not part
   of the wire contract.

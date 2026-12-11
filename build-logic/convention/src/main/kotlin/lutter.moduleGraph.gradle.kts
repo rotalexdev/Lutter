@@ -52,10 +52,10 @@ val verifyModuleGraph = tasks.register<VerifyModuleGraphTask>("verifyModuleGraph
 }
 
 val selfTestModuleGraph = tasks.register<SelfTestModuleGraphTask>("selfTestModuleGraph") {
-    badGraphDescription.set(":engine:model -> :engine:runtime")
+    badGraphDescription.set(":core:model -> :core:runtime")
     cleanGraphDescription.set("a legal graph (model <- schema, builtins-compose -> runtime, builtins)")
-    harnessGraphDescription.set("a commonMain edge to :engine:test-support")
-    testScopedHarnessDescription.set(":engine:serialization -> :engine:test-support in commonTest")
+    harnessGraphDescription.set("a commonMain edge to :core:test-support")
+    testScopedHarnessDescription.set(":core:serialization -> :core:test-support in commonTest")
 }
 
 val checkTask = tasks.named(LifecycleBasePlugin.CHECK_TASK_NAME)

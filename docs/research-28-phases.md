@@ -40,7 +40,7 @@ but §32 was not backfilled, so the plan understates its own history.
 | 14 Scaffold | 2026-11-18 | `lutter scaffold`, own-catalog pinning, CI builds generated projects |
 | 15 Strategies | 2026-11-21 | Nav/ViewModel/state/injection seams; nothing survives process death (by design) |
 | 16 `.lutterplugin` | 2026-11-22 | deterministic ZIP, `lutter --plugin`; discovery by flag, desktop-only |
-| 17 Visual editor | 2026-11-24 | `:app:editor`, headless session, both hosts |
+| 17 Visual editor | 2026-11-24 | `:apps:editor`, headless session, both hosts |
 | 18 Data models | PRs #243–#283 era | records/lists end-to-end (`ResolvedDocument` carries models) |
 | 18.5 Canvas/gestures | PRs | `layout.offset`, pure-Kotlin viewport/physics, adaptive shell (D36–D40) |
 | 18.6 Command surface | PRs | one `EditorCommand` registry (D41), palette, `EmitTrace` code mirror (D43) |
@@ -92,7 +92,7 @@ plugin-container (ZIP reader/writer; keeps classloaders out of the engine),
 architecture-tests (text scanners, no Konsist by design).
 
 Integration (2): generated-compile (fixtures compiled for real; conformance), fixture-plugin
-(proves packager+CLI end to end). App layer: `:app:editor` (headless panes) +
+(proves packager+CLI end to end). App layer: `:apps:editor` (headless panes) +
 `desktopApp`/`androidApp` hosts (D28: engine never depends on app). Samples: desktop-preview.
 
 Tests ≈ 240 `*Test*.kt` files: app/editor ~48, engine spread 5–25 per module,
@@ -136,7 +136,7 @@ expressions, open function registry (ADR-008); actions as data, shapes via
 algebra must stay expressive or diff/undo lies (ADR-013/D30–D33); canonical numerics +
 schema-free decode round-trips unknown plugin content (ADR-016/D1); composition only,
 variants are params (ADR-017/D5); plugins load in hosts only, exact-string versions
-(ADR-018/D35); editor in-repo, one-way dependency (D28); `Diagnostic` in `:engine:model`,
+(ADR-018/D35); editor in-repo, one-way dependency (D28); `Diagnostic` in `:core:model`,
 catalog in analysis (D29); canvas = `layout.offset` + pure-Kotlin gestures, one gesture
 one transaction (D36–D40); command registry is the shared keymap/palette/MCP vocabulary
 (D41); embedded payloads Base64+SHA-256 at consumption, never in the codec (D44);

@@ -20,7 +20,7 @@ import org.junit.jupiter.api.io.TempDir
  *
  * ### Why the documents are inline
  *
- * `:integration:generated-compile` holds ten conformance fixtures and `:engine:test-support`
+ * `:integration:generated-compile` holds ten conformance fixtures and `:core:test-support`
  * holds a seeded generator, and neither is reachable from here: `ModuleGraphRules` has no
  * `ALLOWED_IN_TESTS` line for this module, so a test-scoped project edge to either would fail
  * `verifyModuleGraph`. Borrowing them through the filesystem instead would tie this module's
@@ -29,7 +29,7 @@ import org.junit.jupiter.api.io.TempDir
  *
  * ### What these tests cannot say
  *
- * That a warning leaves the exit code at [ExitCode.Ok]. No pass in `:engine:analysis` emits a
+ * That a warning leaves the exit code at [ExitCode.Ok]. No pass in `:core:analysis` emits a
  * `Severity.Warning` today, so no document exists that could demonstrate it, and a test built
  * around a hand-made `AnalysisResult` would be asserting on a fixture rather than on the
  * engine. The rule is stated where it is decided — `AnalysisResult.hasErrors` — and read from

@@ -41,17 +41,17 @@ import java.io.File
  *
  * | Symbol | Module | Visibility |
  * |---|---|---|
- * | `Analyzer`, `AnalysisResult` | `:engine:analysis` | `public` |
- * | `registerBuiltin{Specs,Modifiers,Enums,Functions,Actions}` | `:engine:builtins` | `public` |
- * | `Diagnostic`, `DiagnosticLocation`, `DiagnosticCode`, `Severity` | `:engine:model` | `public` |
- * | `UiDocument` | `:engine:model` | `public` |
- * | `Schema`, `SchemaBuilder`, `SchemaContribution`, `ComponentSpec`, `ModifierSpec`, `ActionSpec`, `FunctionSpec`, `TypeSpec` | `:engine:schema` | `public` |
+ * | `Analyzer`, `AnalysisResult` | `:core:analysis` | `public` |
+ * | `registerBuiltin{Specs,Modifiers,Enums,Functions,Actions}` | `:core:builtins` | `public` |
+ * | `Diagnostic`, `DiagnosticLocation`, `DiagnosticCode`, `Severity` | `:core:model` | `public` |
+ * | `UiDocument` | `:core:model` | `public` |
+ * | `Schema`, `SchemaBuilder`, `SchemaContribution`, `ComponentSpec`, `ModifierSpec`, `ActionSpec`, `FunctionSpec`, `TypeSpec` | `:core:schema` | `public` |
  * | `PluginContainerReader`, `PluginContainer`, `PluginContainerException` | `:tools:plugin-container` | `public` |
- * | `JsonDocumentCodec`, `MigratedDocument`, `migrateEnvelope`, `UnsupportedFutureVersion` | `:engine:serialization` | `public` |
+ * | `JsonDocumentCodec`, `MigratedDocument`, `migrateEnvelope`, `UnsupportedFutureVersion` | `:core:serialization` | `public` |
  *
  * Nothing in that list is `internal`, and nothing carries `@EngineInternalApi` — that annotation
- * is declared in `:engine:model` and used nowhere in the engine, so there is no opt-in to
- * propagate. Nothing here comes from `:engine:test-support` either: the seeded document
+ * is declared in `:core:model` and used nowhere in the engine, so there is no opt-in to
+ * propagate. Nothing here comes from `:core:test-support` either: the seeded document
  * generator is a test harness, and a command that reached for it would be shipping a fixture on
  * the user's classpath to produce a document a hand-written JSON file already describes.
  *
@@ -59,7 +59,7 @@ import java.io.File
  * are engine symbols too, and they are named in `GenerateCommand.kt` rather than here, because
  * a `check` must not be able to reach them at all: keeping generation behind the one command
  * that generates is what makes "decode → validate → generate" three separable steps rather
- * than one function with a flag. And `:engine:serialization`'s configured `Json` instance is
+ * than one function with a flag. And `:core:serialization`'s configured `Json` instance is
  * `internal` to that module and is therefore unreachable from here — the CLI never needs it,
  * because it speaks the codec rather than encoding a document itself.
  */

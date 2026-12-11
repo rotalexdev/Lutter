@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test
 
 /**
  * bullets 3 and 4: the module dependency graph matches exactly, with no
- * cycles (`ModuleGraphTest`), and `:engine:codegen` and `:engine:runtime` do not depend on
+ * cycles (`ModuleGraphTest`), and `:core:codegen` and `:core:runtime` do not depend on
  * each other.
  *
  * The build already holds the same policy. `lutter.moduleGraph.gradle.kts` walks the
@@ -178,11 +178,11 @@ class ModuleGraphTest {
         assertEquals(
             emptyList<String>(),
             listOf(
-                if (":engine:runtime" in declared[":engine:codegen"].orEmpty()) {
-                    ":engine:codegen -> :engine:runtime"
+                if (":core:runtime" in declared[":core:codegen"].orEmpty()) {
+                    ":core:codegen -> :core:runtime"
                 } else null,
-                if (":engine:codegen" in declared[":engine:runtime"].orEmpty()) {
-                    ":engine:runtime -> :engine:codegen"
+                if (":core:codegen" in declared[":core:runtime"].orEmpty()) {
+                    ":core:runtime -> :core:codegen"
                 } else null,
             ).filterNotNull(),
             "§23.3: generation and rendering are two answers to one document, not two layers " +
@@ -454,5 +454,5 @@ private val INLINE_CALL = Regex(
 
 private fun blessedDerivedEdges(): Set<Pair<String, String>> = setOf(
     ":integration:generated-compile" to ":tools:cli",
-    ":integration:generated-compile" to ":engine:test-support",
+    ":integration:generated-compile" to ":core:test-support",
 )

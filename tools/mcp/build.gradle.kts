@@ -25,13 +25,13 @@ application {
 
 dependencies {
 
-    implementation(project(":engine:model"))
-    implementation(project(":engine:schema"))
-    implementation(project(":engine:serialization"))
-    implementation(project(":engine:analysis"))
-    implementation(project(":engine:codegen"))
-    implementation(project(":engine:editing"))
-    implementation(project(":engine:builtins"))
+    implementation(project(":core:model"))
+    implementation(project(":core:schema"))
+    implementation(project(":core:serialization"))
+    implementation(project(":core:analysis"))
+    implementation(project(":core:codegen"))
+    implementation(project(":core:editing"))
+    implementation(project(":core:builtins"))
 
     api(libs.kotlin.sdk.server)
     implementation(libs.ktor.server.netty)

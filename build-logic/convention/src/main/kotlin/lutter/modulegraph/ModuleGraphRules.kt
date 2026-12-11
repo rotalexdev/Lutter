@@ -39,18 +39,18 @@ object ModuleGraphRules {
 
     /** Every module that may appear as a key or as a dependency. */
     val KNOWN_MODULES: Set<String> = setOf(
-        ":engine:model",
-        ":engine:schema",
-        ":engine:serialization",
-        ":engine:interpreter",
-        ":engine:analysis",
-        ":engine:editing",
-        ":engine:codegen",
-        ":engine:scaffold",
-        ":engine:runtime",
-        ":engine:builtins",
-        ":engine:builtins-compose",
-        ":engine:test-support",
+        ":core:model",
+        ":core:schema",
+        ":core:serialization",
+        ":core:interpreter",
+        ":core:analysis",
+        ":core:editing",
+        ":core:codegen",
+        ":core:scaffold",
+        ":core:runtime",
+        ":core:builtins",
+        ":core:builtins-compose",
+        ":core:test-support",
         ":tools:cli",
         ":tools:mcp",
         ":tools:plugin-container",
@@ -58,9 +58,9 @@ object ModuleGraphRules {
         ":integration:generated-compile",
         ":integration:fixture-plugin",
         ":samples:desktop-preview",
-        ":app:editor",
-        ":desktopApp",
-        ":androidApp",
+        ":apps:editor",
+        ":apps:desktop",
+        ":apps:android",
     )
 
     /**
@@ -104,21 +104,21 @@ object ModuleGraphRules {
  * Module path -> the only module paths it may depend on from `commonMain`.
  *
  * Read the absences, they carry the architecture:
- * * `:engine:model` has no entries. It is the root of the graph; allows it
+ * * `:core:model` has no entries. It is the root of the graph; allows it
  * to reach nothing at all.
- * * `:engine:serialization` may not see `:engine:schema`. Migrations have to outlive
+ * * `:core:serialization` may not see `:core:schema`. Migrations have to outlive
  * schema changes, so the codec cannot be typed against the specs it reads.
- * * `:engine:codegen` and `:engine:runtime` cannot see each other, in either
+ * * `:core:codegen` and `:core:runtime` cannot see each other, in either
  * direction. Generation and rendering are two answers to one document, not two
  * layers.
- * * `:engine:analysis` may not see `:engine:interpreter`, so type checking never
+ * * `:core:analysis` may not see `:core:interpreter`, so type checking never
  * depends on values that only exist at runtime.
- * * `:engine:editing` may not see `:engine:runtime` or `:engine:codegen`. The editor
+ * * `:core:editing` may not see `:core:runtime` or `:core:codegen`. The editor
  * composes those layers; the layers do not compose the editor.
  * * No `engine:*` module may reach `tools:*`, `samples:*` or `integration:*`.
- * * **No module may reach `:engine:test-support`.** Not one, and the absence is the
+ * * **No module may reach `:core:test-support`.** Not one, and the absence is the
  * point rather than an oversight — see [ALLOWED_IN_TESTS] for the whole argument.
- * `:engine:test-support` is a test harness: its classes exist to be read by another
+ * `:core:test-support` is a test harness: its classes exist to be read by another
  * module's test sources and they are never part of a document, a build of the engine,
  * or anything a plugin ships. A `commonMain` edge to it would put a test-only type on
  * the shipped compile classpath, where it becomes reachable from production code by
@@ -126,118 +126,118 @@ object ModuleGraphRules {
  * exist to catch, reached through the dependency graph instead of through an import.
  */
     val ALLOWED: Map<String, Set<String>> = mapOf(
-        ":engine:model" to emptySet(),
-        ":engine:schema" to setOf(":engine:model"),
-        ":engine:serialization" to setOf(":engine:model"),
-        ":engine:interpreter" to setOf(":engine:model", ":engine:schema"),
-        ":engine:analysis" to setOf(":engine:model", ":engine:schema"),
-        ":engine:editing" to setOf(":engine:model", ":engine:schema"),
-        ":engine:codegen" to setOf(":engine:model", ":engine:schema", ":engine:analysis"),
-        ":engine:scaffold" to setOf(":engine:model", ":engine:schema", ":engine:codegen"),
-        ":engine:runtime" to setOf(
-            ":engine:model",
-            ":engine:schema",
-            ":engine:interpreter",
-            ":engine:analysis",
+        ":core:model" to emptySet(),
+        ":core:schema" to setOf(":core:model"),
+        ":core:serialization" to setOf(":core:model"),
+        ":core:interpreter" to setOf(":core:model", ":core:schema"),
+        ":core:analysis" to setOf(":core:model", ":core:schema"),
+        ":core:editing" to setOf(":core:model", ":core:schema"),
+        ":core:codegen" to setOf(":core:model", ":core:schema", ":core:analysis"),
+        ":core:scaffold" to setOf(":core:model", ":core:schema", ":core:codegen"),
+        ":core:runtime" to setOf(
+            ":core:model",
+            ":core:schema",
+            ":core:interpreter",
+            ":core:analysis",
         ),
-        ":engine:builtins" to setOf(":engine:model", ":engine:schema", ":engine:interpreter"),
-        ":engine:builtins-compose" to setOf(
-            ":engine:model",
-            ":engine:schema",
-            ":engine:interpreter",
-            ":engine:analysis",
-            ":engine:runtime",
-            ":engine:builtins",
+        ":core:builtins" to setOf(":core:model", ":core:schema", ":core:interpreter"),
+        ":core:builtins-compose" to setOf(
+            ":core:model",
+            ":core:schema",
+            ":core:interpreter",
+            ":core:analysis",
+            ":core:runtime",
+            ":core:builtins",
         ),
-        ":engine:test-support" to setOf(
-            ":engine:model",
-            ":engine:schema",
-            ":engine:serialization",
-            ":engine:interpreter",
-            ":engine:analysis",
-            ":engine:editing",
-            ":engine:codegen",
-            ":engine:runtime",
-            ":engine:builtins",
-            ":engine:builtins-compose",
+        ":core:test-support" to setOf(
+            ":core:model",
+            ":core:schema",
+            ":core:serialization",
+            ":core:interpreter",
+            ":core:analysis",
+            ":core:editing",
+            ":core:codegen",
+            ":core:runtime",
+            ":core:builtins",
+            ":core:builtins-compose",
         ),
 
         ":tools:mcp" to setOf(
-            ":engine:model",
-            ":engine:schema",
-            ":engine:serialization",
-            ":engine:analysis",
-            ":engine:codegen",
-            ":engine:builtins",
-            ":engine:editing",
+            ":core:model",
+            ":core:schema",
+            ":core:serialization",
+            ":core:analysis",
+            ":core:codegen",
+            ":core:builtins",
+            ":core:editing",
         ),
         ":tools:cli" to setOf(
-            ":engine:model",
-            ":engine:schema",
-            ":engine:serialization",
-            ":engine:analysis",
-            ":engine:codegen",
-            ":engine:scaffold",
-            ":engine:builtins",
-            ":engine:editing",
+            ":core:model",
+            ":core:schema",
+            ":core:serialization",
+            ":core:analysis",
+            ":core:codegen",
+            ":core:scaffold",
+            ":core:builtins",
+            ":core:editing",
 
             ":tools:plugin-container",
         ),
 
         ":tools:plugin-container" to setOf(
-            ":engine:model",
+            ":core:model",
         ),
 
-        ":app:editor" to setOf(
-            ":engine:model",
-            ":engine:schema",
-            ":engine:editing",
-            ":engine:analysis",
-            ":engine:serialization",
+        ":apps:editor" to setOf(
+            ":core:model",
+            ":core:schema",
+            ":core:editing",
+            ":core:analysis",
+            ":core:serialization",
 
-            ":engine:runtime",
+            ":core:runtime",
 
-            ":engine:codegen",
+            ":core:codegen",
         ),
-        ":androidApp" to setOf(
-            ":app:editor",
+        ":apps:android" to setOf(
+            ":apps:editor",
 
             ":tools:mcp",
-            ":engine:builtins-compose",
-            ":engine:runtime",
-            ":engine:serialization",
+            ":core:builtins-compose",
+            ":core:runtime",
+            ":core:serialization",
         ),
-        ":desktopApp" to setOf(
-            ":app:editor",
-            ":engine:builtins-compose",
-            ":engine:runtime",
-            ":engine:serialization",
+        ":apps:desktop" to setOf(
+            ":apps:editor",
+            ":core:builtins-compose",
+            ":core:runtime",
+            ":core:serialization",
         ),
         ":tools:architecture-tests" to emptySet(),
         ":integration:generated-compile" to setOf(
-            ":engine:model",
-            ":engine:schema",
-            ":engine:serialization",
-            ":engine:interpreter",
-            ":engine:analysis",
-            ":engine:editing",
-            ":engine:codegen",
-            ":engine:runtime",
-            ":engine:builtins",
-            ":engine:builtins-compose",
+            ":core:model",
+            ":core:schema",
+            ":core:serialization",
+            ":core:interpreter",
+            ":core:analysis",
+            ":core:editing",
+            ":core:codegen",
+            ":core:runtime",
+            ":core:builtins",
+            ":core:builtins-compose",
         ),
 
         ":integration:fixture-plugin" to setOf(
-            ":engine:model",
-            ":engine:schema",
+            ":core:model",
+            ":core:schema",
         ),
         ":samples:desktop-preview" to setOf(
-            ":engine:model",
-            ":engine:serialization",
-            ":engine:analysis",
-            ":engine:runtime",
-            ":engine:builtins",
-            ":engine:builtins-compose",
+            ":core:model",
+            ":core:serialization",
+            ":core:analysis",
+            ":core:runtime",
+            ":core:builtins",
+            ":core:builtins-compose",
         ),
     )
 
@@ -250,7 +250,7 @@ object ModuleGraphRules {
  * for a map whose default has to be right for fourteen modules nobody has thought about.
  *
  * Read the absences here too:
- * * **`:engine:test-support` is not in this map either.** It is the one module a test
+ * * **`:core:test-support` is not in this map either.** It is the one module a test
  * harness could be tempted to hang on, and it is a dependency like any other: it will
  * not be main-scope *because* it is the harness, it is test-scope because a test
  * source set is the only place a harness belongs. A `commonMainImplementation` edge to
@@ -262,17 +262,17 @@ object ModuleGraphRules {
  */
     val ALLOWED_IN_TESTS: Map<String, Set<String>> = mapOf(
 
-        ":engine:serialization" to setOf(":engine:test-support"),
+        ":core:serialization" to setOf(":core:test-support"),
 
-        ":engine:editing" to setOf(":engine:test-support"),
+        ":core:editing" to setOf(":core:test-support"),
 
-        ":integration:generated-compile" to setOf(":engine:test-support"),
+        ":integration:generated-compile" to setOf(":core:test-support"),
 
         ":integration:fixture-plugin" to setOf(":tools:plugin-container"),
 
-        ":engine:scaffold" to setOf(":engine:test-support"),
+        ":core:scaffold" to setOf(":core:test-support"),
 
-        ":app:editor" to setOf(":engine:builtins-compose"),
+        ":apps:editor" to setOf(":core:builtins-compose"),
     )
 
     /**
@@ -284,7 +284,7 @@ object ModuleGraphRules {
  * **The two scopes are not merged.** A main-scope edge is checked against [ALLOWED] and
  * against nothing else, so adding an entry to [ALLOWED_IN_TESTS] can never widen what a
  * module may compile into its `commonMain`. That is the whole reason the second map
- * exists rather than the obvious alternative of listing `:engine:test-support` in
+ * exists rather than the obvious alternative of listing `:core:test-support` in
  * [ALLOWED]: a test harness in `commonMain` is a shipped dependency on a module whose
  * types are test fixtures, and it would be invisible in review because the edge looks
  * like any other one.

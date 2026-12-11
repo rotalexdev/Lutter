@@ -34,16 +34,16 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 }
 
 dependencies {
-    commonMainApi(project(":engine:model"))
-    commonMainApi(project(":engine:schema"))
-    commonMainApi(project(":engine:serialization"))
-    commonMainApi(project(":engine:interpreter"))
-    commonMainApi(project(":engine:analysis"))
-    commonMainApi(project(":engine:editing"))
-    commonMainApi(project(":engine:codegen"))
-    commonMainApi(project(":engine:runtime"))
-    commonMainApi(project(":engine:builtins"))
-    commonMainApi(project(":engine:builtins-compose"))
+    commonMainApi(project(":core:model"))
+    commonMainApi(project(":core:schema"))
+    commonMainApi(project(":core:serialization"))
+    commonMainApi(project(":core:interpreter"))
+    commonMainApi(project(":core:analysis"))
+    commonMainApi(project(":core:editing"))
+    commonMainApi(project(":core:codegen"))
+    commonMainApi(project(":core:runtime"))
+    commonMainApi(project(":core:builtins"))
+    commonMainApi(project(":core:builtins-compose"))
 
     commonMainImplementation(rootLibs.jetbrains.compose.ui)
     commonMainImplementation(rootLibs.jetbrains.compose.foundation)
@@ -72,7 +72,7 @@ dependencies {
 
     desktopTestImplementation(compose.desktop.currentOs)
 
-    commonTestImplementation(project(":engine:test-support"))
+    commonTestImplementation(project(":core:test-support"))
 }
 
 val cliRuntime by configurations.creating {
@@ -90,7 +90,7 @@ val fuzzRuntime by configurations.creating {
 }
 
 dependencies {
-    add(fuzzRuntime.name, project(":engine:test-support"))
+    add(fuzzRuntime.name, project(":core:test-support"))
 }
 
 abstract class GenerateFixtures : DefaultTask() {

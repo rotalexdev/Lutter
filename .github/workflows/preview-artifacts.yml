@@ -22,8 +22,8 @@ on:
     paths:
       - 'samples/desktop-preview/**'
       - 'integration/generated-compile/fixtures-navigating/**'
-      - 'engine/runtime/**'
-      - 'engine/builtins-compose/**'
+      - 'core/runtime/**'
+      - 'core/builtins-compose/**'
       - 'build-logic/**'
       - 'gradle.properties'
       - '.github/workflows/preview-artifacts.yml'
@@ -32,8 +32,8 @@ on:
     paths:
       - 'samples/desktop-preview/**'
       - 'integration/generated-compile/fixtures-navigating/**'
-      - 'engine/runtime/**'
-      - 'engine/builtins-compose/**'
+      - 'core/runtime/**'
+      - 'core/builtins-compose/**'
       - 'build-logic/**'
       - 'gradle.properties'
       - '.github/workflows/preview-artifacts.yml'

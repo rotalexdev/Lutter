@@ -215,7 +215,7 @@ lutter scaffold <app-name> [--package <pkg>] [--out <dir>] [--platforms android,
                 [--resources-package <pkg>]
 ```
 
-Writes a Gradle project — `shared/`, `androidApp/`, `desktopApp/` — for a generated app. With
+Writes a Gradle project — `shared/`, `apps/android/`, `apps/desktop/` — for a generated app. With
 `--document`, it runs the same decode, validate and generate pipeline `lutter generate` runs and
 places the resulting Kotlin under `shared/src/commonMain/kotlin/`; a rejected document writes
 nothing at all, because half a project is worse than none.
@@ -244,8 +244,8 @@ With `--document`, the entry points host the generated UI: `MainActivity` calls
 `setContent { GeneratedAppRoot() }` and the desktop `main` opens a window over the same
 composable. `GeneratedAppRoot` is written into `shared/` beside the codegen it calls, so the
 navigator is built once, under whichever navigation strategy was chosen, and the app modules
-stay platform-only. The document itself is written to `androidApp/src/main/assets/document.json`
-and `desktopApp/src/main/resources/document.json`. Without `--document` there is no generated
+stay platform-only. The document itself is written to `apps/android/src/main/assets/document.json`
+and `apps/desktop/src/main/resources/document.json`. Without `--document` there is no generated
 UI to host, and the entry points say so instead of pretending otherwise.
 
 The generated screens are compiled Compose: they need no engine runtime to run, so the project

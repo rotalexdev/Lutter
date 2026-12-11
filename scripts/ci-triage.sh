@@ -147,7 +147,7 @@ def strip_repo(path):
     """Cut a runner absolute path down to a repository-relative one.
 
     GitHub lays these out as <root>/<owner>/<repo>/<repo>/<path...>, so two segments come off
-    after the marker, not one — dropping only the owner leaves `Lutter/engine/...` and every
+    after the marker, not one — dropping only the owner leaves `Lutter/core/...` and every
     path in the report is then wrong in the same way, which is worse than no trimming at all.
     """
     for marker in repo_markers:

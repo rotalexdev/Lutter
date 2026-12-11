@@ -3,7 +3,7 @@
 #
 #   scripts/probe-desktop-package.sh <app-name> <app-dir> <probe-dir>
 #
-#   scripts/probe-desktop-package.sh LutterEditor desktopApp editor-probe
+#   scripts/probe-desktop-package.sh LutterEditor apps/desktop editor-probe
 #
 # `<app-name>` is jpackage's `packageName` and therefore the launcher's file name;
 # `<app-dir>` is the Gradle module the image was built from; `<probe-dir>` is where the two logs
