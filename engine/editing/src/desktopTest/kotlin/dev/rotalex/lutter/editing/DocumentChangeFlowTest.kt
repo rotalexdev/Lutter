@@ -34,7 +34,7 @@ import kotlin.test.assertEquals
  *
  * The flow has no replay, by design, so a collector that subscribes late misses what it missed.
  * `async` does not start collecting until the current coroutine suspends, which means the
- * dispatches below would be dropped without the `yield()` that lets it run first. The `yield` is
+ * dispatches below would be dropped without the `yield` that lets it run first. The `yield` is
  * load-bearing and is commented as such at the call site — and every collection is wrapped in
  * `withTimeout`, so a mistake here is a failed assertion with a name rather than a CI job that
  * hangs until the runner kills it.
@@ -42,21 +42,19 @@ import kotlin.test.assertEquals
 class DocumentChangeFlowTest {
 
     /**
-     * One announcement per applied patch, in order, each carrying the nodes it named.
-     *
-     * The last comparison is the sharp one: **an undo announces the inverse of the patch it
-     * undoes**, not the patch itself. Announcing the original would tell an editor to repaint the
-     * nodes a `RemoveSubtree` is about to put back, which for that op is precisely the set it
-     * should not redraw.
-     */
+ * One announcement per applied patch, in order, each carrying the nodes it named.
+ *
+ * The last comparison is the sharp one: **an undo announces the inverse of the patch it
+ * undoes**, not the patch itself. Announcing the original would tell an editor to repaint the
+ * nodes a `RemoveSubtree` is about to put back, which for that op is precisely the set it
+ * should not redraw.
+ */
     @Test
     fun `every applied edit announces itself and an undo announces its inverse`() = runBlocking {
         val controller = controller()
 
         val observed = async { controller.changes.take(4).toList() }
-        // Load-bearing: `async` does not run until the current coroutine suspends, so without
-        // this the four dispatches below would happen before anybody was listening and would be
-        // dropped — the flow has no replay, which is the point of the test.
+
         yield()
 
         controller.dispatch(Command.RenameNode(ALPHA, "First"))
@@ -72,21 +70,19 @@ class DocumentChangeFlowTest {
         assertEquals(setOf(ALPHA), changes[0].touchedNodes)
         assertEquals(setOf(ALPHA), changes[1].touchedNodes)
 
-        // The wrap inserted the wrapper and moved the node into it, so it names both; the undo
-        // of it moves the node back and removes the wrapper, so it names both as well.
         assertEquals(setOf(MINTED_ONE, GAMMA), changes[2].touchedNodes)
         assertEquals(setOf(MINTED_ONE, GAMMA), changes[3].touchedNodes)
         assertEquals(changes[2].patch.inverse(), changes[3].patch)
     }
 
     /**
-     * The two edits that announce nothing.
-     *
-     * One refused and one that had nothing to do. Both are silent because neither changed a
-     * document: an editor woken for either would repaint an identical tree, and the revision a
-     * change announces is how a collector tells whether it missed anything. The first
-     * announcement the flow ever carries is therefore the one rename below, at revision one.
-     */
+ * The two edits that announce nothing.
+ *
+ * One refused and one that had nothing to do. Both are silent because neither changed a
+ * document: an editor woken for either would repaint an identical tree, and the revision a
+ * change announces is how a collector tells whether it missed anything. The first
+ * announcement the flow ever carries is therefore the one rename below, at revision one.
+ */
     @Test
     fun `a refused command and a patch with no ops announce nothing`() = runBlocking {
         val controller = controller()
@@ -94,7 +90,6 @@ class DocumentChangeFlowTest {
         val observed = async { controller.changes.take(1).toList() }
         yield()
 
-        // Neither of the first two reaches the flow: one was refused, the other carried no ops.
         controller.dispatch(Command.RemoveNode(ROOT))
         controller.dispatch(Command.ApplyPatch(Patch(emptyList())))
 

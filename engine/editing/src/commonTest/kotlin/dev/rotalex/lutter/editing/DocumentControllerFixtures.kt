@@ -47,7 +47,7 @@ internal fun labelOf(document: UiDocument, id: NodeId): String? = document.nodes
  *
  * ### Why this exists rather than `assertEquals` on the documents
  *
- * `NodeTable.toString()` is `NodeTable(size=13)`, so an `assertEquals` over two `UiDocument`s
+ * `NodeTable.toString` is `NodeTable(size=13)`, so an `assertEquals` over two `UiDocument`s
  * reports two renderings that are byte-identical. That has now cost this module a whole
  * investigation for a difference that was one field of one row, and a diagnostic that cannot name
  * the difference is a diagnostic that has to be re-derived by hand.
@@ -60,10 +60,10 @@ internal fun labelOf(document: UiDocument, id: NodeId): String? = document.nodes
  * exactly the ones a controller test spends its time changing.
  *
  * So this renders the **whole row** instead of an enumerated subset, and it does that by
- * delegating to each record's own `toString()` rather than by hand-listing fields. A hand-listed
+ * delegating to each record's own `toString` rather than by hand-listing fields. A hand-listed
  * renderer goes stale the day a field is added, and would go stale silently: a field it lutterts
  * is a field whose differences stop being visible, which is the whole defect this exists to
- * remove. `Node` is a data class, so its generated `toString()` covers all seven fields and
+ * remove. `Node` is a data class, so its generated `toString` covers all seven fields and
  * keeps covering them for free.
  *
  * ### The equality is still the type's, not this function's
@@ -77,7 +77,7 @@ internal fun labelOf(document: UiDocument, id: NodeId): String? = document.nodes
  * `document.app`. `AppSpec` is a data class but its `navigation` field is a `NavigationSpec`,
  * which is **not** — it has `equals(other) = other is NavigationSpec` and a constant `hashCode`,
  * and therefore the default identity `toString`. Two equal documents built by two separate calls
- * to `plannerDocument()` hold two different `NavigationSpec` instances, so printing one would
+ * to `plannerDocument` hold two different `NavigationSpec` instances, so printing one would
  * manufacture a difference that does not exist and send whoever reads the message looking at the
  * one field that is never the wrong one. A field that cannot be rendered without lying is left
  * out, and the omission is this sentence rather than a surprise.

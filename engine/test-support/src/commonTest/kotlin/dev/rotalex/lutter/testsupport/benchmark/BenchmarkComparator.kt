@@ -35,23 +35,23 @@ internal object BenchmarkComparator {
     const val SEED_RUNS: Int = 5
 
     /**
-     * The absolute movement under which a row cannot trip the gate, in nanoseconds:
-     * a twentieth of the row's section 29 ceiling. See the object KDoc for why a floor
-     * exists beside the ratio at all.
-     */
+ * The absolute movement under which a row cannot trip the gate, in nanoseconds:
+ * a twentieth of the row's section 29 ceiling. See the object KDoc for why a floor
+ * exists beside the ratio at all.
+ */
     fun noiseFloor(scenario: Scenario): Long = scenario.targetMillis * 1_000_000L / 20
 
     /**
-     * The seed: each row's median across the runs the cache file carries.
-     *
-     * The file holds `*.baselineNs <nanos>` lines (the same keys [BenchmarkBaseline]
-     * names), one per recorded run per row, oldest first; the workflow keeps the last
-     * [SEED_RUNS] per row. The median is the middle value (upper-middle for an even
-     * count, the harness's own convention), so one fast or slow host in the window
-     * moves the seed by one rank, not by its whole excursion. Anything that is not a
-     * positive nanosecond count for a known row is dropped. A file with one run per
-     * row — every cache written before this format — seeds exactly as it always did.
-     */
+ * The seed: each row's median across the runs the cache file carries.
+ *
+ * The file holds `*.baselineNs <nanos>` lines (the same keys [BenchmarkBaseline]
+ * names), one per recorded run per row, oldest first; the workflow keeps the last
+ * [SEED_RUNS] per row. The median is the middle value (upper-middle for an even
+ * count, the harness's own convention), so one fast or slow host in the window
+ * moves the seed by one rank, not by its whole excursion. Anything that is not a
+ * positive nanosecond count for a known row is dropped. A file with one run per
+ * row — every cache written before this format — seeds exactly as it always did.
+ */
     fun parsePrevious(text: String): Map<Scenario, Long> {
         val byKey: Map<String, List<Long>> = text.lines()
             .mapNotNull { line ->
@@ -69,10 +69,10 @@ internal object BenchmarkComparator {
     }
 
     /**
-     * One line per row whose ratio is past [REGRESSION_RATIO] by more than
-     * [noiseFloor]; empty when the run is clean or when no row shares a clock
-     * with [previous].
-     */
+ * One line per row whose ratio is past [REGRESSION_RATIO] by more than
+ * [noiseFloor]; empty when the run is clean or when no row shares a clock
+ * with [previous].
+ */
     fun regressions(
         previous: Map<Scenario, Long>,
         current: Map<Scenario, Long>,

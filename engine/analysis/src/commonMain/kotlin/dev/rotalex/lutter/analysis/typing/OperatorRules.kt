@@ -5,16 +5,16 @@ import dev.rotalex.lutter.model.expr.ExprType
 import dev.rotalex.lutter.model.expr.UnaryOp
 
 /**
- * §10.4's operator rules as data: the one table [TypeChecker] reads, and the one the operator
- * contract in `:engine:test-support` reads back to compare against §10.6's rows.
+ * operator rules as data: the one table [TypeChecker] reads, and the one the operator
+ * contract in `:engine:test-support` reads back to compare against rows.
  *
  * The rules were four `when` arms inside the checker, so nothing outside the file that applied
- * them could ask what they were, and §10.6's rows are a second list of the same facts with
+ * them could ask what they were, and rows are a second list of the same facts with
  * nothing saying the twin exists.
  *
  * ### Why the row set is a map and not a lookup function
  *
- * "§10.4 has no row for this operator" and "§10.4 refuses this pair" are different facts, and
+ * " has no row for this operator" and " refuses this pair" are different facts, and
  * only the first is a table edit. A function answering null for both lets a new [BinaryOp] reach
  * a document with no rule at all and reports nothing at all, which is the drift this file
  * exists to expose. Keyed by the operator, the two questions are separate reads.
@@ -26,15 +26,12 @@ import dev.rotalex.lutter.model.expr.UnaryOp
  */
 public object OperatorRules {
 
-    // The shared rows come first: `binary` and `unary` read them, and a property initialiser
-    // runs in declaration order, so a map above them would capture nulls rather than rows.
-
     /** `+ - *` over two operands of one numeric type, answering that type. */
     private val SAME_NUMERIC: BinaryRow = BinaryRow { left, right ->
         if (left == right && numeric(left)) left else null
     }
 
-    /** `+` over two operands of one type, numeric or text: `Str + Str` is §10.2's concatenation. */
+    /** `+` over two operands of one type, numeric or text: `Str + Str` is concatenation. */
     private val SAME_NUMERIC_OR_TEXT: BinaryRow = BinaryRow { left, right ->
         if (left == right && (numeric(left) || left == TEXT)) left else null
     }
@@ -49,7 +46,7 @@ public object OperatorRules {
         if (left == right || left is ExprType.Null || right is ExprType.Null) BOOL else null
     }
 
-    /** `&&` and `||`, over two bools. §10.6's short circuit is the generated symbol's, not this row's. */
+    /** `&&` and `||`, over two bools. short circuit is the generated symbol's, not this row's. */
     private val TWO_BOOLS: BinaryRow = BinaryRow { left, right ->
         if (left == BOOL && right == BOOL) BOOL else null
     }
@@ -80,10 +77,10 @@ public object OperatorRules {
 public class BinaryRow(private val settle: (ExprType, ExprType) -> ExprType?) {
 
     /**
-     * @param left the type the left operand settled as.
-     * @param right the type the right operand settled as.
-     * @return the settled type, or null when §10.4 refuses the pair.
-     */
+ * @param left the type the left operand settled as.
+ * @param right the type the right operand settled as.
+ * @return the settled type, or null when refuses the pair.
+ */
     public fun answer(left: ExprType, right: ExprType): ExprType? = settle(left, right)
 }
 
@@ -95,8 +92,8 @@ public class UnaryRow(
 ) {
 
     /**
-     * @param operand the type the operand settled as.
-     * @return the settled type, or null when §10.4 refuses the operand.
-     */
+ * @param operand the type the operand settled as.
+ * @return the settled type, or null when refuses the operand.
+ */
     public fun answer(operand: ExprType): ExprType? = settle(operand)
 }

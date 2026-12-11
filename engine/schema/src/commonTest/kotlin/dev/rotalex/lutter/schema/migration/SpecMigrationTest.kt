@@ -117,13 +117,13 @@ class SpecMigrationTest {
     }
 
     /**
-     * `latest` is the question §19.3's pass cannot answer for itself, so it is asked here.
-     *
-     * The three cases are the three answers there are: a chain has a destination, a lone step
-     * has one, and a type with no steps at all has **no** version rather than version one. The
-     * last is the one worth pinning, because a `latest` that answered `1` would send a caller
-     * looking for a migration of a component that never changed.
-     */
+ * `latest` is the question pass cannot answer for itself, so it is asked here.
+ *
+ * The three cases are the three answers there are: a chain has a destination, a lone step
+ * has one, and a type with no steps at all has **no** version rather than version one. The
+ * last is the one worth pinning, because a `latest` that answered `1` would send a caller
+ * looking for a migration of a component that never changed.
+ */
     @Test
     fun `latest is one past the highest step, and absent for a type with no steps`() {
         val registry = SpecMigrationRegistry(
@@ -140,12 +140,12 @@ class SpecMigrationTest {
     }
 
     /**
-     * `latest` is derived, so the chain that `plan` would walk ends exactly where it reports.
-     *
-     * Asserted as the plan rather than as a number alone: `latest = 3` is only right if
-     * `plan(1, latest)` is the two steps the registry actually holds, and that is the property a
-     * caller builds its targets map on.
-     */
+ * `latest` is derived, so the chain that `plan` would walk ends exactly where it reports.
+ *
+ * Asserted as the plan rather than as a number alone: `latest = 3` is only right if
+ * `plan(1, latest)` is the two steps the registry actually holds, and that is the property a
+ * caller builds its targets map on.
+ */
     @Test
     fun `latest is the version a full plan from one reaches`() {
         val registry = SpecMigrationRegistry(listOf(renameLabel(from = 1), renameLabel(from = 2)))

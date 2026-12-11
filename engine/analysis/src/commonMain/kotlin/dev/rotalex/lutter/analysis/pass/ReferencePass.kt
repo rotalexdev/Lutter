@@ -64,7 +64,7 @@ internal class ReferencePass(
         diags: MutableList<Diagnostic>,
     ) {
         val const = (actual as? PropertyValue.Const)?.value ?: return
-        // A reference of the wrong kind is a kind error, not a dangling one.
+
         if (declared is TypeRef.Ref && const is Value.Ref && declared.kind != const.kind) {
             diags += Diagnostic(
                 Severity.Error, DiagnosticCodes.RefKindMismatch,
@@ -120,7 +120,7 @@ internal class ReferencePass(
             RefKind.DataModel -> document.dataModels.keys.any { it.value == ref.id }
         }
         if (!known) {
-            // Resources own a code; every other dangling reference shares one.
+
             val code = if (ref.kind == RefKind.Resource) DiagnosticCodes.ResourceUnknown else DiagnosticCodes.RefDangling
             diags += Diagnostic(
                 Severity.Error, code, location,
@@ -171,7 +171,7 @@ internal class ReferencePass(
         diags: MutableList<Diagnostic>,
     ) {
         val theme = selectTheme(document)
-        // A selected theme is the whole vocabulary; with none selected, `md.*` is Material's.
+
         val declared = theme?.let { themeKnows(it, token.name) } ?: isMaterialToken(token.name)
         if (!declared) {
             diags += Diagnostic(

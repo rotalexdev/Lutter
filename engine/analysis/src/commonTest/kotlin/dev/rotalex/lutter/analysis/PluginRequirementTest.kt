@@ -10,7 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * §27.2 against a document's `meta.plugins` (S5, S7): a requirement the schema cannot honour is an
+ * against a document's `meta.plugins` (S5, S7): a requirement the schema cannot honour is an
  * error naming the plugin, and versions compare by exact string equality.
  */
 class PluginRequirementTest {
@@ -73,8 +73,7 @@ class PluginRequirementTest {
         val result = analyzing().analyze(validDocument())
 
         val codes = result.diagnostics.map { it.code.value }
-        // One line per code: the catalog census reads test sources line by line, and a negative
-        // spelling only counts on the line that names the code.
+
         assertTrue(result.diagnostics.none { it.code == DiagnosticCodes.PluginMissing }, "got $codes")
         assertTrue(result.diagnostics.none { it.code == DiagnosticCodes.PluginVersionMismatch }, "got $codes")
     }

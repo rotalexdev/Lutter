@@ -23,12 +23,12 @@ import dev.rotalex.lutter.schema.function.TypeSig
 import dev.rotalex.lutter.schema.modifier.ModifierSpec
 
 /**
- * §10.4's checker: the expected type comes down, the tree's type comes up, and the two meet
+ * checker: the expected type comes down, the tree's type comes up, and the two meet
  * once at the top.
  *
- * Bidirectional rather than infer-then-compare, because two of §10.4's positions cannot be
+ * Bidirectional rather than infer-then-compare, because two of positions cannot be
  * decided in one direction at all: a `Value.Enum` is an entry name and nothing else, and a
- * list literal carries no element type — §5.4 says both take theirs from the declaration, so
+ * list literal carries no element type — says both take theirs from the declaration, so
  * an inferring checker would refuse what it should accept.
  *
  * **A `null` result means "already reported".** It is the checker's own state rather than a
@@ -42,10 +42,10 @@ internal class TypeChecker(
 ) {
 
     /**
-     * Checks [expr] against [expected] where [scope] binds names and [at] says where to report.
-     *
-     * A null [ExprCheck.type] means the expression was refused and nothing may be built from it.
-     */
+ * Checks [expr] against [expected] where [scope] binds names and [at] says where to report.
+ *
+ * A null [ExprCheck.type] means the expression was refused and nothing may be built from it.
+ */
     public fun check(
         expr: Expr,
         expected: TypeRef?,
@@ -57,7 +57,7 @@ internal class TypeChecker(
         return ExprCheck(ctx.found, type, ctx.refs.toSet())
     }
 
-    /** The one place a produced type meets a promised one (§10.4). */
+    /** The one place a produced type meets a promised one. */
     private fun inspect(expr: Expr, expected: ExprType?, ctx: Context): ExprType? {
         val found = infer(expr, expected, ctx) ?: return null
         if (expected == null || Assignability.accepts(expected, found)) return found
@@ -81,9 +81,9 @@ internal class TypeChecker(
     }
 
     /**
-     * A literal's type. Two arms cannot answer alone and take [expected] instead: §5.4 says an
-     * enum value is an entry name, and a container carries no element type of its own.
-     */
+ * A literal's type. Two arms cannot answer alone and take [expected] instead: says an
+ * enum value is an entry name, and a container carries no element type of its own.
+ */
     private fun literal(value: Value, expected: ExprType?, ctx: Context): ExprType? = when (value) {
         is Value.Null -> ExprType.Null
         is Value.Bool -> ExprType.Of(TypeRef.Bool)
@@ -122,7 +122,7 @@ internal class TypeChecker(
         )
     }
 
-    /** §17.1's scope resolution: every name the expression reaches is recorded, resolved or not. */
+    /** scope resolution: every name the expression reaches is recorded, resolved or not. */
     private fun reference(expr: Expr.Ref, ctx: Context): ExprType? {
         ctx.refs += expr.target
         val target = expr.target
@@ -133,24 +133,18 @@ internal class TypeChecker(
             is RefTarget.Param -> ctx.scope.params[target.name]?.let { ExprType.Of(it) }
                 ?: unresolved(ctx, "parameter '${target.name}'")
 
-            // The iteration binding the node's position supplies: inside a lazy slot's children
-            // the slot's loop variable reads as the element type its list carries, and outside
-            // one the read is the refusal an unbound name always gets.
             is RefTarget.Item -> ctx.scope.items[target.name]?.let { ExprType.Of(it) }
                 ?: unresolved(ctx, "item '${target.name}'")
 
-            // §11.2 introduces an event argument in a handler, so the scope that carries one is
-            // pass 6's: a property position binds none, which is why `ExprScope.eventArgs`
-            // defaults to empty rather than being filled from the node's component.
             is RefTarget.EventArg -> ctx.scope.eventArgs[target.name]?.let { ExprType.Of(it) }
                 ?: unresolved(ctx, "event argument '${target.name}'")
         }
     }
 
     /**
-     * §10.4's member rule: a nullable receiver requires `safe = true`, and the safe form
-     * yields a nullable field, so the field is read off the inner type and lifted again.
-     */
+ * member rule: a nullable receiver requires `safe = true`, and the safe form
+ * yields a nullable field, so the field is read off the inner type and lifted again.
+ */
     private fun member(expr: Expr.Member, ctx: Context): ExprType? {
         val receiver = infer(expr.receiver, null, ctx) ?: return null
         val holder = receiver as? ExprType.Of
@@ -177,13 +171,11 @@ internal class TypeChecker(
     }
 
     /**
-     * A call, typed from its `FunctionSpec` (§10.3): arguments positionally, element variables
-     * bound as they are met, and the result read back through the same bindings.
-     */
+ * A call, typed from its `FunctionSpec`: arguments positionally, element variables
+ * bound as they are met, and the result read back through the same bindings.
+ */
     private fun call(expr: Expr.Call, ctx: Context): ExprType? {
-        // The cast is total, as it is for an enum spec in pass 3: an assembly binding a stub in
-        // the functions slot has no spec here, and a call nothing describes is an unknown
-        // function rather than a crash. §10.2's seed set arrives with the builtins unit.
+
         val spec = schema.functions[expr.function] as? FunctionSpec
             ?: return refuse(
                 ctx, DiagnosticCodes.ExprUnknownFunction,
@@ -210,7 +202,7 @@ internal class TypeChecker(
         return ExprType.Of(returns)
     }
 
-    /** Whether [found] fills [sig], binding §10.3's element variables on the way. */
+    /** Whether [found] fills [sig], binding element variables on the way. */
     private fun fromSig(sig: TypeSig, found: ExprType, elements: MutableMap<String, TypeRef>): Boolean =
         when (sig) {
             is TypeSig.Exact -> Assignability.accepts(ExprType.Of(sig.type), found)
@@ -219,10 +211,7 @@ internal class TypeChecker(
                 val list = (found as? ExprType.Of)?.type
                 list is TypeRef.ListOf && fromSig(sig.element, ExprType.Of(list.element), elements)
             }
-            // "Or null" is read off the *sig*, so the value's own nullable layer is lifted off
-            // before the inner sig is tried. Without that a `Nullable` position matched a plain
-            // value and refused the very `T?` it names, which left `core.coalesce` untypeable: a
-            // fallback has to be the same `T` the nullable carries.
+
             is TypeSig.Nullable -> found is ExprType.Null || fromSig(sig.inner, lifted(found), elements)
             is TypeSig.OneOf -> sig.options.any { fromSig(it, found, elements) }
         }
@@ -247,12 +236,12 @@ internal class TypeChecker(
         }
 
     /**
-     * A union's result type: every option has to resolve to the same one.
-     *
-     * §10.3 writes no rule for reading a union back, so this refuses rather than picks the
-     * first — a call that can be two different types has no single result type to report, and
-     * guessing one would hand the emitter a type the document never agreed to.
-     */
+ * A union's result type: every option has to resolve to the same one.
+ *
+ * writes no rule for reading a union back, so this refuses rather than picks the
+ * first — a call that can be two different types has no single result type to report, and
+ * guessing one would hand the emitter a type the document never agreed to.
+ */
     private fun agreed(sig: TypeSig.OneOf, elements: Map<String, TypeRef>, ctx: Context): TypeRef? {
         val resolved = sig.options.mapNotNull { instantiate(it, elements, ctx) }
         val first = resolved.firstOrNull() ?: return null
@@ -265,7 +254,7 @@ internal class TypeChecker(
         return null
     }
 
-    /** §10.4's unary rules, read from [OperatorRules]: the row settles the type or refuses. */
+    /** unary rules, read from [OperatorRules]: the row settles the type or refuses. */
     private fun unary(expr: Expr.Unary, ctx: Context): ExprType? {
         val operand = infer(expr.operand, null, ctx) ?: return null
         val op = expr.op.name.lowercase()
@@ -275,10 +264,10 @@ internal class TypeChecker(
     }
 
     /**
-     * §10.4's no-implicit-conversion rule, structurally: the two sides of an arithmetic operator
-     * must already be the same type, because [Assignability] never widens a number. The rows live in
-     * [OperatorRules], so the checker and the contract read one table rather than two.
-     */
+ * no-implicit-conversion rule, structurally: the two sides of an arithmetic operator
+ * must already be the same type, because [Assignability] never widens a number. The rows live in
+ * [OperatorRules], so the checker and the contract read one table rather than two.
+ */
     private fun binary(expr: Expr.Binary, ctx: Context): ExprType? {
         val left = infer(expr.left, null, ctx)
         val right = infer(expr.right, null, ctx)
@@ -289,8 +278,7 @@ internal class TypeChecker(
     }
 
     private fun conditional(expr: Expr.If, expected: ExprType?, ctx: Context): ExprType? {
-        // The condition is checked against the expectation rather than against nothing: there
-        // is one legal shape and a non-bool condition is wrong whatever the branches say.
+
         if (inspect(expr.cond, BOOL, ctx) == null) return null
         val then = infer(expr.then, expected, ctx)
         val otherwise = infer(expr.otherwise, expected, ctx)
@@ -304,9 +292,9 @@ internal class TypeChecker(
     }
 
     /**
-     * A list literal, with the declared element type travelling into every item — which is
-     * what makes `listOf()` and a list of enum entries answerable at all.
-     */
+ * A list literal, with the declared element type travelling into every item — which is
+ * what makes `listOf` and a list of enum entries answerable at all.
+ */
     private fun listLiteral(expr: Expr.ListLiteral, expected: ExprType?, ctx: Context): ExprType? {
         val declared = elementOf(expected)
         var joined: ExprType? = null
@@ -342,12 +330,12 @@ internal class TypeChecker(
     }
 
     /**
-     * §10.4's template rule: `str`, `i32`, `i64` and `bool`, and nothing else.
-     *
-     * A float is refused by name rather than by set membership alone, because §10.6's hazard
-     * is the reason for the restriction and `num.format` is the way out the plan gives; a
-     * message listing only the permitted types would send the author looking for the rule.
-     */
+ * template rule: `str`, `i32`, `i64` and `bool`, and nothing else.
+ *
+ * A float is refused by name rather than by set membership alone, because hazard
+ * is the reason for the restriction and `num.format` is the way out the plan gives; a
+ * message listing only the permitted types would send the author looking for the rule.
+ */
     private fun template(expr: Expr.Template, ctx: Context): ExprType? {
         var clean = true
         for (part in expr.parts) {
@@ -392,9 +380,9 @@ internal class TypeChecker(
     }
 
     /**
-     * The one message for every operator whose operands do not fit. Two hints, both from
-     * §10.4 and §10.6, because a pair of type names alone does not say which rule broke.
-     */
+ * The one message for every operator whose operands do not fit. Two hints, both from
+ * and, because a pair of type names alone does not say which rule broke.
+ */
     private fun operands(ctx: Context, expr: Expr.Binary, left: ExprType, right: ExprType): ExprType? {
         val op = expr.op.name.lowercase()
         val hint = when {
@@ -444,7 +432,7 @@ internal class TypeChecker(
  *
  * [eventArgs] is keyed by a bare string because [RefTarget.EventArg] and
  * [dev.rotalex.lutter.schema.component.EventArgSpec.name] both are one. It defaults to empty
- * because a property position binds none: §11.2 introduces an argument in a handler, so only
+ * because a property position binds none: introduces an argument in a handler, so only
  * pass 6 fills it and every other caller inherits the refusal.
  *
  * [items] is the iteration binding a node's position supplies: a lazy slot's children read the
@@ -468,10 +456,10 @@ internal class ExprCheck(
 )
 
 /**
- * One check in progress. [base] is the `node`/`property` pair §10.4 requires every one of
+ * One check in progress. [base] is the `node`/`property` pair requires every one of
  * these diagnostics to carry, built once because every rule below needs it.
  *
- * [where] is the same location rendered for a message. §10.4 asks for the node, but a derived
+ * [where] is the same location rendered for a message. asks for the node, but a derived
  * state's body belongs to no node, so the page or component that declared it is named instead —
  * printing `node 'null'` there would send the reader looking for a node that was never involved.
  */
@@ -495,7 +483,7 @@ private class Context(
 }
 
 /**
- * §10.4's rendering of a type: the tag §9.2 puts on the wire, so a diagnostic quotes the word
+ * rendering of a type: the tag puts on the wire, so a diagnostic quotes the word
  * the document used rather than a Kotlin class name the author has never seen.
  */
 private fun label(type: ExprType): String {
@@ -503,7 +491,7 @@ private fun label(type: ExprType): String {
     return declared.serialTag
 }
 
-/** §10.3's rendering of a signature type, for the argument that failed to fill it. */
+/** rendering of a signature type, for the argument that failed to fill it. */
 private fun labelSig(sig: TypeSig): String = when (sig) {
     is TypeSig.Exact -> sig.type.serialTag
     is TypeSig.Element -> sig.name
@@ -521,10 +509,10 @@ private fun lifted(found: ExprType): ExprType {
 internal val BOOL: ExprType = ExprType.Of(TypeRef.Bool)
 internal val TEXT: ExprType = ExprType.Of(TypeRef.Str)
 
-/** §10.6's ordering operators: locale-dependent comparison, which `str` may not take part in. */
+/** ordering operators: locale-dependent comparison, which `str` may not take part in. */
 private val ORDERING: Set<BinaryOp> = setOf(BinaryOp.Lt, BinaryOp.Le, BinaryOp.Gt, BinaryOp.Ge)
 
-/** §10.4's permitted template parts, exactly: the four types a `Template` may interpolate. */
+/** permitted template parts, exactly: the four types a `Template` may interpolate. */
 private val TEMPLATE_PARTS: Set<ExprType> = setOf(
     TEXT,
     ExprType.Of(TypeRef.Int32),
@@ -532,7 +520,7 @@ private val TEMPLATE_PARTS: Set<ExprType> = setOf(
     BOOL,
 )
 
-/** §10.4's arithmetic types. `dp` and `sp` are quantities rather than numbers to add. */
+/** arithmetic types. `dp` and `sp` are quantities rather than numbers to add. */
 internal fun numeric(type: ExprType): Boolean {
     val declared = (type as? ExprType.Of)?.type ?: return false
     return when (declared) {
@@ -541,5 +529,5 @@ internal fun numeric(type: ExprType): Boolean {
     }
 }
 
-/** §10.4:856's "floating types", which are the ones `num.format` exists to print. */
+/** "floating types", which are the ones `num.format` exists to print. */
 private fun floating(declared: TypeRef): Boolean = declared == TypeRef.Float32 || declared == TypeRef.Float64

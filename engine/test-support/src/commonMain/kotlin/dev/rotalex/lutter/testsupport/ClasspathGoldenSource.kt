@@ -10,7 +10,7 @@ package dev.rotalex.lutter.testsupport
  *
  * ### Why this is `expect` and not a body
  *
- * Phase 0 keeps this module's `commonMain` free of every platform API, and
+ * keeps this module's `commonMain` free of every platform API, and
  * `NoPlatformApisInCommonMainTest` is what holds that line. A classpath is a JVM concept, so
  * the *lookup* cannot be written here; what can be written here is the decision, and the two
  * `actual` files carry one line each of mechanism. That is the same split [Golden]'s own

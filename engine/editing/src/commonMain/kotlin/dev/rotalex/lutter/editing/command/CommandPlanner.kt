@@ -34,8 +34,8 @@ import dev.rotalex.lutter.schema.registry.Registry
 /**
  * The one place a [Command] becomes a `Patch`.
  *
- * PLAN §25.3 writes `Command -> CommandPlanner.plan(document, schema): Result<Patch>`. The
- * return type is [CommandResult] rather than `kotlin.Result`, and the reason is §25.2's own
+ * writes `Command -> CommandPlanner.plan(document, schema): Result<Patch>`. The
+ * return type is [CommandResult] rather than `kotlin.Result`, and the reason is own
  * spelling of the same outcome — `Ok(patch) | Rejected(reasons)` — which `kotlin.Result` has
  * no room for: its failure arm is a `Throwable`, and a refusal is a value an editor renders,
  * not an exception anybody catches.
@@ -44,11 +44,11 @@ import dev.rotalex.lutter.schema.registry.Registry
  *
  * A planner answers exactly one question: **is this edit described by the schema?** A slot the
  * component does not declare, a slot past its `Cardinality`, a child its `ChildFilter` does
- * not admit — those are spec questions and they are answered here, so §25.3's promise holds
+ * not admit — those are spec questions and they are answered here, so promise holds
  * that an editor can offer only legal drop targets and never has to undo an edit that was
  * going to be wrong.
  *
- * Everything else belongs to §17 and is deliberately absent. Whether a property *value* is
+ * Everything else belongs to and is deliberately absent. Whether a property *value* is
  * the right type is `prop.type_mismatch`. Whether a modifier type exists is
  * `modifier.unknown`. Whether a node type resolves at all is `component.unknown` — D4's rule
  * that a document naming something this engine has never heard of still reads, still
@@ -62,7 +62,7 @@ import dev.rotalex.lutter.schema.registry.Registry
  * ### The document overlay, because `doc.*` is not special here
  *
  * A node whose type is a document component's synthesized `doc.` type has to resolve like any
- * other, or every document that declares a component would refuse every edit into it. §8.4's
+ * other, or every document that declares a component would refuse every edit into it.
  * overlay is applied per call, exactly as `Analyzer` does it: built from the document being
  * planned against, never cached on this object, so one document's declarations cannot reach
  * another's planning.
@@ -82,26 +82,26 @@ import dev.rotalex.lutter.schema.registry.Registry
 public object CommandPlanner {
 
     /**
-     * [command] planned against [document] and [schema], or the reasons it was refused.
-     *
-     * Pure, total and non-throwing on a well-formed command: every refusal is a
-     * [CommandResult.Rejected] and no exception reaches the caller, because the caller is an
-     * editor's event handler and an exception there is a crash with a stack trace instead of
-     * a message attached to the thing the user tried to do.
-     *
-     * ### Why [ids] is a parameter and not a member
-     *
-     * §25.3's spelling has no generator, and two commands cannot be planned without one:
-     * [Command.DuplicateNode] must give every copied row a fresh id, because §6.2 assigns an
-     * id once and `NodeTable.with` answers a collision by replacing the original, and
-     * [Command.WrapNode] creates a row out of nothing. Inventing a generator here would break
-     * §6.2's determinism — a fixture that plans the same command twice would produce two
-     * different patches — so the caller injects the one it already owns. §25.2's
-     * `DocumentController` holds exactly this.
-     *
-     * @param ids the source of fresh node ids. Every id it returns is checked against the
-     *   document, so a generator that repeats one is refused rather than silently applied.
-     */
+ * [command] planned against [document] and [schema], or the reasons it was refused.
+ *
+ * Pure, total and non-throwing on a well-formed command: every refusal is a
+ * [CommandResult.Rejected] and no exception reaches the caller, because the caller is an
+ * editor's event handler and an exception there is a crash with a stack trace instead of
+ * a message attached to the thing the user tried to do.
+ *
+ * ### Why [ids] is a parameter and not a member
+ *
+ * spelling has no generator, and two commands cannot be planned without one:
+ * [Command.DuplicateNode] must give every copied row a fresh id, because assigns an
+ * id once and `NodeTable.with` answers a collision by replacing the original, and
+ * [Command.WrapNode] creates a row out of nothing. Inventing a generator here would break
+ * determinism — a fixture that plans the same command twice would produce two
+ * different patches — so the caller injects the one it already owns.
+ * `DocumentController` holds exactly this.
+ *
+ * @param ids the source of fresh node ids. Every id it returns is checked against the
+ * document, so a generator that repeats one is refused rather than silently applied.
+ */
     public fun <A : Any, F : Any, T : Any> plan(
         command: Command,
         document: UiDocument,
@@ -111,9 +111,6 @@ public object CommandPlanner {
     ): CommandResult {
         val components: Registry<ComponentType, ComponentSpec> = componentRegistry(document, schema)
 
-        // Exhaustive with no `else`, which is the point: a fourteenth `Command` does not
-        // compile until it has been given a planner, and the prompt arrives at the one place
-        // the variant has to mean something.
         return when (command) {
             is Command.InsertNode -> planInsertNode(command, document, components, ids)
             is Command.RemoveNode -> planRemoveNode(command, document, components, ids, indexOf)
@@ -140,20 +137,20 @@ public object CommandPlanner {
     }
 
     /**
-     * The component registry a command is planned against: §8.4's view when the document
-     * declares components of its own, and the schema's own registry when it does not.
-     *
-     * The branch is what makes a document that declares nothing pay nothing — the overlay
-     * merges every registry on construction, and a document with no `doc.*` instances gains
-     * nothing from the merge.
-     *
-     * **`internal` and not private, because there are two callers and one answer.**
-     * [dev.rotalex.lutter.editing.policy.DropTargets.forNode] resolves the same registry,
-     * because §25.3's promise that an editor is offered only legal targets is a promise that
-     * both sides resolve `doc.*` the same way. A private copy of these five lines in that file
-     * would be two implementations of "which specs apply to this document", and the second one
-     * would not be under this KDoc.
-     */
+ * The component registry a command is planned against: view when the document
+ * declares components of its own, and the schema's own registry when it does not.
+ *
+ * The branch is what makes a document that declares nothing pay nothing — the overlay
+ * merges every registry on construction, and a document with no `doc.*` instances gains
+ * nothing from the merge.
+ *
+ * **`internal` and not private, because there are two callers and one answer.**
+ * [dev.rotalex.lutter.editing.policy.DropTargets.forNode] resolves the same registry,
+ * because promise that an editor is offered only legal targets is a promise that
+ * both sides resolve `doc.*` the same way. A private copy of these five lines in that file
+ * would be two implementations of "which specs apply to this document", and the second one
+ * would not be under this KDoc.
+ */
     internal fun <A : Any, F : Any, T : Any> componentRegistry(
         document: UiDocument,
         schema: SchemaView<ComponentSpec, ModifierSpec, A, F, T>,
