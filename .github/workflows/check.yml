@@ -186,7 +186,7 @@ jobs:
       # nothing is the smaller harm; the comment step still runs and its own guard reports that no
       # dumps were produced.
       - name: Publish the regenerated ABI dumps
-        if: failure() && steps.verify.outcome == 'failure' && steps.regenerate.outcome == 'success' && (steps.baseline.outputs.changes_detected != 'true' || steps.converge.outputs.converged != 'true')
+        if: failure() && steps.verify.outcome == 'failure' && steps.regenerate.outcome == 'success' && (steps.baseline.outcome != 'success' || steps.baseline.outputs.changes_detected != 'true')
         uses: actions/upload-artifact@v7
         with:
           name: abi-baseline
@@ -249,7 +249,7 @@ jobs:
             || echo "could not comment on #$PR; read the log for the real cause"
 
       - name: Say on the pull request where the baseline is
-        if: failure() && steps.verify.outcome == 'failure' && steps.regenerate.outcome == 'success' && (steps.baseline.outputs.changes_detected != 'true' || steps.converge.outputs.converged != 'true')
+        if: failure() && steps.verify.outcome == 'failure' && steps.regenerate.outcome == 'success' && (steps.baseline.outcome != 'success' || steps.baseline.outputs.changes_detected != 'true')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR: ${{ github.event.pull_request.number }}
