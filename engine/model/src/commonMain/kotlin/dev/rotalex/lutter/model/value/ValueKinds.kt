@@ -17,7 +17,7 @@ import dev.rotalex.lutter.model.type.TypeRef
 > named by a `TypeId`, and turning a name into a shape is a registry lookup.
  *
 > The rule earns its keep in the one direction that matters, which is that it cannot be faked.
- * Anything that needs a schema cannot be here, because §23.3 says this module may depend on
+ * Anything that needs a schema cannot be here, because says this module may depend on
  * no other module and `ModuleGraphRules.ALLOWED` enforces it as `:engine:model` to an empty
  * set. A kind that quietly consulted a schema would be a compile error, so the split here is
  * the module graph's split rather than a preference about where code is comfortable.
@@ -30,28 +30,28 @@ import dev.rotalex.lutter.model.type.TypeRef
  * `DpValueKind` and `SpValueKind` both decode to a `Float`, and that is not a shortcut. The
  * *unit* is a property of the type — that is the entire difference between a `dp` and an `sp` —
  * and the conversion to Compose's `Dp` or `TextUnit` belongs in `:engine:runtime`'s
- * marshalling helpers, where §9.3 puts it. A model `Dp` value class would be a second number
+ * marshalling helpers, where puts it. A model `Dp` value class would be a second number
  * type for a quantity the value already holds, and two of them would need a rule saying which
  * one wins.
  *
  * ### What the other eight are waiting for
  *
- *  * **`TypeRef.Icon` — the `IconSet`.** A value is a set and a name; what a renderer wants is
- *    the looked-up icon, and the set is a plugin's to register.
- *  * **`TypeRef.Dimension` — a value for its fill and wrap cases.** Only the `Dp` case is
- *    expressible today, and `Value.Dp` already covers that.
- *  * **`TypeRef.Nullable` — a kind for the inner type.** "Is this a `T?`" is a question about
- *    `T`, and the wrapper decides nothing on its own.
- *  * **`TypeRef.ListOf` — the element kind.** The part that makes a list kind useful, checking
- *    each element against `element`, is a question about the element.
- *  * **`TypeRef.MapOf` — the entry kind.** Same position as `ListOf`: the value exists, and
- *    checking each entry against `value` is a question about the entry's kind.
- *  * **`TypeRef.Object` — the declared shape.** The fields are in the value; what they *mean*
- *    is named by a `TypeId`.
- *  * **`TypeRef.Ref` — analysis.** The id's type comes from the `RefKind` and the target comes
- *    from the document; a renderer's answer is a resolved page, which is not a model type.
- *  * **`TypeRef.Token` — the theme.** A token is a name until the selected theme turns it into
- *    a value.
+ * * **`TypeRef.Icon` — the `IconSet`.** A value is a set and a name; what a renderer wants is
+ * the looked-up icon, and the set is a plugin's to register.
+ * * **`TypeRef.Dimension` — a value for its fill and wrap cases.** Only the `Dp` case is
+ * expressible today, and `Value.Dp` already covers that.
+ * * **`TypeRef.Nullable` — a kind for the inner type.** "Is this a `T?`" is a question about
+ * `T`, and the wrapper decides nothing on its own.
+ * * **`TypeRef.ListOf` — the element kind.** The part that makes a list kind useful, checking
+ * each element against `element`, is a question about the element.
+ * * **`TypeRef.MapOf` — the entry kind.** Same position as `ListOf`: the value exists, and
+ * checking each entry against `value` is a question about the entry's kind.
+ * * **`TypeRef.Object` — the declared shape.** The fields are in the value; what they *mean*
+ * is named by a `TypeId`.
+ * * **`TypeRef.Ref` — analysis.** The id's type comes from the `RefKind` and the target comes
+ * from the document; a renderer's answer is a resolved page, which is not a model type.
+ * * **`TypeRef.Token` — the theme.** A token is a name until the selected theme turns it into
+ * a value.
  *
  * The nineteenth type is not on the list, because `EnumEntryValueKind` already answers the
  * half of it the model can: the entry's *name*. Turning a name into a closed value needs
@@ -62,7 +62,7 @@ import dev.rotalex.lutter.model.type.TypeRef
  *
  * ### No lookup, on purpose
  *
- * There is no `TypeRef.forKind()` and no `ValueKinds` registry object, and the absence is
+ * There is no `TypeRef.forKind` and no `ValueKinds` registry object, and the absence is
  * worth stating because a reader will look for one. A lookup keyed by `TypeRef` would have to
  * be a `when` over nineteen variants returning eleven possible answers and null for the rest,
  * and the `null` is the interesting part: it is a question with no answer, and encoding it as
@@ -73,9 +73,6 @@ import dev.rotalex.lutter.model.type.TypeRef
  *
  * @see ValueKind for the contract, including why `toKotlin` is not part of it.
  */
-// ---------------------------------------------------------------------------------------
-// The scalars
-// ---------------------------------------------------------------------------------------
 
 /** `TypeRef.Bool` → `Boolean`. */
 public object BoolValueKind : ValueKind<Boolean> {
@@ -105,7 +102,7 @@ public object Int64ValueKind : ValueKind<Long> {
  * `TypeRef.Float32` → `Float`, already canonicalized.
  *
  * Nothing rounds here: the value came off the wire through [CanonicalFloat], or it came from
- * an evaluator, and §5.4 says those are allowed to differ. The kind reports what the value
+ * an evaluator, and says those are allowed to differ. The kind reports what the value
  * holds.
  */
 public object Float32ValueKind : ValueKind<Float> {
@@ -123,7 +120,7 @@ public object Float64ValueKind : ValueKind<Double> {
         (value as? Value.Float64)?.v ?: wrongValue(this, value)
 }
 
-/** `TypeRef.Str` → `String`, unescaped. §9.2 gives the escaping rule to codegen, not here. */
+/** `TypeRef.Str` → `String`, unescaped. gives the escaping rule to codegen, not here. */
 public object StringValueKind : ValueKind<String> {
     override val type: TypeRef = TypeRef.Str
     override fun accepts(value: Value): Boolean = value is Value.Str
@@ -135,7 +132,7 @@ public object StringValueKind : ValueKind<String> {
  * `TypeRef.Url` → `String`, unvalidated.
  *
  * The same model type as [StringValueKind] and a different one, because the *type* is
- * different: §9.2's validation column is "RFC-3986 syntactic" and that check belongs to the
+ * different: validation column is "RFC-3986 syntactic" and that check belongs to the
  * property's rule, where it can be turned off for a property that takes a relative URL. A
  * renderer asking for a URL wants the text, and the text is what it gets.
  */
@@ -149,7 +146,7 @@ public object UrlValueKind : ValueKind<String> {
 /**
  * `TypeRef.Color` → [ColorArgb], which is the model's own colour type.
  *
- * §9.3's parenthetical — "Renderers convert model types to Compose (`ColorArgb.toCompose()`)
+ * parenthetical — "Renderers convert model types to Compose (`ColorArgb.toCompose`)
  * in `:engine:runtime` helpers" — is the whole of what happens next. The conversion is
  * `Color(argb)` with no arithmetic, because the model packs the colour the way Compose reads
  * it. See [ColorArgb] for why the packing is an `Int`.
@@ -189,10 +186,6 @@ public object SpValueKind : ValueKind<Float> {
         (value as? Value.Sp)?.v ?: wrongValue(this, value)
 }
 
-// ---------------------------------------------------------------------------------------
-// The one kind that needs to be told which type it is for
-// ---------------------------------------------------------------------------------------
-
 /**
  * An enum type → the entry's name.
  *
@@ -201,7 +194,7 @@ public object SpValueKind : ValueKind<Float> {
  * to share one instance — so the type is a constructor argument rather than a constant.
  *
  * `String` is the honest answer and the limit of what the model can do. A renderer wants an
- * enum *value*, and the mapping from entry name to value is `EnumEntrySpec` (§9.2's runtime
+ * enum *value*, and the mapping from entry name to value is `EnumEntrySpec` (runtime
  * column: "closed runtime map per enum type") and `EnumEntrySpec.kotlin` for codegen. Both
  * are schema. What the model can hand over without one is the name the document wrote, which
  * is also the name an error message should quote.
@@ -213,10 +206,6 @@ public class EnumEntryValueKind(override val type: TypeRef.Enum) : ValueKind<Str
     override fun decode(value: Value): String =
         (value as? Value.Enum)?.entry ?: wrongValue(this, value)
 }
-
-// ---------------------------------------------------------------------------------------
-// The one failure message
-// ---------------------------------------------------------------------------------------
 
 /** The tail of every refusal. Split out so the sentence, not the diagnosis, is the constant. */
 private const val NOT_A_VALUE: String = "is not a value of this type"
@@ -230,8 +219,8 @@ private const val NOT_A_VALUE: String = "is not a value of this type"
  * it is what the reader has to look up in the source.
  *
  * The payload is deliberately not printed. A `Value.Dp` would print its float through
- * `toString()`, which is the one spelling of a number this repository refuses to rely on
- * (§5.4, D1), and a diagnostic is a place where that habit is hardest to notice.
+ * `toString`, which is the one spelling of a number this repository refuses to rely on
+ *, and a diagnostic is a place where that habit is hardest to notice.
  */
 private fun wrongValue(kind: ValueKind<*>, value: Value): Nothing =
     throw IllegalArgumentException(
