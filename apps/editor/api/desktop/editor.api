@@ -81,6 +81,7 @@ public final class dev/rotalex/lutter/editor/EditorSession {
 	public final fun clearStepArg-mjx1zWA (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;)Ldev/rotalex/lutter/editor/PropertyWrite;
 	public final fun copySelection (Ldev/rotalex/lutter/editor/EditorClipboard;)Z
 	public final fun cutSelection (Ldev/rotalex/lutter/editor/EditorClipboard;)Ldev/rotalex/lutter/editing/command/CommandResult;
+	public final fun declareHostFunction (Ldev/rotalex/lutter/model/doc/HostFunctionDecl;)Ldev/rotalex/lutter/editor/PropertyWrite;
 	public final fun dispatch (Ldev/rotalex/lutter/editing/command/Command;Ljava/lang/String;)Ldev/rotalex/lutter/editing/command/CommandResult;
 	public static synthetic fun dispatch$default (Ldev/rotalex/lutter/editor/EditorSession;Ldev/rotalex/lutter/editing/command/Command;Ljava/lang/String;ILjava/lang/Object;)Ldev/rotalex/lutter/editing/command/CommandResult;
 	public final fun dropTargets-4IcfEaE (Ljava/lang/String;)Ljava/util/List;
@@ -100,6 +101,7 @@ public final class dev/rotalex/lutter/editor/EditorSession {
 	public final fun redo ()Z
 	public final fun remove (Ljava/util/Set;)Ldev/rotalex/lutter/editing/command/CommandResult;
 	public final fun remove-D9n_bC4 (Ljava/lang/String;)Ldev/rotalex/lutter/editing/command/CommandResult;
+	public final fun removeHostFunction (Ljava/lang/String;)Ldev/rotalex/lutter/editor/PropertyWrite;
 	public final fun removeState-sEQ9uKs (Ljava/lang/String;Ljava/lang/String;)Ldev/rotalex/lutter/editor/PropertyWrite;
 	public final fun resizeBy-x1YQ7NE (Ljava/lang/String;FFFF)Ldev/rotalex/lutter/editing/command/CommandResult;
 	public final fun select (Ldev/rotalex/lutter/editor/EditorSelection;)V
