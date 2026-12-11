@@ -55,7 +55,7 @@ import kotlinx.serialization.json.JsonClassDiscriminator
  * `type`, written explicitly through [JsonClassDiscriminator], the same key [Value] and
  * [TypeRef] use. The full argument — including PLAN §9.2's `k` and the two places PLAN writes
  * it — is in [TypeRef]'s KDoc, and it is not repeated here because a third copy of an
- * argument is a third thing to forget to update. What is worth repeating is the consequence
+ * argument is a third thing to luttert to update. What is worth repeating is the consequence
  * here: `Expr.Ref` wraps a [RefTarget], and `RefTarget` is polymorphic too, so a single
  * document word nests two `type` keys at two depths. That is legal, it is what the plan's
  * own declarations produce, and it is stable — which is the only property that matters for a

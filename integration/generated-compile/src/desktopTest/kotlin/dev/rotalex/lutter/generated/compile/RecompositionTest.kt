@@ -71,7 +71,7 @@ class RecompositionTest {
         val DOCUMENT: String =
             """
             {
-              "format": "forge.ui-document",
+              "format": "lutter.ui-document",
               "formatVersion": 1,
               "schemaVersion": 1,
               "payload": {

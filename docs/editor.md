@@ -455,7 +455,7 @@ document.
 The selection lives in the session and not in the document, because which node a person
 clicked is not a fact about the document. It must not enter history and it must not survive a
 command that removes the node, so `dispatch` is the one place that reconciles it — a UI that
-had to remember to re-check after every command would forget once, and the failure is an
+had to remember to re-check after every command would luttert once, and the failure is an
 inspector showing a node that is gone.
 
 ### Several documents at once

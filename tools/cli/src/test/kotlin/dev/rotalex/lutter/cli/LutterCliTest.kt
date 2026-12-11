@@ -35,13 +35,13 @@ import org.junit.jupiter.api.io.TempDir
  * engine. The rule is stated where it is decided — `AnalysisResult.hasErrors` — and read from
  * there rather than restated here.
  */
-class ForgeCliTest {
+class LutterCliTest {
 
     @TempDir
     lateinit var directory: File
 
-    /** The exit code `forge <args>` would return. */
-    private fun forge(vararg args: String): Int = execute(args.toList(), StringBuilder(), StringBuilder())
+    /** The exit code `lutter <args>` would return. */
+    private fun lutter(vararg args: String): Int = execute(args.toList(), StringBuilder(), StringBuilder())
 
     /** Both streams as well, for a test that has to read what was said. */
     private fun invoke(vararg args: String): Invocation =
@@ -57,9 +57,9 @@ class ForgeCliTest {
     // -------------------------------------------------------------------------------------
 
     /**
-     * The defect: a bare `forge` printed the help and exited **0**.
+     * The defect: a bare `lutter` printed the help and exited **0**.
      *
-     * A pipeline whose first step was `forge` therefore passed forever, without ever looking at
+     * A pipeline whose first step was `lutter` therefore passed forever, without ever looking at
      * a document — a CI job could be green with the CLI entirely broken. The help goes to
      * stderr too, because a mistake is not a request.
      */
@@ -67,26 +67,26 @@ class ForgeCliTest {
     fun `no arguments is a usage failure, not a success`() {
         val invocation = invoke()
 
-        assertEquals(ExitCode.Unusable, forge())
+        assertEquals(ExitCode.Unusable, lutter())
         assertEquals("", invocation.out.toString(), "usage must not go to stdout")
-        assertTrue(invocation.err.toString().contains("forge --help"), invocation.err.toString())
+        assertTrue(invocation.err.toString().contains("lutter --help"), invocation.err.toString())
     }
 
     /** Asking for the help is a request, and a request succeeds. */
     @Test
-    fun `forge --help succeeds and answers on stdout`() {
+    fun `lutter --help succeeds and answers on stdout`() {
         val invocation = invoke("--help")
 
-        assertEquals(ExitCode.Ok, forge("--help"))
-        assertTrue(invocation.out.toString().contains("forge generate"), invocation.out.toString())
+        assertEquals(ExitCode.Ok, lutter("--help"))
+        assertTrue(invocation.out.toString().contains("lutter generate"), invocation.out.toString())
         assertEquals("", invocation.err.toString(), "--help must not write to stderr")
     }
 
-    /** Per-command help short-circuits the positional count: `forge check --help` names no document. */
+    /** Per-command help short-circuits the positional count: `lutter check --help` names no document. */
     @Test
-    fun `forge check --help succeeds without naming a document`() {
-        assertEquals(ExitCode.Ok, forge("check", "--help"))
-        assertEquals(ExitCode.Ok, forge("check", "-h"))
+    fun `lutter check --help succeeds without naming a document`() {
+        assertEquals(ExitCode.Ok, lutter("check", "--help"))
+        assertEquals(ExitCode.Ok, lutter("check", "-h"))
     }
 
     @Test
@@ -94,7 +94,7 @@ class ForgeCliTest {
         val invocation = invoke("validdate", "a.json")
         val err = invocation.err.toString()
 
-        assertEquals(ExitCode.Unusable, forge("validdate", "a.json"))
+        assertEquals(ExitCode.Unusable, lutter("validdate", "a.json"))
         assertTrue(err.contains("unknown command 'validdate'"), err)
         assertTrue(err.contains("generate, check"), "the refusal must name what exists: $err")
     }
@@ -111,17 +111,17 @@ class ForgeCliTest {
     fun `the usage names exactly the commands that are implemented`() {
         val help = invoke("--help").out.toString()
 
-        // `forge` followed by a word. The header's `forge — Forge Engine CLI` and the
-        // `forge --help` row both fail to match: an em dash is not a word and `--help` is a
+        // `lutter` followed by a word. The header's `lutter — Lutter Engine CLI` and the
+        // `lutter --help` row both fail to match: an em dash is not a word and `--help` is a
         // flag, which is the distinction the check is about.
-        val named = Regex("""\bforge\s+([A-Za-z][A-Za-z0-9-]*)""")
+        val named = Regex("""\blutter\s+([A-Za-z][A-Za-z0-9-]*)""")
             .findAll(help)
             .map { it.groupValues[1] }
             .toSet()
 
         assertEquals(COMMANDS.map { it.name }.toSet(), named, "the usage and the registry disagree")
         for (spec in COMMANDS) {
-            assertTrue(help.contains("forge ${spec.signature}"), "the usage omits '${spec.name}'")
+            assertTrue(help.contains("lutter ${spec.signature}"), "the usage omits '${spec.name}'")
         }
     }
 
@@ -133,7 +133,7 @@ class ForgeCliTest {
     fun `a missing document names the signature rather than a count`() {
         val invocation = invoke("check")
 
-        assertEquals(ExitCode.Unusable, forge("check"))
+        assertEquals(ExitCode.Unusable, lutter("check"))
         assertTrue(
             invocation.err.toString().contains("check <document.json>"),
             invocation.err.toString(),
@@ -148,13 +148,13 @@ class ForgeCliTest {
     fun `a flag value that looks like a flag is refused`() {
         val invocation = invoke("generate", "a.json", "--package", "--out", "dir")
 
-        assertEquals(ExitCode.Unusable, forge("generate", "a.json", "--package", "--out", "dir"))
+        assertEquals(ExitCode.Unusable, lutter("generate", "a.json", "--package", "--out", "dir"))
         assertTrue(invocation.err.toString().contains("--package"), invocation.err.toString())
     }
 
     @Test
     fun `a flag with no value at all is refused`() {
-        assertEquals(ExitCode.Unusable, forge("generate", "a.json", "--out"))
+        assertEquals(ExitCode.Unusable, lutter("generate", "a.json", "--out"))
     }
 
     /** The old parser ignored `--colour always` and dropped `always` on the floor. */
@@ -163,7 +163,7 @@ class ForgeCliTest {
         val invocation = invoke("generate", "a.json", "--colour", "always")
         val err = invocation.err.toString()
 
-        assertEquals(ExitCode.Unusable, forge("generate", "a.json", "--colour", "always"))
+        assertEquals(ExitCode.Unusable, lutter("generate", "a.json", "--colour", "always"))
         assertTrue(err.contains("unknown flag '--colour'"), err)
         assertTrue(err.contains("--out"), "the refusal must list the accepted flags: $err")
     }
@@ -173,7 +173,7 @@ class ForgeCliTest {
     fun `a surplus argument names itself`() {
         val invocation = invoke("check", "a.json", "b.json")
 
-        assertEquals(ExitCode.Unusable, forge("check", "a.json", "b.json"))
+        assertEquals(ExitCode.Unusable, lutter("check", "a.json", "b.json"))
         assertTrue(
             invocation.err.toString().contains("'b.json' is unexpected"),
             invocation.err.toString(),
@@ -182,7 +182,7 @@ class ForgeCliTest {
 
     @Test
     fun `a repeated flag is refused rather than taking the last one`() {
-        assertEquals(ExitCode.Unusable, forge("generate", "a.json", "--out", "one", "--out", "two"))
+        assertEquals(ExitCode.Unusable, lutter("generate", "a.json", "--out", "one", "--out", "two"))
     }
 
     /**
@@ -194,7 +194,7 @@ class ForgeCliTest {
         val line = CommandLine.parse(CheckCommand.spec, listOf("--", "-dash.json"))
 
         assertEquals("-dash.json", line.positional("document.json"))
-        assertEquals(ExitCode.Unusable, forge("check", "-dash.json"), "without `--` this is a flag")
+        assertEquals(ExitCode.Unusable, lutter("check", "-dash.json"), "without `--` this is a flag")
     }
 
     /** A bare `-` is a file name, not a flag. */
@@ -212,10 +212,10 @@ class ForgeCliTest {
         val document = write(VALID, "valid.json")
         val invocation = invoke("check", document.path)
 
-        assertEquals(ExitCode.Ok, forge("check", document.path))
+        assertEquals(ExitCode.Ok, lutter("check", document.path))
         assertEquals("", invocation.err.toString(), "a clean document has no findings")
         assertEquals(
-            "forge check: 0 errors, 0 warnings, 0 info in '${document.path}'",
+            "lutter check: 0 errors, 0 warnings, 0 info in '${document.path}'",
             invocation.out.toString().trim(),
         )
     }
@@ -229,10 +229,10 @@ class ForgeCliTest {
         val document = write(UNKNOWN_COMPONENT, "unknown.json")
         val invocation = invoke("check", document.path)
 
-        assertEquals(ExitCode.Rejected, forge("check", document.path))
+        assertEquals(ExitCode.Rejected, lutter("check", document.path))
         assertTrue(invocation.err.toString().contains("component.unknown"), invocation.err.toString())
         assertTrue(
-            Regex("""forge check: [1-9]\d* errors""").containsMatchIn(invocation.out.toString()),
+            Regex("""lutter check: [1-9]\d* errors""").containsMatchIn(invocation.out.toString()),
             "the count and the exit code disagree: ${invocation.out}",
         )
     }
@@ -242,7 +242,7 @@ class ForgeCliTest {
     fun `generate rejects the document it cannot generate from`() {
         val document = write(UNKNOWN_COMPONENT, "unknown.json")
 
-        assertEquals(ExitCode.Rejected, forge("generate", document.path))
+        assertEquals(ExitCode.Rejected, lutter("generate", document.path))
     }
 
     // -------------------------------------------------------------------------------------
@@ -263,7 +263,7 @@ class ForgeCliTest {
 
         assertEquals(
             ExitCode.Ok,
-            forge("generate", document.path, "--out", out.path, "--navigation", "navigation3"),
+            lutter("generate", document.path, "--out", out.path, "--navigation", "navigation3"),
         )
 
         val navigation = File(out, "Navigation.kt").readText()
@@ -285,7 +285,7 @@ class ForgeCliTest {
 
         assertEquals(
             ExitCode.Ok,
-            forge("generate", document.path, "--out", out.path, "--state", "viewmodel"),
+            lutter("generate", document.path, "--out", out.path, "--state", "viewmodel"),
         )
 
         val emitted = out.walkTopDown().filter { it.isFile }.joinToString("\n") { it.readText() }
@@ -299,7 +299,7 @@ class ForgeCliTest {
         val document = write(VALID, "valid.json")
         val invocation = invoke("generate", document.path, "--out", File(directory, "x").path, "--state", "redux")
 
-        assertEquals(ExitCode.Unusable, forge("generate", document.path, "--state", "redux"))
+        assertEquals(ExitCode.Unusable, lutter("generate", document.path, "--state", "redux"))
         assertTrue(invocation.err.toString().contains("snapshot"), invocation.err.toString())
         assertTrue(invocation.err.toString().contains("viewmodel"), invocation.err.toString())
     }
@@ -320,7 +320,7 @@ class ForgeCliTest {
             "--out", File(directory, "refused").path,
             "--state", "viewmodel", "--injection", "hilt",
         )
-        assertEquals(ExitCode.Rejected, forge(
+        assertEquals(ExitCode.Rejected, lutter(
             "generate", document.path,
             "--out", File(directory, "refused").path,
             "--state", "viewmodel", "--injection", "hilt",
@@ -330,7 +330,7 @@ class ForgeCliTest {
         val emitted = File(directory, "android")
         assertEquals(
             ExitCode.Ok,
-            forge(
+            lutter(
                 "generate", document.path,
                 "--out", emitted.path,
                 "--platforms", "android",
@@ -351,7 +351,7 @@ class ForgeCliTest {
         val missing = File(directory, "absent.json")
         val invocation = invoke("check", missing.path)
 
-        assertEquals(ExitCode.Unusable, forge("check", missing.path))
+        assertEquals(ExitCode.Unusable, lutter("check", missing.path))
         assertTrue(invocation.err.toString().contains("no such file"), invocation.err.toString())
     }
 
@@ -360,7 +360,7 @@ class ForgeCliTest {
         val document = write("{ not json", "broken.json")
         val invocation = invoke("check", document.path)
 
-        assertEquals(ExitCode.Unusable, forge("check", document.path))
+        assertEquals(ExitCode.Unusable, lutter("check", document.path))
         assertTrue(invocation.err.toString().contains("cannot decode"), invocation.err.toString())
     }
 
@@ -369,7 +369,7 @@ class ForgeCliTest {
     fun `an unknown envelope field is refused rather than ignored`() {
         val document = write(UNKNOWN_FIELD, "extra.json")
 
-        assertEquals(ExitCode.Unusable, forge("check", document.path))
+        assertEquals(ExitCode.Unusable, lutter("check", document.path))
     }
 
     private fun write(text: String, name: String): File =
@@ -384,7 +384,7 @@ class ForgeCliTest {
          */
         val VALID: String = """
             {
-              "format": "forge.ui-document",
+              "format": "lutter.ui-document",
               "formatVersion": 1,
               "schemaVersion": 1,
               "payload": {

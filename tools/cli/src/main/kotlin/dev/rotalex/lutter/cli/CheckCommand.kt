@@ -4,7 +4,7 @@ import dev.rotalex.lutter.serialization.UnsupportedFutureVersion
 import java.io.File
 
 /**
- * `forge check <document.json>`.
+ * `lutter check <document.json>`.
  *
  * ### The name, and why not `validate`
  *
@@ -12,7 +12,7 @@ import java.io.File
  * already uses for the engine-wide verification step. Choosing it over `validate` is not only
  * that prior agreement, though — the two words ask for different things.
  *
- * `validate` names a *stage*, and this CLI has a stage by that name already: `forge generate`
+ * `validate` names a *stage*, and this CLI has a stage by that name already: `lutter generate`
  * runs the same analysis and then goes on to emit code. Two commands whose names both say
  * "validate", one of which validates and one of which validates and then does something else,
  * is the ambiguity a user has to resolve by reading the source. `check` asks a *question* —
@@ -28,7 +28,7 @@ import java.io.File
  *  * **[exit code]** the verdict. This is the contract a script branches on, and it is
  *    [ExitCode.Rejected] when — and only when — the engine produced a `Severity.Error`.
  *  * **stderr** the findings, one per line, in the engine's own order. Diagnostics on stderr
- *    keeps them out of a pipeline: `forge check f.json | wc -l` counts output, not findings.
+ *    keeps them out of a pipeline: `lutter check f.json | wc -l` counts output, not findings.
  *  * **stdout** exactly one line of counts. Not the verdict — the verdict is the exit code, and
  *    printing it twice is two places for the two to disagree. The counts are data, and they
  *    carry all three `Severity` cases so that a severity nobody reports today is still counted
@@ -43,7 +43,7 @@ import java.io.File
  */
 internal object CheckCommand {
 
-    /** What the usage prints and what `forge check` dispatches to. */
+    /** What the usage prints and what `lutter check` dispatches to. */
     val spec: CommandSpec = CommandSpec(
         name = "check",
         signature = "check <document.json>",
@@ -74,7 +74,7 @@ internal object CheckCommand {
             line.values("--plugin").map(::File),
             spec.name,
         )
-        for (loaded in plugins) out.appendLine("forge ${spec.name}: loaded ${PluginHost.describe(loaded)}")
+        for (loaded in plugins) out.appendLine("lutter ${spec.name}: loaded ${PluginHost.describe(loaded)}")
 
         val analysis = Engine.analyze(Engine.schema(plugins, spec.name), document)
         Engine.report(analysis.diagnostics, err)
@@ -84,7 +84,7 @@ internal object CheckCommand {
         // day something starts emitting it.
         val counts = Engine.counts(analysis.diagnostics)
         out.appendLine(
-            "forge ${spec.name}: ${counts.errors} errors, ${counts.warnings} warnings, " +
+            "lutter ${spec.name}: ${counts.errors} errors, ${counts.warnings} warnings, " +
                 "${counts.info} info in '$input'",
         )
 
@@ -113,7 +113,7 @@ internal object CheckCommand {
 
         val counts = Engine.counts(diagnostics)
         out.appendLine(
-            "forge ${spec.name}: ${counts.errors} errors, ${counts.warnings} warnings, " +
+            "lutter ${spec.name}: ${counts.errors} errors, ${counts.warnings} warnings, " +
                 "${counts.info} info in '$input'",
         )
         return ExitCode.Rejected

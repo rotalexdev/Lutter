@@ -24,19 +24,19 @@ class DocumentStorageTest {
     @Test
     fun `a store round-trips bytes at distinct locations`() = runBlocking {
         val storage: DocumentStorage = InMemoryDocumentStorage()
-        storage.write("first.forge", payload)
-        storage.write("second.forge", "text\n".encodeToByteArray())
+        storage.write("first.lutter", payload)
+        storage.write("second.lutter", "text\n".encodeToByteArray())
 
-        assertContentEquals(payload, storage.read("first.forge"))
-        assertContentEquals("text\n".encodeToByteArray(), storage.read("second.forge"))
+        assertContentEquals(payload, storage.read("first.lutter"))
+        assertContentEquals("text\n".encodeToByteArray(), storage.read("second.lutter"))
     }
 
     @Test
     fun `a store names its missing locations`() = runBlocking {
         val storage: DocumentStorage = InMemoryDocumentStorage()
-        val failure = assertFailsWith<IllegalStateException> { storage.read("absent.forge") }
+        val failure = assertFailsWith<IllegalStateException> { storage.read("absent.lutter") }
 
-        assertTrue(failure.message?.contains("absent.forge") == true, "missing location names itself")
+        assertTrue(failure.message?.contains("absent.lutter") == true, "missing location names itself")
     }
 
     @Test
@@ -44,7 +44,7 @@ class DocumentStorageTest {
         val directory = Files.createTempDirectory("lutter-storage-test")
         try {
             val storage: DocumentStorage = FileDocumentStorage()
-            val location = directory.resolve("doc.forge").toString()
+            val location = directory.resolve("doc.lutter").toString()
 
             storage.write(location, payload)
             assertContentEquals(payload, storage.read(location))
@@ -58,17 +58,17 @@ class DocumentStorageTest {
     }
 
     /**
-     * A write that cannot land its temporary leaves the previous document intact: the
-     * target is only ever replaced by the completed move, never written in place, so
-     * any failure before the move — here the `.tmp` sibling blocked by a directory —
-     * costs the new bytes, not the old ones.
-     */
+ * A write that cannot land its temporary leaves the previous document intact: the
+ * target is only ever replaced by the completed move, never written in place, so
+ * any failure before the move — here the `.tmp` sibling blocked by a directory —
+ * costs the new bytes, not the old ones.
+ */
     @Test
     fun `a write that cannot land its temporary leaves the previous bytes intact`() = runBlocking {
         val directory = Files.createTempDirectory("lutter-storage-test")
         try {
             val storage: DocumentStorage = FileDocumentStorage()
-            val location = directory.resolve("doc.forge").toString()
+            val location = directory.resolve("doc.lutter").toString()
             storage.write(location, payload)
             File("$location.tmp").mkdir()
 
@@ -82,16 +82,16 @@ class DocumentStorageTest {
     }
 
     /**
-     * The other half of a kill mid-write: the `.tmp` sibling holding partial bytes is
-     * simply overwritten by the next successful write, and the move consumes it, so no
-     * partial copy is ever read as the document.
-     */
+ * The other half of a kill mid-write: the `.tmp` sibling holding partial bytes is
+ * simply overwritten by the next successful write, and the move consumes it, so no
+ * partial copy is ever read as the document.
+ */
     @Test
     fun `an interrupted write's leftover temporary is overwritten by the next write`() = runBlocking {
         val directory = Files.createTempDirectory("lutter-storage-test")
         try {
             val storage: DocumentStorage = FileDocumentStorage()
-            val location = directory.resolve("doc.forge").toString()
+            val location = directory.resolve("doc.lutter").toString()
             val temporary = File("$location.tmp")
             temporary.writeBytes(byteArrayOf(9, 9, 9))
 
@@ -110,7 +110,7 @@ class DocumentStorageTest {
         val directory = Files.createTempDirectory("lutter-storage-test")
         try {
             val storage: DocumentStorage = FileDocumentStorage()
-            val location = directory.resolve("absent.forge").toString()
+            val location = directory.resolve("absent.lutter").toString()
             val failure = assertFailsWith<FileNotFoundException> { storage.read(location) }
 
             assertTrue(failure.message?.contains(location) == true, "missing location names itself")
@@ -131,5 +131,3 @@ private class InMemoryDocumentStorage : DocumentStorage {
         entries[location] = bytes.copyOf()
     }
 }
-
-

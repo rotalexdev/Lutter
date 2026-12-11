@@ -225,14 +225,14 @@ class DeclarationsTest {
     fun `the meta block is a name, plugins and component versions`() {
         val meta = DocumentMeta(
             name = "Demo",
-            plugins = listOf(PluginRequirement(PluginId("forge.material3"), "1.2.0")),
+            plugins = listOf(PluginRequirement(PluginId("lutter.material3"), "1.2.0")),
             componentVersions = mapOf(ComponentType("m3.Text") to 3),
         )
 
         val text = Json.encodeToString<DocumentMeta>(meta)
 
         assertEquals(
-            """{"name":"Demo","plugins":[{"id":"forge.material3","version":"1.2.0"}],""" +
+            """{"name":"Demo","plugins":[{"id":"lutter.material3","version":"1.2.0"}],""" +
                 """"componentVersions":{"m3.Text":3}}""",
             text,
         )
@@ -243,8 +243,8 @@ class DeclarationsTest {
         // specifies a grammar, and §27.2 names the outcome (`plugin.version_mismatch`) without
         // the comparison, so the rule belongs to the loader.
         assertEquals(
-            """{"id":"forge.x","version":"not-a-version"}""",
-            Json.encodeToString<PluginRequirement>(PluginRequirement(PluginId("forge.x"), "not-a-version")),
+            """{"id":"lutter.x","version":"not-a-version"}""",
+            Json.encodeToString<PluginRequirement>(PluginRequirement(PluginId("lutter.x"), "not-a-version")),
         )
         // A `ComponentType` key is checked as a namespaced id, so a bare name is refused.
         assertFailsWith<IllegalArgumentException> {

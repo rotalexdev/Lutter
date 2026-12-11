@@ -1,7 +1,7 @@
 package dev.rotalex.lutter.cli
 
 /**
- * The four answers `forge` can give, and what each one is a claim about.
+ * The four answers `lutter` can give, and what each one is a claim about.
  *
  * ### The convention
  *
@@ -15,7 +15,7 @@ package dev.rotalex.lutter.cli
  *
  * ### Why [Rejected] and [Unusable] cannot be the same number
  *
- * They were, and that was the defect. `forge` exited 1 both for a document with an error and
+ * They were, and that was the defect. `lutter` exited 1 both for a document with an error and
  * for a path that did not exist, so nothing downstream could tell "the artefact I built is
  * broken" from "you typed the command wrong". A CI step cannot retry one and fail the pipeline
  * on the other, and a wrapper cannot decide which of the two to show a person.

@@ -28,12 +28,12 @@ dependencies {
 // its `.baselineNs` lines are the test's stdout, which Gradle swallows by default -
 // the first benchmark run measured all five rows green and its report contained
 // none of them, so whenever the property is set, stdout is echoed and readable.
-val forgeBenchmark = providers.gradleProperty("lutter.benchmark").orNull
-val forgeBenchmarkPrevious = providers.gradleProperty("lutter.benchmarkPreviousFile").orNull
+val lutterBenchmark = providers.gradleProperty("lutter.benchmark").orNull
+val lutterBenchmarkPrevious = providers.gradleProperty("lutter.benchmarkPreviousFile").orNull
 tasks.withType<Test>().configureEach {
-    systemProperty("lutter.benchmark", forgeBenchmark.orEmpty())
-    systemProperty("lutter.benchmarkPreviousFile", forgeBenchmarkPrevious.orEmpty())
-    if (forgeBenchmark != null) {
+    systemProperty("lutter.benchmark", lutterBenchmark.orEmpty())
+    systemProperty("lutter.benchmarkPreviousFile", lutterBenchmarkPrevious.orEmpty())
+    if (lutterBenchmark != null) {
         testLogging { showStandardStreams = true }
     }
 }

@@ -37,9 +37,9 @@ but §32 was not backfilled, so the plan understates its own history.
 | 11 Wave 2 | 2026-11-12 | LazyColumn/Row, Flow*, 5 actions; Font/File modeled-only (still true) |
 | 12 Wave 3 + defaults | 2026-11-13 | Scaffold/Dialog/BottomSheet/nav set, `componentDefaults` in resolver |
 | 13 Incremental/textual expr | 2026-11-18 | `ExprParser`, compiled `TypedExpr`, schema-revision reuse, dirty sets |
-| 14 Scaffold | 2026-11-18 | `forge scaffold`, own-catalog pinning, CI builds generated projects |
+| 14 Scaffold | 2026-11-18 | `lutter scaffold`, own-catalog pinning, CI builds generated projects |
 | 15 Strategies | 2026-11-21 | Nav/ViewModel/state/injection seams; nothing survives process death (by design) |
-| 16 `.lutterplugin` | 2026-11-22 | deterministic ZIP, `forge --plugin`; discovery by flag, desktop-only |
+| 16 `.lutterplugin` | 2026-11-22 | deterministic ZIP, `lutter --plugin`; discovery by flag, desktop-only |
 | 17 Visual editor | 2026-11-24 | `:app:editor`, headless session, both hosts |
 | 18 Data models | PRs #243–#283 era | records/lists end-to-end (`ResolvedDocument` carries models) |
 | 18.5 Canvas/gestures | PRs | `layout.offset`, pure-Kotlin viewport/physics, adaptive shell (D36–D40) |
@@ -87,7 +87,7 @@ diff/clipboard templates), codegen (Kt IR + deterministic printer, never sees ru
 scaffold (project generator), runtime (first Compose module), builtins (pure specs),
 builtins-compose (renderers), test-support (sees everything; fakes + benchmark harness).
 
-Tools (4): `forge` CLI (generate/check/migrate/scaffold/diff), MCP server (stdio+HTTP),
+Tools (4): `lutter` CLI (generate/check/migrate/scaffold/diff), MCP server (stdio+HTTP),
 plugin-container (ZIP reader/writer; keeps classloaders out of the engine),
 architecture-tests (text scanners, no Konsist by design).
 

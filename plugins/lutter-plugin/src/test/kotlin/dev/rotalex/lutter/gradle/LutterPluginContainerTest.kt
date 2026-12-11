@@ -45,7 +45,7 @@ class LutterPluginContainerTest {
             plugins { id("dev.rotalex.lutter.plugin") }
 
             lutterPlugin {
-                id.set("forge.fixture")
+                id.set("lutter.fixture")
                 version.set("1.0.0")
                 apiVersion.set(1)
                 pluginBuild.set("$build")
@@ -64,7 +64,7 @@ class LutterPluginContainerTest {
             .withArguments("lutterPluginContainer", "--stacktrace")
             .build()
 
-    private fun container(root: File): File = root.resolve("build/lutter-plugin/forge.fixture-1.0.0.lutterplugin")
+    private fun container(root: File): File = root.resolve("build/lutter-plugin/lutter.fixture-1.0.0.lutterplugin")
 
     @Test
     fun `a desktop-only plugin becomes a container with a manifest and one jar`() {
@@ -77,7 +77,7 @@ class LutterPluginContainerTest {
         }
 
         assertEquals(
-            listOf("META-INF/lutter/plugin.json", "classes/jvm/forge.fixture.jar"),
+            listOf("META-INF/lutter/plugin.json", "classes/jvm/lutter.fixture.jar"),
             entries.map { it.first },
         )
         assertEquals(byteArrayOf(1, 2, 3, 4).toList(), entries[1].second.toList())
@@ -93,7 +93,7 @@ class LutterPluginContainerTest {
             Json.parseToJsonElement(zip.getInputStream(entry).readBytes().decodeToString()).jsonObject
         }
 
-        assertEquals("forge.fixture", manifest["id"]?.jsonPrimitive?.content)
+        assertEquals("lutter.fixture", manifest["id"]?.jsonPrimitive?.content)
         assertEquals("1.0.0", manifest["version"]?.jsonPrimitive?.content)
         assertEquals("1", manifest["apiVersion"]?.jsonPrimitive?.content)
         assertEquals("desktop-only", manifest["build"]?.jsonPrimitive?.content)

@@ -9,7 +9,7 @@ import dev.rotalex.lutter.schema.component.PlatformTag
 import java.io.File
 
 /**
- * `forge generate <document.json> [--out <dir>] [--package <pkg>] [--navigation <name>]
+ * `lutter generate <document.json> [--out <dir>] [--package <pkg>] [--navigation <name>]
  * [--state <name>] [--injection <name>]`.
  *
  * PLAN §36.3's second half: decode, validate, generate. Each stage refuses before the next one
@@ -28,7 +28,7 @@ import java.io.File
  */
 internal object GenerateCommand {
 
-    /** What the usage prints and what `forge generate` dispatches to. */
+    /** What the usage prints and what `lutter generate` dispatches to. */
     val spec: CommandSpec = CommandSpec(
         name = "generate",
         signature = "generate <document.json> [--out <dir>] [--package <pkg>] " +
@@ -63,7 +63,7 @@ internal object GenerateCommand {
             line.values("--plugin").map(::File),
             spec.name,
         )
-        for (loaded in plugins) out.appendLine("forge ${spec.name}: loaded ${PluginHost.describe(loaded)}")
+        for (loaded in plugins) out.appendLine("lutter ${spec.name}: loaded ${PluginHost.describe(loaded)}")
 
         // One schema for both stages; see `Engine.schema`.
         val schema = Engine.schema(plugins, spec.name)
@@ -77,7 +77,7 @@ internal object GenerateCommand {
         val resolved = analysis.resolved
             ?: throw CliFailure(
                 ExitCode.EngineFailure,
-                "forge ${spec.name}: analysis reported no errors and resolved nothing",
+                "lutter ${spec.name}: analysis reported no errors and resolved nothing",
             )
 
         val basePackage: String = line.option("--package") ?: document.app.packageName
@@ -112,7 +112,7 @@ internal object GenerateCommand {
         if (Engine.hasErrors(result.diagnostics)) return ExitCode.Rejected
 
         val written = FileSink.write(outDir, result.files)
-        out.appendLine("forge ${spec.name}: wrote ${written.size} files to '${outDir.path}'")
+        out.appendLine("lutter ${spec.name}: wrote ${written.size} files to '${outDir.path}'")
         return ExitCode.Ok
     }
 

@@ -28,9 +28,14 @@ public enum class PropOrigin {
  * `PropertySpec` declared. It defaults so a caller building a constant by hand is unchanged.
  */
 public data class ResolvedProp(
+    /** The property key. */
     public val key: PropertyKey,
+    /** The effective value: the authored one, or the filled default. */
     public val value: PropertyValue,
+    /** Where [value] came from: authored, theme, or spec default. */
     public val origin: PropOrigin,
+    /** The resolved token behind the value, when it is one. */
     public val token: ResolvedToken?,
+    /** The checked expression behind a computed value; null for a constant. */
     public val typed: TypedExpr? = null,
 )

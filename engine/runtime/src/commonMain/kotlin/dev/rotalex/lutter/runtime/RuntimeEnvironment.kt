@@ -90,11 +90,17 @@ private object NoneHooks : RenderHooks {
  * implementation here, so the host seeds a `SnapshotStateStore` and keeps it to write through.
  */
 public class RuntimeEnvironment(
+    /** Where navigation goes; the one member with no default. */
     public val navigator: Navigator,
+    /** Host functions the document calls beyond the engine's own. */
     public val host: HostFunctions = HostFunctions.None,
+    /** Resource lookups for `Res` references. */
     public val resources: ResourceProvider = ResourceProvider.Empty,
+    /** The §12.1 app scope, seeded by the host. */
     public val appState: StateStore = SnapshotStateStore.Empty,
+    /** Where runtime failures are reported, shaped for the host. */
     public val diagnostics: (RuntimeDiagnostic) -> Unit = {},
+    /** Render decoration/opening hooks; `None` passes content through. */
     public val hooks: RenderHooks = RenderHooks.None,
     /**
      * §12.1's persistent-state hook, or null when this host keeps nothing across restarts.

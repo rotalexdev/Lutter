@@ -20,8 +20,11 @@ import dev.rotalex.lutter.schema.modifier.ModifierSpec
  * reads its expressions through the same evaluator.
  */
 public class UiRuntime(
+    /** Component renderers by type; construction checks coverage against the schema. */
     public val renderers: RendererRegistry,
+    /** Modifier appliers by type. */
     public val modifiers: ModifierApplierRegistry,
+    /** The interpreter seam: functions plus action handlers. */
     public val implementations: Implementations,
     schema: SchemaView<ComponentSpec, ModifierSpec, *, *, *>,
 ) {

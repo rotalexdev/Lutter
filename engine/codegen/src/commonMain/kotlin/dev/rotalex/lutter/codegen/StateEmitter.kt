@@ -141,6 +141,13 @@ public class StateEmitter(
      */
     public fun hasHolder(page: ResolvedPage): Boolean = page.state.isNotEmpty()
 
+    /**
+     * The page's state holder, or null when [hasHolder] is false.
+     *
+     * External values are not members of the returned class: they travel to the strategy's
+     * extras instead (see the body), so the list holds the holder and any companions the
+     * strategy attaches to it.
+     */
     public fun pageState(page: ResolvedPage): List<KtDeclaration>? {
         if (page.state.isEmpty()) return null
         val name: String = classNameOf(page)
@@ -245,7 +252,7 @@ public class StateEmitter(
             )
         }
         // §12.1's persistent row is a property whose setter writes, so the two shapes it cannot
-        // take are refusals by name rather than a declaration that compiles and forgets.
+        // take are refusals by name rather than a declaration that compiles and lutterts.
         if (declaration.decl.persistence == Persistence.Saveable) {
             if (scopeOf(declaration.decl.id) == StateScope.Component) {
                 return finding(

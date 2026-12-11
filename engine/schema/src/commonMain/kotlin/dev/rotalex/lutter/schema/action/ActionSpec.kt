@@ -16,8 +16,11 @@ import dev.rotalex.lutter.schema.component.PropertySpec
  * data-class equality would promise what nothing uses.
  */
 public class ActionSpec(
+    /** The action id steps name (`nav.navigate`, `state.set`, …). */
     public val id: ActionId,
+    /** Editor-facing display facts; execution never reads it. */
     public val metadata: ActionMetadata,
+    /** Typed arguments, in declaration order. */
     public val params: List<PropertySpec<*>>,
 
     /**
@@ -29,7 +32,9 @@ public class ActionSpec(
      * this spec could carry.
      */
     public val argRules: List<ArgRule> = emptyList(),
+    /** Control-flow arms this action accepts (`flow.if`'s `then`/`else`). */
     public val branches: List<BranchSpec> = emptyList(),
+    /** How a step becomes Kotlin: engine-owned, or a plugin template. */
     public val emit: ActionEmit,
 )
 
@@ -39,8 +44,11 @@ public class ActionSpec(
  * Display data only; execution and codegen never read it.
  */
 public data class ActionMetadata(
+    /** What the palette/action list shows. */
     public val displayName: String,
+    /** One line of help text. */
     public val description: String = "",
+    /** Schema version this action arrived in. */
     public val since: Int = 1,
 )
 
@@ -51,8 +59,11 @@ public data class ActionMetadata(
  * which arms exist and whether the step is incomplete without them.
  */
 public data class BranchSpec(
+    /** The arm's name, as steps write it. */
     public val name: BranchName,
+    /** Whether a step is incomplete without this arm. */
     public val required: Boolean = false,
+    /** One line of help text for the editor. */
     public val doc: String = "",
 )
 
@@ -74,7 +85,9 @@ public sealed interface ActionEmit {
      * quotes and emits code that does not compile, with nothing to report it.
      */
     public data class Template(
+        /** The emission pattern; `{key}` placeholders take rendered literals. */
         public val pattern: String,
+        /** Symbols the pattern's snippet needs imported. */
         public val imports: List<KotlinSymbol> = emptyList(),
     ) : ActionEmit
 }

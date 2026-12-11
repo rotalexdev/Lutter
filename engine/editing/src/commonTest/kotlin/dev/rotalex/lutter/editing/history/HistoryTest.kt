@@ -208,7 +208,7 @@ class HistoryTest {
      * the stack is the size it was, and the redo stack survived, because nothing happened.
      */
     @Test
-    fun `an edit with no ops is neither stored nor a reason to forget a redo`() {
+    fun `an edit with no ops is neither stored nor a reason to luttert a redo`() {
         val history = History()
         history.record(typing("First", "Alpha", "Alph"), window(atMillis = 1_000L))
         history.record(typing("Second", "Alph", "Alphb"), window(atMillis = 5_000L))
@@ -284,7 +284,7 @@ class HistoryTest {
 
     /** Clearing is what an editor does when a different document is opened into it. */
     @Test
-    fun `clearing forgets both stacks and any open run`() {
+    fun `clearing lutterts both stacks and any open run`() {
         val history = History()
         history.record(typing("First", "Alpha", "Alph"), window(atMillis = 1_000L))
         history.record(typing("Second", "Alph", "Alphb"), window(atMillis = 1_010L))

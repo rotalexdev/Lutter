@@ -13,7 +13,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * The `resources/migrations` policy of §19.5, made real for the versions that exist today.
+ * The `resources/migrations` policy of, made real for the versions that exist today.
  *
  * `v1.json` is kept forever and never moves. `v1.migrated.json` is what the registered chain
  * produces from it; `v2.json` and `v2.migrated.json` are the same document authored at the
@@ -97,7 +97,7 @@ class MigrationTests {
     /** The fixture at [name], or the test-authoring error [Golden.read] raises when absent. */
     private fun fixture(name: String): JsonObject =
         assertIs<JsonObject>(
-            ForgeJson.parseToJsonElement(Golden.read(name, classpathGoldenSource())),
+            LutterJson.parseToJsonElement(Golden.read(name, classpathGoldenSource())),
             "$name must be a JSON envelope object",
         )
 

@@ -7,7 +7,7 @@
 #
 # Nothing here may duplicate a version that `rootLibs` already owns: Kotlin, AGP, Compose
 # Multiplatform, kotlinx-serialization, kotlinx-coroutines and the Android SDK levels all
-# belong to the shared catalog, and a second copy of any of them is a second thing to forget
+# belong to the shared catalog, and a second copy of any of them is a second thing to luttert
 # to update.
 #
 # Add the entries below to the shared catalog and delete this file. Until then, keep it

@@ -42,7 +42,7 @@ dependencies {
 //
 // Both sides now read the catalog's single `jvmTarget`. One number, two compilers.
 kotlin {
-    // Explicit API mode. The engine modules turn it on through `forge.kmp.library`; the
+    // Explicit API mode. The engine modules turn it on through `lutter.kmp.library`; the
     // external `convention.jvm.library` of the shared catalog does not, and PLAN §36 asks
     // for `explicitApi` everywhere, so it is switched on module-locally. This module has no
     // production source, so the mode is free here today and pins that for tomorrow: the day
@@ -50,7 +50,7 @@ kotlin {
     // modifiers, not by accident.
     explicitApi()
 
-    // ABI tracking. The engine modules get theirs from `forge.kmp.library`; the external
+    // ABI tracking. The engine modules get theirs from `lutter.kmp.library`; the external
     // `convention.jvm.library` of the shared catalog does not wire it, so the two tools opt
     // in module-locally — PLAN §36's row stays red while they carry no ABI dumps. The
     // `@OptIn` plus the no-arg call is the shape the convention plugin itself uses.
