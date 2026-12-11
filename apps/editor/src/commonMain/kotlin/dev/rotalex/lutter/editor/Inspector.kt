@@ -3,6 +3,7 @@ package dev.rotalex.lutter.editor
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.ComponentType
+import dev.rotalex.lutter.model.ids.ModifierType
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.model.type.TypeRef
@@ -10,6 +11,7 @@ import dev.rotalex.lutter.schema.SchemaView
 import dev.rotalex.lutter.schema.component.ComponentSpec
 import dev.rotalex.lutter.schema.component.EditorHints
 import dev.rotalex.lutter.schema.component.PropertySpec
+import dev.rotalex.lutter.schema.modifier.ModifierSpec
 
 /**
  * One editable row of the inspector: a declared property, and what the document currently says
@@ -49,6 +51,19 @@ public class PropertyRow(
     public val editor: EditorHints,
 )
 
+/** One modifier on the node, and the rows its arguments edit through. */
+public class ModifierRow(
+
+    /** The modifier type, as the node's chain names it. */
+    public val type: ModifierType,
+
+    /** The label a pane shows. Falls back to the type's spelling when the spec is silent or gone. */
+    public val displayName: String,
+
+    /** The declared arguments, in the spec's declaration order; empty when no spec describes it. */
+    public val args: List<PropertyRow>,
+)
+
 /** The inspector's answer for one node: its identity and its property rows. */
 public class InspectorModel(
 
@@ -66,6 +81,9 @@ public class InspectorModel(
 
     /** The declared properties, in the spec's declaration order. */
     public val properties: List<PropertyRow>,
+
+    /** The node's modifiers, in chain order, with the rows their arguments edit through. */
+    public val modifiers: List<ModifierRow>,
 )
 
 /**
@@ -85,7 +103,7 @@ public object Inspector {
     /** The rows for [node], or null when the document or the schema cannot describe it. */
     public fun of(
         document: UiDocument,
-        schema: SchemaView<ComponentSpec, *, *, *, *>,
+        schema: SchemaView<ComponentSpec, ModifierSpec, *, *, *>,
         node: NodeId,
     ): InspectorModel? {
         val row = document.nodes[node] ?: return null
@@ -96,6 +114,17 @@ public object Inspector {
             displayName = spec.metadata.displayName.ifBlank { spec.type.value },
             description = spec.metadata.description,
             properties = spec.properties.map { property -> propertyRow(property, row.props[property.key]) },
+            modifiers = row.modifiers.map { entry ->
+                val modifierSpec: ModifierSpec? = schema.modifiers[entry.type]
+                ModifierRow(
+                    type = entry.type,
+                    displayName = modifierSpec?.metadata?.displayName?.ifBlank { entry.type.value }
+                        ?: entry.type.value,
+                    args = modifierSpec?.params.orEmpty().map { param ->
+                        propertyRow(param, entry.args[param.key])
+                    },
+                )
+            },
         )
     }
 

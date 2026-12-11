@@ -1,5 +1,6 @@
 package dev.rotalex.lutter.editor
 
+import dev.rotalex.lutter.model.doc.ModifierEntry
 import dev.rotalex.lutter.model.doc.Node
 import dev.rotalex.lutter.model.expr.BinaryOp
 import dev.rotalex.lutter.model.expr.Expr
@@ -12,6 +13,38 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class InspectorTest {
+
+    @Test
+    fun `modifiers follow the chain and carry their arguments as rows`() {
+        val leaf = Node(
+            id = LEAF,
+            type = LABEL,
+            props = mapOf(TEXT to HELLO),
+            modifiers = listOf(
+                ModifierEntry(PADDING, mapOf(ALL to PropertyValue.Const(Value.Dp(8f)))),
+            ),
+        )
+
+        val model = Inspector.of(editorDocument(leaf = leaf), editorSchema(), LEAF)
+
+        assertNotNull(model)
+        val row = model.modifiers.single()
+        assertEquals(PADDING, row.type)
+        assertEquals("Padding", row.displayName)
+        assertEquals(listOf(ALL, HORIZONTAL), row.args.map { it.key })
+        assertEquals(
+            PropertyText.of(PropertyValue.Const(Value.Dp(8f))),
+            row.args.single { it.key == ALL }.text,
+        )
+    }
+
+    @Test
+    fun `a node with no modifiers has no modifier rows`() {
+        val model = Inspector.of(editorDocument(), editorSchema(), LEAF)
+
+        assertNotNull(model)
+        assertTrue(model.modifiers.isEmpty())
+    }
 
     @Test
     fun `rows follow the spec's declaration order and carry the current text`() {
