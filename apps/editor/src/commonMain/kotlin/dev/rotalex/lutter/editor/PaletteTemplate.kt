@@ -2,11 +2,13 @@ package dev.rotalex.lutter.editor
 
 import dev.rotalex.lutter.editing.template.NodeTemplate
 import dev.rotalex.lutter.model.doc.Node
+import dev.rotalex.lutter.model.doc.ResourceDecl
 import dev.rotalex.lutter.model.doc.ResourceKind
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.PropertyKey
+import dev.rotalex.lutter.model.type.RefKind
 import dev.rotalex.lutter.model.type.TypeRef
 import dev.rotalex.lutter.model.value.Value
 import dev.rotalex.lutter.schema.SchemaView
@@ -71,6 +73,7 @@ internal fun paletteSubtree(
     type: ComponentType,
     root: NodeId,
     fresh: () -> NodeId,
+    resources: List<ResourceDecl> = emptyList(),
 ): NodeTemplate {
     val components: Registry<ComponentType, ComponentSpec> = schema.components
     val spec: ComponentSpec = components[type]
@@ -87,7 +90,7 @@ internal fun paletteSubtree(
     val node: Node = Node(
         id = root,
         type = spec.type,
-        props = templateProps(schema, spec).orEmpty(),
+        props = templateProps(schema, spec, resources).orEmpty(),
         slots = if (slot != null && child != null) mapOf(slot.name to listOf(child.id)) else emptyMap(),
     )
     return NodeTemplate(if (child == null) listOf(node) else listOf(node, child))
@@ -105,12 +108,14 @@ internal fun paletteSubtree(
  * A resource-typed property is the other wall: its value is a `Value.Ref` into a resource package,
  * and filling it with the entry's name would analyze clean and then fail in the generator, which
  * is the Code tab's problem rather than the palette's. So it is refused here, before any node
- * exists — `m3.Image` ships as a palette row the day this editor carries resources.
+ * exists, or — for a resource kind no literal can spell — a reference to the first declared
+ * resource of that kind, when the document has one.
  *
  * A `String`-kind resource is the exception, and not a loophole: a string reference and a
  * literal are two spellings of the same `Str` value, so the label is a legal fill and a `Text`
  * stays placeable. Only a kind whose value is not a string — an image's bytes, a font's file —
- * has no literal that could stand in.
+ * has no literal that could stand in, so the fill is a reference to a declared resource of
+ * that kind when the document has one, and the component stays out of the palette until it does.
  *
  * A spec's own `default` wins over all of this: an author who wrote down what the value should be
  * outranks a rule about what an empty one could be.
@@ -118,19 +123,33 @@ internal fun paletteSubtree(
 internal fun templateProps(
     schema: SchemaView<ComponentSpec, *, *, *, *>,
     spec: ComponentSpec,
+    resources: List<ResourceDecl> = emptyList(),
 ): Map<PropertyKey, PropertyValue>? {
-    if (spec.type == ICON_TYPE) return iconProps(schema, spec)
+    if (spec.type == ICON_TYPE) return iconProps(schema, spec, resources)
 
     val props = mutableMapOf<PropertyKey, PropertyValue>()
     for (property: PropertySpec<*> in spec.properties) {
         if (!property.required) continue
-        if (unfillableResource(property)) return null
         val value: Value = property.default
-
-            ?: if (property.key == VISIBLE) Value.Bool(true) else fill(property.type, labelOf(spec)) ?: return null
+            ?: resourceFill(property, resources)
+            ?: if (unfillableResource(property)) return null
+            else if (property.key == VISIBLE) Value.Bool(true)
+            else fill(property.type, labelOf(spec)) ?: return null
         props[property.key] = PropertyValue.Const(value)
     }
     return props
+}
+
+/**
+ * The reference a required resource property is filled with: the first declared resource of its
+ * kind, or `null` when the document declares none — which is what keeps the component out of
+ * the palette until a resource of that kind exists.
+ */
+private fun resourceFill(property: PropertySpec<*>, resources: List<ResourceDecl>): Value? {
+    val kind = property.resourceKind ?: return null
+    if (kind == ResourceKind.String) return null
+    val decl = resources.firstOrNull { it.kind == kind } ?: return null
+    return Value.Ref(RefKind.Resource, decl.id.value)
 }
 
 /**
@@ -168,6 +187,7 @@ private fun fill(type: TypeRef, label: String): Value? = when (type) {
 private fun iconProps(
     schema: SchemaView<ComponentSpec, *, *, *, *>,
     spec: ComponentSpec,
+    resources: List<ResourceDecl> = emptyList(),
 ): Map<PropertyKey, PropertyValue>? {
     val set = schema.icons.all().firstOrNull() ?: return null
     val name = set.icons.keys.firstOrNull() ?: return null
@@ -175,11 +195,12 @@ private fun iconProps(
     for (property: PropertySpec<*> in spec.properties) {
         if (!property.required) continue
         val lookup: Boolean = property.key == ICON_SET || property.key == ICON_NAME
-        if (!lookup && unfillableResource(property)) return null
         val value: Value = when (property.key) {
             ICON_SET -> Value.Str(set.name)
             ICON_NAME -> Value.Str(name)
-            else -> property.default ?: fill(property.type, labelOf(spec)) ?: return null
+            else -> property.default ?: resourceFill(property, resources)
+                ?: if (!lookup && unfillableResource(property)) return null
+                else fill(property.type, labelOf(spec)) ?: return null
         }
         props[property.key] = PropertyValue.Const(value)
     }

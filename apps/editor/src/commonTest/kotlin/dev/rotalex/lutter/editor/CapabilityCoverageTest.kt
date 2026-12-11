@@ -6,13 +6,21 @@ import dev.rotalex.lutter.model.doc.DocumentMeta
 import dev.rotalex.lutter.model.doc.Node
 import dev.rotalex.lutter.model.doc.NodeTable
 import dev.rotalex.lutter.model.doc.Page
+import dev.rotalex.lutter.model.doc.ResourceDecl
+import dev.rotalex.lutter.model.doc.ResourceKind
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.NodeId
+import dev.rotalex.lutter.model.expr.PropertyValue
+import dev.rotalex.lutter.model.ids.PropertyKey
+import dev.rotalex.lutter.model.ids.ResourceId
+import dev.rotalex.lutter.model.type.RefKind
+import dev.rotalex.lutter.model.value.Value
 import dev.rotalex.lutter.schema.component.ComponentSpec
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 /**
  * Every capability the installed schema advertises has somewhere in the editor to reach it.
@@ -46,14 +54,28 @@ class CapabilityCoverageTest {
  * is the review this test is asking for.
  */
     private val withoutSurface: Set<ComponentType> = setOf(
-
         ComponentType("core.SlotOutlet"),
-
-        ComponentType("m3.Image"),
     )
 
+    /** One declared image, which is what makes `m3.Image` placeable. */
+    private val imageResource: ResourceDecl =
+        ResourceDecl(ResourceId("r_hero"), "Hero", ResourceKind.Image, emptyList())
+
+    @Test
+    fun `an image resource makes the image component placeable with its source pointing at it`() {
+        val spec = assertNotNull(schema.components[ComponentType("m3.Image")])
+
+        val withResource = templateProps(schema, spec, listOf(imageResource))
+        assertNotNull(withResource)
+        assertEquals(
+            PropertyValue.Const(Value.Ref(RefKind.Resource, "r_hero")),
+            withResource[PropertyKey("source")],
+        )
+        assertNull(templateProps(schema, spec), "without a declared image the entry stays out of the palette")
+    }
+
     private fun offered(): Set<ComponentType> =
-        Palette.of(schema).flatMap { section -> section.entries.map { it.type } }.toSet()
+        Palette.of(schema, listOf(imageResource)).flatMap { section -> section.entries.map { it.type } }.toSet()
 
     private fun installed(): Set<ComponentType> = schema.components.all().map { it.type }.toSet()
 
@@ -79,7 +101,7 @@ class CapabilityCoverageTest {
 
     @Test
     fun `every palette entry's inspector shows every property the spec declares`() {
-        val missing: List<String> = Palette.of(schema)
+        val missing: List<String> = Palette.of(schema, listOf(imageResource))
             .flatMap { section -> section.entries }
             .mapNotNull { entry ->
                 val spec: ComponentSpec = assertNotNull(

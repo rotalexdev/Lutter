@@ -1,5 +1,6 @@
 package dev.rotalex.lutter.editor
 
+import dev.rotalex.lutter.model.doc.ResourceDecl
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.schema.SchemaView
 import dev.rotalex.lutter.schema.component.Category
@@ -65,9 +66,12 @@ public object Palette {
  * An empty category is omitted rather than rendered as an empty heading, which is what a
  * `when` over the enum would produce.
  */
-    public fun of(schema: SchemaView<ComponentSpec, *, *, *, *>): List<PaletteSection> {
+    public fun of(
+        schema: SchemaView<ComponentSpec, *, *, *, *>,
+        resources: List<ResourceDecl> = emptyList(),
+    ): List<PaletteSection> {
         val entries: List<PaletteEntry> = schema.components.all().mapNotNull { spec ->
-            if (placeable(schema, spec)) entry(spec) else null
+            if (placeable(schema, spec, resources)) entry(spec) else null
         }
         return Category.entries.mapNotNull { category ->
             val section = entries.filter { it.category == category }
@@ -80,16 +84,20 @@ public object Palette {
  *
  * Two ways to fail, and they are different questions. A component whose required properties
  * no invented value can satisfy is one this editor cannot fill in — [templateProps] answers
- * that, and `m3.Image` is the case: its `source` is a resource reference, and no resources are
- * shipped to point at. A component that is engine plumbing rather than a thing to place is the
+ * that, and `m3.Image` is the case: its `source` is a resource reference, fillable only by
+ * pointing at a declared image resource — which is why [of] takes the document's resources.
+ * A component that is engine plumbing rather than a thing to place is the
  * other: `core.SlotOutlet` renders a *component's* slot parameter, and a page has none, so an
  * insert produced a node the generator refused by name.
  *
  * Listing them and letting the insert fail was the status quo, and it cost the author a
  * component that vanished and a Code tab full of errors about a node they had just added.
  */
-    private fun placeable(schema: SchemaView<ComponentSpec, *, *, *, *>, spec: ComponentSpec): Boolean =
-        spec.type !in PLUMBING && templateProps(schema, spec) != null
+    private fun placeable(
+        schema: SchemaView<ComponentSpec, *, *, *, *>,
+        spec: ComponentSpec,
+        resources: List<ResourceDecl>,
+    ): Boolean = spec.type !in PLUMBING && templateProps(schema, spec, resources) != null
 
     private fun entry(spec: ComponentSpec): PaletteEntry = PaletteEntry(
         type = spec.type,
