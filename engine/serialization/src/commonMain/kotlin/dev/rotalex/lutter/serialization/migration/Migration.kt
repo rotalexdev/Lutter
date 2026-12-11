@@ -7,10 +7,10 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 
 /**
- * One document schema step over the envelope payload (PLAN §19.2).
+ * One document schema step over the envelope payload.
  *
  * Pure JSON in, pure JSON out: the step never touches model classes, so it still runs
- * after those classes change. Unknown payload keys pass through untouched (§19.4);
+ * after those classes change. Unknown payload keys pass through untouched;
  * a step owns only the keys it rewrites.
  */
 public interface Migration {
@@ -40,7 +40,7 @@ public sealed interface MigrationResult {
 }
 
 /**
- * The known document steps across a version gap (PLAN §19.2).
+ * The known document steps across a version gap.
  *
  * Steps must join with no gaps: each starts where the previous ends, always forward.
  * An empty chain supports only the current version; today's registry carries the single
@@ -65,11 +65,11 @@ public class MigrationChain(migrations: List<Migration>) {
     }
 
     /**
-     * [envelope] carried to the chain end. Too old has no path and throws; too new
-     * returns [MigrationResult.TooNew]. The envelope header is checked before this runs, and
-     * the version is settled here before the payload is read: a disagreement about versions
-     * must never surface as a complaint about the payload shape sitting next to them.
-     */
+ * [envelope] carried to the chain end. Too old has no path and throws; too new
+ * returns [MigrationResult.TooNew]. The envelope header is checked before this runs, and
+ * the version is settled here before the payload is read: a disagreement about versions
+ * must never surface as a complaint about the payload shape sitting next to them.
+ */
     public fun migrate(envelope: JsonObject): MigrationResult {
         val from = (envelope["schemaVersion"] as? JsonPrimitive)?.intOrNull
             ?: throw SerializationException("envelope has no integer 'schemaVersion'")

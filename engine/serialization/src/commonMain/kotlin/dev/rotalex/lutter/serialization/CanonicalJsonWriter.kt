@@ -7,7 +7,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * Canonical bytes for a JSON value (PLAN §18.2).
+ * Canonical bytes for a JSON value.
  *
  * Object keys sorted UTF-16 lexicographic, arrays in model order, 2-space indent with LF and
  * a trailing newline. Scalars print verbatim, so canonical numbers keep the model's spelling
@@ -36,7 +36,6 @@ internal object CanonicalJsonWriter {
         is JsonPrimitive -> element
     }
 
-    // Recursion depth follows document depth; documents nest shallowly.
     private fun StringBuilder.appendElement(element: JsonElement, indent: Int) {
         when (element) {
             is JsonObject -> appendObject(element, indent)
@@ -45,7 +44,6 @@ internal object CanonicalJsonWriter {
         }
     }
 
-    // Empty structures stay inline: `{}` is one line a diff can ignore, not two.
     private fun StringBuilder.appendObject(element: JsonObject, indent: Int) {
         if (element.isEmpty()) {
             append("{}")
