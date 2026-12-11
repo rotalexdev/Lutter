@@ -314,7 +314,7 @@ class DocumentDiffTest {
      * to `name` alone would have let a pair disagreeing about which plugins a document was
      * authored against through as a patch that reproduces every other field.
      *
-     * **`forge.material3` and not a bare `m3`, because `PluginId` validates its own syntax.** A
+     * **`lutter.material3` and not a bare `m3`, because `PluginId` validates its own syntax.** A
      * namespaced id is two or more dotted segments (`IdSyntax.NAMESPACED`) — one segment is "a
      * simple id wearing a dot" — so a single-segment plugin id throws from its own constructor,
      * *before* this test's `assertFailsWith` is ever entered, and the failure looks like a broken
@@ -327,7 +327,7 @@ class DocumentDiffTest {
         val diverged = listOf(
             "meta.name" to base.copy(meta = DocumentMeta("Other")),
             "meta.plugins" to base.copy(
-                meta = base.meta.copy(plugins = listOf(PluginRequirement(PluginId("forge.material3"), "1.0"))),
+                meta = base.meta.copy(plugins = listOf(PluginRequirement(PluginId("lutter.material3"), "1.0"))),
             ),
             "app" to base.copy(app = AppSpec("com.example.other", HOME)),
         )
@@ -593,7 +593,7 @@ class DocumentDiffTest {
  * differences are written out at the call site (see [BEFORE] and [AFTER], which are literal
  * documents rather than copies of one another) and this builder exists only for the rows.
  *
- * Every default is empty, so a caller that forgets an argument gets a document with nothing in
+ * Every default is empty, so a caller that lutterts an argument gets a document with nothing in
  * that container rather than a document silently resembling another case.
  */
 private fun isolated(

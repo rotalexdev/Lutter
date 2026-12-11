@@ -26,7 +26,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * PLAN §32 Phase 3's acceptance, made real: **golden JSON files identical on every target.**
+ * acceptance, made real: **golden JSON files identical on every target.**
  *
  * The words that matter are "identical on every target", and they are what the committed file
  * is for. `CanonicalJsonWriterTest` pins the writer's *rules* against inputs it parses in the
@@ -36,27 +36,27 @@ import kotlin.test.assertEquals
  *
  * ### Why the golden is readable on purpose
  *
- * Every line of `goldens/counter-document.golden` is evidence of a §18.2 rule, and the file is
+ * Every line of `goldens/counter-document.golden` is evidence of a rule, and the file is
  * shaped so a reviewer can check it without running anything:
  *
- *  * **Envelope keys are sorted, not declared in `Envelope`'s order.** `format`,
- *    `formatVersion`, `payload`, `schemaVersion` is UTF-16 lexicographic, and `payload` is
- *    declared third in `Envelope` for the same reason it is written third: `f < p < s`.
- *  * **Every object is sorted at every depth** — `app` before `components` before `meta`
- *    before `nodes` before `pages`, and `id` before `modifiers` before `props` before
- *    `slots` before `type`.
- *  * **The document was built in the opposite order.** `props` is declared width, spacing,
- *    padding and the golden reads padding, spacing, width; the two nodes are added total
- *    before root and the golden reads `n_root` before `n_total`. If the writer ever stopped
- *    sorting, this file would change without a line of it being edited.
- *  * **`modifiers` keeps model order, because it is an array.** `layout.padding` is declared
- *    before `layout.background` and the golden preserves that, which is the visible proof of
- *    the asymmetry `Node.modifiers` documents: sorting a map is a canonicalization, sorting a
- *    modifier chain would be a semantic change.
- *  * **Numbers are canonical and never `toString()`.** `Dp(0.1f)` is the interesting one: the
- *    stored `Float` widens to `0.10000000149011612`, and the golden says `0.1`. `16.5` widens
- *    to an exact half, and `320` has no fractional part at all and so carries no decimal
- *    point. Three spellings, one of which a `Double.toString()` would get wrong.
+ * * **Envelope keys are sorted, not declared in `Envelope`'s order.** `format`,
+ * `formatVersion`, `payload`, `schemaVersion` is UTF-16 lexicographic, and `payload` is
+ * declared third in `Envelope` for the same reason it is written third: `f < p < s`.
+ * * **Every object is sorted at every depth** — `app` before `components` before `meta`
+ * before `nodes` before `pages`, and `id` before `modifiers` before `props` before
+ * `slots` before `type`.
+ * * **The document was built in the opposite order.** `props` is declared width, spacing,
+ * padding and the golden reads padding, spacing, width; the two nodes are added total
+ * before root and the golden reads `n_root` before `n_total`. If the writer ever stopped
+ * sorting, this file would change without a line of it being edited.
+ * * **`modifiers` keeps model order, because it is an array.** `layout.padding` is declared
+ * before `layout.background` and the golden preserves that, which is the visible proof of
+ * the asymmetry `Node.modifiers` documents: sorting a map is a canonicalization, sorting a
+ * modifier chain would be a semantic change.
+ * * **Numbers are canonical and never `toString`.** `Dp(0.1f)` is the interesting one: the
+ * stored `Float` widens to `0.10000000149011612`, and the golden says `0.1`. `16.5` widens
+ * to an exact half, and `320` has no fractional part at all and so carries no decimal
+ * point. Three spellings, one of which a `Double.toString` would get wrong.
  *
  * ### How the golden was written
  *
@@ -101,13 +101,13 @@ class CanonicalJsonGoldenTest {
                 Node(
                     id = NodeId("n_root"),
                     type = ComponentType("core.Column"),
-                    // Declared in the reverse of the order §18.2 writes them.
+
                     props = mapOf(
                         PropertyKey("width") to PropertyValue.Const(Value.Dp(320f)),
                         PropertyKey("spacing") to PropertyValue.Const(Value.Dp(0.1f)),
                         PropertyKey("padding") to PropertyValue.Const(Value.Dp(16.5f)),
                     ),
-                    // An array, so the order is the document's and the writer keeps it.
+
                     modifiers = listOf(
                         ModifierEntry(
                             type = ModifierType("layout.padding"),
@@ -129,14 +129,14 @@ class CanonicalJsonGoldenTest {
 
     @Test
     fun `the golden's own object keys are sorted at every depth`() {
-        val unsorted = unsortedObjects(ForgeJson.parseToJsonElement(goldenText()), "$")
+        val unsorted = unsortedObjects(LutterJson.parseToJsonElement(goldenText()), "$")
 
         assertEquals(emptyList<String>(), unsorted, unsorted.joinToString("\n"))
     }
 
     @Test
     fun `the golden's own numbers are canonical, with no widened float and no exponent`() {
-        val nonCanonical = nonCanonicalNumbers(ForgeJson.parseToJsonElement(goldenText()), "$")
+        val nonCanonical = nonCanonicalNumbers(LutterJson.parseToJsonElement(goldenText()), "$")
 
         assertEquals(emptyList<String>(), nonCanonical, nonCanonical.joinToString("\n"))
     }
@@ -162,12 +162,12 @@ class CanonicalJsonGoldenTest {
     }
 
     /**
-     * Every number in the file that D1's formatter could not have written.
-     *
-     * A canonical number is a plain decimal with at most four fractional digits, so this is the
-     * check that turns a widened `Float` into a failure rather than a longer number: `0.1f`
-     * widens to `0.10000000149011612`, and `toString()` on it would keep all of them.
-     */
+ * Every number in the file that D1's formatter could not have written.
+ *
+ * A canonical number is a plain decimal with at most four fractional digits, so this is the
+ * check that turns a widened `Float` into a failure rather than a longer number: `0.1f`
+ * widens to `0.10000000149011612`, and `toString` on it would keep all of them.
+ */
     private fun nonCanonicalNumbers(element: JsonElement, path: String): List<String> {
         val violations = mutableListOf<String>()
         when (element) {
@@ -179,8 +179,6 @@ class CanonicalJsonGoldenTest {
                 violations += nonCanonicalNumbers(value, "$path[$index]")
             }
 
-            // `JsonNull` is a `JsonPrimitive` that is not a number, and `explicitNulls = false`
-            // means it is not a thing this module writes often enough to police.
             is JsonPrimitive ->
                 if (element !is JsonNull && !element.isString && !CANONICAL_NUMBER.matches(element.content)) {
                     violations += "$path: '$element' is not a canonical number"

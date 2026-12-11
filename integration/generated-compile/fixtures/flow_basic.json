@@ -1,5 +1,5 @@
 {
-  "format": "forge.ui-document",
+  "format": "lutter.ui-document",
   "formatVersion": 1,
   "schemaVersion": 1,
   "payload": {
@@ -31,7 +31,7 @@
       "n_tag3": {
         "id": "n_tag3",
         "props": {
-          "text": {"type": "const", "value": {"type": "str", "v": "forge"}}
+          "text": {"type": "const", "value": {"type": "str", "v": "lutter"}}
         },
         "type": "m3.Text"
       },

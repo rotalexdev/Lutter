@@ -42,32 +42,43 @@ public enum class HeaderPolicy {
 
 /** Printer tuning: indent and the width that decides wrapping. */
 public data class FormattingOptions(
+    /** Spaces per indent level. */
     public val indentWidth: Int = 4,
+    /** At or below this visible width a call stays on one line. */
     public val shortArgWidth: Int = 60,
+    /** Target column width; past it the printer wraps. */
     public val lineWidth: Int = 100,
 )
 
 /** Generator inputs, PLAN §16.8 field for field at skeleton scope. */
 public data class CodegenOptions(
+    /** The generated app's root package; every file hangs below it. */
     public val basePackage: String,
+    /** Which file layout to follow. */
     public val layout: GeneratedLayout = GeneratedLayout.Standard,
     // The default names the package above because `emitNavigateCall` is handed no file to read
     // it from, and a navigator that cannot say where `Route` lives cannot name it in a screen.
     public val navigation: NavigationStrategy = SimpleBackStack(basePackage),
+    /** How state declarations become holders and reads. */
     public val state: StateStrategy = ComposeSnapshotState,
     /**
      * Who builds a page's state holder. Defaults to [NoInjection], which is whatever [state] says
      * — so a run that selects nothing emits the bytes it emitted before this option existed.
      */
     public val injection: InjectionStrategy = NoInjection,
+    /** How resource references spell; `None` refuses them by name. */
     public val resources: ResourceStrategy = ResourceStrategy.None,
+    /** Which file header to write. */
     public val header: HeaderPolicy = HeaderPolicy.Minimal,
+    /** Printer tuning (see [FormattingOptions]). */
     public val formatting: FormattingOptions = FormattingOptions(),
+    /** The platforms this generation targets; drives strategy refusals. */
     public val targetPlatforms: Set<PlatformTag> = PlatformTag.ALL,
 )
 
 /** Which imports the printer writes: everything outside the defaults, aliased on clash. */
 public data class ImportPolicy(
+    /** Packages never imported: their names are already in scope. */
     public val defaultPackages: Set<String> = DefaultPackages,
 ) {
     public companion object {
@@ -119,10 +130,15 @@ public enum class PlannedFileKind {
 
 /** One file the generator will emit: its path, package and source page or component. */
 public data class PlannedFile(
+    /** Path under the generated root. */
     public val path: String,
+    /** The package the file declares. */
     public val packageName: String,
+    /** What role the file plays in the layout. */
     public val kind: PlannedFileKind,
+    /** The page this file emits, when it is a screen. */
     public val pageId: PageId?,
+    /** The document component this file emits, when it is one. */
     public val componentId: ComponentDeclId?,
 )
 
@@ -147,7 +163,9 @@ public fun emitsTheme(decl: ThemeDecl?): Boolean =
 
 /** The file list: every page becomes a screen, every component a function file. */
 public data class GenPlan(
+    /** The generated app's root package. */
     public val basePackage: String,
+    /** Every file the plan will emit, in emission order. */
     public val files: List<PlannedFile>,
 )
 

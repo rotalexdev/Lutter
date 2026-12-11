@@ -1,7 +1,7 @@
 package dev.rotalex.lutter.model.annotations
 
 /**
- * Marks a declaration that is `public` only so another Forge module can reach it, and whose
+ * Marks a declaration that is `public` only so another Lutter module can reach it, and whose
  * shape is still expected to move.
  *
  * Kotlin has no friend modules and no package-private visibility that spans a module
@@ -26,7 +26,7 @@ package dev.rotalex.lutter.model.annotations
  */
 @RequiresOptIn(
     level = RequiresOptIn.Level.WARNING,
-    message = "This is an engine-internal API. It is public so other Forge modules can reach it, " +
+    message = "This is an engine-internal API. It is public so other Lutter modules can reach it, " +
         "and it may change or be removed without notice. Depend on it deliberately.",
 )
 @Retention(AnnotationRetention.BINARY)

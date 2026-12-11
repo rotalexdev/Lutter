@@ -20,7 +20,7 @@ import kotlinx.coroutines.withTimeout
  * The settings file, and the mapping from its keys to the editor's own values.
  *
  * Two halves, because they fail for different reasons. The mapping is pure and asserted without a
- * file: a key renamed in one place and not the other is a setting that silently forgets, and that
+ * file: a key renamed in one place and not the other is a setting that silently lutterts, and that
  * is the failure this half catches. The file half is the round trip a restart performs, which is
  * the only claim the store actually makes.
  */

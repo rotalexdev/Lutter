@@ -47,22 +47,22 @@ class PluginInstallTest {
 
     @Test
     fun `an installed contribution reaches the schema and is recorded`() {
-        val schema = buildStubs { install(contribution("forge.badge")) }
+        val schema = buildStubs { install(contribution("lutter.badge")) }
 
-        assertEquals("forge.badge", schema.components.get(ComponentType("forge.badge")))
-        assertEquals(listOf(PluginId("forge.badge")), schema.contributors.map { it.id })
+        assertEquals("lutter.badge", schema.components.get(ComponentType("lutter.badge")))
+        assertEquals(listOf(PluginId("lutter.badge")), schema.contributors.map { it.id })
     }
 
     /** Declaration order is the contract: a host reports what it loaded in the order it loaded. */
     @Test
     fun `contributors keep installation order`() {
         val schema = buildStubs {
-            install(contribution("forge.second"))
-            install(contribution("forge.first"))
+            install(contribution("lutter.second"))
+            install(contribution("lutter.first"))
         }
 
         assertEquals(
-            listOf(PluginId("forge.second"), PluginId("forge.first")),
+            listOf(PluginId("lutter.second"), PluginId("lutter.first")),
             schema.contributors.map { it.id },
         )
     }
@@ -78,12 +78,12 @@ class PluginInstallTest {
     fun `one id installed twice is refused and the second contributes nothing`() {
         val failure = assertFailsWith<SchemaBuildException> {
             buildStubs {
-                install(contribution("forge.badge", version = "1.0.0", component = "forge.first"))
-                install(contribution("forge.badge", version = "2.0.0", component = "forge.second"))
+                install(contribution("lutter.badge", version = "1.0.0", component = "lutter.first"))
+                install(contribution("lutter.badge", version = "2.0.0", component = "lutter.second"))
             }
         }
 
-        assertTrue(failure.message!!.contains("forge.badge"), failure.message!!)
+        assertTrue(failure.message!!.contains("lutter.badge"), failure.message!!)
         assertTrue(failure.message!!.contains("1.0.0"), failure.message!!)
         assertTrue(failure.message!!.contains("2.0.0"), failure.message!!)
     }
@@ -91,16 +91,16 @@ class PluginInstallTest {
     @Test
     fun `a refused duplicate did not register its components`() {
         val builder = SchemaBuilder<String, String, String, String, String>().apply {
-            install(contribution("forge.badge", component = "forge.first"))
+            install(contribution("lutter.badge", component = "lutter.first"))
         }
 
         assertFailsWith<SchemaBuildException> {
-            builder.install(contribution("forge.badge", component = "forge.second"))
+            builder.install(contribution("lutter.badge", component = "lutter.second"))
         }
 
         val schema = builder.build()
-        assertEquals("forge.badge", schema.components.get(ComponentType("forge.first")))
-        assertEquals(null, schema.components.get(ComponentType("forge.second")))
+        assertEquals("lutter.badge", schema.components.get(ComponentType("lutter.first")))
+        assertEquals(null, schema.components.get(ComponentType("lutter.second")))
         assertEquals(1, schema.contributors.size)
     }
 
@@ -110,15 +110,15 @@ class PluginInstallTest {
             buildStubs {
                 install(
                     contribution(
-                        "forge.badge",
-                        dependsOn = listOf(PluginRequirement(PluginId("forge.core"), "1.0.0")),
+                        "lutter.badge",
+                        dependsOn = listOf(PluginRequirement(PluginId("lutter.core"), "1.0.0")),
                     ),
                 )
             }
         }
 
-        assertTrue(failure.message!!.contains("forge.badge"), failure.message!!)
-        assertTrue(failure.message!!.contains("forge.core"), failure.message!!)
+        assertTrue(failure.message!!.contains("lutter.badge"), failure.message!!)
+        assertTrue(failure.message!!.contains("lutter.core"), failure.message!!)
         assertTrue(failure.message!!.contains("not installed"), failure.message!!)
     }
 
@@ -126,17 +126,17 @@ class PluginInstallTest {
     @Test
     fun `a dependency installed first satisfies the requirement`() {
         val schema = buildStubs {
-            install(contribution("forge.core"))
+            install(contribution("lutter.core"))
             install(
                 contribution(
-                    "forge.badge",
-                    dependsOn = listOf(PluginRequirement(PluginId("forge.core"), "1.0.0")),
+                    "lutter.badge",
+                    dependsOn = listOf(PluginRequirement(PluginId("lutter.core"), "1.0.0")),
                 ),
             )
         }
 
         assertEquals(
-            listOf(PluginId("forge.core"), PluginId("forge.badge")),
+            listOf(PluginId("lutter.core"), PluginId("lutter.badge")),
             schema.contributors.map { it.id },
         )
     }
@@ -146,11 +146,11 @@ class PluginInstallTest {
     fun `a dependency at another version is refused naming both`() {
         val failure = assertFailsWith<SchemaBuildException> {
             buildStubs {
-                install(contribution("forge.core", version = "1.0.0"))
+                install(contribution("lutter.core", version = "1.0.0"))
                 install(
                     contribution(
-                        "forge.badge",
-                        dependsOn = listOf(PluginRequirement(PluginId("forge.core"), "2.0.0")),
+                        "lutter.badge",
+                        dependsOn = listOf(PluginRequirement(PluginId("lutter.core"), "2.0.0")),
                     ),
                 )
             }
@@ -165,11 +165,11 @@ class PluginInstallTest {
     fun `a contribution that duplicates a key fails as a schema build failure`() {
         val failure = assertFailsWith<SchemaBuildException> {
             buildStubs {
-                component(ComponentType("forge.badge"), "already here")
-                install(contribution("forge.badge"))
+                component(ComponentType("lutter.badge"), "already here")
+                install(contribution("lutter.badge"))
             }
         }
 
-        assertTrue(failure.message!!.contains("forge.badge"), failure.message!!)
+        assertTrue(failure.message!!.contains("lutter.badge"), failure.message!!)
     }
 }

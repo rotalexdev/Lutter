@@ -65,7 +65,7 @@ internal object BenchmarkBaseline {
     const val RESOURCE: String = "benchmarks/baseline.txt"
 
     /** The header line a baseline opens with. A format change bumps the number rather than guessing. */
-    const val VERSION: String = "forge-benchmark-baseline 1"
+    const val VERSION: String = "lutter-benchmark-baseline 1"
 
     /** What a `baselineNs` key holds when nothing has ever been recorded. Any `0` or less means this. */
     const val UNRECORDED_NS: Long = 0L
@@ -128,7 +128,7 @@ internal object BenchmarkBaseline {
      */
     fun render(machine: String, entries: Map<String, String>, recordings: Map<Scenario, Long>): String {
         val header = buildString {
-            append("# Forge benchmark baseline — PLAN §29's six rows, on a document of at least ")
+            append("# Lutter benchmark baseline — PLAN §29's six rows, on a document of at least ")
             append(BENCHMARK_TARGET_NODES).append(" nodes.\n")
             append("#\n")
             append("# Recorded by the harness; BenchmarkBaseline.kt is the reader and the argument.\n")

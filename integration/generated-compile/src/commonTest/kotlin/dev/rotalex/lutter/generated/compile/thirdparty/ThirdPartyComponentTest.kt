@@ -58,7 +58,7 @@ import kotlin.test.assertTrue
  *
  * ### What "only in a test module" is, concretely
  *
- * `forge.status.Badge` is declared in `integration/generated-compile/src/commonTest`, a module
+ * `lutter.status.Badge` is declared in `integration/generated-compile/src/commonTest`, a module
  * that is not an `engine:*` module at all. Not one line of `:engine:model`, `:engine:schema`,
  * `:engine:serialization`, `:engine:analysis`, `:engine:codegen`, `:engine:runtime`,
  * `:engine:builtins` or `:engine:builtins-compose` mentions it, and nothing here adds one. The
@@ -161,18 +161,18 @@ class ThirdPartyComponentTest {
     fun `the descriptor carries its identity and its declared dependency`() {
         val descriptor = StatusBadgeContribution.descriptor
 
-        assertEquals(PluginId("forge.status"), descriptor.id)
+        assertEquals(PluginId("lutter.status"), descriptor.id)
         assertEquals("0.3.0", descriptor.version)
         assertEquals(1, descriptor.apiVersion)
         assertEquals(
-            listOf(PluginRequirement(PluginId("forge.builtins"), "1.0")),
+            listOf(PluginRequirement(PluginId("lutter.builtins"), "1.0")),
             descriptor.dependsOn,
         )
         // Nothing reads those four fields. §8.2's `Schema` carries a `contributors` list and the
         // one in `:engine:schema` has no such field; §27.2's "checks this at load" belongs to a
         // loader that does not exist. So the dependency above is declared and unenforced, which is
         // why it is asserted here — a host that loaded two plugins could not tell which of them
-        // registered `forge.status.Badge`, and nothing would refuse an unsatisfied dependency.
+        // registered `lutter.status.Badge`, and nothing would refuse an unsatisfied dependency.
     }
 
     // -----------------------------------------------------------------------------------------
@@ -293,7 +293,7 @@ class ThirdPartyComponentTest {
         // `Analyzer` builds §8.4's `SchemaOverlay` whenever `document.components` is non-empty, and
         // that overlay is a merged registry, not the static one. A plugin's entry has to survive
         // the merge — an overlay that rebuilt from the builtins alone would drop
-        // `forge.status.Badge` and every document mixing a `doc.*` component with a plugin
+        // `lutter.status.Badge` and every document mixing a `doc.*` component with a plugin
         // component would report `component.unknown`. This document declares both.
         val document = buildDocument("ThirdPartyBadgeWithADeclaration") {
             component(
@@ -369,7 +369,7 @@ class ThirdPartyComponentTest {
             component(
                 componentSpec(ComponentType(UNBOUND), version = 1) {
                     metadata(displayName = "Unbound", category = Category.Basic)
-                    custom(EmitterId("forge.status.nothing"))
+                    custom(EmitterId("lutter.status.nothing"))
                 },
             )
         }
@@ -394,8 +394,8 @@ class ThirdPartyComponentTest {
         val screen = content(result, SCREEN)
 
         // The import is the binding's own `KotlinSymbol`, reached through the plugin's registry
-        // entry. Nothing in the generator knows `com.forge.status` from anywhere else.
-        assertTrue(screen.contains("import com.forge.status.StatusBadge"), screen)
+        // entry. Nothing in the generator knows `com.lutter.status` from anywhere else.
+        assertTrue(screen.contains("import com.lutter.status.StatusBadge"), screen)
         // One argument per line, because four properties are present and `Positional.WhenSole`
         // only shortens when one is. §7.4's positional shape has its own row below.
         assertTrue(screen.contains("label = \"Inbox\","), screen)
@@ -476,7 +476,7 @@ class ThirdPartyComponentTest {
         // Equality above is the strong claim; these two are what it is made of, and they say which
         // part of the plugin survived. A codec that dropped unknown component types would still
         // produce a document — `Value` is closed, `Node.type` is a string, and §5.4's D4 says a
-        // value naming a type nothing registers decodes on purpose. `forge.status.Badge` is
+        // value naming a type nothing registers decodes on purpose. `lutter.status.Badge` is
         // exactly that: `:engine:model` has never heard of it and it decodes anyway.
         val badgeNode = decoded.nodes.require(NodeId(BADGE))
         assertEquals(badge, badgeNode.type)
@@ -610,7 +610,7 @@ class ThirdPartyComponentTest {
     private companion object {
         /** `buildDocument` mints `n_1`, `n_2`, `n_3` in creation order; the badge is the second. */
         const val BADGE: String = "n_2"
-        const val UNBOUND: String = "forge.status.Unbound"
+        const val UNBOUND: String = "lutter.status.Unbound"
         const val BASE_PACKAGE: String = "com.example.app"
         const val SCREEN: String = "screens/HomeScreen.kt"
 

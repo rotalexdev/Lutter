@@ -54,7 +54,7 @@ internal object PluginHost {
      * Every container in [files], in the order given, or a [CliFailure] naming the first one that
      * cannot be loaded by this host.
      *
-     * @param command the command's name, so a refusal reads `forge check: …`.
+     * @param command the command's name, so a refusal reads `lutter check: …`.
      */
     fun load(files: List<File>, command: String): List<Loaded> = files.map { loadOne(it, command) }
 
@@ -68,7 +68,7 @@ internal object PluginHost {
         } catch (failure: PluginContainerException) {
             throw CliFailure(
                 ExitCode.Unusable,
-                "forge $command: cannot load plugin '${file.path}': ${failure.message} " +
+                "lutter $command: cannot load plugin '${file.path}': ${failure.message} " +
                     "(${failure.codes.joinToString()})",
             )
         }
@@ -79,7 +79,7 @@ internal object PluginHost {
             // loadable here. Saying which build it declares tells the reader what to ask for.
             throw CliFailure(
                 ExitCode.Unusable,
-                "forge $command: plugin '${container.manifest.id}' is " +
+                "lutter $command: plugin '${container.manifest.id}' is " +
                     "${container.manifest.build.spelling()} and carries no jar; this host executes a jar " +
                     "and can only load a desktop-only (or full) container",
             )
@@ -87,7 +87,7 @@ internal object PluginHost {
         if (jvmPayloads.size > 1) {
             throw CliFailure(
                 ExitCode.Unusable,
-                "forge $command: plugin '${container.manifest.id}' carries ${jvmPayloads.size} jars " +
+                "lutter $command: plugin '${container.manifest.id}' carries ${jvmPayloads.size} jars " +
                     "(${jvmPayloads.joinToString()}); a host cannot choose one for the author",
             )
         }
@@ -95,7 +95,7 @@ internal object PluginHost {
         val entryPoint = container.manifest.entryPoints.schema
             ?: throw CliFailure(
                 ExitCode.Unusable,
-                "forge $command: plugin '${container.manifest.id}' names no schema entry point; " +
+                "lutter $command: plugin '${container.manifest.id}' names no schema entry point; " +
                     "this host installs a SchemaContribution and has nothing else to load",
             )
 
@@ -127,13 +127,13 @@ internal object PluginHost {
         } catch (failure: ClassNotFoundException) {
             throw CliFailure(
                 ExitCode.Unusable,
-                "forge $command: plugin '${container.manifest.id}' names '$entryPoint', " +
+                "lutter $command: plugin '${container.manifest.id}' names '$entryPoint', " +
                     "which is not in '$jar': ${failure.message}",
             )
         } catch (failure: LinkageError) {
             throw CliFailure(
                 ExitCode.Unusable,
-                "forge $command: plugin '${container.manifest.id}' class '$entryPoint' cannot be " +
+                "lutter $command: plugin '${container.manifest.id}' class '$entryPoint' cannot be " +
                     "linked: ${failure.message}",
             )
         }
@@ -148,7 +148,7 @@ internal object PluginHost {
         } catch (failure: ReflectiveOperationException) {
             throw CliFailure(
                 ExitCode.Unusable,
-                "forge $command: plugin '${container.manifest.id}' entry point '$entryPoint' is " +
+                "lutter $command: plugin '${container.manifest.id}' entry point '$entryPoint' is " +
                     "neither an object nor constructible with no arguments: ${failure.message}",
             )
         }
@@ -156,7 +156,7 @@ internal object PluginHost {
         if (instance !is SchemaContribution<*, *, *, *, *>) {
             throw CliFailure(
                 ExitCode.Unusable,
-                "forge $command: plugin '${container.manifest.id}' entry point '$entryPoint' is " +
+                "lutter $command: plugin '${container.manifest.id}' entry point '$entryPoint' is " +
                     "not a SchemaContribution; a manifest's schema entry point must be one",
             )
         }
@@ -186,7 +186,7 @@ internal object PluginHost {
                 val entry = zip.getEntry("${PluginContainerLayout.JvmPayloadPrefix}$jar")
                     ?: throw CliFailure(
                         ExitCode.Unusable,
-                        "forge $command: plugin '${container.manifest.id}' lists '$jar' and the " +
+                        "lutter $command: plugin '${container.manifest.id}' lists '$jar' and the " +
                             "container does not carry it",
                     )
                 zip.getInputStream(entry).use { it.readBytes() }
@@ -194,7 +194,7 @@ internal object PluginHost {
         } catch (failure: java.io.IOException) {
             throw CliFailure(
                 ExitCode.Unusable,
-                "forge $command: cannot read plugin '${container.manifest.id}' payload '$jar': ${failure.message}",
+                "lutter $command: cannot read plugin '${container.manifest.id}' payload '$jar': ${failure.message}",
             )
         }
 

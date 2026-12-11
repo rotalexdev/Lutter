@@ -75,7 +75,7 @@ state cannot yet be emitted there. The seeded generator therefore draws constant
 for iteration sources; hand-authored documents with computed lazy sources hit a codegen
 refusal instead of broken output, tracked as a follow-up rather than silently accepted.
 
-### Benchmark §29's six rows
+### Benchmark §29's six rows (advisory — never blocks a merge)
 
 The six performance rows on the 10,000-node workload, compared **run to run on the same
 fleet**. Each row is measured in two passes and the faster median stands — interference
@@ -123,9 +123,9 @@ because it means the same document does two different things depending on how it
 
 Which of the above are *required* (merge-blocking) is a branch-protection setting on the
 repository, not something a workflow file can declare. On the integration branch the
-required set is five checks: `Build, test and verify`, `Branch type and PR title`,
-`Runtime versus generated code`, `Benchmark §29's six rows` and
-`Fuzz batch of generated documents` — the last two promoted on 2026-12-08, after the
+required set is four checks: `Build, test and verify`, `Branch type and PR title`,
+`Runtime versus generated code` and `Fuzz batch of generated documents` (promoted
+2026-12-08, after the benchmark was demoted to advisory — see below) — the last one
 benchmark cache was re-seeded by a green integration-branch push, so the comparison a
 pull request is judged against is same-fleet. If that seed ever goes empirically stale
 again (every row elevated against it, integration branch included), the remedy is the

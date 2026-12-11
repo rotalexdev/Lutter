@@ -130,7 +130,7 @@ class LayoutFixtureTest {
         val WEIGHT_OUTSIDE_ROW: String =
             """
             {
-              "format": "forge.ui-document",
+              "format": "lutter.ui-document",
               "formatVersion": 1,
               "schemaVersion": 1,
               "payload": {

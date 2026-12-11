@@ -125,7 +125,7 @@ internal class SchemaPass(
      * The document's `meta.plugins` is a claim the host may not be able to honour, and generating
      * against a schema that cannot speak a document's components would produce code that compiles
      * and does the wrong thing. Both failures are errors, not warnings: §27.2 calls this a
-     * refusal, and a warning would let `forge generate` proceed past it.
+     * refusal, and a warning would let `lutter generate` proceed past it.
      *
      * Versions compare by exact string equality — ADR-018 records why no range grammar exists.
      * That makes a mismatch louder than a range check would be: any other spelling is refused,

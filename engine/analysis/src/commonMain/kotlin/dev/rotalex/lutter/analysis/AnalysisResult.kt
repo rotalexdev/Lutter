@@ -10,7 +10,9 @@ import dev.rotalex.lutter.model.diagnostic.Severity
  * A plain class: identity is the run, not the two fields, so no structural copy.
  */
 public class AnalysisResult(
+    /** Every finding, in the catalog's deterministic sort order. */
     public val diagnostics: List<Diagnostic>,
+    /** The lowered document, or null when any finding is an error. */
     public val resolved: ResolvedDocument?,
 ) {
     /** Whether any diagnostic is an error; warnings alone still resolve. */

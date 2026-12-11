@@ -236,7 +236,7 @@ abstract class GenerateFixtures : DefaultTask() {
 
 val generateFixtures by tasks.register<GenerateFixtures>("generateFixtures") {
     fixtures.set(layout.projectDirectory.dir("fixtures"))
-    generated.set(layout.buildDirectory.dir("generated/forge"))
+    generated.set(layout.buildDirectory.dir("generated/lutter"))
     cliClasspath.from(cliRuntime)
     documentsObject.set("FixtureDocuments")
     emitsRegistry.set(true)
@@ -246,7 +246,7 @@ val generateFixtures by tasks.register<GenerateFixtures>("generateFixtures") {
 // navigator its handler closes over, which the shared registry's lambda cannot supply.
 val generateNavigatingFixtures by tasks.register<GenerateFixtures>("generateNavigatingFixtures") {
     fixtures.set(layout.projectDirectory.dir("fixtures-navigating"))
-    generated.set(layout.buildDirectory.dir("generated/forge-navigating"))
+    generated.set(layout.buildDirectory.dir("generated/lutter-navigating"))
     cliClasspath.from(cliRuntime)
     documentsObject.set("NavigatingFixtureDocuments")
     emitsRegistry.set(false)
@@ -408,7 +408,7 @@ val generateStrategyFixtures by tasks.register<GenerateStrategyFixtures>("genera
     fixtures.set(layout.projectDirectory.dir("fixtures"))
     navigatingFixtures.set(layout.projectDirectory.dir("fixtures-navigating"))
     hostedFixtures.set(layout.projectDirectory.dir("fixtures-hosted"))
-    generated.set(layout.buildDirectory.dir("generated/forge-strategies"))
+    generated.set(layout.buildDirectory.dir("generated/lutter-strategies"))
     cliClasspath.from(cliRuntime)
     basePackage.set("dev.rotalex.lutter.strategies")
 }
@@ -693,7 +693,7 @@ kotlin {
         // prerequisite for running Compose activity tests on the host runner: the rule
         // launches an activity, and the activity needs resource-backed infrastructure even
         // when the fixture itself draws no resource. Only one host test compilation may exist,
-        // and the `forge.kmp.library` convention's `withHostTest {}` already created it, so the
+        // and the `lutter.kmp.library` convention's `withHostTest {}` already created it, so the
         // flag goes on that existing compilation rather than through a second `withHostTest`
         // call — the API would refuse a second one.
         compilations.withType(KotlinMultiplatformAndroidHostTestCompilation::class.java) {

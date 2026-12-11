@@ -236,7 +236,7 @@ class AndroidSettingsScreenTest {
         /** One text on one page: enough for a frame, and nothing for the settings to disturb. */
         const val DOCUMENT: String = """
         {
-          "format": "forge.ui-document",
+          "format": "lutter.ui-document",
           "formatVersion": 1,
           "schemaVersion": 1,
           "payload": {

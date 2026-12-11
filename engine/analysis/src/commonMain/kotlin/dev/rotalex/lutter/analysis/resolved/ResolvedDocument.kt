@@ -21,10 +21,15 @@ import dev.rotalex.lutter.schema.component.ComponentSpec
  * read, and a caller with no state to describe should not have to say so twice.
  */
 public data class ResolvedPage(
+    /** The page id, stable across a rename. */
     public val id: PageId,
+    /** The Kotlin identifier the screen is emitted under. */
     public val name: String,
+    /** The navigation route naming this page. */
     public val route: String,
+    /** The lowered root node of this page's tree. */
     public val root: ResolvedNode,
+    /** This page's resolved state declarations. */
     public val state: List<ResolvedState> = emptyList(),
 )
 
@@ -49,14 +54,23 @@ public data class ResolvedPage(
  * function the document was never checked against. A default for the same reason as above.
  */
 public data class ResolvedDocument(
+    /** Every page, lowered, by id. */
     public val pages: Map<PageId, ResolvedPage>,
+    /** Every document-defined component body, lowered, by declaration id. */
     public val components: Map<ComponentDeclId, ResolvedNode>,
+    /** Every tree node by id, for callers that address nodes rather than walk. */
     public val nodes: Map<NodeId, ResolvedNode>,
+    /** The selected theme, fully resolved. */
     public val theme: ResolvedTheme,
+    /** App-scoped state, resolved. */
     public val appState: List<ResolvedState> = emptyList(),
+    /** Per-component-instance state scopes, by declaration id. */
     public val componentState: Map<ComponentDeclId, List<ResolvedState>> = emptyMap(),
+    /** The document's host-function declarations, carried for codegen. */
     public val hostFunctions: List<HostFunctionDecl> = emptyList(),
+    /** The synthesized specs of document components, by declaration id. */
     public val componentSpecs: Map<ComponentDeclId, ComponentSpec> = emptyMap(),
+    /** The document's resource declarations, carried for codegen. */
     public val resources: Map<ResourceId, ResourceDecl> = emptyMap(),
 
     /**

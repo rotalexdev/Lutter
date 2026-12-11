@@ -25,14 +25,14 @@ build metadata without a format change. The three paths live in one place in the
 
 ```json
 {
-  "id": "forge.status",
+  "id": "lutter.status",
   "version": "0.3.0",
   "apiVersion": 1,
   "build": "desktop-only",
-  "dependsOn": [{"id": "forge.builtins", "version": "1.0.0"}],
+  "dependsOn": [{"id": "lutter.builtins", "version": "1.0.0"}],
   "entryPoints": {
-    "schema": "com.forge.status.StatusBadgeContribution",
-    "runtime": "com.forge.status.Runtime#registerStatusBadge"
+    "schema": "com.lutter.status.StatusBadgeContribution",
+    "runtime": "com.lutter.status.Runtime#registerStatusBadge"
   }
 }
 ```
@@ -72,14 +72,14 @@ plugins {
 }
 
 lutterPlugin {
-    id = "forge.status"
+    id = "lutter.status"
     version = "0.3.0"
     apiVersion = 1
     // Defaults to "desktop-only". The only value that can be packaged today — see below.
     pluginBuild = "desktop-only"
-    schemaEntryPoint = "com.forge.status.StatusBadgeContribution"
-    // runtimeEntryPoint = "com.forge.status.Runtime#registerStatusBadge"
-    // dependsOn.put("forge.builtins", "1.0.0")
+    schemaEntryPoint = "com.lutter.status.StatusBadgeContribution"
+    // runtimeEntryPoint = "com.lutter.status.Runtime#registerStatusBadge"
+    // dependsOn.put("lutter.builtins", "1.0.0")
 }
 ```
 
@@ -130,18 +130,18 @@ stay plain data and plain functions.
 
 ## Hosting it
 
-`forge check` and `forge generate` both accept `--plugin`, repeatable:
+`lutter check` and `lutter generate` both accept `--plugin`, repeatable:
 
 ```bash
-forge check todo-list.json --plugin forge-status-0.3.0.lutterplugin
-forge generate todo-list.json --plugin charts.lutterplugin --plugin inline.lutterplugin
+lutter check todo-list.json --plugin lutter-status-0.3.0.lutterplugin
+lutter generate todo-list.json --plugin charts.lutterplugin --plugin inline.lutterplugin
 ```
 
 Order is preserved: plugins are installed in the order given, so `dependsOn` means what a caller
 wrote. Each loaded container reports its identity before the command's own output:
 
 ```
-forge check: loaded plugin forge.status 0.3.0 (api 1, desktop-only)
+lutter check: loaded plugin lutter.status 0.3.0 (api 1, desktop-only)
 ```
 
 What the host does with the file, in order: read it, refuse a container it cannot execute (the CLI
@@ -153,7 +153,7 @@ code runs — a duplicate `id` or a `dependsOn` no earlier plugin satisfies.
 A document then names what it was authored against:
 
 ```json
-"meta": { "plugins": [{"id": "forge.status", "version": "0.3.0"}] }
+"meta": { "plugins": [{"id": "lutter.status", "version": "0.3.0"}] }
 ```
 
 Analysis compares that against the contributors actually installed. A document naming a plugin the

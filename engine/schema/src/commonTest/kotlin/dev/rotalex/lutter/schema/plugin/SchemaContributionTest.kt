@@ -31,7 +31,7 @@ class SchemaContributionTest {
         }
 
     private val descriptor: PluginDescriptor = PluginDescriptor(
-        id = PluginId("forge.material3"),
+        id = PluginId("lutter.material3"),
         version = "1.0",
         apiVersion = 1,
     )
@@ -49,7 +49,7 @@ class SchemaContributionTest {
 
     @Test
     fun `a descriptor carries identity version api and no deps by default`() {
-        assertEquals(PluginId("forge.material3"), descriptor.id)
+        assertEquals(PluginId("lutter.material3"), descriptor.id)
         assertEquals("1.0", descriptor.version)
         assertEquals(1, descriptor.apiVersion)
         assertEquals(emptyList(), descriptor.dependsOn)
@@ -58,14 +58,14 @@ class SchemaContributionTest {
     @Test
     fun `a descriptor carries its dependencies`() {
         val plugin = PluginDescriptor(
-            id = PluginId("forge.extended"),
+            id = PluginId("lutter.extended"),
             version = "2.0",
             apiVersion = 1,
-            dependsOn = listOf(PluginRequirement(PluginId("forge.material3"), "1.0")),
+            dependsOn = listOf(PluginRequirement(PluginId("lutter.material3"), "1.0")),
         )
 
         assertEquals(
-            listOf(PluginRequirement(PluginId("forge.material3"), "1.0")),
+            listOf(PluginRequirement(PluginId("lutter.material3"), "1.0")),
             plugin.dependsOn,
         )
     }

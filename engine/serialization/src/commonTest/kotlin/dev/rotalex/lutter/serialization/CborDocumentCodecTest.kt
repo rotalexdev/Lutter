@@ -80,7 +80,6 @@ class CborDocumentCodecTest {
             ),
     )
 
-    // A writer the test owns, so it can build envelopes the codec would never write.
     private val writer: Cbor = Cbor { useDefiniteLengthEncoding = true }
 
     @Test
@@ -98,9 +97,7 @@ class CborDocumentCodecTest {
 
         val fromJson = JsonDocumentCodec.decode(JsonDocumentCodec.encode(document))
         assertEquals(document, fromJson.document)
-        // This document's maps were built in insertion order and the canonical JSON round
-        // trip reordered them. Equal values must still write equal bytes, so the CBOR arm
-        // applies the JSON writer's canonical order instead of the map's own.
+
         assertContentEquals(
             cborBytes,
             CborDocumentCodec.encode(fromJson.document),
@@ -119,7 +116,7 @@ class CborDocumentCodecTest {
     }
 
     @Test
-    fun `an older schema version is refused and names forge migrate`() {
+    fun `an older schema version is refused and names lutter migrate`() {
         val bytes = writer.encodeToByteArray(
             Envelope.serializer(),
             Envelope(FORMAT_ID, FORMAT_VERSION, 1, document),
@@ -127,7 +124,7 @@ class CborDocumentCodecTest {
 
         val failure = assertFailsWith<SerializationException> { CborDocumentCodec.decode(bytes) }
         assertTrue(
-            "forge migrate" in (failure.message ?: ""),
+            "lutter migrate" in (failure.message ?: ""),
             "the refusal must name the command that can carry the document forward: ${failure.message}",
         )
     }

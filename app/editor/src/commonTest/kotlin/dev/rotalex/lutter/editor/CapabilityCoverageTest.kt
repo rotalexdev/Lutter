@@ -22,7 +22,7 @@ import kotlin.test.assertNotNull
  * The bug this exists for is the one nobody notices: a component ships, the schema registers it,
  * and the palette never learns about it — so it is in the schema, in the generated code and in the
  * documentation, and nowhere in the app. A hand-written test that names the components it checks
- * cannot catch that, because the component it forgets is exactly the one nobody added. Reading
+ * cannot catch that, because the component it lutterts is exactly the one nobody added. Reading
  * `BuiltinEngine.schema()` instead means the test grows with the product and fails the moment a
  * registry entry has no surface.
  *

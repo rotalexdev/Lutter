@@ -63,7 +63,7 @@ class IdsTest {
             "layout.padding",
             "nav.navigate",
             "list.isNotEmpty",
-            "forge.material3",
+            "lutter.material3",
             "a.b.c", // depth is not capped; a plugin may need it
         )
 

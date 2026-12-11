@@ -39,7 +39,7 @@ dependencies {
 // accessor exists for the `plugins {}` block only, and `rootLibs.plugins.kotlin.multiplatform`
 // there resolves against the block's own DSL rather than against the catalog. CI proved it —
 // "None of the following candidates is applicable because of a receiver type mismatch" on the
-// very first row. `forge/Catalogs.kt` reads the same extension for the same reason.
+// very first row. `lutter/Catalogs.kt` reads the same extension for the same reason.
 val sharedCatalog: VersionCatalog =
     extensions.getByType<VersionCatalogsExtension>().named("rootLibs")
 

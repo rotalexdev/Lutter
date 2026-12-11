@@ -22,12 +22,12 @@ import java.io.File
 import java.security.MessageDigest
 
 /**
- * `forge scaffold <app-name> [--package <pkg>] [--out <dir>] [--platforms <list>] [--document <file.json>]
+ * `lutter scaffold <app-name> [--package <pkg>] [--out <dir>] [--platforms <list>] [--document <file.json>]
  * [--navigation <name>] [--state <name>] [--resources-package <pkg>]`.
  *
  * §32 P14's fourth clause — "`ProjectSpec` + generator from `GeneratedFiles`; … CLI command
  * (`scaffold`)" — lands here. The two halves of generation meet in this command and nowhere
- * else: `--document` runs the same decode → validate → generate pipeline `forge generate`
+ * else: `--document` runs the same decode → validate → generate pipeline `lutter generate`
  * runs, and its `GeneratedFiles` becomes the scaffold's input, which is why the generated UI
  * ends up in `shared/` instead of beside it.
  *
@@ -63,7 +63,7 @@ import java.security.MessageDigest
  */
 internal object ScaffoldCommand {
 
-    /** What the usage prints and what `forge scaffold` dispatches to. */
+    /** What the usage prints and what `lutter scaffold` dispatches to. */
     val spec: CommandSpec = CommandSpec(
         name = "scaffold",
         signature = "scaffold <app-name> [--package <pkg>] [--out <dir>] [--platforms android,desktop] " +
@@ -142,12 +142,12 @@ internal object ScaffoldCommand {
             // `ScaffoldGenerator` validates what Gradle and Kotlin will accept, and it refuses
             // in the language of the value rather than of the flag. The flag is what a caller
             // can fix, so the refusal is restated as one that names the command.
-            throw CliFailure(ExitCode.Unusable, "forge ${spec.name}: ${refusal.message}")
+            throw CliFailure(ExitCode.Unusable, "lutter ${spec.name}: ${refusal.message}")
         }
 
         val written = FileSink.write(outDir, project)
         out.appendLine(
-            "forge ${spec.name}: wrote ${written.size} files to '${outDir.path}' " +
+            "lutter ${spec.name}: wrote ${written.size} files to '${outDir.path}' " +
                 "(package $basePackage, platforms ${platforms.map { it.name.lowercase() }.sorted().joinToString(", ")})",
         )
         return ExitCode.Ok
@@ -160,7 +160,7 @@ internal object ScaffoldCommand {
         } catch (failure: IllegalArgumentException) {
             throw CliFailure(
                 ExitCode.Unusable,
-                "forge ${spec.name}: resource '$id' embedded payload is not valid Base64",
+                "lutter ${spec.name}: resource '$id' embedded payload is not valid Base64",
             )
         }
         val hash: String = MessageDigest.getInstance("SHA-256").digest(bytes)
@@ -168,7 +168,7 @@ internal object ScaffoldCommand {
         if (hash != source.hash.lowercase()) {
             throw CliFailure(
                 ExitCode.Unusable,
-                "forge ${spec.name}: resource '$id' embedded payload does not match its hash",
+                "lutter ${spec.name}: resource '$id' embedded payload does not match its hash",
             )
         }
         return bytes
@@ -187,13 +187,13 @@ internal object ScaffoldCommand {
                         if (!file.canonicalPath.startsWith(dir.canonicalPath + File.separator)) {
                             throw CliFailure(
                                 ExitCode.Unusable,
-                                "forge ${spec.name}: resource '$id' path '${source.path}' escapes the document directory",
+                                "lutter ${spec.name}: resource '$id' path '${source.path}' escapes the document directory",
                             )
                         }
                         if (!file.isFile) {
                             throw CliFailure(
                                 ExitCode.Unusable,
-                                "forge ${spec.name}: resource '$id' file '${source.path}' does not exist beside the document",
+                                "lutter ${spec.name}: resource '$id' file '${source.path}' does not exist beside the document",
                             )
                         }
                         assets += ScaffoldAsset(
@@ -241,7 +241,7 @@ internal object ScaffoldCommand {
         val resolved = analysis.resolved
             ?: throw CliFailure(
                 ExitCode.EngineFailure,
-                "forge ${spec.name}: analysis reported no errors and resolved nothing",
+                "lutter ${spec.name}: analysis reported no errors and resolved nothing",
             )
 
         val options = CodegenOptions(

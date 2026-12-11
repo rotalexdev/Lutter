@@ -285,7 +285,7 @@ public object LutterMcp {
         state: McpState,
     ) {
         server.addResource(
-            uri = "forge://schema",
+            uri = "lutter://schema",
             name = "Schema registries",
             description = "Every component, modifier, action and function the running schema registers, generated from the registries.",
             mimeType = "application/json",
@@ -295,12 +295,12 @@ public object LutterMcp {
                 McpSchemas.schemaJson(schema),
             )
             ReadResourceResult(
-                contents = listOf(TextResourceContents(text = jsonText, uri = "forge://schema", mimeType = "application/json")),
+                contents = listOf(TextResourceContents(text = jsonText, uri = "lutter://schema", mimeType = "application/json")),
             )
         }
 
         server.addResource(
-            uri = "forge://format",
+            uri = "lutter://format",
             name = "Document format",
             description = "The on-disk document format: envelope, versions and canonical encoding rules.",
             mimeType = "text/plain",
@@ -309,7 +309,7 @@ public object LutterMcp {
                 contents = listOf(
                     TextResourceContents(
                         text = formatSpecText(),
-                        uri = "forge://format",
+                        uri = "lutter://format",
                         mimeType = "text/plain",
                     ),
                 ),
@@ -317,7 +317,7 @@ public object LutterMcp {
         }
 
         server.addResource(
-            uri = "forge://document",
+            uri = "lutter://document",
             name = "Open document",
             description = "The currently open document as canonical JSON, or an error when none is open.",
             mimeType = "application/json",
@@ -339,7 +339,7 @@ public object LutterMcp {
     /** The format facts a client needs before writing a document by hand. */
     private fun formatSpecText(): String = buildString {
         appendLine("Lutter document format")
-        appendLine("Envelope: {\"format\":\"forge.ui-document\",\"formatVersion\":$FORMAT_VERSION,\"schemaVersion\":$CURRENT_SCHEMA_VERSION,\"payload\":{...}}")
+        appendLine("Envelope: {\"format\":\"lutter.ui-document\",\"formatVersion\":$FORMAT_VERSION,\"schemaVersion\":$CURRENT_SCHEMA_VERSION,\"payload\":{...}}")
         appendLine("Payload: UiDocument (meta, app, pages, components, nodes, appState, dataModels, enums, hostFunctions, themes, theme, resources, breakpoints).")
         appendLine("Canonical JSON: sorted object keys, 2-space indent, LF, trailing newline; defaults omitted.")
         appendLine("Nodes live in one normalized table keyed by NodeId; slots hold ordered child ids.")

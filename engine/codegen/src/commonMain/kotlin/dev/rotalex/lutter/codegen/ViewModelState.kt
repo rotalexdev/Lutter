@@ -24,7 +24,7 @@ import dev.rotalex.lutter.schema.component.KotlinSymbol
  *
  * A `ViewModel` is constructed by the platform, outside the composition that provides
  * `LocalPersistentStore`, so a `Saveable` declaration has no way to reach the store and is
- * refused by name instead of emitted as a property that compiles and forgets. Persistence stays
+ * refused by name instead of emitted as a property that compiles and lutterts. Persistence stays
  * §12.1's page row under the snapshot strategy; the two seams compose by picking one holder, and
  * a document that wants both is a later decision, not a silent downgrade.
  *

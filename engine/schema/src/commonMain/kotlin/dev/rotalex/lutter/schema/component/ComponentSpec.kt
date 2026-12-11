@@ -14,16 +14,27 @@ import dev.rotalex.lutter.schema.SchemaView
  * and never compared structurally, so data-class equality would promise what nothing uses.
  */
 public class ComponentSpec(
+    /** The component type this spec is filed under (`m3.Text`, `core.Column`, …). */
     public val type: ComponentType,
+    /** Contract version; documents record the one they were authored against. */
     public val version: Int,
+    /** Editor-facing display facts; validation and codegen never read it. */
     public val metadata: ComponentMetadata,
+    /** Where the component ships; default everywhere. */
     public val availability: Set<PlatformTag> = PlatformTag.ALL,
+    /** The typed surface, in declaration order. */
     public val properties: List<PropertySpec<*>>,
+    /** The child areas, in declaration order. */
     public val slots: List<SlotSpec>,
+    /** The events a node of this type can handle. */
     public val events: List<EventSpec>,
+    /** Which modifiers this component accepts; default all. */
     public val modifiers: ModifierPolicy = ModifierPolicy.All,
+    /** Declarative cross-property checks over this component's properties. */
     public val rules: List<PropertyRule> = emptyList(),
+    /** How this component becomes Kotlin (or refuses, by name). */
     public val codegen: CodegenBinding,
+    /** Compiled-in, or synthesized from a document declaration. */
     public val origin: SpecOrigin = SpecOrigin.Static,
 )
 
@@ -33,11 +44,17 @@ public class ComponentSpec(
  * Display data only; validation and codegen never read it.
  */
 public data class ComponentMetadata(
+    /** What the palette shows. */
     public val displayName: String,
+    /** Which palette section lists it. */
     public val category: Category,
+    /** One line of help text for the palette/inspector. */
     public val description: String = "",
+    /** Search aliases beyond [displayName]. */
     public val keywords: List<String> = emptyList(),
+    /** Optional glyph name; the editor may ignore it. */
     public val icon: String? = null,
+    /** Schema version this component arrived in. */
     public val since: Int = 1,
 )
 

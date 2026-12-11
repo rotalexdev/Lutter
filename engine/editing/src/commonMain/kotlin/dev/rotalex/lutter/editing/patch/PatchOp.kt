@@ -308,7 +308,7 @@ public sealed interface PatchOp {
      * shape an insertion takes, so the inverse is a field-for-field copy rather than a
      * reconstruction.
      *
-     * The capture also records the position, which is the part that is easy to forget. Removing
+     * The capture also records the position, which is the part that is easy to luttert. Removing
      * a node without remembering which slot held it, and at what index, leaves a document that
      * differs from the original in a way no property check can see — the nodes are all still
      * there, just in the wrong order, which for a `Column` is a different layout rather than a

@@ -130,7 +130,7 @@ the factory learned to stamp it, and the tests proved all three agree.
 | The checker         | `engine/analysis`| Finds mistakes before building      |
 | The workshop        | `engine/runtime` | Builds screens live, from the recipe|
 | The factory         | `engine/codegen` | Writes real app code from the recipe|
-| The toolkit         | `tools/cli`      | The command that does it all (`forge`)|
+| The toolkit         | `tools/cli`      | The command that does it all (`lutter`)|
 
 If you read nothing else: **Lutter means a screen you can describe, check, and build —
 the same description, checked once, running everywhere.**

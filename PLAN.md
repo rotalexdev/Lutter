@@ -1,6 +1,6 @@
 # PLAN.md
 
-> **Working name:** Forge Engine (`dev.rotalex.lutter.*`). The name is a placeholder; renaming is a mechanical change.
+> **Working name:** Lutter Engine (`dev.rotalex.lutter.*`). The name is a placeholder; renaming is a mechanical change.
 > **Nature of this document:** an implementation plan. It is meant to be executed phase by phase by a senior developer or a coding agent without redesigning the architecture.
 > **Version policy:** no dependency versions are pinned here. All versions live in `gradle/libs.versions.toml` (see §22).
 
@@ -8,7 +8,7 @@
 
 ## 1. Project Definition
 
-Forge Engine is a **UI document engine** for Kotlin Multiplatform and Compose Multiplatform. It is the foundation of a FlutterFlow-like product, but it is **not** the visual editor and **not** an IDE.
+Lutter Engine is a **UI document engine** for Kotlin Multiplatform and Compose Multiplatform. It is the foundation of a FlutterFlow-like product, but it is **not** the visual editor and **not** an IDE.
 
 The engine takes one authoritative, serializable, versioned **UI document** (records: pages, nodes, components, state, themes, resources) and provides:
 
@@ -25,7 +25,7 @@ The engine takes one authoritative, serializable, versioned **UI document** (rec
                   └──────────┬───────────┘
                              │ uses
 ┌────────────────────────────▼────────────────────────────┐
-│                      FORGE ENGINE                       │
+│                         LUTTER                          │
 │  Document model · Schema/Registries · Type system       │
 │  Expressions · Actions · Validation/Resolution          │
 │  Runtime (Compose) · Code generation · Serialization    │
@@ -34,7 +34,7 @@ The engine takes one authoritative, serializable, versioned **UI document** (rec
               Kotlin Multiplatform / Compose Multiplatform
 ```
 
-Deliverables of the MVP: engine libraries (Gradle modules), a JVM CLI (`forge validate|generate|render-check`), and a minimal desktop *preview sample* that renders a JSON document. The sample is a demonstration of the runtime, **not** an editor.
+Deliverables of the MVP: engine libraries (Gradle modules), a JVM CLI (`lutter validate|generate|render-check`), and a minimal desktop *preview sample* that renders a JSON document. The sample is a demonstration of the runtime, **not** an editor.
 
 ---
 
@@ -189,11 +189,11 @@ Consistency between the renderer and the emitted code is guaranteed by a **singl
 | D28 | The visual editor's original row filed it in a *separate repository*, and §32's Phase 14 scaffolds a generated project as `composeApp/` + `shared/` — a shape AGP 9 no longer permits, because `com.android.application` and `kotlin.multiplatform` cannot share a module and the split is mandatory, while the JetBrains default structure gives each platform its own app module (`shared/`, `androidApp/`, `desktopApp/`). The maintainer's decision is that the editor ships here, which makes "a separate repo" a statement about release cadence rather than about architecture — and §4.6's own rule is that a new architectural decision is recorded before implementation continues, not when the phase arrives | **The editor lives in this repository, and the one-way dependency is the rule that makes it safe.** **`:app:editor` holds the editor's platform-neutral code, and anything else the editor needs joins `:app:*`; `androidApp/` and `desktopApp/` are root entry points that depend on it.** Not `:shared`: that is the JetBrains default name for the shared module of a *generated app*, and this repository is the engine, so the name describes a role this repo does not have and invites the reading that an engine module might reach it. `:app:editor` says what the module is. All three consume `:engine:editing`, `:engine:runtime`, `:engine:analysis` and `:engine:codegen`; **no `:engine:*` module may ever name any of them in `ModuleGraphRules.ALLOWED`**, so the engine cannot reach the editor even by accident, and §23's graph check fails the build rather than a reviewer catching it. A prose rule would not survive the first refactor — D12 already made the module graph and Konsist tests the enforcement mechanism for every other boundary here, and this one is no different. Phase 14's scaffold emits the same shape, so a generated project is not born in a layout this repo has moved off | §4.6, §22, §23.4, §32 Phase 14, Phase 17 |
 | D29 | §25.3 has a `CommandPlanner` returning `Rejected(reasons: List<Diagnostic>)`, and §33.6 files `DocumentController` in `:engine:editing` with the same `List<Diagnostic>` in its signature — but `ModuleGraphRules.ALLOWED` gives `:engine:editing` only `:engine:model` and `:engine:schema`, and §23.3's prose forbids `editing → analysis` outright. **The plan contradicts itself here**: it puts a type in a module that is not allowed to name it. It is not a planner inconvenience — the module that owns the commands also owns the controller, so the edge is needed the moment either exists | **Move `Diagnostic`, `DiagnosticLocation`, `Suggestion`, `Severity` and `DiagnosticCode` down into `:engine:model`. Leave `DiagnosticCodes` — the catalog of specific codes — in `:engine:analysis`, because that is where the passes that emit them live.** A diagnostic is data: code, severity, location, message, arguments, and nothing else, and `Diagnostic.kt` imports only `ComponentDeclId`, `EventKey`, `NodeId`, `PageId` and `PropertyKey` from `:engine:model` and nothing at all from analysis — so the move relocates a record that was never using the layer it sat in. **The alternative was widening `ALLOWED` to admit `:engine:analysis`, and §23.3 says why that is the worse trade**: `editing → analysis` inverts the passes-below-the-editor rule that the whole layering exists to hold, whereas moving a data type down violates no boundary and unblocks both §25.2 and §25.3 at once. `:engine:editing` keeps its own `edit.*` codes for its own refusals, which is correct — a planner's refusal is not a §17 pass finding — and they reach a caller as an ordinary `Diagnostic` | §17.1, §23.3, §25.2, §25.3, §33.6 |
 | D30 | §26.2's op set can put a subtree into a **slot** (`InsertNodes` names a `parent: NodeId`) but nothing can put rows into the **table**, and a page's root is exactly that: `Page.root` names a `NodeId` that no slot references. So `AddPage` — a command §25.3 lists — has no way to express itself, and the planner had to refuse it as `Unrepresentable`, which is a statement about §26.2 rather than about the document | **A ninth op, `PutNodes(nodes: List<Node>)`, the table-level counterpart to `InsertNodes`.** `InsertNodes` answers "make these rows reachable from here"; `PutNodes` answers "these rows exist". `AddPage` then emits `PutNodes(subtree)` followed by `PutRecord(RecordRef.Page(id), null, Record.Page(page))`, and the second op is what makes the first one reachable. The split is the honest shape because the table is flat and the slot structure is only reachability: a row that nothing points at is a legal intermediate state, and `PatchApplier`'s strict position checks (§5.6's normalisation hides a wrong-order document from every existence check) are about slot indices, which `PutNodes` never has. **Emitting `PutRecord` alone was the tempting wrong answer** — it would produce a page whose root the table does not hold, which is not a rejected command but a document that fails later as `NodeTable.require`'s `IllegalStateException`, i.e. the refusal deferred to a worse place | §5.5, §26.2, §25.3, §33.6 |
-| D31 | §5.1's Diffing row makes `DocumentDiff.compute(old, new)` the answer for tests, `forge diff` and later collaboration, and §32 Phase 9's acceptance is `apply(diff(a,b), a) == b` — but §26.2's `RecordRef` has seven variants and **none addresses `hostFunctions`**, which is a `List<HostFunctionDecl>` the way `appState` is, and none addresses `meta`, `app` or the document's `theme` *selection*. A diff that silently omits a field is worse than no diff: it returns a patch that applies cleanly and does not do what was asked | **Two different answers, because the four fields are not the same kind of thing.** `hostFunctions` and the theme selection are *editable* — a document can gain a host function or switch theme — so **`RecordRef.HostFunction` gains an `index` like `RecordRef.State`, because `hostFunctions` is positional and an inverse that appended instead of restoring would break the identity**, and the selection gets **a tenth op, `SetTheme(ThemeId?, ThemeId?)`**, matching `SetProp`'s old/new shape rather than abusing `RecordRef.Theme`, which addresses a `ThemeDecl` and can say nothing about `null`. **`meta` and `app` are not editable at all**: they are a document's identity and its `AppSpec`, fixed for its life, so `compute` **`require`s them equal** rather than diffing them — a total function that refuses beats a partial one that lies, and the failure names the two fields instead of returning a patch that quietly drops them | §5.1, §5.5, §26.2, §32 Phase 9, §33.6 |
+| D31 | §5.1's Diffing row makes `DocumentDiff.compute(old, new)` the answer for tests, `lutter diff` and later collaboration, and §32 Phase 9's acceptance is `apply(diff(a,b), a) == b` — but §26.2's `RecordRef` has seven variants and **none addresses `hostFunctions`**, which is a `List<HostFunctionDecl>` the way `appState` is, and none addresses `meta`, `app` or the document's `theme` *selection*. A diff that silently omits a field is worse than no diff: it returns a patch that applies cleanly and does not do what was asked | **Two different answers, because the four fields are not the same kind of thing.** `hostFunctions` and the theme selection are *editable* — a document can gain a host function or switch theme — so **`RecordRef.HostFunction` gains an `index` like `RecordRef.State`, because `hostFunctions` is positional and an inverse that appended instead of restoring would break the identity**, and the selection gets **a tenth op, `SetTheme(ThemeId?, ThemeId?)`**, matching `SetProp`'s old/new shape rather than abusing `RecordRef.Theme`, which addresses a `ThemeDecl` and can say nothing about `null`. **`meta` and `app` are not editable at all**: they are a document's identity and its `AppSpec`, fixed for its life, so `compute` **`require`s them equal** rather than diffing them — a total function that refuses beats a partial one that lies, and the failure names the two fields instead of returning a patch that quietly drops them | §5.1, §5.5, §26.2, §32 Phase 9, §33.6 |
 | D32 | D31 refused to diff `meta` because a document's identity is "fixed for its life" — but `meta.componentVersions` is §19.3's record of **what the document was written against**, and §19.3 requires the migration and that record to move together, "so the result is reviewable in diff form and can be undone by the editor as a single 'upgrade' transaction". D31's own rule made §19.3's second half unreachable | **Narrow D31 from the field to the fields, and add `SetComponentVersion(type, old: Int?, new: Int?)` as a twelfth op.** `meta.name`, `meta.plugins` and `app` stay refused: a name is identity and a document does not get renamed. `componentVersions` is not identity, it is a *claim*, and a claim is stale the moment a plugin ships — which is what makes it migrate at all. **The reason it cannot be a separate edit is the whole decision**: a patch that rewrites the rows but not the record satisfies "reviewable" and breaks "undoable" — undo restores every node while the document still says `m3.Text: 3`, so the next load reads "already current", migrates nothing, and renders a document whose rows speak two versions of one component. **The record and the nodes it describes are one edit, or the undo is a lie.** `DocumentDiff` follows through rather than being left stale — `identityOf()` blanks `componentVersions` before comparing — because an error message saying "no `PatchOp` edits `meta`" would have become false in the same commit | §5.5, §19.2, §19.3, §26.2, §33.6 |
 | D33 | A thousand generated documents found the gap. `InsertNodes(parent, slot, index, nodes)` cannot tell a slot that was **absent** from one that was **present and empty**, and §26.2's canonicalisation has to answer differently for each: undoing an insertion into an absent slot must leave the key absent, and undoing an insertion into `{"content": []}` must leave the key present. `PatchApplier` prunes an emptied slot, so the second case came back `{}` and `apply(p.inverse(), apply(p, d)) == d` failed at **seed 7** | **`InsertNodes` gains `slotExisted: Boolean`, and the applier prunes only when it is false.** This is the same missing field D31 and D30 each found from their own direction — §26.2 fixed the op's shape before anyone asked what it has to remember. **The alternative was making the canonicalisation uniform**, and that trades a representable document for an unrepresentable one: never pruning would make an insertion into a genuinely absent slot come back as `{"content": []}`, and a node reached through no slot is what §17.1's structural pass reports as an orphan. Choosing which of two spellings a document uses is an operation's job; making every operation choose the same one loses information the document had | §5.6, §17.1, §26.2, §32 Phase 9, §36 |
-| D34 | §36's Definition of Done claims *"the architecture does not require a visual editor: `:tools:cli` performs decode → validate → generate … using only public APIs"* — but §23.2's matrix tabulates **only engine rows**, so no plan text permits or forbids a tooling row reaching `:engine:editing`, and `ALLOWED[":tools:cli"]` did not list it. So `forge diff` could not be built at all: `DocumentDiff.compute` lives in `:engine:editing`, and `:tools:cli` cannot reach it transitively either, because none of the six modules it may reach is permitted `:engine:editing` | **Add `:engine:editing` to `ALLOWED[":tools:cli"]`.** The claim is not merely that the CLI can generate code; Phase 9 built the editing layer editor-agnostic on purpose, and **an embedder that cannot reach it has demonstrated nothing** — the row is otherwise proven for generation and silent about editing. This is the same direction D28 fixed for `:app:editor`: the engine never depends on the application, and every application depends on the engine. **The two routes around the checker were both worse and are named here so nobody re-derives them**: a custom unscanned configuration (`:integration:generated-compile` has one, `cliRuntime`) evades `verifyModuleGraph` and is exactly the harmless-looking edge the checker exists to catch; and reimplementing diffing inside the CLI contradicts `DocumentDiff`'s own KDoc — *"there is no second comparison anywhere."* **`:samples:desktop-preview` does not have this gap**, and the second half of the row is why: §36's row for the preview is that it *renders a document*, which `runtime` and `serialization` already cover. The preview is a renderer, not an editor, and handing it `:engine:editing` would put an editing API on the one module whose whole claim is that it needs none | §23.2, §23.4, §36, §4.6 D28 |
-| D35 | §36's row reads *"Components can be registered via `SchemaContribution` + `RuntimeContribution`"*, and §7.4, §8.2, §33.7 and the plugin architecture all name it. **`RuntimeContribution` does not exist.** The only occurrences of the name in the repository are in `PLAN.md`; the runtime facet that does exist is `RendererRegistryBuilder` plus `ModifierApplierRegistryBuilder`, which is a builder to call rather than a thing to implement | **The plugin's runtime half is `RendererRegistryBuilder`/`ModifierApplierRegistryBuilder` plus a `registerX()` extension shaped like `registerBuiltinRenderers`.** The alternative was declaring `RuntimeContribution` so the row reads as ticked, and that is the wrong trade: a named interface with nothing behind it makes the contract *look* satisfied and tells the next author the work is done. §7.4's step 3 is a registration, and a registration is a function, not an interface. **§36's row and §7.4's wording are amended to the builder-plus-extension shape**, so the row says what exists. `PluginDescriptor` is declared and carried but read by nothing, and §8.2's `Schema.contributors` field does not exist on the real `Schema` — so a host that loaded two plugins could not tell which registered what, and nothing refuses an unsatisfied `dependsOn`. Both were recorded here rather than fixed here; a loader was Phase 16's work, and Phase 16 delivered it: `SchemaView.contributors` exists, `SchemaBuilder.install` contributes and records a `PluginDescriptor` while refusing a duplicate `id` and an unsatisfied `dependsOn`, analysis emits `plugin.missing`/`plugin.version_mismatch` against a document's `meta.plugins`, and `forge check`/`forge generate` load a `*.lutterplugin` through the host's own classloader under ADR-018. The container format, the packaging plugin and the two boundaries (no dex production, no Maven distribution yet) are `docs/plugin-publishing.md` | §7.4, §8.2, §27.2, §33.7, §36 |
+| D34 | §36's Definition of Done claims *"the architecture does not require a visual editor: `:tools:cli` performs decode → validate → generate … using only public APIs"* — but §23.2's matrix tabulates **only engine rows**, so no plan text permits or forbids a tooling row reaching `:engine:editing`, and `ALLOWED[":tools:cli"]` did not list it. So `lutter diff` could not be built at all: `DocumentDiff.compute` lives in `:engine:editing`, and `:tools:cli` cannot reach it transitively either, because none of the six modules it may reach is permitted `:engine:editing` | **Add `:engine:editing` to `ALLOWED[":tools:cli"]`.** The claim is not merely that the CLI can generate code; Phase 9 built the editing layer editor-agnostic on purpose, and **an embedder that cannot reach it has demonstrated nothing** — the row is otherwise proven for generation and silent about editing. This is the same direction D28 fixed for `:app:editor`: the engine never depends on the application, and every application depends on the engine. **The two routes around the checker were both worse and are named here so nobody re-derives them**: a custom unscanned configuration (`:integration:generated-compile` has one, `cliRuntime`) evades `verifyModuleGraph` and is exactly the harmless-looking edge the checker exists to catch; and reimplementing diffing inside the CLI contradicts `DocumentDiff`'s own KDoc — *"there is no second comparison anywhere."* **`:samples:desktop-preview` does not have this gap**, and the second half of the row is why: §36's row for the preview is that it *renders a document*, which `runtime` and `serialization` already cover. The preview is a renderer, not an editor, and handing it `:engine:editing` would put an editing API on the one module whose whole claim is that it needs none | §23.2, §23.4, §36, §4.6 D28 |
+| D35 | §36's row reads *"Components can be registered via `SchemaContribution` + `RuntimeContribution`"*, and §7.4, §8.2, §33.7 and the plugin architecture all name it. **`RuntimeContribution` does not exist.** The only occurrences of the name in the repository are in `PLAN.md`; the runtime facet that does exist is `RendererRegistryBuilder` plus `ModifierApplierRegistryBuilder`, which is a builder to call rather than a thing to implement | **The plugin's runtime half is `RendererRegistryBuilder`/`ModifierApplierRegistryBuilder` plus a `registerX()` extension shaped like `registerBuiltinRenderers`.** The alternative was declaring `RuntimeContribution` so the row reads as ticked, and that is the wrong trade: a named interface with nothing behind it makes the contract *look* satisfied and tells the next author the work is done. §7.4's step 3 is a registration, and a registration is a function, not an interface. **§36's row and §7.4's wording are amended to the builder-plus-extension shape**, so the row says what exists. `PluginDescriptor` is declared and carried but read by nothing, and §8.2's `Schema.contributors` field does not exist on the real `Schema` — so a host that loaded two plugins could not tell which registered what, and nothing refuses an unsatisfied `dependsOn`. Both were recorded here rather than fixed here; a loader was Phase 16's work, and Phase 16 delivered it: `SchemaView.contributors` exists, `SchemaBuilder.install` contributes and records a `PluginDescriptor` while refusing a duplicate `id` and an unsatisfied `dependsOn`, analysis emits `plugin.missing`/`plugin.version_mismatch` against a document's `meta.plugins`, and `lutter check`/`lutter generate` load a `*.lutterplugin` through the host's own classloader under ADR-018. The container format, the packaging plugin and the two boundaries (no dex production, no Maven distribution yet) are `docs/plugin-publishing.md` | §7.4, §8.2, §27.2, §33.7, §36 |
 | D36 | A freeform canvas needs coordinates and the document has none: `Node` carries no geometry, `NodeBounds.kt:21-30` derives every box from Compose's measure pass, and the only position-like modifiers are `layout.align` and `layout.padding` — so "drag this component 40dp right" has nowhere to be written, and an editor that cannot place is a property form with a picture | **Absolute placement is a new modifier, `layout.offset(x: Dp, y: Dp)`, not a coordinate field on `Node` and not a new positioning container.** A field on the node would give every container two answers for the same child — a `Column` decides its children's `y` and the node would also claim one — and a `core.Freeform` container would duplicate `Box`'s semantics and fork the layout model the renderer, the generator and the conformance harness all read. A modifier is what Compose already has, the runtime applier and the generator already have one arm per modifier, and `core.Box` with offset children *is* freeform placement. **Z-order follows from the same choice**: `Box` draws its slot in order, so "bring to front" is the existing `Move` command to the last index rather than a new op, and no paint order has to be stored. **Rotation is deliberately not part of this**: Compose's `rotate` changes what is drawn and not what is measured, so hit-testing, handles and snapping would need a transform model of their own — the reason it is a later phase and not a flag here | §5.5, §9.2, §25.4, §32 Phase 18.5 |
 | D37 | A drag is a state machine over positions and a spring is a function, but the editor's only home is Compose: `EditorPanes.kt` decides drags inside `detectDragGesturesAfterLongPress` callbacks and the shell's layout inside `BoxWithConstraints`, so the geometry cannot be tested without a Compose test rule and the desktop and Android hosts can drift | **The geometry, the physics and the gesture machine are pure Kotlin in `:app:editor`'s `commonMain`, and the composables only adapt them.** `EditorViewport` owns the one transform and its inverse, `EditorGesture` turns pointer samples into `GestureIntent`s, `SnapSolver` turns measured boxes into a correction, and `Physics` turns a velocity and a target into a position over time — none of them imports Compose. **The reason is not tidiness**: a hit-test under zoom, a marquee intersection and a hysteresis band are arithmetic that a `commonTest` can pin in milliseconds on both hosts, while the same facts through Robolectric are slow and flaky, and a snapped drag that differs by a pixel between desktop and Android is the class of bug this phase exists to prevent. **`NodeBounds` stays the only bridge between the two halves**, because it is the only place the runtime's measure pass becomes editor data | §25.1, §25.4, §25.5, §28, §32 Phase 18.5 |
 | D38 | §25.1's ownership rule and §4's renderer row are why the canvas shows the runtime's own render, and the tempting way to draw a Figma-grade editor is to replace it with a canvas that draws the document directly — which would make the editor's picture the authority and the app's picture a second opinion | **Affordances are an overlay, drawn with `Canvas`/`DrawScope`/`Path` above the runtime preview, and the content underneath stays the runtime's output.** Selection rings, handles, guides, marquee and the grid are chrome; nothing the overlay draws is the document. **The alternative is a renderer fork** — every component, modifier and theme would need a second implementation, and the first divergence would be a bug report about the editor lying rather than about the app rendering wrongly. **`drawWithCache` and lambda-form modifiers are the rule for the overlay** because the guides and handles change with the pointer: reading state inside `drawBehind` invalidates the draw phase, and a non-lambda `Modifier.offset` recomposes every frame | §4, §25.1, §25.4, §28, §32 Phase 18.5 |
@@ -240,7 +240,7 @@ public value class NodeId(public val value: String) {
 // Same pattern: PageId, ComponentDeclId, StateId, ThemeId, ResourceId, DataModelId, TypeId,
 // PropertyKey, SlotName, EventKey, ParamName.
 // Namespaced, dotted ids: ComponentType("core.Column"), ModifierType("layout.padding"),
-// ActionId("nav.navigate"), FunctionId("list.isNotEmpty"), PluginId("forge.builtins").
+// ActionId("nav.navigate"), FunctionId("list.isNotEmpty"), PluginId("lutter.builtins").
 ```
 
 `IdGenerator` (interface in model) produces `NodeId`s. Production: `n` + 10 Crockford-base32 chars from a secure random source (platform-neutral, injected). Tests: `SequentialIdGenerator("n_")` → `n_1`, `n_2`… so fixtures are deterministic.
@@ -544,7 +544,7 @@ Page ──root──► Node(core.Column)
 | **Structural equality** | `data class` equality; `NodeTable.equals` is order-independent. Fast path `===`. The editing layer also exposes a monotonically increasing `revision`. |
 | **Patch operations** | Closed set of invertible `PatchOp`s (§26). `Patch = List<PatchOp>` is serializable and applies deterministically. |
 | **Undo/redo compatibility** | Every applied patch yields an inverse; history stores patches, not snapshots (ADR-013). |
-| **Diffing** | `DocumentDiff.compute(old, new): Patch` — node-table keyed diff (added/removed/changed nodes, slot moves) + record-level diff for pages/components/etc. Needed for tests, `forge diff`, and later collaboration/sync. |
+| **Diffing** | `DocumentDiff.compute(old, new): Patch` — node-table keyed diff (added/removed/changed nodes, slot moves) + record-level diff for pages/components/etc. Needed for tests, `lutter diff`, and later collaboration/sync. |
 | **Validation** | `Analyzer` (§17), independent of editing. |
 | **Partial updates** | `Patch.touchedNodes` + `DocumentIndex.ancestorsOf` define the *dirty set* for incremental re-analysis and preview updates. |
 | **Persistence** | `DocumentCodec` (bytes ↔ document) + `DocumentStorage` (bytes ↔ location). Neither touches the domain model. |
@@ -1156,7 +1156,7 @@ The analyzer resolves each token to a `ResolvedToken(kind, name, source = Materi
 | `null` | two or more | Material's base, which `md.*` names; every other token is `token.unknown` (D19) |
 
 The last two rows are the ones worth arguing for. Defaulting to "the only theme" is what makes `themes = { "t": … }` — the shape §30.2's excerpt implies and what any first document will look like — work without a second field, and the cost is a two-line rule rather than a nullable every author has to fill in. The fifth row is a document that has themes and selects none, which is a mistake; it is answered with `token.unknown` on every token it uses rather than with a new diagnostic, for two reasons. A diagnostic code is a published contract (§17.2:1358, a value class over a catalog), and inventing one to say "you forgot a field" would add an entry to keep in step for a failure `token.unknown` already reports — loudly, once per token. And the mistake is not silent: a document in that state produces a diagnostic per token reference, so it cannot reach a user who never notices.
-- **Runtime:** `ThemeHost` builds a Compose `MaterialTheme` from the `ThemeDecl` (light/dark chosen by `isSystemInDarkTheme()` or environment override); `md.*` tokens map to `MaterialTheme.colorScheme/typography/shapes`; custom tokens go through a `CompositionLocal<ForgeTokens>`.
+- **Runtime:** `ThemeHost` builds a Compose `MaterialTheme` from the `ThemeDecl` (light/dark chosen by `isSystemInDarkTheme()` or environment override); `md.*` tokens map to `MaterialTheme.colorScheme/typography/shapes`; custom tokens go through a `CompositionLocal<LutterTokens>`.
 - **Codegen:** emits `theme/AppTheme.kt` (`lightColorScheme(...)`/`darkColorScheme(...)`, `Typography(...)`, `Shapes(...)`) and `AppTokens` (a `@Immutable` class + `LocalAppTokens`). `md.color.primary` → `MaterialTheme.colorScheme.primary`; `brand.accent` → `AppTokens.current.accent` (helper generated).
 - MVP: Material 3 base, light/dark colors, typography roles, shape roles, custom color/dp tokens. Post-MVP: `componentDefaults` (applied in the resolver so both backends see the same effective props).
 
@@ -1317,7 +1317,7 @@ Symbols are *references*, never text: the printer collects them into an `ImportS
 - Modifier chains: first line `modifier = modifier` (root) or `Modifier`, then one `.call(...)` per line.
 - Line width 100 for expression wrapping decisions; no reflow of string literals.
 - No wildcard imports; imports sorted lexicographically by full name; aliased imports after plain ones; default imports (`kotlin.*`, `kotlin.collections.*`, etc.) omitted.
-- Header comment `// Generated by Forge. Do not edit.`; **no timestamps or versions** by default (`HeaderPolicy.Minimal`), so output only changes when the document changes.
+- Header comment `// Generated by Lutter. Do not edit.`; **no timestamps or versions** by default (`HeaderPolicy.Minimal`), so output only changes when the document changes.
 
 ### 16.4 Imports, aliases, identifiers
 
@@ -1452,7 +1452,7 @@ Diagnostics are sorted deterministically: `(severity desc, pageId, nodeId, code,
 
 ```json
 {
-  "format": "forge.ui-document",
+  "format": "lutter.ui-document",
   "formatVersion": 1,
   "schemaVersion": 1,
   "payload": { }
@@ -1468,7 +1468,7 @@ Diagnostics are sorted deterministically: `(severity desc, pageId, nodeId, code,
 - `nodes` table sorted by `NodeId`; each node keyed by id, so unrelated edits do not touch each other's lines and Git merges cleanly.
 - Numbers use the canonical decimal formatter (D1); floats never rely on `toString()`.
 - Because defaults are not encoded, **defaults of model data classes are frozen**: changing one requires a migration (documented in §19).
-- The Json configuration is created in exactly one place (`ForgeJson`).
+- The Json configuration is created in exactly one place (`LutterJson`).
 
 ### 18.3 Codec and storage
 
@@ -1663,7 +1663,7 @@ Compose appears only in `runtime`, `builtins-compose`, samples and the future ed
 :engine:builtins            CorePack + Material3Pack specs/mappings/enums/modifiers/actions/functions + pure impls (no Compose)
 :engine:builtins-compose    Renderers, modifier appliers, enum runtime maps for builtins (Compose)
 :engine:test-support        Golden helper, fixtures, test schema, sample documents, fake env
-:tools:cli                  `forge` JVM CLI: validate | generate | migrate | diff
+:tools:cli                  `lutter` JVM CLI: validate | generate | migrate | diff
 :tools:architecture-tests   Konsist rules (JVM)
 :integration:generated-compile   Compiles generated fixtures; runs conformance (runtime vs generated)
 :samples:desktop-preview    CMP desktop app rendering a JSON document (not an editor)
@@ -1700,8 +1700,8 @@ Every module has an owner concern and a reason to exist; the total is 11 engine 
 - **Convention plugins** in `build-logic/`:
   - `lutter.kmp.library` → targets (Android, `jvm("desktop")`, canaries), `explicitApi()`, `allWarningsAsErrors` in CI, opt-in annotations, test dependencies, `embedFixtures` task, API dump/validation.
   - `lutter.kmp.compose` → applies compose plugin, stability config, Compose test deps.
-  - `forge.jvm.tool` → JVM apps (CLI).
-  - `forge.publishing` → maven publishing (later).
+  - `lutter.jvm.tool` → JVM apps (CLI).
+  - `lutter.publishing` → maven publishing (later).
 - **API discipline:** `explicitApi()` everywhere; `@EngineInternalApi` (`@RequiresOptIn`) marks "public across modules but unstable" declarations (Kotlin has no friend modules, so this is the substitute); ABI dumps (binary-compatibility-validator or KGP ABI validation, whichever is stable) committed from Phase 1.
 - **Testing stack:** `kotlin.test`, `kotlinx-coroutines-test`, `kotest-property`, `compose.uiTest` (common), Konsist (JVM), `kotlinx-benchmark`.
 
@@ -1801,7 +1801,7 @@ cli → serialization, analysis, codegen, builtins
 | Tier | Contents | Policy |
 |---|---|---|
 | **Stable** (ABI validated) | `model` records and ids, `Schema`, `ComponentSpec` family, `Registry`, `DocumentCodec`, `Analyzer`, `Diagnostic`, `DocumentController`, `Command`/`Patch`, `KotlinGenerator`, `CodegenOptions`, `UiRuntime`, `RuntimeEnvironment`, `ComponentRenderer`, `Navigator`, `ResourceProvider` | Semver; breaking changes need migration notes |
-| **Experimental** (`@EngineInternalApi`/`@ExperimentalForgeApi`) | `KtExpr` IR builders, `CodegenExtensions`, `RenderScope` internals, incremental analysis | May change in minors |
+| **Experimental** (`@EngineInternalApi`/`@ExperimentalLutterApi`) | `KtExpr` IR builders, `CodegenExtensions`, `RenderScope` internals, incremental analysis | May change in minors |
 | **Internal** (`internal`) | Passes, printer internals, canonical writers, registry implementations | Free to change |
 
 ### 24.2 Key signatures (facade)
@@ -2013,7 +2013,7 @@ engine/codegen/src/commonTest/resources/codegen/
 ### 28.4 Conformance (runtime ⇔ generated)
 
 `:integration:generated-compile`:
-1. Gradle task `generateFixtures` runs `:tools:cli` over all conformance fixtures and writes `build/generated/forge/kotlin/**` (a normal source dir of the module).
+1. Gradle task `generateFixtures` runs `:tools:cli` over all conformance fixtures and writes `build/generated/lutter/kotlin/**` (a normal source dir of the module).
 2. The task also emits `GeneratedFixtures.kt`: `val all: Map<String, @Composable (Modifier) -> Unit>`.
 3. `ConformanceTest` (`runComposeUiTest`) for each fixture renders (a) `UiScreen(...)` and (b) `GeneratedFixtures.all[id]`, then compares **semantics dumps** (role, text, enabled, click actions, bounds, hierarchy) and on Desktop additionally **pixel equality** via `captureToImage()`. Interaction scripts (`click("Continue")`, `type("hello")`) run on both and re-compare.
 4. The expression corpus (§10.7) is executed the same way.
@@ -2088,10 +2088,10 @@ Screen "Profile"
 
 ```json
 {
-  "format": "forge.ui-document", "formatVersion": 1, "schemaVersion": 1,
+  "format": "lutter.ui-document", "formatVersion": 1, "schemaVersion": 1,
   "payload": {
     "meta": { "name": "Demo",
-              "plugins": [ { "id": "forge.core", "version": "1" }, { "id": "forge.material3", "version": "1" } ],
+              "plugins": [ { "id": "lutter.core", "version": "1" }, { "id": "lutter.material3", "version": "1" } ],
               "componentVersions": { "core.Column": 1, "m3.Button": 1, "m3.Text": 1 } },
     "app":  { "packageName": "com.example.demo", "startPage": "p_home" },
     "pages": {
@@ -2191,7 +2191,7 @@ ResolvedDocument ─► GenPlan[App.kt, Navigation.kt, screens/HomeScreen.kt, sc
 `screens/HomeScreen.kt`:
 
 ```kotlin
-// Generated by Forge. Do not edit.
+// Generated by Lutter. Do not edit.
 package com.example.demo.screens
 
 import androidx.compose.foundation.layout.Arrangement
@@ -2236,7 +2236,7 @@ fun HomeScreen(
 `Navigation.kt` (SimpleBackStack strategy):
 
 ```kotlin
-// Generated by Forge. Do not edit.
+// Generated by Lutter. Do not edit.
 package com.example.demo
 
 import androidx.compose.runtime.mutableStateListOf
@@ -2302,7 +2302,7 @@ Size legend: S ≤ 1 week, M 1–2 weeks, L 2–4 weeks (single senior developer
 - **Objective:** repository, build logic, guardrails.
 - **Modules:** root, `build-logic`, all module shells, `:engine:test-support` (skeleton), `:tools:architecture-tests`.
 - **APIs:** `@EngineInternalApi`, convention plugins.
-- **Tasks:** version catalog; `lutter.kmp.library`/`lutter.kmp.compose`/`forge.jvm.tool`; `explicitApi`; canary targets; `verifyModuleGraph`; Konsist baseline rules; CI workflows; `embedFixtures` task; `Golden` helper; ABI validation wiring.
+- **Tasks:** version catalog; `lutter.kmp.library`/`lutter.kmp.compose`/`lutter.jvm.tool`; `explicitApi`; canary targets; `verifyModuleGraph`; Konsist baseline rules; CI workflows; `embedFixtures` task; `Golden` helper; ABI validation wiring.
 - **Tests:** each module builds on all declared targets; graph check fails on a deliberately bad dependency (negative test).
 - **Acceptance:** `./gradlew check` green on empty modules; canary jobs green.
 - **Depends on:** none.
@@ -2329,7 +2329,7 @@ Size legend: S ≤ 1 week, M 1–2 weeks, L 2–4 weeks (single senior developer
 **Phase 3**
 - **Objective:** stable persistence with migration framework.
 - **Modules:** `:engine:serialization`.
-- **APIs:** `DocumentCodec`, `JsonDocumentCodec`, `Envelope`, `Migration`, `MigrationChain`, `DocumentStorage`, `ForgeJson`.
+- **APIs:** `DocumentCodec`, `JsonDocumentCodec`, `Envelope`, `Migration`, `MigrationChain`, `DocumentStorage`, `LutterJson`.
 - **Tasks:** canonical JSON writer; `NodeTableSerializer`; `PropertyValueSerializer`; envelope decode → migrate → decode; a synthetic `1→2` migration for testing; `nonWebMain` file storage.
 - **Tests:** round-trip (property-based), byte-determinism, key sorting, unknown-preservation, future-version error, migration fixtures.
 - **Acceptance:** golden JSON files identical on every target.
@@ -2416,7 +2416,7 @@ Size legend: S ≤ 1 week, M 1–2 weeks, L 2–4 weeks (single senior developer
 | 22 | Accessibility, theming, desktop ergonomics: semantics (`label`/`role`/`focusOrder`) as model data and codegen output, complete M3 token roles plus dark scheme, desktop window/menu/shortcut surface |
 | 23 | Localization: locale variants end to end through the `Qualifier.Locale` the model already carries, plurals, RTL mirroring |
 | 24 | Async effects and host calls: `HostFunctionDecl.suspend` with pending/error/cancel semantics, cancel-on-navigate, a deterministic clock so no test sleeps |
-| 25 | Document format v2: a real migration chain over the frozen corpus, `forge migrate`, and the CBOR envelope arm (ADR required) — sequenced after every model-changing phase, since what they add is what it must carry |
+| 25 | Document format v2: a real migration chain over the frozen corpus, `lutter migrate`, and the CBOR envelope arm (ADR required) — sequenced after every model-changing phase, since what they add is what it must carry |
 | 26 | Scale and gate hardening: `perf.*` diagnostics declared and enforced, gating benchmarks, the fuzz compile batch promoted to a required check, the `warningsAsErrors` pin resolved |
 | 27 | Editor v2: canvas interaction, OS clipboard, drag and drop, multi-document sessions with autosave recovery, codegen and diagnostics panels |
 
@@ -2461,7 +2461,7 @@ The table above is the index; the sections below expand each row into the phase 
 - **Tests:** a generated project's Gradle build compiles in CI as a fixture (a golden of the scaffolded shape, compiled); regeneration is byte-stable.
 - **Acceptance:** `cli scaffold` produces a project that builds on the first try on both runners.
 - **Depends on:** P13.
-- **Delivered (2026-11-18):** `:engine:scaffold` placed in `ModuleGraphRules.ALLOWED`, `ProjectSpec` → `ScaffoldGenerator`, `forge scaffold`, and D28's shape — `shared/`, `androidApp/`, `desktopApp/` — with the version catalog emitted from this build's own catalog, so a generated project cannot pin a version the engine did not test. The acceptance is mechanical rather than claimed: `check`'s scaffold job generates a project and builds it on both runners, which is what makes "builds on the first try" a fact instead of a hope.
+- **Delivered (2026-11-18):** `:engine:scaffold` placed in `ModuleGraphRules.ALLOWED`, `ProjectSpec` → `ScaffoldGenerator`, `lutter scaffold`, and D28's shape — `shared/`, `androidApp/`, `desktopApp/` — with the version catalog emitted from this build's own catalog, so a generated project cannot pin a version the engine did not test. The acceptance is mechanical rather than claimed: `check`'s scaffold job generates a project and builds it on both runners, which is what makes "builds on the first try" a fact instead of a hope.
 
 ### Phase 15 — Alternative strategies (M–L)
 - **Objective:** the strategy seams the MVP stubbed: navigation beyond `SimpleBackStack`, and state beyond process memory.
@@ -2489,7 +2489,7 @@ The table above is the index; the sections below expand each row into the phase 
 - **Tests:** the editor exercises public APIs only (the module graph enforces what the tests assert); parser-backed expression editing round-trips through the corpus.
 - **Acceptance:** a document authored in the editor renders and generates identically to its JSON form.
 - **Depends on:** P16.
-- **Delivered (2026-11-24):** `:app:editor` with the headless `EditorSession` over a `DocumentController` (P1), insert/move/duplicate/remove through one `dispatch` (P2), `EditorPreview` re-resolving on the controller's revision and keeping the last good render on refusal (P3), and `EditorSessionStore` persisting document location, selection and pane visibility while history stays in memory (P4); the desktop window (P5) and the Android activity (P6), both drawing the same three panes from `:app:editor` in a row and a column respectively; the convention plugins renamed `forge.*` → `lutter.*` without touching behaviour (P7 of the rename slice); acceptance authoring a document through the session alone and comparing it with its own JSON form by canonical bytes, resolved tree and generated files, plus the expression field's round trip over each family it can hold; and `docs/editor.md`. Two departures from the row above: the preview polls bytes as well as following the controller, because a document can be edited outside the editor and the canvas must not lie about it; and the acceptance's generation half runs on the builtin schema, since codegen bindings are per component spec and the fixture schema carries none.
+- **Delivered (2026-11-24):** `:app:editor` with the headless `EditorSession` over a `DocumentController` (P1), insert/move/duplicate/remove through one `dispatch` (P2), `EditorPreview` re-resolving on the controller's revision and keeping the last good render on refusal (P3), and `EditorSessionStore` persisting document location, selection and pane visibility while history stays in memory (P4); the desktop window (P5) and the Android activity (P6), both drawing the same three panes from `:app:editor` in a row and a column respectively; the convention plugins renamed `lutter.*` → `lutter.*` without touching behaviour (P7 of the rename slice); acceptance authoring a document through the session alone and comparing it with its own JSON form by canonical bytes, resolved tree and generated files, plus the expression field's round trip over each family it can hold; and `docs/editor.md`. Two departures from the row above: the preview polls bytes as well as following the controller, because a document can be edited outside the editor and the canvas must not lie about it; and the acceptance's generation half runs on the builtin schema, since codegen bindings are per component spec and the fixture schema carries none.
 
 ### Phase 18 — Data models and record binding (M–L)
 - **Objective:** the document's own object types become real. `DataModelDecl` and `FieldDecl` exist in the model (`DataModelDecl.kt:23`, `UiDocument.kt:68`), serialize, and are built by the DSL — but `ResolvedDocument` does not carry them and **nothing emits `model/Models.kt`**, which §33:1323 files as a plan and D27 records as unimplemented. A document can declare `data class User(name, age)` today and the declaration dies at the resolver, so no form, no list of records and no typed payload exists anywhere in the system.
@@ -2530,7 +2530,7 @@ The table above is the index; the sections below expand each row into the phase 
 - **Not in scope, with reasons:** a node-and-wire graph — steps are ordered and branches are nested, so a sequence with insertion points is the honest picture and a free graph would invent an execution model the interpreter does not have; and host-function bodies, which are `HostFunctionDecl`s the host owns.
 
 ### Phase 19 — Resources I: providers, strings, and a generated app that renders (M)
-- **Objective:** `String` resources reach a running app, and the scaffold's output stops being a project that compiles UI nobody sees. `stringFor(id, locale)` is declared (`RuntimeEnvironment.kt:39`) with no production caller, the only `ResourceProvider` implementation in the repository is test code (`ConformanceHarness.kt:59-70`), `forge scaffold` hardcodes `ResourceStrategy.None` (`ScaffoldCommand.kt:110`), and the entry points it emits are a bare `TextView` (`ScaffoldGenerator.kt:325-345`) and a `println` (`:382-388`).
+- **Objective:** `String` resources reach a running app, and the scaffold's output stops being a project that compiles UI nobody sees. `stringFor(id, locale)` is declared (`RuntimeEnvironment.kt:39`) with no production caller, the only `ResourceProvider` implementation in the repository is test code (`ConformanceHarness.kt:59-70`), `lutter scaffold` hardcodes `ResourceStrategy.None` (`ScaffoldCommand.kt:110`), and the entry points it emits are a bare `TextView` (`ScaffoldGenerator.kt:325-345`) and a `println` (`:382-388`).
 - **APIs:** a shipped `ResourceProvider` in `:engine:builtins-compose`'s `androidMain` (assets and `Res`) and `desktopMain` (classpath and a directory); `stringFor` gains its first production call in the text path; `ComposeResourceStrategy` becomes the default when a document declares resources; `--resources-package`, which `docs/cli.md` does not document today, threads from `generate` through the scaffold into the registry.
 - **Tasks:** both provider implementations; generated `Res.string` references consumed rather than merely emitted (`KotlinGenerator.kt:1293-1317`); the resource directory and catalog rows the scaffold writes; a missing resource as an analysis diagnostic and a declared runtime fallback. Then the entry points: `MainActivity` and the desktop `main` build a `RuntimeEnvironment` and host the generated `AppRoot`, reading the document from an asset and a classpath resource through one generated `DocumentSource`; the engine arrives through an `includeBuild` of this repository, which is a development arrangement and deliberately not a distribution one — nothing is published; the KDoc sentence that hands rendering to "a renderer's job" is deleted with the placeholder it excused.
 - **Tests:** a conformance fixture whose text comes from a string resource, dumped equal to its literal twin; a scaffolded document with one string resource compiles and renders on both platforms; the desktop smoke test builds `AppRoot` from a fixed document and asserts the first page's semantics tree; `docs/cli.md` gains the flag.
@@ -2588,7 +2588,7 @@ The table above is the index; the sections below expand each row into the phase 
 
 ### Phase 25 — Document format v2: migrations and CBOR (M–L)
 - **Objective:** the format earns the fields it carries. `FORMAT_VERSION` and `CURRENT_SCHEMA_VERSION` are both 1 (`SchemaVersion.kt:11,19`) while P18, P20, P21 and P23 each add to the model, and the migration registry is the empty chain `MigrationChain(emptyList())` (`Migrations.kt:9`) that `docs/format-spec.md:122-126` describes as empty — G6's "versioned format with a real migration chain" is a promise with no consumer. It is sequenced last among the model-changing phases for that reason: whatever they add is what the chain has to carry.
-- **APIs:** `Migration(from, to, transform)` registered and validated for gaps; `forge migrate` in the CLI, which registers generate, check and scaffold only today; a CBOR envelope arm behind the same `Envelope` contract, decided by ADR because §31.3 postponed it; `check` reporting `format.unsupported` with the target version.
+- **APIs:** `Migration(from, to, transform)` registered and validated for gaps; `lutter migrate` in the CLI, which registers generate, check and scaffold only today; a CBOR envelope arm behind the same `Envelope` contract, decided by ADR because §31.3 postponed it; `check` reporting `format.unsupported` with the target version.
 - **Tasks:** the frozen v1 corpus as migration input; the chain from every historical schema version the fixtures actually contain; CBOR read and write; the command, its exit codes and `docs/cli.md`; the registry self-test.
 - **Tests:** every frozen fixture migrates to current and passes analysis; migrated output generates byte-identically to the same document authored at the current version; CBOR and JSON round-trip to the same canonical bytes; a gap in the chain fails the self-test.
 - **Acceptance:** an MVP-era document opens, migrates, analyses and generates without a manual edit.
@@ -2613,7 +2613,7 @@ The table above is the index; the sections below expand each row into the phase 
 
 ### Phase 28 — The agent surface: an MCP server over the editing API (L)
 - **Objective:** the engine can do everything an authoring agent needs — parse, resolve, analyse, plan a command, apply a patch, generate — and an agent can only reach it by shelling the CLI and reading prose back. There is no protocol surface, no tool schema, and no write boundary an agent can be held to, which is the reason an "AI feature" in the editor was deliberately left out of Phase 18.6. This phase ships that surface as a Model Context Protocol server, and it ships it over the APIs that already exist rather than as a second implementation.
-- **Modules:** `tools/mcp`, a JVM tool module beside `tools/cli` on the `forge.jvm.tool` convention. No new `:engine:*` module, and no document field.
+- **Modules:** `tools/mcp`, a JVM tool module beside `tools/cli` on the `lutter.jvm.tool` convention. No new `:engine:*` module, and no document field.
 - **APIs:** MCP over stdio — tools `open`, `validate`, `generate`, `plan`, `apply` and `diff`; resources for the schema, the format spec and the open document; and one rule that shapes all of them: **a write is a `Patch`**. `plan` takes an intent-shaped request and returns the `CommandPlan`/`Patch` it would apply, `apply` takes a patch and refuses unless the resulting document analyses clean, and the inverse a patch already carries is what makes undo the protocol's own answer. The tool schemas are generated from the registries (§8, §17) rather than hand-written, so an action or a component added to the schema appears as a tool argument without a second edit.
 - **Tasks:** the server and its transport; the six tools over `DocumentLoader`, `Analyzer`, `CommandPlanner`, `PatchApplier` and `KotlinGenerator`; the generated tool schemas and the test that keeps them in step with the registries; the refusal path that returns the analyser's `Diagnostic`s rather than a bare error; a scripted client for the tests; `docs/mcp.md` with the tool list and the patch contract.
 - **Tests:** a scripted MCP client that opens a fixture, plans a move, applies it, and generates, asserting the same bytes the CLI produces for the same document; an apply of a patch that would break analysis refused with the diagnostics and no file written; a patch applied twice either idempotent or refused by identity; a schema-registry test proving a newly registered action reaches the tool schema.
@@ -2753,7 +2753,7 @@ The table above is the index; the sections below expand each row into the phase 
 
 - **Objective:** the second non-Kotlin backend, chosen because its component vocabulary (View/Text/Pressable, JS expressions) stresses the emitter differently from Flutter: expressions become JS, actions become handler functions, and the target map is a mapping table, not a transliteration.
 - **APIs:** same strategy seam as Phase 44 (`--target react-native`); expression lowering Kotlin→JS for the closed expression set (ADR-008: new constructs still need parity tests); state emission as hooks/state objects with the same names the interpreter uses.
-- **Tasks:** React Native component/action mapping for the wave-1 set; JS expression emitter with the corpus re-run in JS; generated project skeleton via `forge scaffold --target react-native`; CI typecheck/generation smoke on the emitted project.
+- **Tasks:** React Native component/action mapping for the wave-1 set; JS expression emitter with the corpus re-run in JS; generated project skeleton via `lutter scaffold --target react-native`; CI typecheck/generation smoke on the emitted project.
 - **Tests:** expression corpus passes in JS against the interpreter's expected values; generated project typechecks; a mapping-missing component refuses by name.
 - **Acceptance:** one document generates three runnable projects (Compose, Flutter, React Native) from the same JSON, with parity tests naming exactly where each target's vocabulary ends.
 - **Depends on:** P44 (target seam proven). **Not in scope:** web DOM backend (a third target named only when the seam has earned it — see Phase 49's rule).
@@ -2799,7 +2799,7 @@ The table above is the index; the sections below expand each row into the phase 
 
 Base package `dev.rotalex.lutter.<module>`. "Pub" = public API (ABI-tracked), "Int" = `internal`, "Exp" = public but `@EngineInternalApi`.
 
-### 33.1 `:engine:model` — `engine/model/src/commonMain/kotlin/dev/forge/engine/model/`
+### 33.1 `:engine:model` — `engine/model/src/commonMain/kotlin/dev/lutter/engine/model/`
 
 | File | Responsibility | Key types | Deps | Vis |
 |---|---|---|---|---|
@@ -2840,7 +2840,7 @@ Tests (`commonTest`): `IdsTest`, `DecimalTest`, `ValueFactoryTest`, `NodeTableTe
 
 **The 0.5.x API note, for whoever writes `NodeTable` next.** 0.5 renamed every copy-returning method on `PersistentCollection`/`PersistentList`/`PersistentMap` to the participial form KEEP-0459 requires, and kept the old spellings as `@Deprecated(WARNING)` with `ReplaceWith`: `put` → `putting`, `remove` → `removing`, `putAll` → `puttingAll`, `add` → `adding`, `set` → `replacingAt`, `removeAt` → `removingAt`, `clear` → `cleared`. The imperative names become a compile error in 0.6.0 and are removed in 0.7.0, so **a missed rename is a warning today, not a failure** — which is exactly the case where it is worth writing the new names the first time. `NodeTable.with`/`without` are written directly on this API (§5.5), so nothing else in the module will notice the difference. The zero-length map comes from `persistentHashMapOf()`/`persistentMapOf()`: the `immutableMapOf` spelling is the deprecated alias of the latter, and the two differ in what their iteration order is.
 
-### 33.2 `:engine:schema` — `dev/forge/engine/schema/`
+### 33.2 `:engine:schema` — `dev/lutter/engine/schema/`
 
 | File | Responsibility | Key types | Vis |
 |---|---|---|---|
@@ -2862,11 +2862,11 @@ Tests (`commonTest`): `IdsTest`, `DecimalTest`, `ValueFactoryTest`, `NodeTableTe
 | `overlay/SchemaOverlay.kt` | Document components → specs | `SchemaOverlay` | Pub |
 | `migration/SpecMigration.kt` | Component-level migrations | `SpecMigration`, `SpecMigrationRegistry` | Pub |
 
-### 33.3 `:engine:serialization` — `dev/forge/engine/serialization/`
+### 33.3 `:engine:serialization` — `dev/lutter/engine/serialization/`
 
 | File | Responsibility | Vis |
 |---|---|---|
-| `ForgeJson.kt` | Single `Json` configuration | Int |
+| `LutterJson.kt` | Single `Json` configuration | Int |
 | `Envelope.kt` | Envelope record + read/write | Pub |
 | `CanonicalJsonWriter.kt` | Sorted keys, formatting, numbers | Int |
 | ~~`NodeTableSerializer.kt`~~ | *moved to `:engine:model` `doc/NodeTable.kt`, public: §5.5's `@Serializable(with = …)` names it, §23.3:1727 forbids the model from depending on this module, and an internal serializer on a public type throws on Wasm* | — |
@@ -2877,7 +2877,7 @@ Tests (`commonTest`): `IdsTest`, `DecimalTest`, `ValueFactoryTest`, `NodeTableTe
 | `storage/DocumentStorage.kt` | Interface | Pub |
 | `nonWebMain/.../FileDocumentStorage.kt` | kotlinx-io implementation | Pub |
 
-### 33.4 `:engine:interpreter` — `dev/forge/engine/interpreter/`
+### 33.4 `:engine:interpreter` — `dev/lutter/engine/interpreter/`
 
 | File | Responsibility | Vis |
 |---|---|---|
@@ -2893,7 +2893,7 @@ Tests (`commonTest`): `IdsTest`, `DecimalTest`, `ValueFactoryTest`, `NodeTableTe
 | `Implementations.kt` | Registries of impls | Pub |
 | `contribution/InterpreterContribution.kt` | Plugin facet | Pub |
 
-### 33.5 `:engine:analysis` — `dev/forge/engine/analysis/`
+### 33.5 `:engine:analysis` — `dev/lutter/engine/analysis/`
 
 | File | Responsibility | Vis |
 |---|---|---|
@@ -2914,7 +2914,7 @@ Tests (`commonTest`): `IdsTest`, `DecimalTest`, `ValueFactoryTest`, `NodeTableTe
 | `scope/ScopeAnalysis.kt` | Provided/required scopes | Int |
 | `resolved/ResolvedDocument.kt`, `ResolvedNode.kt`, `ResolvedProp.kt`, `ResolvedModifier.kt`, `ResolvedActions.kt`, `ResolvedTheme.kt`, `ResolvedPage.kt` | Derived typed model | Pub |
 
-### 33.6 `:engine:editing` — `dev/forge/engine/editing/`
+### 33.6 `:engine:editing` — `dev/lutter/engine/editing/`
 
 | File | Responsibility | Vis |
 |---|---|---|
@@ -2928,7 +2928,7 @@ Tests (`commonTest`): `IdsTest`, `DecimalTest`, `ValueFactoryTest`, `NodeTableTe
 | `policy/DropTargets.kt` | Legal drop targets from specs | Pub |
 | `migration/SpecMigrationPass.kt` | Apply component migrations as a patch | Pub |
 
-### 33.7 `:engine:codegen` — `dev/forge/engine/codegen/`
+### 33.7 `:engine:codegen` — `dev/lutter/engine/codegen/`
 
 | File | Responsibility | Vis |
 |---|---|---|
@@ -2950,7 +2950,7 @@ Tests (`commonTest`): `IdsTest`, `DecimalTest`, `ValueFactoryTest`, `NodeTableTe
 | `ext/CodegenExtensions.kt` | Overrides for custom bindings | Exp |
 | `coverage/CodegenCoverage.kt` | Binding sanity check | Pub |
 
-### 33.8 `:engine:runtime` — `dev/forge/engine/runtime/`
+### 33.8 `:engine:runtime` — `dev/lutter/engine/runtime/`
 
 | File | Responsibility | Vis |
 |---|---|---|
@@ -2970,7 +2970,7 @@ Tests (`commonTest`): `IdsTest`, `DecimalTest`, `ValueFactoryTest`, `NodeTableTe
 
 ### 33.9 `:engine:builtins` and `:engine:builtins-compose`
 
-`builtins/` (`dev/forge/engine/builtins/`)
+`builtins/` (`dev/lutter/engine/builtins/`)
 
 | File | Responsibility |
 |---|---|
@@ -2983,7 +2983,7 @@ Tests (`commonTest`): `IdsTest`, `DecimalTest`, `ValueFactoryTest`, `NodeTableTe
 | `functions/ListFunctions.kt`, `StringFunctions.kt`, `NumberFunctions.kt`, `CoreFunctions.kt` | Function specs + impls |
 | `dsl/TypedDsl.kt` | Typed builder sugar over model DSL |
 
-`builtins-compose/` (`dev/forge/engine/builtins/compose/`)
+`builtins-compose/` (`dev/lutter/engine/builtins/compose/`)
 
 | File | Responsibility |
 |---|---|
@@ -3134,11 +3134,11 @@ Tests (`commonTest`): `IdsTest`, `DecimalTest`, `ValueFactoryTest`, `NodeTableTe
 - **Consequences:** `PluginDescriptor` becomes read and `Schema.contributors` exists; `dependsOn` is satisfied or refused at install; a document's `meta.plugins` yields `plugin.missing`/`plugin.version_mismatch`; version requirements compare by **exact string equality** (no section defines a range grammar and no parser exists — a range is a spec, a parser and its own tests, and belongs with the loader work that needs it); packaging is a Gradle plugin so a third party does not hand-zip.
 
 ### ADR-019 Schema v2 by identity migration; CBOR as a current-schema codec arm
-- **Decision:** `CURRENT_SCHEMA_VERSION` moves to 2 and `FORMAT_VERSION` stays 1. The registered document chain (`Migrations.kt`) holds one step, `1 → 2`, whose transform returns the payload unchanged: every model addition in phases 18–24 arrived as a defaulted field (D44, D46), so a v1 payload is already a valid v2 payload. The version moves so a document can claim the vocabulary, not because its bytes change. **Migrations remain JSON-only** (ADR-006). `forge migrate` materializes them; a second `DocumentCodec` arm, `CborDocumentCodec`, writes and reads the same `Envelope` and `UiDocument` in CBOR at the **current schema only** — an older binary document is refused with a message naming `forge migrate`, a newer one throws `UnsupportedFutureVersion`.
+- **Decision:** `CURRENT_SCHEMA_VERSION` moves to 2 and `FORMAT_VERSION` stays 1. The registered document chain (`Migrations.kt`) holds one step, `1 → 2`, whose transform returns the payload unchanged: every model addition in phases 18–24 arrived as a defaulted field (D44, D46), so a v1 payload is already a valid v2 payload. The version moves so a document can claim the vocabulary, not because its bytes change. **Migrations remain JSON-only** (ADR-006). `lutter migrate` materializes them; a second `DocumentCodec` arm, `CborDocumentCodec`, writes and reads the same `Envelope` and `UiDocument` in CBOR at the **current schema only** — an older binary document is refused with a message naming `lutter migrate`, a newer one throws `UnsupportedFutureVersion`.
 - **Why:** the format had a version field and an empty chain, so nothing tested the migration path and no document could say "I use the fields added since the MVP". A version bump with a real step turns "versioned format" from a promise into a decoded fact: the frozen v1 corpus migrates to the current golden, and migrated output generates the same bytes as a document authored at v2. CBOR is the optional transport/cache §18.4 already allowed, and it needs neither a second format identity nor a second model — but it must not grow a second migration engine, which is why the arm carries the current schema only.
 - **Alternatives:** JSON only with no CBOR (defers §18.4 indefinitely and leaves the codec interface with one arm); CBOR under its own `format` id (would make one document two formats and force every host to know both ids); running migrations over CBOR (would duplicate the JSON chain under a binary representation and reintroduce the class-dependency problem §19.2 forbids).
 - **Trade-offs:** schemas 1 and 2 have byte-identical payloads, so the migration looks like a no-op — that is the accurate statement of what changed, and freezing an artificial payload difference would invent a contract nobody can use. CBOR bytes are not human-readable and not Git-diffable, so JSON stays the authoring format; the binary arm is for transport and caches. Encoding canonicalizes through the JSON tree before writing, because map order is decided by §18.2's writer and a second definition of it would drift; the cost is one normalizing pass per binary write, and it is what makes two equal documents produce equal bytes.
-- **Consequences:** `forge migrate` exists and `check` reports `format.unsupported`; `DecodeResult.migratedFrom` is populated by the JSON arm; the frozen corpus grows `v2.json`/`v2.migrated.json`; `docs/format-spec.md` names schema 2 and the binary arm.
+- **Consequences:** `lutter migrate` exists and `check` reports `format.unsupported`; `DecodeResult.migratedFrom` is populated by the JSON arm; the frozen corpus grows `v2.json`/`v2.migrated.json`; `docs/format-spec.md` names schema 2 and the binary arm.
 
 ---
 

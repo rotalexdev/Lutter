@@ -28,7 +28,7 @@ class ResourceSourceTest {
     private val cases: List<Case> = listOf(
         Case(ResourceSource.Text("Submit"), "text", "value"),
         Case(ResourceSource.Bundled("assets/logo.png"), "bundled", "path"),
-        Case(ResourceSource.Remote("https://forge.test/a.png"), "remote", "url"),
+        Case(ResourceSource.Remote("https://lutter.test/a.png"), "remote", "url"),
         Case(ResourceSource.Embedded("9f86d081"), "embedded", "hash"),
     )
 
@@ -76,8 +76,8 @@ class ResourceSourceTest {
             Json.encodeToString<ResourceSource>(ResourceSource.Bundled("assets/logo.png")),
         )
         assertEquals(
-            """{"type":"remote","url":"https://forge.test/a.png"}""",
-            Json.encodeToString<ResourceSource>(ResourceSource.Remote("https://forge.test/a.png")),
+            """{"type":"remote","url":"https://lutter.test/a.png"}""",
+            Json.encodeToString<ResourceSource>(ResourceSource.Remote("https://lutter.test/a.png")),
         )
         assertEquals(
             """{"type":"embedded","hash":"9f86d081"}""",
@@ -107,10 +107,10 @@ class ResourceSourceTest {
         // satisfy a value-equality check and still point at the wrong thing.
         val remote = assertIs<ResourceSource.Remote>(
             Json.decodeFromString<ResourceSource>(
-                """{"type":"remote","url":"https://forge.test/a.png"}""",
+                """{"type":"remote","url":"https://lutter.test/a.png"}""",
             ),
         )
-        assertEquals("https://forge.test/a.png", remote.url)
+        assertEquals("https://lutter.test/a.png", remote.url)
 
         val bundled = assertIs<ResourceSource.Bundled>(
             Json.decodeFromString<ResourceSource>("""{"type":"bundled","path":"a/b.png"}"""),

@@ -31,7 +31,7 @@ import org.junit.jupiter.api.io.TempDir
  *
  * ### Why the assertions are on the exit code and on stdout
  *
- * The same reason [ForgeCliTest] gives: a script has two instruments, and one of them is the
+ * The same reason [LutterCliTest] gives: a script has two instruments, and one of them is the
  * summary line. A plugin that loaded silently would make `--plugin` unobservable, so the positive
  * case asserts the identity line, in the shape a user reads it.
  */
@@ -60,7 +60,7 @@ class PluginCommandLineTest {
         assertEquals(ExitCode.Ok, invocation.code)
         assertEquals("", invocation.err.toString(), "the document names an installed plugin")
         assertTrue(
-            invocation.out.contains("forge check: loaded plugin forge.clitest 1.0.0 (api 1, desktop-only)"),
+            invocation.out.contains("lutter check: loaded plugin lutter.clitest 1.0.0 (api 1, desktop-only)"),
             "the loaded identity is on stdout: ${invocation.out}",
         )
     }
@@ -98,7 +98,7 @@ class PluginCommandLineTest {
         val invocation = invoke("generate", document.path, "--plugin", plugin.path, "--out", out.path)
 
         assertEquals(ExitCode.Ok, invocation.code)
-        assertTrue(invocation.out.contains("loaded plugin forge.clitest 1.0.0"), invocation.out.toString())
+        assertTrue(invocation.out.contains("loaded plugin lutter.clitest 1.0.0"), invocation.out.toString())
     }
 
     // -------------------------------------------------------------------------------------
@@ -124,7 +124,7 @@ class PluginCommandLineTest {
     @Test
     fun `a manifest with no schema entry point is refused`() {
         val document = document("1.0.0")
-        val plugin = container(entryPoints = PluginEntryPoints(runtime = "com.forge.Runtime#install"))
+        val plugin = container(entryPoints = PluginEntryPoints(runtime = "com.lutter.Runtime#install"))
 
         val invocation = invoke("check", document.path, "--plugin", plugin.path)
 
@@ -136,12 +136,12 @@ class PluginCommandLineTest {
     @Test
     fun `an entry point the jar does not contain is refused`() {
         val document = document("1.0.0")
-        val plugin = container(entryPoints = PluginEntryPoints(schema = "com.forge.Absent"))
+        val plugin = container(entryPoints = PluginEntryPoints(schema = "com.lutter.Absent"))
 
         val invocation = invoke("check", document.path, "--plugin", plugin.path)
 
         assertEquals(ExitCode.Unusable, invocation.code)
-        assertTrue(invocation.err.contains("com.forge.Absent"), invocation.err.toString())
+        assertTrue(invocation.err.contains("com.lutter.Absent"), invocation.err.toString())
     }
 
     /** Two payloads claiming one identity: the builder refuses it, and the CLI reports the reason. */
@@ -198,7 +198,7 @@ class PluginCommandLineTest {
         writeText(
             """
             {
-              "format": "forge.ui-document",
+              "format": "lutter.ui-document",
               "formatVersion": 1,
               "schemaVersion": 1,
               "payload": {
@@ -206,7 +206,7 @@ class PluginCommandLineTest {
                 "components": {},
                 "meta": {
                   "name": "CliPluginDocument",
-                  "plugins": [{"id": "forge.clitest", "version": "$version"}]
+                  "plugins": [{"id": "lutter.clitest", "version": "$version"}]
                 },
                 "nodes": {
                   "n_root": {
