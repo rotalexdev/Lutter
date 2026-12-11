@@ -77,10 +77,7 @@ internal class StructuralPass(
             for ((slot, children) in parent.slots) {
                 for ((index, child) in children.withIndex()) {
                     if (child !in document.nodes) {
-                        // The one per-node finding this pass owns: the parent is visited only
-                        // when it is inside the dirty closure, and the caller carries the rest.
-                        // Claim collection below still walks every parent, because the graph
-                        // checks above and below are only correct with the whole edge set.
+
                         if (visit == null || visit(parentId)) {
                             diags += Diagnostic(
                                 Severity.Error, DiagnosticCodes.StructMissingNode,
@@ -101,7 +98,7 @@ internal class StructuralPass(
     private fun checkParents(claims: Map<NodeId, List<Claim>>, diags: MutableList<Diagnostic>) {
         for ((child, list) in claims.entries.sortedBy { it.key.value }) {
             if (list.size < 2) continue
-            // Same slot twice is a repeated id; different slots or parents is a second parent.
+
             if (list.map { it.parent to it.slot }.toSet().size > 1) {
                 val second = list[1]
                 diags += Diagnostic(
@@ -190,16 +187,16 @@ internal class StructuralPass(
         }
     }
     /**
-     * The `perf.*` scale rows. Each metric is a whole-graph claim, so — like the checks above —
-     * it runs over the whole document whatever [visit] narrowed, and the carry path in the
-     * analyzer treats `perf.*` findings exactly like `struct.*` ones: a property or modifier
-     * edit cannot change a child count, a depth, or a table size.
-     *
-     * Severity is the point of the two bands in [PerformanceLimits]: at or above the warning
-     * threshold the finding is a `Warning` (the document still resolves), and at or above the
-     * error ceiling it is an `Error`, which is the only severity `lutter check` rejects on —
-     * so a column past the ceiling fails CI instead of passing with a note.
-     */
+ * The `perf.*` scale rows. Each metric is a whole-graph claim, so — like the checks above —
+ * it runs over the whole document whatever [visit] narrowed, and the carry path in the
+ * analyzer treats `perf.*` findings exactly like `struct.*` ones: a property or modifier
+ * edit cannot change a child count, a depth, or a table size.
+ *
+ * Severity is the point of the two bands in [PerformanceLimits]: at or above the warning
+ * threshold the finding is a `Warning` (the document still resolves), and at or above the
+ * error ceiling it is an `Error`, which is the only severity `lutter check` rejects on —
+ * so a column past the ceiling fails CI instead of passing with a note.
+ */
     private fun checkPerformance(document: UiDocument, diags: MutableList<Diagnostic>) {
         val nodeCount = document.nodes.size
         severityFor(nodeCount, limits.nodeWarning, limits.nodeError)?.let { severity ->
@@ -238,10 +235,7 @@ internal class StructuralPass(
         for ((root, origin) in roots) {
             var deepest: NodeId = root
             var deepestDepth = 1
-            // Two parallel stacks instead of a triple per node: this walk runs inside every
-            // analysis, and the benchmark's analyze row is exactly the budget it must not
-            // spend. `seen` bounds the walk on a cyclic graph (already an error above);
-            // in a sound tree every node has one parent, so first-visit depth is its depth.
+
             val seen = mutableSetOf<NodeId>()
             val stackIds = mutableListOf(root)
             val stackDepths = mutableListOf(1)

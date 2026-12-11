@@ -19,7 +19,7 @@ import dev.rotalex.lutter.schema.registry.Registry
  *
  * ### One op, because the declaration lives inside the page
  *
- * §12.1 puts page state in a list the `Page` record owns, so there is nothing a
+ * puts page state in a list the `Page` record owns, so there is nothing a
  * `RecordRef.State` could name — that reference addresses `appState` and its KDoc says why it
  * cannot be widened. The edit is therefore a `PutRecord` of the page with both versions of it,
  * and undo is a field copy rather than a second computation, exactly like every other record
@@ -28,10 +28,10 @@ import dev.rotalex.lutter.schema.registry.Registry
  * ### Three refusals, each for a fact no analysis can repair
  *
  * **The page is missing** (`edit.unknown_page`): the declaration would have to be dropped, and
- * a command reported as applied that wrote nothing is the failure mode §26.1's whole design
+ * a command reported as applied that wrote nothing is the failure mode whole design
  * avoids.
  *
- * **The name is not an identifier, or a sibling already has it** (`edit.state_name`): §12.1
+ * **The name is not an identifier, or a sibling already has it** (`edit.state_name`):
  * emits `name` unchanged as the generated property's identifier, so neither can be generated.
  * The sibling check ignores the declaration being replaced, because that one's name is being
  * edited rather than duplicated — a rule that compared every name would make renaming a

@@ -27,15 +27,15 @@ import kotlin.test.assertTrue
  * The generator's alphabet is chosen so that every draw is legal — and this file is what turns
  * that from a comment into a claim, in two directions:
  *
- *  * **Forward.** Every id in a sample of generated documents matches the pattern. If the
- *    alphabet gained a character `IdSyntax` refuses, this fails with the offending id rather than
- *    with a `require` thrown from a value-class constructor halfway through a build — which is
- *    the least legible place a seed can fail, and the reason `IdMint` drops `0`, `1` and `o` the
- *    way `RandomIdGenerator` does.
- *  * **Backward.** The value classes really do refuse the neighbours: a dot in a simple id, an
- *    empty one, one of sixty-five characters, a bare segment on a namespaced one. Without this
- *    half, "the alphabet is valid" would be a statement about a rule nothing enforces, and the
- *    generator's care would be indistinguishable from luck.
+ * * **Forward.** Every id in a sample of generated documents matches the pattern. If the
+ * alphabet gained a character `IdSyntax` refuses, this fails with the offending id rather than
+ * with a `require` thrown from a value-class constructor halfway through a build — which is
+ * the least legible place a seed can fail, and the reason `IdMint` drops `0`, `1` and `o` the
+ * way `RandomIdGenerator` does.
+ * * **Backward.** The value classes really do refuse the neighbours: a dot in a simple id, an
+ * empty one, one of sixty-five characters, a bare segment on a namespaced one. Without this
+ * half, "the alphabet is valid" would be a statement about a rule nothing enforces, and the
+ * generator's care would be indistinguishable from luck.
  *
  * The grammar is restated here rather than read from `IdSyntax`, which is `internal` to
  * `:engine:model` and deliberately unreachable: a second answer to "is this a valid id?" is the
@@ -100,9 +100,7 @@ class GeneratedIdSyntaxTest {
 
     @Test
     fun `every document id is inside the length bound`() {
-        // Sixty-four characters, checked separately because it is a length rule and not a shape
-        // one: the generator draws six symbols, so this is the assertion that the bound was not
-        // reached by accident and would not be reached by a longer prefix.
+
         var longest = 0
         var longestId = ""
 
@@ -128,9 +126,7 @@ class GeneratedIdSyntaxTest {
 
     @Test
     fun `the value classes refuse what the grammar refuses`() {
-        // The backward half. If these stopped throwing, the generator's alphabet would be a
-        // preference rather than a requirement and this file's forward assertions would be
-        // checking a rule that no longer exists.
+
         assertFailsWith<IllegalArgumentException> { NodeId("has a dot") }
         assertFailsWith<IllegalArgumentException> { NodeId("") }
         assertFailsWith<IllegalArgumentException> { NodeId("has-a-dash") }
@@ -144,9 +140,6 @@ class GeneratedIdSyntaxTest {
         assertFailsWith<IllegalArgumentException> { EventKey("on.click") }
         assertFailsWith<IllegalArgumentException> { ParamName("p-0") }
 
-        // Namespaced ids take two segments or more, and the whole thing is bounded: one segment
-        // is a simple id wearing a dot, and a registry lookup that found nothing would be the
-        // registry's answer rather than the id's.
         assertFailsWith<IllegalArgumentException> { ComponentType("noDot") }
         assertFailsWith<IllegalArgumentException> { ComponentType("trailing.") }
         assertFailsWith<IllegalArgumentException> { ComponentType(".leading") }
@@ -157,9 +150,7 @@ class GeneratedIdSyntaxTest {
 
     @Test
     fun `the grammar this file restates is the grammar the constructors enforce`() {
-        // One round trip through each shape, so the restated patterns cannot drift from the
-        // constructors without this failing: the samples below are the ones `Ids.kt`'s KDoc calls
-        // valid, and each is asserted through the very class a document would carry it in.
+
         for (sample in SIMPLE_SAMPLES) {
             assertEquals(sample, NodeId(sample).value)
             assertEquals(sample, PageId(sample).value)
@@ -192,13 +183,13 @@ class GeneratedIdSyntaxTest {
     private companion object {
 
         /**
-         * `IdSyntax`'s own pattern, restated.
-         *
-         * `IdSyntax` is `internal` to `:engine:model` and its KDoc gives the reason: a separate
-         * way to ask "is this a valid id?" would be a second place for the answer to live. A test
-         * in a different module cannot call it, so the pattern is written down again here — and
-         * the test above is what keeps the second copy honest against the constructors.
-         */
+ * `IdSyntax`'s own pattern, restated.
+ *
+ * `IdSyntax` is `internal` to `:engine:model` and its KDoc gives the reason: a separate
+ * way to ask "is this a valid id?" would be a second place for the answer to live. A test
+ * in a different module cannot call it, so the pattern is written down again here — and
+ * the test above is what keeps the second copy honest against the constructors.
+ */
         val SIMPLE: Regex = Regex("""^[A-Za-z0-9_]{1,64}$""")
 
         /** Two or more simple segments joined by dots, sixty-four characters in total. */

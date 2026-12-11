@@ -35,8 +35,8 @@ import dev.rotalex.lutter.schema.registry.Registry
  *
  * ### An empty patch is not a refusal
  *
- * `Command.ApplyPatch(Patch(emptyList()))` is `Ok` with an empty patch. §26.2 calls an empty
- * patch legal and §26.3 refuses only *failed* commands, so turning "no ops" into a rejection
+ * `Command.ApplyPatch(Patch(emptyList))` is `Ok` with an empty patch. calls an empty
+ * patch legal and refuses only *failed* commands, so turning "no ops" into a rejection
  * would make it impossible to express a command that did nothing.
  */
 internal fun planApplyPatch(

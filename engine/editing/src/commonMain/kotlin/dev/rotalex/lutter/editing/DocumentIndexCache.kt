@@ -4,7 +4,7 @@ import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.index.DocumentIndex
 
 /**
- * §29.1's `DocumentIndex` "model, cached in `editing` by `revision`", with the revision
+ * `DocumentIndex` "model, cached in `editing` by `revision`", with the revision
  * spelled as the document **instance**.
  *
  * A revision advances only when a patch is applied, and applying a patch produces a new
@@ -37,12 +37,12 @@ internal class DocumentIndexCache {
     private var lastIndex: DocumentIndex? = null
 
     /**
-     * The index of [document], built once per instance.
-     *
-     * The caller passes the document it is about to plan against, so the answer cannot belong
-     * to a different one: a miss rebuilds, and a hit returns an index that was built from
-     * exactly this instance.
-     */
+ * The index of [document], built once per instance.
+ *
+ * The caller passes the document it is about to plan against, so the answer cannot belong
+ * to a different one: a miss rebuilds, and a hit returns an index that was built from
+ * exactly this instance.
+ */
     fun of(document: UiDocument): DocumentIndex {
         val cached = lastIndex
         if (cached != null && lastDocument === document) return cached

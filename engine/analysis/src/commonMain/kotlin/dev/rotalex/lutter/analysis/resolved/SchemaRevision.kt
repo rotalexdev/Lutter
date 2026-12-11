@@ -6,7 +6,7 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 /**
  * Which schema context a [ResolvedDocument] was lowered against, as one opaque identity.
  *
- * §29.1:2048's third cache component. The first two — node identity and inherited scope —
+ * third cache component. The first two — node identity and inherited scope —
  * are already carried by the resolved tree itself; this one is the input no per-node guard
  * can recover after the fact: a resolution produced against one `SchemaView` is only
  * reusable against the same one, because what a view holds decides the defaults, property

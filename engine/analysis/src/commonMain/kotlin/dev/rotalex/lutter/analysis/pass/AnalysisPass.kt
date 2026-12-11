@@ -26,10 +26,10 @@ internal interface AnalysisPass {
 /**
  * What an expression at [id] may name: app state plus its owner's, and its owner's params.
  *
- * §12.1 makes each of those a separate store at runtime — the app's is provided at the root, a
+ * makes each of those a separate store at runtime — the app's is provided at the root, a
  * page's is its screen's parameter, a component's lives inside its composable — so a component
  * instance does not see the state of the page that happens to render it. [eventArgs] is the one
- * thing here that is not a store: §11.2 introduces an event argument in a handler, so only pass
+ * thing here that is not a store: introduces an event argument in a handler, so only pass
  * 6 supplies it and every other caller gets none.
  *
  * Null for a node no root reaches, which is pass 1's orphan and has no owner to resolve against.
@@ -54,7 +54,7 @@ internal fun scopeOf(
 /**
  * The declarations the owner of [id] holds, for a caller that needs them rather than their types.
  *
- * §12.3's write rule reads `StateDecl.derived`, which a type has already thrown away, so pass 6
+ * write rule reads `StateDecl.derived`, which a type has already thrown away, so pass 6
  * asks for the owner once and gets both. Null for a node no root reaches, as [scopeOf] is.
  */
 internal fun ownerDeclsOf(document: UiDocument, index: DocumentIndex, id: NodeId): OwnerDecls? {
@@ -79,11 +79,11 @@ internal class OwnerDecls(
 /**
  * App state first and the owner's last, so one id in both scopes reads as the owner's.
  *
- * That precedence is this pass package's choice, not the plan's: §12.1's two stores are separate
- * at runtime and §6.2 says an id is assigned once, so a document reaching here is one
+ * That precedence is this pass package's choice, not the plan's: two stores are separate
+ * at runtime and says an id is assigned once, so a document reaching here is one
  * NamingPass has already refused.
  *
- * Internal rather than private because both pass 5 and pass 6 read it, and two copies of §12.1's
+ * Internal rather than private because both pass 5 and pass 6 read it, and two copies of
  * store order would be two answers the day one of them moved.
  */
 internal fun stateOf(document: UiDocument, owned: List<StateDecl>): Map<StateId, TypeRef> =
@@ -93,7 +93,7 @@ internal fun stateOf(document: UiDocument, owned: List<StateDecl>): Map<StateId,
 internal fun statesOf(document: UiDocument, owned: List<StateDecl>): Map<StateId, StateDecl> =
     storesOf(document, owned).associateBy { it.id }
 
-/** The one place §12.1's store order is written down. */
+/** The one place store order is written down. */
 private fun storesOf(document: UiDocument, owned: List<StateDecl>): List<StateDecl> =
     document.appState.plus(owned)
 

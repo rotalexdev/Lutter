@@ -7,6 +7,7 @@ plugins {
     // inventing a local one is what this branch stopped doing.
     alias(rootLibs.plugins.convention.jvm.library)
     application
+    alias(libs.plugins.dokka)
 }
 
 // The shared convention sets Java's target from the catalog's `jvmTarget` (17). Kotlin's

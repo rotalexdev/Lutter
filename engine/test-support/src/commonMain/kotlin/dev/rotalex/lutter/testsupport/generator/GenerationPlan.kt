@@ -12,31 +12,6 @@ import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.schema.component.Cardinality
 import dev.rotalex.lutter.schema.component.ChildFilter
 
-// What one generated document is, and what the generator meant by it.
-//
-// ### Why the plan exists at all
-//
-// Phase 9's recurring defect was a hand-written expectation describing a *different* document
-// than the code produced — seven instances, every one of them a red build and every one of them
-// a test that was wrong rather than the code. The cure is not more care with the expectation;
-// it is removing the second description. A test that asserts "some document has a theme
-// selection" has to write down, by hand, which seed produced one, and that hand-written seed is
-// the defect waiting to happen.
-//
-// So the generator returns what it *decided* next to what it *built*, and the tests read the
-// decision. Every assertion in `DocumentGeneratorCoverageTest` compares the plan against the
-// document it came with — `plan.componentUsage` against `document.nodes`, `plan.filledSlots`
-// against the slots those nodes carry — rather than against a list somebody wrote down. When the
-// generator changes what it intends, the test changes with it or fails, which is the property
-// the Phase 9 tables lacked.
-//
-// ### What is deliberately not here
-//
-// No expected property value, no expected node count, no expected tree shape. Those are the
-// hand-written document descriptions this file exists to remove, and a document the generator
-// builds from a seed does not have one to write down: seed 7 is not "the one with three pages
-// and a banner", it is whatever seed 7 produces.
-
 /**
  * One generated document, and the plan that produced it.
  *
@@ -153,11 +128,11 @@ public data class FilledSlot(
 )
 
 /**
- * The three ways §14.2 lets a document resolve its tokens, which is also the three ways
+ * The three ways lets a document resolve its tokens, which is also the three ways
  * [DocumentGenerator] decides what a token name may be.
  *
  * [None] and [Declared] are the same field (`UiDocument.theme == null`) and are deliberately not
- * the same case here, because §14.2 makes them behave differently: [Declared] resolves against
+ * the same case here, because makes them behave differently: [Declared] resolves against
  * the document's single theme, [None] resolves against Material. `ReferencePass` reports
  * `token.unknown` for a name that is valid under one and not the other, so a generator that
  * produced a token name without saying which rule applied would be producing documents that are
@@ -168,7 +143,7 @@ public enum class ThemeSelection {
     /** No `ThemeDecl` at all, and nothing selected: `md.*` is the whole vocabulary. */
     None,
 
-    /** One or more themes, and none selected: §14.2 resolves the single one. */
+    /** One or more themes, and none selected: resolves the single one. */
     Declared,
 
     /** Themes declared and one of them named by `UiDocument.theme`. */

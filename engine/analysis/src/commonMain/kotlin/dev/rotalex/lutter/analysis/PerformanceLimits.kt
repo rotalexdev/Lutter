@@ -11,7 +11,7 @@ package dev.rotalex.lutter.analysis
  * Defaults are derived from the measured fixture corpus, not guessed: the largest column in
  * the corpus holds 152 children, the deepest nesting is 7, and the largest document holds
  * 153 nodes. The warning bands sit just above those maxima (200 / 16 / 10,000 — the node band
- * is §29's own 10,000-node workload), and every error ceiling is at least five times the
+ * is own 10,000-node workload), and every error ceiling is at least five times the
  * corresponding corpus maximum, so no fixture that exists today trips either band.
  */
 public data class PerformanceLimits(

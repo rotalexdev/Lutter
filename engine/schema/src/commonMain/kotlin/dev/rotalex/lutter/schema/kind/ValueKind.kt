@@ -103,9 +103,9 @@ public class IconValueKind(public val set: String?) : ValueKind<Value.Icon> {
  */
 public object ValueKinds {
     /**
-     * The kind for [typeRef]. Throws for `Dimension`, which is post-MVP with no inhabitant —
-     * returning a wrong kind would be worse than refusing.
-     */
+ * The kind for [typeRef]. Throws for `Dimension`, which is post-MVP with no inhabitant —
+ * returning a wrong kind would be worse than refusing.
+ */
     @Suppress("UNCHECKED_CAST")
     public fun kindFor(typeRef: TypeRef): ValueKind<*> = when (typeRef) {
         TypeRef.Bool -> BoolValueKind

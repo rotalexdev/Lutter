@@ -28,7 +28,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pass 3 sees a `doc.*` instance as the spec its own declaration synthesizes (§8.4).
+ * Pass 3 sees a `doc.*` instance as the spec its own declaration synthesizes.
  *
  * The overlay is [Analyzer]'s to build, so these are the only tests that can say a document
  * component is analyzed rather than refused. Two of the four promises are refusals on purpose:
@@ -44,10 +44,10 @@ class ComponentOverlayTest {
     private val labelRead: Expr = Expr.Ref(RefTarget.Param(ParamName("label")))
 
     /**
-     * The declaration every test here instantiates: one required `label`, one `content` slot,
-     * and a body whose `Text` reads the parameter — which is what pass 5 has to resolve against
-     * the declaration's own scope, and what makes the second test here worth writing.
-     */
+ * The declaration every test here instantiates: one required `label`, one `content` slot,
+ * and a body whose `Text` reads the parameter — which is what pass 5 has to resolve against
+ * the declaration's own scope, and what makes the second test here worth writing.
+ */
     private fun declareBadge(scope: DocumentScope) {
         scope.component(
             id = badge,
@@ -107,8 +107,7 @@ class ComponentOverlayTest {
         val body = assertNotNull(assertNotNull(result.resolved).components[badge])
         assertEquals(ColumnType, body.type)
         val heading = assertNotNull(body.slots[SlotName("children")]).single()
-        // §10.4 resolved `@label` against the declaration's own params, which is what makes the
-        // param a real input rather than a name the checker tolerates.
+
         val typed = assertNotNull(assertNotNull(heading.props[PropertyKey("text")]).typed)
         assertEquals(ExprType.Of(TypeRef.Str), typed.type)
         assertEquals(setOf<RefTarget>(RefTarget.Param(ParamName("label"))), typed.refs)
@@ -116,8 +115,7 @@ class ComponentOverlayTest {
 
     @Test
     fun `a mis-declared instance is reported precisely, and never as an unknown type`() {
-        // Three independent faults on one instance: the required param is absent, a prop the
-        // declaration does not declare is present, and a slot it does not expose is filled.
+
         val result = analyzer.analyze(
             documentUsing(declared = { declareBadge(this) }) {
                 node(badgeType, id = NodeId("n_home")) {
@@ -153,9 +151,6 @@ class ComponentOverlayTest {
         assertTrue(analyzer.analyze(declaring).diagnostics.isEmpty())
         val result = analyzer.analyze(borrowing)
 
-        // Same analyzer, same static schema, one call apart: the overlay is per-`analyze`, so
-        // the second document is back to `component.unknown` rather than inheriting a `doc.*`
-        // that would compile in this build and fail in another.
         assertEquals(listOf(DiagnosticCodes.ComponentUnknown.value), result.diagnostics.map { it.code.value })
         assertNull(result.resolved)
     }
