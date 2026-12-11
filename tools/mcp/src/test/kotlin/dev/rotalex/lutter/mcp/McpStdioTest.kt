@@ -50,7 +50,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * The scripted client Phase 28 asks for: a real client over a real stdio process, driving
+ * The scripted client asks for: a real client over a real stdio process, driving
  * open → plan → apply → generate and refusing where the contract says refuse.
  *
  * The server is this module's own `main` on the test runtime classpath — the same bytes a
@@ -150,7 +150,6 @@ class McpStdioTest {
                         "the move is in the file, in order",
                     )
 
-                    // Generation parity with the in-process generator on the same bytes.
                     val schema = builtinSchema()
                     val analysis = Analyzer(schema).analyze(onDisk)
                     val expected = KotlinGenerator(schema, CodegenOptions(onDisk.app.packageName))
@@ -167,8 +166,6 @@ class McpStdioTest {
                         }
                     assertEquals(expected, actual, "MCP generate is byte-identical to the in-process generator")
 
-                    // A patch that would leave the document analyzing dirty is refused whole:
-                    // diagnostics attached, file untouched.
                     val beforeBytes = file.readBytes()
                     val badPatch = Patch(
                         listOf(

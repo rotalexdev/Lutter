@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * PLAN §23.4: no `Map<String, Any>` in engine sources.
+ *: no `Map<String, Any>` in engine sources.
  *
  * An untyped string map is where the type system stops: once a document value crosses into
  * `Any`, the analyzer cannot check it, the serializer cannot infer a schema for it, and the

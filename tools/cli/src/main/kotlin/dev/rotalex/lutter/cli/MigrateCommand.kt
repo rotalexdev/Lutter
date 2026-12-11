@@ -46,8 +46,7 @@ internal object MigrateCommand {
         val destination: String? = line.option("--out")
 
         if (destination == null) {
-            // `migrated.text` already ends with the canonical trailing newline, so this is an
-            // append rather than a line: `appendLine` would write a second one.
+
             out.append(migrated.text)
         } else {
             try {

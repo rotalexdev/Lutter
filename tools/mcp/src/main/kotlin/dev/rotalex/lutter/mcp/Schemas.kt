@@ -102,10 +102,10 @@ internal object McpSchemas {
     }
 
     /**
-     * The `plan` tool's input schema, with the insert kinds' component types enumerated
-     * from the registry the server actually runs — a type the schema does not register
-     * cannot be offered to a client as a legal insert.
-     */
+ * The `plan` tool's input schema, with the insert kinds' component types enumerated
+ * from the registry the server actually runs — a type the schema does not register
+ * cannot be offered to a client as a legal insert.
+ */
     fun planIntentSchema(schema: BuiltinSchema): JsonObject = buildJsonObject {
         put("type", "object")
         putJsonObject("properties") {

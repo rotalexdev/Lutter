@@ -37,8 +37,7 @@ class LutterPluginContainerTest {
     private fun project(build: String, payloadBytes: ByteArray = byteArrayOf(1, 2, 3, 4)): File {
         val root = dir.resolve("project-${build.replace('-', '_')}").toFile().apply { mkdirs() }
         root.resolve("payload.jar").writeBytes(payloadBytes)
-        // A settings file, not merely tolerated: Gradle 9 removed the no-settings-file build, and
-        // a fixture that relied on it would fail for a reason unrelated to what it tests.
+
         root.resolve("settings.gradle.kts").writeText("rootProject.name = \"plugin-under-test\"\n")
         root.resolve("build.gradle.kts").writeText(
             """
