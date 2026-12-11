@@ -26,6 +26,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -105,6 +106,7 @@ import dev.rotalex.lutter.editor.PropertyText
 import dev.rotalex.lutter.editor.PropertyWrite
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.ids.ComponentType
+import dev.rotalex.lutter.model.ids.ModifierType
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.runtime.BackStackNavigator
 import dev.rotalex.lutter.runtime.RuntimeEnvironment
@@ -1103,20 +1105,56 @@ public fun InspectorPane(
         model.properties.forEach { row ->
             PropertyField(session, model.node, row)
         }
+        if (model.modifiers.isNotEmpty()) {
+            Text("Modifiers", style = MaterialTheme.typography.labelLarge)
+            model.modifiers.forEach { mod ->
+                Text(mod.displayName, style = MaterialTheme.typography.titleSmall)
+                mod.args.forEach { row ->
+                    ModifierArgField(session, model.node, mod.type, row)
+                }
+                TextButton(onClick = { session.removeModifier(model.node, mod.type) }) {
+                    Text("Remove ${mod.displayName}")
+                }
+            }
+        }
     }
 }
 
 /** One property's field: a local draft, and the two ways it stops being local. */
 @Composable
 private fun PropertyField(session: EditorSession, node: NodeId, row: PropertyRow) {
+    EditableField(row, "inspector:${row.key.value}") { text -> session.setProperty(node, row.key, text) }
+}
+
+/** One modifier argument's field: the same draft discipline as a property, a different write. */
+@Composable
+private fun ModifierArgField(
+    session: EditorSession,
+    node: NodeId,
+    type: ModifierType,
+    row: PropertyRow,
+) {
+    EditableField(row, "modifier:${type.value}:${row.key.value}") { text ->
+        session.setModifierArg(node, type, row.key, text)
+    }
+}
+
+/**
+ * A text field over one row: a local draft, and the two ways it stops being local.
+ *
+ * [commit] is the write the field makes when the draft stops being local; property and
+ * modifier-argument fields differ only in which write that is.
+ */
+@Composable
+private fun EditableField(row: PropertyRow, testTag: String, commitWrite: (String) -> PropertyWrite) {
     val theme = MaterialTheme.colorScheme
 
-    val focus = remember(node, row.key) { mutableStateOf(false) }
-    var text by remember(node, row.key) { mutableStateOf(row.text) }
-    var sent by remember(node, row.key) { mutableStateOf(row.text) }
-    var refusal by remember(node, row.key) { mutableStateOf<String?>(null) }
+    val focus = remember(testTag) { mutableStateOf(false) }
+    var text by remember(testTag) { mutableStateOf(row.text) }
+    var sent by remember(testTag) { mutableStateOf(row.text) }
+    var refusal by remember(testTag) { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(node, row.text) {
+    LaunchedEffect(testTag, row.text) {
         if (!focus.value) {
             text = row.text
             sent = row.text
@@ -1126,7 +1164,7 @@ private fun PropertyField(session: EditorSession, node: NodeId, row: PropertyRow
 
     fun commit() {
         if (!isNewEdit(sent, text)) return
-        when (val write = session.setProperty(node, row.key, text)) {
+        when (val write = commitWrite(text)) {
             is PropertyWrite.Unparseable -> refusal = write.message
             is PropertyWrite.Refused -> refusal = write.reasons.joinToString("; ") { it.message }
             is PropertyWrite.Applied -> {
@@ -1154,7 +1192,7 @@ private fun PropertyField(session: EditorSession, node: NodeId, row: PropertyRow
                     focus.value = it.isFocused
                     if (!it.isFocused) commit()
                 }
-                .testTag("inspector:${row.key.value}"),
+                .testTag(testTag),
         )
 
         refusal?.let {
