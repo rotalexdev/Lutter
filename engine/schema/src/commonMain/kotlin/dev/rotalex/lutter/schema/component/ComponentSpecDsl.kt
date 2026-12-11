@@ -11,7 +11,7 @@ import dev.rotalex.lutter.model.value.Value
 /**
  * Declares one property outside the spec body, so the spec and its renderer share the handle.
  *
- * The §7.4 shape: `val text = prop<String>("text", TypeRef.Str, required = true)`.
+ * The shape: `val text = prop<String>("text", TypeRef.Str, required = true)`.
  */
 public fun <T> prop(
     key: String,
@@ -36,7 +36,7 @@ public fun <T> prop(
 /**
  * Authors a [ComponentSpec]: metadata, surface, rules, then exactly one codegen binding.
  *
- * The §7.4 shape. Repeats and omissions fail at `build`, not at read time: a spec missing
+ * The shape. Repeats and omissions fail at `build`, not at read time: a spec missing
  * its binding, or carrying two, is an author mistake no consumer should interpret.
  */
 public fun componentSpec(
@@ -179,10 +179,10 @@ public class ComposeCallBuilder internal constructor() {
     }
 
     /**
-     * The truthy property the call renders behind: a declarative window (`m3.Dialog`,
-     * `m3.BottomSheet`) is a node whose content shows while its `visible` read holds, so both
-     * backends wrap the whole call in the same conditional rather than each spelling one.
-     */
+ * The truthy property the call renders behind: a declarative window (`m3.Dialog`,
+ * `m3.BottomSheet`) is a node whose content shows while its `visible` read holds, so both
+ * backends wrap the whole call in the same conditional rather than each spelling one.
+ */
     public fun guard(key: PropertyKey): Unit {
         guard = key
     }

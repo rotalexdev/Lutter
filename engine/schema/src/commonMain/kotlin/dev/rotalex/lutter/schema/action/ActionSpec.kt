@@ -11,7 +11,7 @@ import dev.rotalex.lutter.schema.component.PropertySpec
 /**
  * An action step's static contract: identity, params, control-flow arms and emission.
  *
- * PLAN §11.3 field for field, plus [argRules] for the arguments §11.3 could not type. A plain
+ * field for field, plus [argRules] for the arguments could not type. A plain
  * class, as the plan spells it: specs are filed by key and never compared structurally, so
  * data-class equality would promise what nothing uses.
  */
@@ -24,13 +24,13 @@ public class ActionSpec(
     public val params: List<PropertySpec<*>>,
 
     /**
-     * Arguments [params] cannot type, as shapes rather than types.
-     *
-     * Separate from [params] because the two answer different questions: a [PropertySpec] says
-     * what a value *is*, and these say what the step does with it. `state.set`'s `target` names
-     * a state and its `value` is typed by whatever that state declares, so neither is a type
-     * this spec could carry.
-     */
+ * Arguments [params] cannot type, as shapes rather than types.
+ *
+ * Separate from [params] because the two answer different questions: a [PropertySpec] says
+ * what a value *is*, and these say what the step does with it. `state.set`'s `target` names
+ * a state and its `value` is typed by whatever that state declares, so neither is a type
+ * this spec could carry.
+ */
     public val argRules: List<ArgRule> = emptyList(),
     /** Control-flow arms this action accepts (`flow.if`'s `then`/`else`). */
     public val branches: List<BranchSpec> = emptyList(),
@@ -70,20 +70,20 @@ public data class BranchSpec(
 /**
  * How an action becomes Kotlin: engine-owned, or a plugin template.
  *
- * Intrinsic covers state, navigation, flow, dialogs and host calls (§11.4): both sides stay
+ * Intrinsic covers state, navigation, flow, dialogs and host calls: both sides stay
  * in sync by construction because the engine writes both. Anything else ships a pattern.
  */
 public sealed interface ActionEmit {
     public data object Intrinsic : ActionEmit
 
     /**
-     * Plugin-owned emission: fill [pattern]'s `{key}` placeholders, adding [imports].
-     *
-     * A placeholder is replaced by the argument's **rendered literal**, so it belongs outside any
-     * punctuation the pattern supplies: `Arrangement.spacedBy({spacing})`, and
-     * `Analytics.track({event})` rather than `Analytics.track("{event}")` — the latter doubles the
-     * quotes and emits code that does not compile, with nothing to report it.
-     */
+ * Plugin-owned emission: fill [pattern]'s `{key}` placeholders, adding [imports].
+ *
+ * A placeholder is replaced by the argument's **rendered literal**, so it belongs outside any
+ * punctuation the pattern supplies: `Arrangement.spacedBy({spacing})`, and
+ * `Analytics.track({event})` rather than `Analytics.track("{event}")` — the latter doubles the
+ * quotes and emits code that does not compile, with nothing to report it.
+ */
     public data class Template(
         /** The emission pattern; `{key}` placeholders take rendered literals. */
         public val pattern: String,

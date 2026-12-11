@@ -29,7 +29,7 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 
 /**
- * §29.1:2048's third cache component at the seam: the schema revision.
+ * third cache component at the seam: the schema revision.
  *
  * The dirty set says which *nodes* an edit touched; the revision says which *schema* the
  * previous run resolved against. Both are inputs no per-node guard can recover after the
@@ -49,11 +49,11 @@ class AnalyzerSchemaRevisionTest {
     private val analyzer: Analyzer<String, String, String> = Analyzer(testSchema())
 
     /**
-     * One page holding a `doc.hero` instance beside a leaf, and the declaration itself.
-     * [withSlot] is the only difference the pair models: the declaration gains a content
-     * slot, which changes the spec every instance of it resolves against without touching
-     * any node the page carries.
-     */
+ * One page holding a `doc.hero` instance beside a leaf, and the declaration itself.
+ * [withSlot] is the only difference the pair models: the declaration gains a content
+ * slot, which changes the spec every instance of it resolves against without touching
+ * any node the page carries.
+ */
     private fun componentDocument(withSlot: Boolean): UiDocument = buildDocument("demo") {
         component(
             ComponentDeclId("hero"),
@@ -75,10 +75,10 @@ class AnalyzerSchemaRevisionTest {
     }
 
     /**
-     * The bridge's answer for the declaration edits the pair above models: the ids the edit
-     * names, folded over their ancestor chains. The instance is on neither chain — a narrow
-     * bridge cannot see that a declaration edit changes every instance's spec.
-     */
+ * The bridge's answer for the declaration edits the pair above models: the ids the edit
+ * names, folded over their ancestor chains. The instance is on neither chain — a narrow
+ * bridge cannot see that a declaration edit changes every instance's spec.
+ */
     private fun dirtyOf(patched: UiDocument): DirtyNodes =
         DirtyNodes.of(setOf(NodeId("c_root")), DocumentIndex(patched))
 
@@ -89,8 +89,6 @@ class AnalyzerSchemaRevisionTest {
         val after = assertNotNull(analyzer.analyze(patched, dirtyOf(patched), before).resolved)
         val full = assertNotNull(analyzer.analyze(patched).resolved)
 
-        // The instance's own spec changed shape: the full run answers with the gained slot,
-        // and a carried instance would answer with the old one's.
         assertEquals(full.nodes[NodeId("n_hero")], after.nodes[NodeId("n_hero")])
         assertEquals(full, after)
     }
@@ -113,19 +111,15 @@ class AnalyzerSchemaRevisionTest {
         )
         val after = assertNotNull(analyzer.analyze(patched, dirtyOf(patched), before).resolved)
 
-        // The version note is a record op — the honest bridge folds it to ALL and needs no
-        // guard. The narrow bridge above is the caller the revision exists for, and its
-        // answer here is observable: a memoized instance would be the very object the
-        // previous run built.
         assertNotSame(before.nodes[NodeId("n_hero")], after.nodes[NodeId("n_hero")])
         val full = assertNotNull(analyzer.analyze(patched).resolved)
         assertEquals(full, after)
     }
 
     /**
-     * The same vocabulary, rebuilt with one default the walking skeleton's `m3.Text` does
-     * not carry, so the two analyzers are different schema contexts by construction.
-     */
+ * The same vocabulary, rebuilt with one default the walking skeleton's `m3.Text` does
+ * not carry, so the two analyzers are different schema contexts by construction.
+ */
     private fun tagDefaultSchema(): Schema<ComponentSpec, ModifierSpec, String, String, String> =
         Schema.build<ComponentSpec, ModifierSpec, String, String, String> {
             component(
@@ -168,9 +162,6 @@ class AnalyzerSchemaRevisionTest {
         )
         val full = assertNotNull(strict.analyze(document).resolved)
 
-        // Nothing names n_title dirty, so only the revision can refuse the carry — and the
-        // recomputed text then answers with the new schema's `tag` default, which a full run
-        // of the same schema also answers with.
         assertEquals(full, after)
     }
 }

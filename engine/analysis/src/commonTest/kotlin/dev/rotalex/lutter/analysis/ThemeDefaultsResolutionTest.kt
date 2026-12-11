@@ -13,7 +13,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /**
- * §14.2's per-component defaults, applied in the resolver: a node that names no value gets
+ * per-component defaults, applied in the resolver: a node that names no value gets
  * the theme's default, a theme default beats the spec's, and the document's own value beats
  * both — each tier observable through [PropOrigin], which is also the codegen's omit rule.
  */
