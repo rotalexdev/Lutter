@@ -121,7 +121,7 @@ jobs:
       # the app-image step below is the one that fails when nothing was built.
       - name: Upload the installer
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: editor-installer-${{ matrix.os }}
           path: |
@@ -133,7 +133,7 @@ jobs:
       # The app-image alone, for a maintainer who would rather not install anything.
       - name: Upload the app image
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: editor-app-image-${{ matrix.os }}
           path: 'desktopApp/build/compose/binaries/main/app/'
@@ -144,7 +144,7 @@ jobs:
       # speculation. Same directory the probe wrote, by name.
       - name: Upload the probe log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: editor-launch-log-${{ matrix.os }}
           path: 'editor-probe/'

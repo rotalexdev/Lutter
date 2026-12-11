@@ -124,7 +124,7 @@ jobs:
       # without a human PR — the release itself never pushes to a protected branch.
       - name: Upload the stable changelog
         if: steps.derive.outputs.channel == 'stable'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: changelog
           path: |
@@ -225,7 +225,7 @@ jobs:
         run: scripts/probe-desktop-package.sh LutterEditor desktopApp editor-probe
 
       - name: Upload the installer
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: installer-${{ matrix.os }}
           path: |
@@ -236,7 +236,7 @@ jobs:
 
       - name: Upload the launch log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: launch-log-${{ matrix.os }}
           path: 'editor-probe/'
@@ -278,7 +278,7 @@ jobs:
             -PversionCode="$VERSION_CODE" -PversionName="$VERSION"
 
       - name: Upload the APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: apk
           path: androidApp/build/outputs/apk/debug/*.apk
@@ -297,13 +297,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
       - name: Fetch the stable changelog
         if: needs.version.outputs.channel == 'stable'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: changelog
           path: .
