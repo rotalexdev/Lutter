@@ -20,7 +20,7 @@ import dev.rotalex.lutter.schema.registry.Registry
  *
  * `[PutNodes(subtree), PutRecord(RecordRef.Page(page.id), null, Record.Page(page))]`.
  *
- * `Page.root` names a `NodeId` that no node's slot references — §5.5 made a page hold no nodes
+ * `Page.root` names a `NodeId` that no node's slot references — made a page hold no nodes
  * of its own — so the rows have to exist before the record can point at them, and D30's
  * [PatchOp.PutNodes] is the op that writes rows with no parent. The order is not a
  * preference: swapped, the `PutRecord` would name a node the table does not hold, and
@@ -43,15 +43,15 @@ import dev.rotalex.lutter.schema.registry.Registry
  * a removal whose root is the first row; this planner refuses it first so the reason is a
  * finding with a message rather than an exception from a type.
  *
- * **A `page.root` that is not the subtree's first row.** §5.5's `Page.root` is the node a
+ * **A `page.root` that is not the subtree's first row.** `Page.root` is the node a
  * screen's tree starts at, so a page naming anything else describes a tree the author never
- * wrote. Nothing in §17 would notice — the root would resolve, the walk would start somewhere
+ * wrote. Nothing in would notice — the root would resolve, the walk would start somewhere
  * real — so this is the planner's to refuse.
  *
  * **No schema, and no id generator.** Nothing here places a child into a slot, so there is no
- * `SlotSpec` to consult and no `accepts` or `cardinality` to check: §25.3's two policies are
+ * `SlotSpec` to consult and no `accepts` or `cardinality` to check: two policies are
  * both about slots and a page root is in none. Whether the root's component type is registered
- * is D4's rule and §17 pass 4's `component.unknown`, not a refusal — a page whose root names a
+ * is D4's rule and pass 4's `component.unknown`, not a refusal — a page whose root names a
  * component a plugin has not registered is a document to report on, not an edit to refuse.
  */
 internal fun planAddPage(

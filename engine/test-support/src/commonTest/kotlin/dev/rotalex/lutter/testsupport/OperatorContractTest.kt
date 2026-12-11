@@ -16,7 +16,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * §10.4's operator rules and §10.6's operator rows must agree, and before this file nothing said so.
+ * operator rules and operator rows must agree, and before this file nothing said so.
  *
  * ### Why there is no table of expectations here
  *
@@ -29,9 +29,9 @@ import kotlin.test.assertTrue
  * ### Acceptance is checked in one direction, and answers in both
  *
  * **Everything the checker settles, the evaluator answers.** That is the direction a document can
- * fall off: a pair §10.4 settles and §10.6 refuses analyzes clean and throws on composition. The
- * other direction is §10.6 by design — `==` is structural equality on [Value] and cannot refuse a
- * pair, so the evaluator answers `str == i32` where §10.4 refuses it, and making it refuse would
+ * fall off: a pair settles and refuses analyzes clean and throws on composition. The
+ * other direction is by design — `==` is structural equality on [Value] and cannot refuse a
+ * pair, so the evaluator answers `str == i32` where refuses it, and making it refuse would
  * mean rewriting `Value`'s `equals`.
  *
  * **Answers are compared symmetrically** over the pairs both accept: the type the checker settled
@@ -40,7 +40,7 @@ import kotlin.test.assertTrue
  * ### Why [ValueKinds] can report on this contract but cannot state it
  *
  * `ValueKinds.kindFor` takes a [TypeRef] and the checker's operand space is [ExprType], which has
- * a case with no [TypeRef] at all: `ExprType.Null`, the null literal. §10.4's equality row admits
+ * a case with no [TypeRef] at all: `ExprType.Null`, the null literal. equality row admits
  * it, so acceptance cannot be phrased in kinds without losing the one operand the rule treats
  * specially. Two more gaps point the same way — an element variable is a `TypeSig.Element` and not
  * a [TypeRef], so it has no kind either, and `TypeRef.Dimension` throws — and `accepts` is a
@@ -50,32 +50,32 @@ import kotlin.test.assertTrue
  *
  * ### What a failure names
  *
- * The operator, the operand pair as the serial tags a §10.4 diagnostic prints, and both answers —
+ * The operator, the operand pair as the serial tags a diagnostic prints, and both answers —
  * so the disagreement is readable without opening either module.
  *
  * ### What this does not compare
  *
- *  * The operand *values*. `str == str` is one row whether the two hold equal or unequal text.
- *  * Which samples were tried. [domain] carries two booleans because `&&` and `||` skip their right
- *    side and one of the two samples decides whether they do, and one value per type otherwise. A
- *    row that answers for one sample of a type and refuses another counts as not accepting the
- *    pair, which is the direction that cannot hide a hole.
- *  * The `enum`, `obj`, `map`, `icon`, `token` and `ref` variants. Every row either admits them
- *    through its "the two types agree" clause or refuses them through its numeric or bool test,
- *    and §10.6's rows partition their values identically, so adding them would exercise the
- *    domain rather than the tables.
+ * * The operand *values*. `str == str` is one row whether the two hold equal or unequal text.
+ * * Which samples were tried. [domain] carries two booleans because `&&` and `||` skip their right
+ * side and one of the two samples decides whether they do, and one value per type otherwise. A
+ * row that answers for one sample of a type and refuses another counts as not accepting the
+ * pair, which is the direction that cannot hide a hole.
+ * * The `enum`, `obj`, `map`, `icon`, `token` and `ref` variants. Every row either admits them
+ * through its "the two types agree" clause or refuses them through its numeric or bool test,
+ * and rows partition their values identically, so adding them would exercise the
+ * domain rather than the tables.
  */
 class OperatorContractTest {
 
     /**
-     * One operand position: the type the checker settles as, and the values a document can put there.
-     *
-     * A null [typeRef] is `ExprType.Null` rather than a nullable [TypeRef], because §5.4 gives
-     * `Value.Null` no type of its own and the checker carries it as its own case.
-     */
+ * One operand position: the type the checker settles as, and the values a document can put there.
+ *
+ * A null [typeRef] is `ExprType.Null` rather than a nullable [TypeRef], because gives
+ * `Value.Null` no type of its own and the checker carries it as its own case.
+ */
     private data class Operand(val typeRef: TypeRef?, val samples: List<Value>) {
 
-        /** The name a §10.4 diagnostic would print, so a failure reads like one. */
+        /** The name a diagnostic would print, so a failure reads like one. */
         val label: String get() = typeRef?.serialTag ?: "null"
 
         /** The operand as the checker's own type: [ExprType.Null] for the null literal. */
@@ -83,11 +83,11 @@ class OperatorContractTest {
     }
 
     /**
-     * The scalar family, the null literal, and one nullable and one container — the set the rows
-     * actually discriminate on. Two booleans because `&&` and `||` answer without reading their
-     * right side whenever the left one already decides, so one sample per bool type would report
-     * `(bool, str)` as a row `and` has.
-     */
+ * The scalar family, the null literal, and one nullable and one container — the set the rows
+ * actually discriminate on. Two booleans because `&&` and `||` answer without reading their
+ * right side whenever the left one already decides, so one sample per bool type would report
+ * `(bool, str)` as a row `and` has.
+ */
     private val domain: List<Operand> = listOf(
         Operand(null, listOf(Value.Null)),
         Operand(TypeRef.Bool, listOf(Value.Bool(true), Value.Bool(false))),

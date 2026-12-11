@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
  * analysable, so an invalid document turns `RoundTripPropertyTest` into a test of the analyzer's
  * refusals and `PatchInversePropertyTest` into a test of how a rejected patch is applied. Both
  * would still pass — neither property can fail on a document nothing can render — which is the
- * exact failure §5.6 makes invisible: a document in the wrong order is indistinguishable from
+ * exact failure makes invisible: a document in the wrong order is indistinguishable from
  * one in the right order until the engine reads it.
  *
  * So this test is not "the generator is nice". It is the precondition every other test in the
@@ -31,14 +31,14 @@ import kotlin.test.assertTrue
  *
  * ### Every failure names its seed
  *
- * The seed is the replay handle: `DocumentGenerator(generatorTestSchema, 417).generate()` is the
+ * The seed is the replay handle: `DocumentGenerator(generatorTestSchema, 417).generate` is the
  * whole reproduction, and the message says so before it says anything else. The document follows
  * in full rather than as a count, because a count says "one of forty nodes" and the renderer
- * says which one — the same reasoning Phase 9's `renderDocument` was written for.
+ * says which one — the same reasoning `renderDocument` was written for.
  *
  * ### Why the range is two hundred and not a thousand
  *
- * §36's thousand belongs to the property tests, which are cheap per document; this one runs the
+ * thousand belongs to the property tests, which are cheap per document; this one runs the
  * whole seven-pass analysis over every seed, so it is the most expensive test in the module. Two
  * hundred documents is enough that a systematic defect — a slot filter always wrong, a scope
  * always missing — shows up on essentially every seed rather than on one, and the failure list
@@ -75,11 +75,7 @@ class DocumentGeneratorValidityTest {
 
     @Test
     fun `analysis resolves rather than merely reporting`() {
-        // `hasErrors == false` is not the same as "the document lowered": `Analyzer` returns
-        // `AnalysisResult(resolved = null)` whenever any pass errored, and a corpus test that
-        // only checked the flag would accept a document that stops at the analysis stage. W1
-        // will run `ResolutionPass`'s product through the round trip, so the corpus is only
-        // usable if that product exists.
+
         val unresolved = mutableListOf<String>()
 
         for (seed in seeds(VALIDITY_SEED_COUNT)) {
@@ -99,11 +95,7 @@ class DocumentGeneratorValidityTest {
 
     @Test
     fun `a document with declared components is analysed through the overlay`() {
-        // §8.4's overlay is built by `Analyzer` only when `document.components` is not empty, and
-        // a `doc.*` instance analysed against the static schema alone is `component.unknown`.
-        // Phase 9 found this from the editing side, where a `DropTargets` check could not resolve
-        // a `doc.*` parent; this is the assertion that the corpus contains the case and that the
-        // one public path over it handles it.
+
         var withInstance = 0
         val failures = mutableListOf<String>()
 
@@ -130,11 +122,7 @@ class DocumentGeneratorValidityTest {
 
     @Test
     fun `a root carries no modifier the codegen stage refuses`() {
-        // Analysis enforces `ModifierSpec.requiresScope` and nothing else, so the row above cannot
-        // see this: a root satisfies `requiresScope` for `layout.align` and is still refused by
-        // `KotlinGenerator.emitModifier`, which reads `emit.scopeEntries` and finds no enclosing
-        // scope. The cost is honest and small — a root stops carrying `layout.align`, and since
-        // every document that did was refused wholesale, nothing emittable is lost.
+
         val scoped: Set<ModifierType> = generatorTestSchema.modifiers.all()
             .filter { it.emit.scopeEntries.isNotEmpty() }
             .map { it.type }
@@ -163,15 +151,15 @@ class DocumentGeneratorValidityTest {
     }
 
     /**
-     * Every outlet writes a name codegen can turn into a slot.
-     *
-     * Analysis cannot see this: `SlotOutletSpec.slot` is a `TypeRef.Str`, so `gen-19134` is a
-     * legal string to every pass and only codegen's `SlotName(named.v)` refuses it. Asserting
-     * that construction rather than restating `IdSyntax`, which is `internal` to `:engine:model`
-     * and could drift. That the name resolves to a slot the declaration actually has is NOT
-     * asserted: nothing in the corpus can break it, and a row claiming it would claim more than
-     * it proves.
-     */
+ * Every outlet writes a name codegen can turn into a slot.
+ *
+ * Analysis cannot see this: `SlotOutletSpec.slot` is a `TypeRef.Str`, so `gen-19134` is a
+ * legal string to every pass and only codegen's `SlotName(named.v)` refuses it. Asserting
+ * that construction rather than restating `IdSyntax`, which is `internal` to `:engine:model`
+ * and could drift. That the name resolves to a slot the declaration actually has is NOT
+ * asserted: nothing in the corpus can break it, and a row claiming it would claim more than
+ * it proves.
+ */
     @Test
     fun `a slot outlet writes a name codegen can turn into a slot`() {
         val outlet = SlotOutletSpec.spec.type
@@ -206,19 +194,19 @@ class DocumentGeneratorValidityTest {
     }
 
     /**
-     * Every modifier entry with declared emission cases matches one of them.
-     *
-     * The analysis rows read `ModifierSpec.params`, so a `layout.padding` written with no argument
-     * at all satisfied every pass there, and the root row reads the other half of `emit` again —
-     * `scopeEntries`. `KotlinGenerator.emitModifier` matches a case by *subset*, taking the first
-     * whose `whenPresent` the entry carries, and refuses the entry when none matches, so this is
-     * the only row standing between the corpus and a wholesale `codegen.strategy_unsupported`.
-     *
-     * The predicate below is deliberately codegen's: nothing in the schema exposes it —
-     * `EmitCase` carries `whenPresent`, `pattern` and imports, and no matcher — so a second
-     * reading of it would pass over a corpus codegen still refuses, and this one moves with
-     * codegen's rather than ahead of it.
-     */
+ * Every modifier entry with declared emission cases matches one of them.
+ *
+ * The analysis rows read `ModifierSpec.params`, so a `layout.padding` written with no argument
+ * at all satisfied every pass there, and the root row reads the other half of `emit` again —
+ * `scopeEntries`. `KotlinGenerator.emitModifier` matches a case by *subset*, taking the first
+ * whose `whenPresent` the entry carries, and refuses the entry when none matches, so this is
+ * the only row standing between the corpus and a wholesale `codegen.strategy_unsupported`.
+ *
+ * The predicate below is deliberately codegen's: nothing in the schema exposes it —
+ * `EmitCase` carries `whenPresent`, `pattern` and imports, and no matcher — so a second
+ * reading of it would pass over a corpus codegen still refuses, and this one moves with
+ * codegen's rather than ahead of it.
+ */
     @Test
     fun `every modifier entry matches a declared emission case`() {
         val specs: Map<ModifierType, ModifierSpec> = generatorTestSchema.modifiers.all()

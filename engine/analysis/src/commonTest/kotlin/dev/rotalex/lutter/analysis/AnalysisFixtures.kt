@@ -69,7 +69,7 @@ internal val CardType: ComponentType = ComponentType("m3.Card")
 internal val LazyListType: ComponentType = ComponentType("core.LazyList")
 
 /**
- * Not part of the walking skeleton: it exists because §10.4's nullability rules need a
+ * Not part of the walking skeleton: it exists because nullability rules need a
  * `T?` destination, and no other property here takes one except a token.
  */
 internal val BadgeType: ComponentType = ComponentType("m3.Badge")
@@ -79,18 +79,18 @@ internal val WeightType: ModifierType = ModifierType("layout.weight")
 internal val ColumnScope: ScopeId = ScopeId("ColumnScope")
 
 /**
- * Also not part of the walking skeleton, and for the same reason as [BadgeType]: §11.2's event
+ * Also not part of the walking skeleton, and for the same reason as [BadgeType]: event
  * argument needs a component whose spec declares the event, or the argument has nothing to bind.
  */
 internal val FieldType: ComponentType = ComponentType("m3.Field")
 
-/** §11.2's handler argument, named the way a text field's edit names it. */
+/** handler argument, named the way a text field's edit names it. */
 internal val ChangeEvent: EventKey = EventKey("onChange")
 
-/** §10.3's exact-signature shape: one `Str` in, one `Str` out. */
+/** exact-signature shape: one `Str` in, one `Str` out. */
 internal val UpperId: FunctionId = FunctionId("str.upper")
 
-/** §10.3's element-variable shape, so a signature that binds `T` has something to bind. */
+/** element-variable shape, so a signature that binds `T` has something to bind. */
 internal val FirstId: FunctionId = FunctionId("list.first")
 
 /** A schema with real specs, so dispatch always goes through the registry. */
@@ -100,7 +100,7 @@ internal fun testSchema(): Schema<ComponentSpec, ModifierSpec, String, String, S
 /**
  * [testSchema] plus the given plugins, installed in the order given.
  *
- * The contributions register nothing: §27.2's rule is about identity and version, and a plugin
+ * The contributions register nothing: rule is about identity and version, and a plugin
  * that added specs would make the vocabulary under test depend on the fixture. Order matters to
  * `install` and is preserved, so a test may hand over a dependency before its dependent.
  */
@@ -134,7 +134,7 @@ internal fun enumSchema(): Schema<ComponentSpec, ModifierSpec, String, String, T
     }
 
 /**
- * The same vocabulary plus one component with a `T?` destination, so §10.4's nullability
+ * The same vocabulary plus one component with a `T?` destination, so nullability
  * rules are reachable at all: nothing in the walking skeleton accepts a nullable but a token.
  */
 internal fun nullableSchema(): Schema<ComponentSpec, ModifierSpec, String, String, String> =
@@ -176,7 +176,7 @@ internal fun iterationSchema(): Schema<ComponentSpec, ModifierSpec, String, Stri
 /**
  * The same vocabulary with the functions slot bound to [FunctionSpec], so a call the checker
  * is meant to *accept* is reachable. [testSchema] binds a stub there, where every call is an
- * unknown function until §10.2's seed set arrives with `:engine:builtins`.
+ * unknown function until seed set arrives with `:engine:builtins`.
  */
 internal fun functionSchema(): Schema<ComponentSpec, ModifierSpec, String, FunctionSpec, String> =
     Schema.build<ComponentSpec, ModifierSpec, String, FunctionSpec, String> {
@@ -203,7 +203,7 @@ internal fun functionSchema(): Schema<ComponentSpec, ModifierSpec, String, Funct
 private const val ELEMENT: String = "T"
 
 /**
- * The walking skeleton with the actions slot bound to [ActionSpec] and §11.4's MVP ids
+ * The walking skeleton with the actions slot bound to [ActionSpec] and MVP ids
  * registered, so a handler has something to be right or wrong about.
  *
  * [navigate] is the only spec with a page reference, which is what a route argument and an unknown
@@ -330,15 +330,13 @@ internal val callHost: ActionSpec = ActionSpec(
     emit = ActionEmit.Intrinsic,
 )
 
-/** §11.6's declared function: one string in, a boolean out. Arity and typing both come from here. */
+/** declared function: one string in, a boolean out. Arity and typing both come from here. */
 internal val SubmitDecl: HostFunctionDecl = HostFunctionDecl(
     name = "submit",
     params = listOf(ParamDecl(ParamName("id"), TypeRef.Str)),
     returns = TypeRef.Bool,
 )
 
-// One declaration, bound twice: the components and modifiers do not depend on what the types
-// slot holds, and duplicating them per binding is a copy that can drift.
 internal fun <A : Any, F : Any, T : Any> SchemaBuilder<ComponentSpec, ModifierSpec, A, F, T>.walkingSkeleton(): Unit {
     component(
         componentSpec(ColumnType, 1) {
@@ -390,8 +388,7 @@ internal fun <A : Any, F : Any, T : Any> SchemaBuilder<ComponentSpec, ModifierSp
         ModifierSpec(
             type = SizeType,
             metadata = ModifierMetadata("Size"),
-            // The one modifier whose arguments are all required, so it is what a missing-argument
-            // check has to be tested against.
+
             params = listOf(
                 prop<Float>("width", TypeRef.Dp, required = true),
                 prop<Float>("height", TypeRef.Dp, required = true),

@@ -22,7 +22,7 @@ public class SchemaBuildException(message: String, cause: Throwable? = null) :
 /**
  * Assembles a [Schema]. One method per registry; duplicates throw immediately.
  *
- * Immediate rather than at build(): the failure names the registry being added to, which
+ * Immediate rather than at build: the failure names the registry being added to, which
  * a deferred check could only guess at.
  */
 public class SchemaBuilder<C : Any, M : Any, A : Any, F : Any, T : Any> {
@@ -59,29 +59,29 @@ public class SchemaBuilder<C : Any, M : Any, A : Any, F : Any, T : Any> {
         add("types", types, id, entry)
     }
 
-    /** Registers an icon set under its own name. §20:1599's TypeRegistry hook, now wired. */
+    /** Registers an icon set under its own name. TypeRegistry hook, now wired. */
     public fun iconSet(set: IconSet): Unit {
         add("icons", icons, set.name, set)
     }
 
     /**
-     * Installs a plugin's schema facet (§8.2, §27.2): contributes its specs, then records its
-     * descriptor.
-     *
-     * The two refusals are the ones a load order can create, and both happen **before**
-     * [SchemaContribution.contribute] runs, so a refused plugin contributes nothing:
-     *
-     * - the same `id` installed twice — two payloads claiming one identity is a configuration
-     *   mistake, and picking a winner would make the schema depend on link order;
-     * - a `dependsOn` requirement no earlier install satisfies, or one satisfied by a different
-     *   version. Versions compare by exact string equality, as ADR-018 records: there is no range
-     *   grammar to implement or to get subtly wrong.
-     *
-     * Order is the caller's order and is preserved in [SchemaView.contributors], so a plugin set is
-     * reproduced by installing it in the same sequence. A contribution that throws from
-     * `contribute()` — a duplicate registry key, say — propagates and leaves the builder unusable
-     * for the rest of the build: the same rule [component] already has, not a new one.
-     */
+ * Installs a plugin's schema facet: contributes its specs, then records its
+ * descriptor.
+ *
+ * The two refusals are the ones a load order can create, and both happen **before**
+ * [SchemaContribution.contribute] runs, so a refused plugin contributes nothing:
+ *
+ * - the same `id` installed twice — two payloads claiming one identity is a configuration
+ * mistake, and picking a winner would make the schema depend on link order;
+ * - a `dependsOn` requirement no earlier install satisfies, or one satisfied by a different
+ * version. Versions compare by exact string equality, as ADR-018 records: there is no range
+ * grammar to implement or to get subtly wrong.
+ *
+ * Order is the caller's order and is preserved in [SchemaView.contributors], so a plugin set is
+ * reproduced by installing it in the same sequence. A contribution that throws from
+ * `contribute` — a duplicate registry key, say — propagates and leaves the builder unusable
+ * for the rest of the build: the same rule [component] already has, not a new one.
+ */
     public fun install(contribution: SchemaContribution<C, M, A, F, T>): Unit {
         val descriptor: PluginDescriptor = contribution.descriptor
         val sameId: PluginDescriptor? = contributors.firstOrNull { it.id == descriptor.id }

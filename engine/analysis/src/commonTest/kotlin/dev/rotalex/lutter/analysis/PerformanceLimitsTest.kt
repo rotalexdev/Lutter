@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
  *
  * The limits are shrunk per test so the documents stay small; the default ceilings are
  * asserted separately against a generated thousand-child column, which is the acceptance
- * shape §32 Phase 26 names — a thousand-node column must fail CI, not warn on it.
+ * shape names — a thousand-node column must fail CI, not warn on it.
  */
 class PerformanceLimitsTest {
 
@@ -109,7 +109,7 @@ class PerformanceLimitsTest {
 
     @Test
     fun `the default ceiling rejects a thousand child column`() {
-        // §32 Phase 26 acceptance, at the shipped defaults: 1,001 children in one Column.
+
         val result = Analyzer(testSchema()).analyze(wideDocument(1_001))
 
         val finding = result.diagnostics.single { it.code == DiagnosticCodes.PerfLargeColumn }

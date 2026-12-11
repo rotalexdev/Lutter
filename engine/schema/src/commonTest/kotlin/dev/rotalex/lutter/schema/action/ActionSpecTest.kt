@@ -15,7 +15,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * The S3 action surface: the §11.3 shape, both emit arms, and the S1 joint it binds.
+ * The S3 action surface: the shape, both emit arms, and the S1 joint it binds.
  *
  * Each promise carries its own failure: the empty branch list, the template imports, and
  * the duplicate key are asserted alongside the shapes they guard.

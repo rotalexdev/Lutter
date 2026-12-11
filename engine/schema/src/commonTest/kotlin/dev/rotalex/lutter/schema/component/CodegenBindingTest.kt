@@ -84,8 +84,7 @@ class CodegenBindingTest {
 
     @Test
     fun `the pin is load-bearing an unpinned encode loses the tag`() {
-        // Intrinsic, not the call above: any nested sealed value (an emit, a slot target)
-        // writes its own tag, so only a payload-free variant isolates the pin itself.
+
         val pinned = Json.encodeToString<CodegenBinding>(CodegenBinding.Intrinsic)
         val unpinned = Json.encodeToString(CodegenBinding.Intrinsic)
 

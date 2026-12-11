@@ -14,7 +14,7 @@ import dev.rotalex.lutter.serialization.JsonDocumentCodec
  *
  * ### One schema, built once
  *
- * `generatorSchema()` rebuilds every registry on every call, which is right for a library and
+ * `generatorSchema` rebuilds every registry on every call, which is right for a library and
  * wasteful for a test that runs it two hundred times inside a loop. One `val` here is the whole
  * saving, and it is a file-level `val` rather than an `object` member for the reason
  * `NoMutableObjectStateTest` exists: a shared schema is immutable, and a `var` beside it would
@@ -34,11 +34,11 @@ import dev.rotalex.lutter.serialization.JsonDocumentCodec
  *
  * ### [renderGenerated]
  *
- * Phase 9 learned this the hard way: `NodeTable.toString()` is `NodeTable(size=13)`, so an
+ * learned this the hard way: `NodeTable.toString` is `NodeTable(size=13)`, so an
  * `assertEquals` over two `UiDocument`s that differ reports two renderings which are byte
  * identical. Every failure in this package therefore quotes the **seed** first — that is the
  * replay handle — and then the document in full, with every field of every row delegated to the
- * record's own `toString()` rather than to a hand-listed subset that goes stale silently when a
+ * record's own `toString` rather than to a hand-listed subset that goes stale silently when a
  * field is added.
  */
 internal val generatorTestSchema: Schema<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> =
@@ -59,8 +59,8 @@ internal fun encodedBytes(document: UiDocument): ByteArray = JsonDocumentCodec.e
  *
  * ### Why this exists rather than an `assertEquals` over the documents
  *
- * Because `assertEquals` over two `UiDocument`s answers "different" and nothing else. §6.2 makes
- * `NodeTable.equals` order-independent, `NodeTable.toString()` is `NodeTable(size=13)`, and the
+ * Because `assertEquals` over two `UiDocument`s answers "different" and nothing else. makes
+ * `NodeTable.equals` order-independent, `NodeTable.toString` is `NodeTable(size=13)`, and the
  * node table is where almost everything a generator varies lives — so a failure prints two
  * renderings that are byte-identical and the reader has to re-derive the difference by hand.
  *
@@ -114,9 +114,6 @@ internal fun firstDifference(left: UiDocument, right: UiDocument): String? {
         return "components['$key']:\n  left  = $found\n  right = $other"
     }
 
-    // Ids before nodes: a missing or extra node is a difference in its own right, and reporting
-    // it as "node 'n_x' is absent from one side" says more than reporting the first node whose
-    // row happens not to line up.
     val leftIds = left.nodes.ids().toList()
     val rightIds = right.nodes.ids().toList()
     if (leftIds != rightIds) {

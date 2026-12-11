@@ -53,10 +53,6 @@ class ActionPassTest {
     private val profile: PageId = PageId("p_profile")
     private val press: EventKey = EventKey("onPress")
 
-    // ---------------------------------------------------------------------------------
-    // action.unknown
-    // ---------------------------------------------------------------------------------
-
     @Test
     fun `a step naming an action no schema registers reports action unknown`() {
         val findings = analyzer.analyze(field { handler(step("vendor.track")) }).diagnostics
@@ -67,18 +63,11 @@ class ActionPassTest {
 
     @Test
     fun `a finding in a handler carries the step address in one segment`() {
-        // The address is what the editor draws a finding on, and it is the same grammar the step
-        // commands take: `step0` names the first step, `step0.then.step1` the second of its arm.
-        // Appending `"step"` and the position separately would make `[step, 0]` — two segments
-        // nothing else in the pipeline speaks, so the pane would find no step to highlight.
+
         val finding = analyzer.analyze(field { handler(step("vendor.track")) }).diagnostics.single()
 
         assertEquals(listOf("step0"), finding.location.path)
     }
-
-    // ---------------------------------------------------------------------------------
-    // §12.3's element rule, against a declared model
-    // ---------------------------------------------------------------------------------
 
     @Test
     fun `a record literal fits a list whose element is the declared model`() {
@@ -87,9 +76,7 @@ class ActionPassTest {
 
     @Test
     fun `a record literal of another model does not fit the list`() {
-        // The id is what a `Value.Obj` says about its own type, so an append of the wrong model
-        // is a kind mismatch and is refused before any field is looked at: `ObjectValueKind`
-        // compares the ids, and the fields are only meaningful once the id agrees.
+
         val finding = findingOf(
             DiagnosticCodes.PropTypeMismatch,
             recordList { constOf(Value.Obj(TypeId("dm_tag"), mapOf(PropertyKey("label") to Value.Str("kotlin")))) },
@@ -102,9 +89,7 @@ class ActionPassTest {
 
     @Test
     fun `a record literal missing a field the model declares is refused`() {
-        // The id agrees, so the kind is satisfied; the shape is not, and only a pass holding the
-        // declaration can say so. Left to the generator, the interpreted app would write a record
-        // with no `age` instead of refusing the document.
+
         val finding = findingOf(
             DiagnosticCodes.PropTypeMismatch,
             recordList {
@@ -119,8 +104,7 @@ class ActionPassTest {
 
     @Test
     fun `a record literal naming a field the model does not declare is refused`() {
-        // The other direction, and the one a generator cannot save: an extra field has nowhere to
-        // be written, so a document that carries one must not reach a running app at all.
+
         val finding = findingOf(
             DiagnosticCodes.PropTypeMismatch,
             recordList {
@@ -157,15 +141,10 @@ class ActionPassTest {
 
     @Test
     fun `an action declaring no argument accepts a key nothing names`() {
-        // The other half of the rule above: a spec that declares nothing closes nothing, because
-        // `nav.back` takes no argument and §11.4 admits a document that passes it one anyway.
+
         val spurious = mapOf(PropertyKey("spurious") to constOf(Value.Str("x")))
         assertClean(field { handler(step("nav.back", args = spurious)) })
     }
-
-    // ---------------------------------------------------------------------------------
-    // action.arg_invalid
-    // ---------------------------------------------------------------------------------
 
     @Test
     fun `a step omitting an argument the spec requires reports arg invalid`() {
@@ -209,8 +188,7 @@ class ActionPassTest {
 
     @Test
     fun `an argument no declaration names reports arg invalid`() {
-        // A computed target is not readable, so the arguments beside it cannot be matched against
-        // a page and the closed set is the spec's own parameter alone.
+
         val finding = findingOf(
             DiagnosticCodes.ActionArgInvalid,
             field {
@@ -246,10 +224,6 @@ class ActionPassTest {
             },
         )
     }
-
-    // ---------------------------------------------------------------------------------
-    // `host.call`: arguments a declaration types position by position
-    // ---------------------------------------------------------------------------------
 
     @Test
     fun `a host call's arguments the declaration admits reports nothing`() {
@@ -420,7 +394,7 @@ class ActionPassTest {
     @Test
     fun `a write to a state the host produces reports state not writable`() {
         // The generated property for §12.1's external row is a getter, so a write that reached the
-        // emitter would be a file that does not compile. Refused by the same rule as `derived`.
+
         val streamed = count.copy(external = ExternalStateDecl("clock"))
         val finding = findingOf(
             DiagnosticCodes.ActionStateNotWritable,
@@ -439,10 +413,6 @@ class ActionPassTest {
 
         assertEquals("value", finding.args["property"])
     }
-
-    // ---------------------------------------------------------------------------------
-    // action.state_not_list
-    // ---------------------------------------------------------------------------------
 
     @Test
     fun `an append to a state that is not a list reports state not list`() {
@@ -479,14 +449,9 @@ class ActionPassTest {
         assertEquals("s_ghost", finding.args["id"])
     }
 
-    // ---------------------------------------------------------------------------------
-    // nav.args_mismatch
-    // ---------------------------------------------------------------------------------
-
     @Test
     fun `a route argument the target page does not declare reports nav args mismatch`() {
-        // `id` is carried so the required half of §13.1's rule is satisfied and the unknown name
-        // is the only thing left to be wrong.
+
         val finding = findingOf(
             DiagnosticCodes.NavArgsMismatch,
             navigating {
@@ -538,8 +503,7 @@ class ActionPassTest {
 
     @Test
     fun `a route argument of the wrong type reports the type codes`() {
-        // §13.1's rule is "(name, type, required)", and the type leg is §10.4's: a value that
-        // does not fit is the checker's finding, wherever it was found.
+
         val finding = findingOf(
             DiagnosticCodes.ExprTypeMismatch,
             navigating {
@@ -561,8 +525,7 @@ class ActionPassTest {
 
     @Test
     fun `a target page no document declares reports ref dangling`() {
-        // §13.1 asks for the target to exist, and no pass reached into a handler, so this is the
-        // only place that question is put.
+
         val finding = findingOf(
             DiagnosticCodes.RefDangling,
             field {
@@ -607,10 +570,6 @@ class ActionPassTest {
         assertEquals("page", finding.args["property"])
     }
 
-    // ---------------------------------------------------------------------------------
-    // The arguments are typechecked at all, which no earlier pass does
-    // ---------------------------------------------------------------------------------
-
     @Test
     fun `a computed argument is typechecked, which no earlier pass is`() {
         val finding = findingOf(
@@ -618,8 +577,6 @@ class ActionPassTest {
             field { handler(step("nav.navigate", args = mapOf(PropertyKey("page") to computed(Value.Int32(3))))) },
         )
 
-        // The event on the location is what says this came from pass 6: pass 5 never descends
-        // into a handler and would have carried no event at all.
         assertEquals(ChangeEvent, finding.location.event)
         assertEquals("n_1", finding.args["node"])
     }
@@ -638,15 +595,9 @@ class ActionPassTest {
         )
     }
 
-    // ---------------------------------------------------------------------------------
-    // §11.2's event argument
-    // ---------------------------------------------------------------------------------
-
     @Test
     fun `an event argument inside a handler binds the declared type`() {
-        // The argument is only reached through a declaration that gives it a type, so the page's
-        // `id: str` is what proves the binding happened — an unresolved one is a refusal, which
-        // is what the next test shows.
+
         assertClean(navigating { handler(step("nav.navigate", args = routeTo(RefTarget.EventArg("text")))) })
     }
 
@@ -660,14 +611,9 @@ class ActionPassTest {
         assertEquals(ChangeEvent, finding.location.event)
     }
 
-    // ---------------------------------------------------------------------------------
-    // §17.2's location sorts by the event it names
-    // ---------------------------------------------------------------------------------
-
     @Test
     fun `two findings on one node order by the event they are in`() {
-        // Everything but the event is equal, the message included, and the sort is stable: nothing
-        // but the comparator's event key can put these two in this order.
+
         val here = sameFinding(DiagnosticLocation(nodeId = NODE, event = ChangeEvent))
         val there = sameFinding(DiagnosticLocation(nodeId = NODE, event = press))
 
@@ -675,10 +621,6 @@ class ActionPassTest {
 
         assertEquals(listOf(ChangeEvent, press), sorted.map { it.location.event })
     }
-
-    // ---------------------------------------------------------------------------------
-    // Documents
-    // ---------------------------------------------------------------------------------
 
     /** One page whose root is a `m3.Field`, the one component here that declares an event. */
     private fun field(block: NodeScope.() -> Unit): UiDocument =
@@ -693,11 +635,11 @@ class ActionPassTest {
         homeDocument(state) { node(FieldType) { prop("value", Value.Str("x")); block() } }
 
     /**
-     * A page declaring two models and a list state whose element is the first one, with [value]
-     * appended to it. Two models rather than one, because the mismatch test needs a second id
-     * that resolves to a declared shape — an unknown id would be a dangling reference instead of
-     * the type disagreement under test.
-     */
+ * A page declaring two models and a list state whose element is the first one, with [value]
+ * appended to it. Two models rather than one, because the mismatch test needs a second id
+ * that resolves to a declared shape — an unknown id would be a dangling reference instead of
+ * the type disagreement under test.
+ */
     private fun recordList(value: () -> PropertyValue): UiDocument {
         val users = StateDecl(
             USERS,
@@ -729,9 +671,9 @@ class ActionPassTest {
     )
 
     /**
-     * Two pages: home holds the handler and profile is the destination a `nav.navigate` names,
-     * carrying the one route parameter the navigation rules need to be exercised against.
-     */
+ * Two pages: home holds the handler and profile is the destination a `nav.navigate` names,
+ * carrying the one route parameter the navigation rules need to be exercised against.
+ */
     private fun navigating(block: NodeScope.() -> Unit): UiDocument = buildDocument("demo") {
         page(name = "Home", route = "home", id = home) {
             node(FieldType) {
@@ -761,11 +703,11 @@ class ActionPassTest {
     private fun stateSet(args: Map<PropertyKey, PropertyValue>): ActionStep = step("state.set", args = args)
 
     /**
-     * `host.call` naming [callee], carrying [submit] as its positional argument list.
-     *
-     * Both are nullable so a negative can leave either out: the list is optional, because a
-     * declared function may take no parameters, and a step may name a function it passes nothing to.
-     */
+ * `host.call` naming [callee], carrying [submit] as its positional argument list.
+ *
+ * Both are nullable so a negative can leave either out: the list is optional, because a
+ * declared function may take no parameters, and a step may name a function it passes nothing to.
+ */
     private fun hostCall(submit: PropertyValue?, callee: String = "submit"): ActionStep {
         val args = mutableMapOf<PropertyKey, PropertyValue>(HostNameKey to constOf(Value.Str(callee)))
         if (submit != null) args[HostArgsKey] = submit
@@ -786,7 +728,7 @@ class ActionPassTest {
     /** The computed read a target argument is written as, which is what names a state. */
     private fun stateRead(id: StateId): PropertyValue = PropertyValue.Computed(Expr.Ref(RefTarget.State(id)))
 
-    /** `state.count + 1`: the expression §12.3's own example passes as the value written. */
+    /** `state.count + 1`: the expression own example passes as the value written. */
     private fun incremented(id: StateId): Expr =
         Expr.Binary(BinaryOp.Add, Expr.Ref(RefTarget.State(id)), Expr.Const(Value.Int32(1)))
 
@@ -798,10 +740,6 @@ class ActionPassTest {
         PropertyKey("id") to PropertyValue.Computed(Expr.Ref(target)),
     )
 
-    // ---------------------------------------------------------------------------------
-    // Assertions
-    // ---------------------------------------------------------------------------------
-
     /** The single finding carrying [code]; more than one means the pass cannot be read. */
     private fun findingOf(code: DiagnosticCode, document: UiDocument): Diagnostic {
         val findings = analyzer.analyze(document).diagnostics
@@ -811,11 +749,11 @@ class ActionPassTest {
     }
 
     /**
-     * No findings, and a resolved document behind them.
-     *
-     * The second half is the stronger claim: a finding-free document that failed to lower would
-     * mean a pass had thrown rather than reported.
-     */
+ * No findings, and a resolved document behind them.
+ *
+ * The second half is the stronger claim: a finding-free document that failed to lower would
+ * mean a pass had thrown rather than reported.
+ */
     private fun assertClean(document: UiDocument) {
         val result = analyzer.analyze(document)
         assertTrue(result.diagnostics.isEmpty(), "got ${result.diagnostics}")
@@ -862,7 +800,7 @@ class ActionPassTest {
         /** Held, so a write to it is legal and only its value can be wrong. */
         val COUNT: StateId = StateId("s_count")
 
-        /** Derived, so §12.3's "not derived" rule has something to refuse. */
+        /** Derived, so "not derived" rule has something to refuse. */
         val DOUBLED: StateId = StateId("s_doubled")
 
         /** A name no declaration in any fixture holds. */

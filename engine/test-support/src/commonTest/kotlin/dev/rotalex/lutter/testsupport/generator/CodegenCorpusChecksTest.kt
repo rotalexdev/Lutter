@@ -15,10 +15,10 @@ import kotlin.test.assertTrue
 class CodegenCorpusChecksTest {
 
     /**
-     * A hex colour reports nothing, and each literal below carries a `\d+ [eE] \d+` run.
-     *
-     * The lowercase one is here because a pattern accepting upper case only would report `1e2`.
-     */
+ * A hex colour reports nothing, and each literal below carries a `\d+ [eE] \d+` run.
+ *
+ * The lowercase one is here because a pattern accepting upper case only would report `1e2`.
+ */
     @Test
     fun `a hex colour is not a number the canonical form could have written`() {
         val content = """
@@ -36,11 +36,11 @@ class CodegenCorpusChecksTest {
     }
 
     /**
-     * An exponent and a widened float are both still reported, the exponent first.
-     *
-     * Neither literal contains `0x`, so the two decimals are the only findings this content can
-     * produce, and a fix that silenced the row would produce none.
-     */
+ * An exponent and a widened float are both still reported, the exponent first.
+ *
+ * Neither literal contains `0x`, so the two decimals are the only findings this content can
+ * produce, and a fix that silenced the row would produce none.
+ */
     @Test
     fun `an exponent and a widened float are both still reported`() {
         val content = """
@@ -61,11 +61,11 @@ class CodegenCorpusChecksTest {
     }
 
     /**
-     * One emitted file and nothing else, which is all [nonCanonicalNumbers] reads.
-     *
-     * Only `files` is filled: a `PlannedFile` and a canonical encode would be a second description
-     * of a run this file does not make, and a check that reads nothing else cannot tell.
-     */
+ * One emitted file and nothing else, which is all [nonCanonicalNumbers] reads.
+ *
+ * Only `files` is filled: a `PlannedFile` and a canonical encode would be a second description
+ * of a run this file does not make, and a check that reads nothing else cannot tell.
+ */
     private fun outcomeWithFile(path: String, content: String): CorpusOutcome = CorpusOutcome(
         seed = 0,
         documentBytes = ByteArray(0),

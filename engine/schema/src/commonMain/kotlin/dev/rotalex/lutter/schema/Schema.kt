@@ -13,7 +13,7 @@ import dev.rotalex.lutter.schema.types.IconSet
  * What consumers read: six registries, nothing mutable.
  *
  * Analysis, runtime and codegen take this rather than [Schema] so document components can
- * later resolve through an overlay without touching the static schema (§8.4, S4).
+ * later resolve through an overlay without touching the static schema.
  */
 public interface SchemaView<C : Any, M : Any, A : Any, F : Any, T : Any> {
     /** Every registered component spec, by type. */
@@ -27,18 +27,18 @@ public interface SchemaView<C : Any, M : Any, A : Any, F : Any, T : Any> {
     /** Every registered type spec (enums, data models), by id. */
     public val types: Registry<TypeId, T>
 
-    /** The icon sets, keyed by name. §20:1599's "backed by an `IconSet` in the `TypeRegistry`". */
+    /** The icon sets, keyed by name. "backed by an `IconSet` in the `TypeRegistry`". */
     public val icons: Registry<String, IconSet>
 
     /**
-     * The plugins whose [dev.rotalex.lutter.schema.plugin.SchemaContribution] was installed, in
-     * installation order (§27.1; D35's missing field).
-     *
-     * Read-only and ordered on purpose: a document's `meta.plugins` is checked against this list,
-     * and a host that reported what it loaded in a different order than it installed it would make
-     * the two reports disagree for no reason. An overlay keeps its base schema's list — a document
-     * adds components, never plugins.
-     */
+ * The plugins whose [dev.rotalex.lutter.schema.plugin.SchemaContribution] was installed, in
+ * installation order.
+ *
+ * Read-only and ordered on purpose: a document's `meta.plugins` is checked against this list,
+ * and a host that reported what it loaded in a different order than it installed it would make
+ * the two reports disagree for no reason. An overlay keeps its base schema's list — a document
+ * adds components, never plugins.
+ */
     public val contributors: List<PluginDescriptor>
 }
 

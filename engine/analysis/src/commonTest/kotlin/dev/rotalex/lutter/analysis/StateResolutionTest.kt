@@ -22,7 +22,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * §12.1's declarations reach the resolved tree, each attached to the list the document put it in,
+ * declarations reach the resolved tree, each attached to the list the document put it in,
  * and a derived body's names are resolved before anything renders.
  */
 class StateResolutionTest {

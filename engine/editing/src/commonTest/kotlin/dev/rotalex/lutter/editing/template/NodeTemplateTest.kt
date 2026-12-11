@@ -40,7 +40,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * `NodeTemplate.capture` — §25.4's clipboard row, read and written down.
+ * `NodeTemplate.capture` — clipboard row, read and written down.
  *
  * The shape was declared by W2 because `Command.InsertNode` and `Command.AddPage` cannot be
  * written without a type to carry a subtree; this is the half that fills it, and the question
@@ -55,15 +55,15 @@ import kotlin.test.fail
 class NodeTemplateTest {
 
     /**
-     * A capture is the whole subtree, root first, in the walk's fixed order.
-     *
-     * Root first is not decoration. `PatchApplier.applyInsert` places `nodes.first()` in the
-     * parent's slot and writes the rest into the table, so a capture that handed back the
-     * children first would place a `Text` where the `Column` belongs and leave the column
-     * unreferenced. The descendants come in the walk's slot-name order, which is what
-     * `PatchOp.InsertNodes` means by "root first" and what makes two runs over one document
-     * produce the same list.
-     */
+ * A capture is the whole subtree, root first, in the walk's fixed order.
+ *
+ * Root first is not decoration. `PatchApplier.applyInsert` places `nodes.first` in the
+ * parent's slot and writes the rest into the table, so a capture that handed back the
+ * children first would place a `Text` where the `Column` belongs and leave the column
+ * unreferenced. The descendants come in the walk's slot-name order, which is what
+ * `PatchOp.InsertNodes` means by "root first" and what makes two runs over one document
+ * produce the same list.
+ */
     @Test
     fun `a capture is the whole subtree, root first`() {
         val captured: NodeTemplate = NodeTemplate.capture(BASE, listOf(BETA))
@@ -73,15 +73,15 @@ class NodeTemplateTest {
     }
 
     /**
-     * Several roots in one capture, and an overlapping root counted once.
-     *
-     * The middle pair is the case: naming `Delta` after `Beta` asks for a subtree that has
-     * already been collected. Collecting it again would put `n_d` in the template twice, and
-     * `PatchApplier` would write the row twice — the second write replacing the first through
-     * `NodeTable.with`, which is §6.2's collision failure one step removed from the capture
-     * that is supposed to prevent it. Skipping it also keeps the result a set of *complete*
-     * subtrees rather than one subtree with a hole in the middle.
-     */
+ * Several roots in one capture, and an overlapping root counted once.
+ *
+ * The middle pair is the case: naming `Delta` after `Beta` asks for a subtree that has
+ * already been collected. Collecting it again would put `n_d` in the template twice, and
+ * `PatchApplier` would write the row twice — the second write replacing the first through
+ * `NodeTable.with`, which is collision failure one step removed from the capture
+ * that is supposed to prevent it. Skipping it also keeps the result a set of *complete*
+ * subtrees rather than one subtree with a hole in the middle.
+ */
     @Test
     fun `several roots are collected whole and an overlapping root once`() {
         val captured: NodeTemplate = NodeTemplate.capture(BASE, listOf(BETA, JULIET, DELTA))
@@ -93,13 +93,13 @@ class NodeTemplateTest {
     }
 
     /**
-     * A capture of nothing is an empty template, not a refusal.
-     *
-     * The emptiness question belongs to the planner, which answers it as `edit.empty_subtree`
-     * — a value an editor can show. `NodeTemplate` is total by construction and this is where
-     * that shows: there is no "a capture must hold something" rule for a caller holding an
-     * empty selection.
-     */
+ * A capture of nothing is an empty template, not a refusal.
+ *
+ * The emptiness question belongs to the planner, which answers it as `edit.empty_subtree`
+ * — a value an editor can show. `NodeTemplate` is total by construction and this is where
+ * that shows: there is no "a capture must hold something" rule for a caller holding an
+ * empty selection.
+ */
     @Test
     fun `a capture of nothing is an empty template`() {
         val captured: NodeTemplate = NodeTemplate.capture(BASE, emptyList())
@@ -109,12 +109,12 @@ class NodeTemplateTest {
     }
 
     /**
-     * An id the table does not hold is refused, loudly.
-     *
-     * There is no subtree there, so returning an empty template would report a *caller*
-     * mistake as `edit.empty_subtree` — a refusal about an edit, when the truth is that
-     * nothing was ever captured and the editor's selection is stale.
-     */
+ * An id the table does not hold is refused, loudly.
+ *
+ * There is no subtree there, so returning an empty template would report a *caller*
+ * mistake as `edit.empty_subtree` — a refusal about an edit, when the truth is that
+ * nothing was ever captured and the editor's selection is stale.
+ */
     @Test
     fun `a capture refuses an id the document does not hold`() {
         val failure = assertFailsWith<IllegalArgumentException> {
@@ -125,15 +125,15 @@ class NodeTemplateTest {
     }
 
     /**
-     * A subtree that does not close is refused.
-     *
-     * The row here lists a child the document does not hold, so the rows that come back would
-     * carry a reference to a node outside themselves. Inserting that writes a row pointing at
-     * nothing, and §17.1's structural pass is what reports it — several layers away from the
-     * paste that caused it, attached to a document the user did not break by hand. The
-     * planners cannot be the ones to catch it: their id checks are about the document, and a
-     * row that is not in the document yet is exactly the one they cannot see.
-     */
+ * A subtree that does not close is refused.
+ *
+ * The row here lists a child the document does not hold, so the rows that come back would
+ * carry a reference to a node outside themselves. Inserting that writes a row pointing at
+ * nothing, and structural pass is what reports it — several layers away from the
+ * paste that caused it, attached to a document the user did not break by hand. The
+ * planners cannot be the ones to catch it: their id checks are about the document, and a
+ * row that is not in the document yet is exactly the one they cannot see.
+ */
     @Test
     fun `a capture refuses a subtree that does not close`() {
         val document: UiDocument = plannerDocument(
@@ -147,15 +147,15 @@ class NodeTemplateTest {
     }
 
     /**
-     * The whole clipboard row, end to end: capture, renumber, insert, apply, undo.
-     *
-     * §25.4 says a clipboard is `capture` plus an `InsertNode` "with `IdRemapper`", and this
-     * is those three calls in order. The last two assertions are the ones that matter: the
-     * original subtree is still in the document untouched (§6.2's "never reused"), and the
-     * inverse restores the document exactly — §26.2's property, reached from the direction
-     * that matters, because undo is the applier running `inverse()` over a history and a paste
-     * that is not invertible has broken undo for the gesture everybody uses.
-     */
+ * The whole clipboard row, end to end: capture, renumber, insert, apply, undo.
+ *
+ * says a clipboard is `capture` plus an `InsertNode` "with `IdRemapper`", and this
+ * is those three calls in order. The last two assertions are the ones that matter: the
+ * original subtree is still in the document untouched, and the
+ * inverse restores the document exactly — property, reached from the direction
+ * that matters, because undo is the applier running `inverse` over a history and a paste
+ * that is not invertible has broken undo for the gesture everybody uses.
+ */
     @Test
     fun `capture, renumber, insert and undo`() {
         val captured: NodeTemplate = NodeTemplate.capture(BASE, listOf(BETA))
@@ -170,12 +170,6 @@ class NodeTemplateTest {
         val ok = planned as? CommandResult.Ok ?: fail("the paste was refused: $planned")
         val pasted: UiDocument = PatchApplier.apply(ok.patch, BASE)
 
-        // Three new rows, the copy at index 2 of the root's slot, and the copy's own children
-        // with it. **The whole slot list, not a prefix of it**: the first version of this
-        // assertion named the four children up to and including `Gamma` and called that the
-        // list, so it described a root with two fewer children than the document has. The card
-        // and the banner are in that slot and the paste does not touch them, which is the
-        // point of writing them down.
         assertEquals(BASE.nodes.size + 3, pasted.nodes.size)
         assertEquals(
             listOf(ALPHA, BETA, MINTED_ONE, GAMMA, FOXTROT, GOLF),
@@ -193,21 +187,21 @@ class NodeTemplateTest {
     }
 
     /**
-     * A paste into a document that already holds the source ids is refused — until the rows are
-     * renumbered against **that** document.
-     *
-     * This is §6.2's Stable IDs row, and it is the reason [IdRemapper] takes a document rather
-     * than a list of the ids to avoid: *"Ids are globally unique in the document (across
-     * pages/components)."* The target here holds the very nodes the capture was taken from —
-     * a copy pasted back into the document it came from, which is what a clipboard is for —
-     * so the unrenumbered paste is refused with `edit.duplicate_id` rather than replacing the
-     * original with its own copy.
-     *
-     * The second half is the half that is easy to get wrong: the remapper has to be built
-     * against the document the rows are *going into*. Built against the source, it would be
-     * reserving the ids that source already holds and would have nothing to say about the
-     * collision that actually matters.
-     */
+ * A paste into a document that already holds the source ids is refused — until the rows are
+ * renumbered against **that** document.
+ *
+ * This is Stable IDs row, and it is the reason [IdRemapper] takes a document rather
+ * than a list of the ids to avoid: *"Ids are globally unique in the document (across
+ * pages/components)."* The target here holds the very nodes the capture was taken from —
+ * a copy pasted back into the document it came from, which is what a clipboard is for —
+ * so the unrenumbered paste is refused with `edit.duplicate_id` rather than replacing the
+ * original with its own copy.
+ *
+ * The second half is the half that is easy to get wrong: the remapper has to be built
+ * against the document the rows are *going into*. Built against the source, it would be
+ * reserving the ids that source already holds and would have nothing to say about the
+ * collision that actually matters.
+ */
     @Test
     fun `a paste collides with the whole target document, not with the captured rows`() {
         val captured: NodeTemplate = NodeTemplate.capture(BASE, listOf(BETA))

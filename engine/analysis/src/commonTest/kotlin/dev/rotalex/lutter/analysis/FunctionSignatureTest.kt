@@ -29,7 +29,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * How §10.3's signature shapes are matched against what an expression produced.
+ * How signature shapes are matched against what an expression produced.
  *
  * Two shapes are under test and neither was reachable when the seed set was written: a `Nullable`
  * position, which has to accept the `T?` it names rather than only the `T`, and a [TypeSig.OneOf]
@@ -53,8 +53,7 @@ class FunctionSignatureTest {
     fun `a nullable read feeding a fallback answers the fallback's type`() {
         // The composition §10.2's `core.coalesce` exists for and §10.6's `list.get` produces.
         // While the `Nullable` arm left the value's own nullable layer in place the first
-        // argument bound `T` to `T?`, the second argument refused to match, and the pair was
-        // untypeable — which is the same gap a `T?` position has on its own.
+
         val result = analyze {
             node(BadgeType) {
                 computed("caption", coalesce(read(str("a")), str("fallback")))
@@ -92,8 +91,7 @@ class FunctionSignatureTest {
 
     @Test
     fun `a union that cannot be one type has no result type to report`() {
-        // §10.3 writes no rule for reading a union back, so the checker refuses rather than
-        // picking the first option: a document agreed to two types at once.
+
         val result = analyze {
             node(BadgeType) { computed("caption", Expr.Call(SplitId, listOf(str("a")))) }
         }
@@ -118,25 +116,25 @@ class FunctionSignatureTest {
     private fun str(value: String): Expr = Expr.Const(Value.Str(value))
 }
 
-/** §10.6's nullable read, in the shape `list.get` has: a `T` in, a `T?` out. */
+/** nullable read, in the shape `list.get` has: a `T` in, a `T?` out. */
 private val ReadId: FunctionId = FunctionId("test.read")
 
-/** §10.2's `core.coalesce`, in its seed-set shape. */
+/** `core.coalesce`, in its seed-set shape. */
 private val CoalesceId: FunctionId = FunctionId("test.coalesce")
 
 /** A union parameter with a single declared result, in the shape `num.toDouble` has. */
 private val NarrowId: FunctionId = FunctionId("test.narrow")
 
-/** A union whose two options name different types, which §10.3 has no way to resolve. */
+/** A union whose two options name different types, which has no way to resolve. */
 private val SplitId: FunctionId = FunctionId("test.split")
 
-/** §10.3's element variable, named the way the seed set names it. */
+/** element variable, named the way the seed set names it. */
 private const val ELEMENT: String = "T"
 
 /**
  * The walking skeleton plus a `T?` destination and the four signatures under test.
  *
- * A nullable *expression* can only come from a call: §5.4 has no `TypeRef.Null`, so a nullable
+ * A nullable *expression* can only come from a call: has no `TypeRef.Null`, so a nullable
  * value in a document comes from a state or parameter declaration and a nullable result comes
  * from a function that promises one.
  */

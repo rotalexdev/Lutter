@@ -14,11 +14,11 @@ import dev.rotalex.lutter.model.index.DocumentIndex
  */
 internal object ScopeAnalysis {
     /**
-     * @param sharedIndex an index of the same document, when the caller already built one and
-     *   several passes are about to ask the same questions of it. The index is immutable, so
-     *   sharing it changes no answer and saves one full walk of the document per caller that
-     *   would otherwise build its own.
-     */
+ * @param sharedIndex an index of the same document, when the caller already built one and
+ * several passes are about to ask the same questions of it. The index is immutable, so
+ * sharing it changes no answer and saves one full walk of the document per caller that
+ * would otherwise build its own.
+ */
     public fun computeScopes(
         document: UiDocument,
         specOf: (ComponentType) -> ComponentSpec?,
@@ -33,17 +33,17 @@ internal object ScopeAnalysis {
     }
 
     /**
-     * [computeScopes] as a lookup that computes one node's set when it is first asked for.
-     *
-     * The answer is the same for every id the full map covers, and the memoized set is the
-     * same instance every time it is asked for again. An id the table does not hold answers
-     * with an empty set, matching what a caller reading the full map would get from a missing
-     * key, and it is memoized like any other. The walk still climbs the ancestor chain per
-     * node — a root DFS would answer differently for a node no root reaches, and those are
-     * exactly the nodes the incremental path can still ask about.
-     *
-     * @param sharedIndex as in [computeScopes].
-     */
+ * [computeScopes] as a lookup that computes one node's set when it is first asked for.
+ *
+ * The answer is the same for every id the full map covers, and the memoized set is the
+ * same instance every time it is asked for again. An id the table does not hold answers
+ * with an empty set, matching what a caller reading the full map would get from a missing
+ * key, and it is memoized like any other. The walk still climbs the ancestor chain per
+ * node — a root DFS would answer differently for a node no root reaches, and those are
+ * exactly the nodes the incremental path can still ask about.
+ *
+ * @param sharedIndex as in [computeScopes].
+ */
     public fun lazyScopes(
         document: UiDocument,
         specOf: (ComponentType) -> ComponentSpec?,

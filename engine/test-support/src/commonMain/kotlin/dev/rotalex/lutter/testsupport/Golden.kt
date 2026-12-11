@@ -10,16 +10,16 @@ package dev.rotalex.lutter.testsupport
  */
 public fun interface GoldenSource {
     /**
-     * @param path fixture path, relative to the fixture root, using `/` separators.
-     * @return the fixture text, or `null` when no fixture exists at [path].
-     */
+ * @param path fixture path, relative to the fixture root, using `/` separators.
+ * @return the fixture text, or `null` when no fixture exists at [path].
+ */
     public fun read(path: String): String?
 }
 
 /**
  * Golden-file comparison for tests that must fail when a rendering changes.
  *
- * Phase 0 keeps this object free of every platform API. That is still true, and it is why
+ * keeps this object free of every platform API. That is still true, and it is why
  * the one [GoldenSource] this module ships — [classpathGoldenSource] — is an `expect` here
  * with its lookup in `androidMain` and `desktopMain`, exactly where a platform call belongs.
  * Nothing here resolves a source on its own, and a filesystem-backed source is still
@@ -40,10 +40,10 @@ public fun interface GoldenSource {
 public object Golden {
 
     /**
-     * @return the golden text for [name].
-     * @throws IllegalStateException when no golden exists, listing the name that was looked
-     *   up. An absent golden is a test-authoring error, not a mismatch.
-     */
+ * @return the golden text for [name].
+ * @throws IllegalStateException when no golden exists, listing the name that was looked
+ * up. An absent golden is a test-authoring error, not a mismatch.
+ */
     public fun read(name: String, source: GoldenSource): String =
         source.read(name)
             ?: error(
@@ -52,17 +52,17 @@ public object Golden {
             )
 
     /**
-     * Asserts that [actual] matches the golden for [name].
-     *
-     * @param update when true, a mismatch is reported but not thrown, and the text to write
-     *   is returned instead. Writing is left to the caller because this module has no
-     *   injected writer, and adding one before the platform source sets exist would fix the
-     *   wrong abstraction.
-     * @return the golden text when [update] is false; the text to persist when it is true.
-     * @throws IllegalStateException when [update] is false and the values differ. The
-     *   message shows both values in full, because a golden diff without context is the
-     *   single most common reason a UI test failure goes unread.
-     */
+ * Asserts that [actual] matches the golden for [name].
+ *
+ * @param update when true, a mismatch is reported but not thrown, and the text to write
+ * is returned instead. Writing is left to the caller because this module has no
+ * injected writer, and adding one before the platform source sets exist would fix the
+ * wrong abstraction.
+ * @return the golden text when [update] is false; the text to persist when it is true.
+ * @throws IllegalStateException when [update] is false and the values differ. The
+ * message shows both values in full, because a golden diff without context is the
+ * single most common reason a UI test failure goes unread.
+ */
     public fun assertEquals(
         name: String,
         actual: String,

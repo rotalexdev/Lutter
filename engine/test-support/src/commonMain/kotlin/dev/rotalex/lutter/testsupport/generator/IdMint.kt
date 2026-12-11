@@ -12,11 +12,11 @@ import kotlin.random.Random
  *
  * ### Why not [dev.rotalex.lutter.model.ids.SequentialIdGenerator]
  *
- * Because §6.2's rule is that an id is assigned once and never derived from a position, and a
+ * Because rule is that an id is assigned once and never derived from a position, and a
  * counter makes the position recoverable: `n_7` says this is the seventh node the generator
  * made, and a patch that inserts one ahead of it renumbers nothing only because nothing renumbers
  * ids — but a *test* that reads `n_7` is reading the construction order, which is exactly the
- * thing §5.6's normalisation is supposed to make invisible. A round-trip test over `n_1 … n_n`
+ * thing normalisation is supposed to make invisible. A round-trip test over `n_1 … n_n`
  * cannot tell "the encoder preserved the ids" from "the encoder rebuilt the table in order".
  *
  * ### Why not [dev.rotalex.lutter.model.ids.RandomIdGenerator]
@@ -57,12 +57,12 @@ internal class IdMint(private val random: Random) {
     fun theme(): ThemeId = ThemeId(mint("t"))
 
     /**
-     * [prefix] followed by six characters nobody has been handed yet.
-     *
-     * The `take` loop is a rejection sampler rather than a counter: the alphabet is thirty-two
-     * symbols, a document holds tens of ids and a collision is possible and harmless as long as
-     * it is not a duplicate.
-     */
+ * [prefix] followed by six characters nobody has been handed yet.
+ *
+ * The `take` loop is a rejection sampler rather than a counter: the alphabet is thirty-two
+ * symbols, a document holds tens of ids and a collision is possible and harmless as long as
+ * it is not a duplicate.
+ */
     private fun mint(prefix: String): String {
         while (true) {
             val builder = StringBuilder(prefix.length + ALPHABET.length)
@@ -76,12 +76,12 @@ internal class IdMint(private val random: Random) {
     private companion object {
 
         /**
-         * Lower-case letters and digits, minus `0`, `1` and `o`.
-         *
-         * Thirty-two symbols, which is the number `RandomIdGenerator` uses for the same reason
-         * this does: an id read off a screen or read aloud cannot be mistranscribed into a
-         * *different but still valid* id. `IdSyntax` accepts every character here.
-         */
+ * Lower-case letters and digits, minus `0`, `1` and `o`.
+ *
+ * Thirty-two symbols, which is the number `RandomIdGenerator` uses for the same reason
+ * this does: an id read off a screen or read aloud cannot be mistranscribed into a
+ * *different but still valid* id. `IdSyntax` accepts every character here.
+ */
         const val ALPHABET: String = "abcdefghijkmnpqrstuvwxyz23456789"
 
         /** Characters drawn per id, which keeps a prefix plus them well inside the length bound. */
