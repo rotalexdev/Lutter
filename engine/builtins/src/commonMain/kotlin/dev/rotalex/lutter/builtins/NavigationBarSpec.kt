@@ -17,7 +17,7 @@ import dev.rotalex.lutter.schema.component.componentSpec
  * [ScaffoldSpec]'s no-property rule reads: the document places, the theme dresses, and a spec
  * property that named either would be a second path to one decision. The bar's items are
  * declared in its one slot, and Compose's lambda is a `RowScope`, so the slot provides
- * [LayoutScopes.Row] — the same rule §7.3's `Row.children` follows, and the reason a gated
+ * [LayoutScopes.Row] — the same rule `Row.children` follows, and the reason a gated
  * modifier on an item resolves against the bar's axis rather than being refused: the slot that
  * provides a scope and the modifier that requires one answer to the same value, both at render
  * time and in generated code. The slot is the only one, so the generated call's trailing lambda

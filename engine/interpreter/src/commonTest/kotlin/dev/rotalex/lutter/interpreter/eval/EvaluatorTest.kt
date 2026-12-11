@@ -23,9 +23,9 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
- * The nine §10.1 variants, and the two kinds of failure that are not the same thing.
+ * The nine variants, and the two kinds of failure that are not the same thing.
  *
- * §10.6 makes evaluation total, so a value the document does not have is `Value.Null`. What it
+ * makes evaluation total, so a value the document does not have is `Value.Null`. What it
  * does *not* make total is a document pass 5 refused, and those throw: answering `Null` there
  * would let the checker and the evaluator disagree without either of them saying so.
  */
@@ -33,7 +33,7 @@ class EvaluatorTest {
 
     private val count: StateId = StateId("s_count")
 
-    /** §10.2's seed set arrives with `:engine:builtins`; this is the smallest one. */
+    /** seed set arrives with `:engine:builtins`; this is the smallest one. */
     private val echo: FunctionId = FunctionId("test.echo")
 
     private val evaluator: Evaluator = Evaluator()
@@ -45,18 +45,14 @@ class EvaluatorTest {
     private fun eval(expr: Expr, type: TypeRef): Value = evaluator.eval(typed(expr, type), scope)
 
     /**
-     * An expression that cannot evaluate at all, so a row that skips its right side is the only
-     * way to produce an answer. A side-effect counter would prove the same thing and would also
-     * pass if evaluation were reordered; a side that throws cannot be survived.
-     */
+ * An expression that cannot evaluate at all, so a row that skips its right side is the only
+ * way to produce an answer. A side-effect counter would prove the same thing and would also
+ * pass if evaluation were reordered; a side that throws cannot be survived.
+ */
     private fun unreachable(): Expr = Expr.Call(FunctionId("test.missing"), emptyList())
 
     private fun user(fields: Map<PropertyKey, Value>): Expr =
         Expr.Const(Value.Obj(TypeId("User"), fields))
-
-    // ---------------------------------------------------------------------------------
-    // The nine variants
-    // ---------------------------------------------------------------------------------
 
     @Test
     fun `a constant evaluates to itself`() {
@@ -132,17 +128,11 @@ class EvaluatorTest {
 
     @Test
     fun `eval answers from the tree and never reads the settled type`() {
-        // §10.4's type is the checker's promise. An evaluator that consulted it would let a
-        // stale one change a value silently rather than failing, which is the one thing a
-        // re-derivation in the evaluator would have cost.
+
         val subject = TypedExpr(Expr.Const(Value.Str("Hi")), ExprType.Of(TypeRef.Int32), emptySet())
 
         assertEquals(Value.Str("Hi"), evaluator.eval(subject, scope))
     }
-
-    // ---------------------------------------------------------------------------------
-    // The entry a step's argument takes, where no checked type exists to walk
-    // ---------------------------------------------------------------------------------
 
     @Test
     fun `an unchecked constant answers with its own value`() {
@@ -162,9 +152,9 @@ class EvaluatorTest {
     }
 
     /**
-     * No operator is missing a row — the tables cover the whole enum — so the refusal an
-     * unchecked tree can hit is a row refusing the pair it was given.
-     */
+ * No operator is missing a row — the tables cover the whole enum — so the refusal an
+ * unchecked tree can hit is a row refusing the pair it was given.
+ */
     @Test
     fun `an unchecked operand pair the rows refuse throws naming the operator`() {
         val expr = Expr.Binary(BinaryOp.Add, Expr.Const(Value.Int32(1)), Expr.Const(Value.Str("x")))
@@ -180,10 +170,6 @@ class EvaluatorTest {
 
         assertTrue(failure.message?.contains("test.missing") == true, failure.message.orEmpty())
     }
-
-    // ---------------------------------------------------------------------------------
-    // Laziness, which is a promise about both backends rather than about this one
-    // ---------------------------------------------------------------------------------
 
     @Test
     fun `or answers true without reading a right side that would throw`() {
@@ -213,10 +199,6 @@ class EvaluatorTest {
         assertEquals(Value.Int32(1), eval(expr, TypeRef.Int32))
     }
 
-    // ---------------------------------------------------------------------------------
-    // A value the document does not have is Null
-    // ---------------------------------------------------------------------------------
-
     @Test
     fun `a field the receiver left out reads as null`() {
         val expr = Expr.Member(user(emptyMap()), "name")
@@ -237,10 +219,6 @@ class EvaluatorTest {
 
         assertEquals(Value.Null, evaluator.eval(TypedExpr(read, ExprType.Null, emptySet()), scope))
     }
-
-    // ---------------------------------------------------------------------------------
-    // A document that could not have got here throws
-    // ---------------------------------------------------------------------------------
 
     @Test
     fun `a call with no registered implementation throws naming the id`() {
@@ -279,16 +257,10 @@ class EvaluatorTest {
         assertFailsWith<IllegalStateException> { eval(expr, TypeRef.Object(TypeId("User"))) }
     }
 
-    // ---------------------------------------------------------------------------------
-    // The two halves, checked from this side
-    // ---------------------------------------------------------------------------------
-
     @Test
     fun `the value produced is the kind the checker's settled type names`() {
         // The twin of `ExpressionPassTest`'s pairing. §23.3 keeps these two modules apart, so
-        // the agreement cannot be one test; `ValueKinds` is the table both halves can read,
-        // and reading it from this side is what makes a drift a red test rather than two
-        // lists that happen to agree today.
+
         val cases = listOf(
             typed(
                 Expr.Template(listOf(Expr.Const(Value.Str("Hi ")), Expr.Const(Value.Int32(1)))),

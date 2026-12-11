@@ -42,16 +42,16 @@ import kotlin.test.assertTrue
  * The specs these pin are the runtime's own behavior, and the stubs mirror the two builtins the
  * batch hit:
  *
- *   * `ButtonRenderer.Render` passes `onClick = { scope.Dispatch(node, ON_CLICK) }` whether the
- *     document wrote a handler, and `Dispatch` launches nothing for a node whose event map holds
- *     nothing for the event — so a missing handler is a *running* no-op on the runtime side, and
- *     the generated call has to spell one. The Compose parameter has no default to omit it with,
- *     so leaving the argument out would not compile; the emitter producing `{}` is what both
- *     backends run alike.
- *   * `TextFieldRenderer.Render` passes `onValueChange = {}`, and no runtime path ever dispatches
- *     a sequence the binding cannot receive, so a node event the `CodegenBinding` receives
- *     nothing for is a handler both backends run nowhere. Codegen's answer is the silence of
- *     leaving it out of the call, not `codegen.no_binding`.
+ * * `ButtonRenderer.Render` passes `onClick = { scope.Dispatch(node, ON_CLICK) }` whether the
+ * document wrote a handler, and `Dispatch` launches nothing for a node whose event map holds
+ * nothing for the event — so a missing handler is a *running* no-op on the runtime side, and
+ * the generated call has to spell one. The Compose parameter has no default to omit it with,
+ * so leaving the argument out would not compile; the emitter producing `{}` is what both
+ * backends run alike.
+ * * `TextFieldRenderer.Render` passes `onValueChange = {}`, and no runtime path ever dispatches
+ * a sequence the binding cannot receive, so a node event the `CodegenBinding` receives
+ * nothing for is a handler both backends run nowhere. Codegen's answer is the silence of
+ * leaving it out of the call, not `codegen.no_binding`.
  *
  * Against the generator that refused, both tests fail: the first as `codegen.strategy_unsupported`
  * (`Event 'onClick' has no handler, and 'onClick' has no default`), the second as
@@ -132,8 +132,7 @@ class CodegenEventParityTest {
             """.trimIndent(),
             homeScreenOf(result),
         )
-        // The drop leaves no trace beside the emitted call: no spelling of the event, and none
-        // of the handler's step or the receiver the step would have asked for if it ran.
+
         val screen = homeScreenOf(result)
         assertTrue(!screen.contains("onValueChange"), screen)
         assertTrue(!screen.contains("showSnackbar"), screen)
@@ -236,9 +235,9 @@ class CodegenEventParityTest {
         }
 
     /**
-     * `ButtonSpec`'s binding: the press bound as the call's first argument, the label a trailing
-     * lambda. `lambdaParams` mirrors what the real spec does for a handler with arguments.
-     */
+ * `ButtonSpec`'s binding: the press bound as the call's first argument, the label a trailing
+ * lambda. `lambdaParams` mirrors what the real spec does for a handler with arguments.
+ */
     private fun buttonStub(lambdaParams: List<String> = emptyList()): ComponentSpec =
         componentSpec(buttonType, 1) {
             metadata("Button", Category.Basic)
@@ -251,9 +250,9 @@ class CodegenEventParityTest {
         }
 
     /**
-     * `TextFieldSpec`'s binding: the edit declared on the spec and received by no parameter,
-     * which is the shape the corpus rule filters and the batch refuses on today.
-     */
+ * `TextFieldSpec`'s binding: the edit declared on the spec and received by no parameter,
+ * which is the shape the corpus rule filters and the batch refuses on today.
+ */
     private fun textFieldStub(): ComponentSpec {
         val value = prop<String>("value", TypeRef.Str, required = true)
         return componentSpec(textFieldType, 1) {

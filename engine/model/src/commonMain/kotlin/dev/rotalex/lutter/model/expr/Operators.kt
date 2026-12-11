@@ -6,8 +6,8 @@ import kotlinx.serialization.Serializable
 /**
  * The two operators that take one operand, and the only two.
  *
- * PLAN §10.1 declares `public enum class UnaryOp { Not, Neg }` and §10.2's included list
- * names exactly what they are: `&& || !` and unary minus. Two entries, both persisted, both
+ * declares `public enum class UnaryOp { Not, Neg }` and included list
+ * names exactly what they are: `&& ||!` and unary minus. Two entries, both persisted, both
  * spelled.
  *
  * ### Why an enum and not a symbol
@@ -15,7 +15,7 @@ import kotlinx.serialization.Serializable
  * A document could have said `{"op":"!"}`. The wire form is `"not"` instead, for the same
  * reason [Value] and [TypeRef] use words rather than a spelling of themselves: a keyword is
  * unambiguous in any reader, survives a document being read by a person, and does not change
- * if §10.8's textual syntax later decides to print `!` as something else. §10.8 says the AST
+ * if textual syntax later decides to print `!` as something else. says the AST
  * is the source of truth and text is a view; the wire form is closer to the text than the
  * view is, and this is the layer where that difference is cheapest to keep.
  *
@@ -59,7 +59,7 @@ public enum class UnaryOp {
 /**
  * The eleven binary operators, and the two that are deliberately missing.
  *
- * PLAN §10.1 writes the list with a trailing comment: `// no Div/Mod in MVP (D10)`. That
+ * writes the list with a trailing comment: `// no Div/Mod in MVP (D10)`. That
  * comment is the specification, and it is a decision rather than an omission — so it gets its
  * own section below, because a reader who finds this file without that context is exactly the
  * reader who "fixes" it.
@@ -72,41 +72,41 @@ public enum class UnaryOp {
  * `/` and `%` on integers do not mean the same thing everywhere, and the two things this
  * engine runs are not the same thing. The interpreter and the generated Kotlin must produce
  * identical results for identical documents — that is the whole point of ADR-008's "closed
- * AST and operator set" and of the expression corpus of §10.7, which evaluates every case
+ * AST and operator set" and of the expression corpus of, which evaluates every case
  * twice and compares. An integer division is where that comparison breaks first:
  *
- *  * **Division by zero is an exception in Kotlin** and a choice a document author has to
- *    make. `a / 0` throws in generated code, and an interpreter that has to not throw has to
- *    answer *something* — and whatever it answers is a value the generated code cannot
- *    produce.
- *  * **Overflow behaviour is a second-order version of the same problem.** Kotlin's `/` on
- *    `Int.MIN_VALUE / -1` overflows, and that is consistent on both sides; the trap is that
- *    making the interpreter match it requires the interpreter to *also* overflow, and the
- *    cheapest-looking implementation returns `Null` instead, which is now a divergence that
- *    only shows up in production.
- *  * **Floating-point division is a third.** `Double` division agrees across the JVM and
- *    Wasm, which is what makes it tempting to add `Div` "for doubles only" — and then the
- *    operator set has a rule about operand types that has to be enforced in the analyzer, in
- *    the interpreter and in codegen, instead of a property the type system gives for free.
+ * * **Division by zero is an exception in Kotlin** and a choice a document author has to
+ * make. `a / 0` throws in generated code, and an interpreter that has to not throw has to
+ * answer *something* — and whatever it answers is a value the generated code cannot
+ * produce.
+ * * **Overflow behaviour is a second-order version of the same problem.** Kotlin's `/` on
+ * `Int.MIN_VALUE / -1` overflows, and that is consistent on both sides; the trap is that
+ * making the interpreter match it requires the interpreter to *also* overflow, and the
+ * cheapest-looking implementation returns `Null` instead, which is now a divergence that
+ * only shows up in production.
+ * * **Floating-point division is a third.** `Double` division agrees across the JVM and
+ * Wasm, which is what makes it tempting to add `Div` "for doubles only" — and then the
+ * operator set has a rule about operand types that has to be enforced in the analyzer, in
+ * the interpreter and in codegen, instead of a property the type system gives for free.
  *
- * D10 in PLAN's own decision table reads *"Integer division / overflow semantic parity"* and
- * its resolution is *"`/` and `%` are **not** in MVP operators"*, pointing at §10.6's hazard
+ * D10 in own decision table reads *"Integer division / overflow semantic parity"* and
+ * its resolution is *"`/` and `%` are **not** in MVP operators"*, pointing at hazard
  * table, whose row is *"`Int` division/modulo by zero — `/`, `%` not offered in MVP (D10)"*.
- * §10.2 lists `/` and `%` under **Excluded (postponed)** alongside lambdas and regexes.
+ * lists `/` and `%` under **Excluded (postponed)** alongside lambdas and regexes.
  * Three sections say the same thing, which is the level of repetition a decision this
  * consequential deserves.
  *
  * **So: if you are here to add `Div` because an arithmetic expression obviously needs it,
  * read the above first.** The correct answer is `core.coalesce`, an explicit
  * `If`, or a `FunctionRegistry` entry in `:engine:builtins` whose implementation is *total*
- * — §10.6 requires every function to be total, and a total function is one that has already
+ * — requires every function to be total, and a total function is one that has already
  * made the division-by-zero decision somewhere a document cannot see. That is the extension
- * point the design has for this, and the corpus of §10.7 is where a new operator has to prove
+ * point the design has for this, and the corpus of is where a new operator has to prove
  * itself against both backends before it is allowed to exist at all.
  *
  * ### `And` and `Or` short-circuit, and that is a promise about both backends
  *
- * §10.6 lists evaluation order and laziness as a hazard *policy*, not an accident: `&&`,
+ * lists evaluation order and laziness as a hazard *policy*, not an accident: `&&`,
  * `||` and `if` are short-circuit in the interpreter and in the generated Kotlin. Nothing in
  * this enum enforces that — [Expr.Binary] takes two sub-expressions and does not require
  * anything of the right-hand one — so the two evaluators have to agree by construction, and
@@ -119,7 +119,7 @@ public enum class UnaryOp {
  * spellings are lower case and unabbreviated where the abbreviation is unambiguous (`add`,
  * `and`), and the two operators that genuinely have no word — `Eq` and `Neq` — are named
  * after the operation rather than after a character. `Le` and `Ge` follow `Lt` and `Gt`,
- * which is PLAN's own ordering in §10.1 and is read most naturally as "less, less-or-equal".
+ * which is own ordering in and is read most naturally as "less, less-or-equal".
  *
  * ### The class is `@Serializable`, and that is not decoration
  *
@@ -135,17 +135,17 @@ public enum class UnaryOp {
 public enum class BinaryOp {
 
     /**
-     * Addition, `+`.
-     *
-     * One operator, not two: §10.2 lists `+ - *` and names no separate string-concatenation
-     * operator, so whatever `+` means over `Str` is a single question rather than two.
-     *
-     * What it *does* mean over a `Str` is not decided here, and this comment is the honest
-     * boundary: the model holds trees, not types, and §10.4's checker is what has to say
-     * whether `+` accepts two strings, one string and a number, or neither. The only
-     * concatenation §10.5 pins down is [Expr.Template]'s, and it pins it to canonical
-     * `toDisplayString` rather than to this operator.
-     */
+ * Addition, `+`.
+ *
+ * One operator, not two: lists `+ - *` and names no separate string-concatenation
+ * operator, so whatever `+` means over `Str` is a single question rather than two.
+ *
+ * What it *does* mean over a `Str` is not decided here, and this comment is the honest
+ * boundary: the model holds trees, not types, and checker is what has to say
+ * whether `+` accepts two strings, one string and a number, or neither. The only
+ * concatenation pins down is [Expr.Template]'s, and it pins it to canonical
+ * `toDisplayString` rather than to this operator.
+ */
     @SerialName("add")
     Add,
 
@@ -158,12 +158,12 @@ public enum class BinaryOp {
     Mul,
 
     /**
-     * Equality, `==`.
-     *
-     * §10.6 permits `==` on floats and rules that NaN cannot be a literal, so `NaN` reaches a
-     * document only through arithmetic and then follows Kotlin — which is the honest answer,
-     * since both backends are Kotlin.
-     */
+ * Equality, `==`.
+ *
+ * permits `==` on floats and rules that NaN cannot be a literal, so `NaN` reaches a
+ * document only through arithmetic and then follows Kotlin — which is the honest answer,
+ * since both backends are Kotlin.
+ */
     @SerialName("eq")
     Eq,
 
@@ -172,12 +172,12 @@ public enum class BinaryOp {
     Neq,
 
     /**
-     * Less than, `<`.
-     *
-     * §10.6 rules that string comparison is limited to `==`/`!=` and the `str.*` functions, so
-     * `<` on strings is a diagnostic rather than a locale-dependent answer. The model does not
-     * refuse to build the tree: the tree is a shape and the rule is about types.
-     */
+ * Less than, `<`.
+ *
+ * rules that string comparison is limited to `==`/`!=` and the `str.*` functions, so
+ * `<` on strings is a diagnostic rather than a locale-dependent answer. The model does not
+ * refuse to build the tree: the tree is a shape and the rule is about types.
+ */
     @SerialName("lt")
     Lt,
 

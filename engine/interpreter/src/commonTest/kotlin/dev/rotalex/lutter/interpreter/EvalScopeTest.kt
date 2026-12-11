@@ -73,9 +73,9 @@ class EvalScopeTest {
     }
 
     /**
-     * The one item read no frame resolves against. It is this refusal, not a scope bug:
-     * pass 5 resolves an item only where an iterating slot's children read through one.
-     */
+ * The one item read no frame resolves against. It is this refusal, not a scope bug:
+ * pass 5 resolves an item only where an iterating slot's children read through one.
+ */
     @Test
     fun `an item ref refuses outside any frame`() {
         val scope: EvalScope = MapEvalScope(MapStateStore())

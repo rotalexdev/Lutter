@@ -8,7 +8,7 @@ import dev.rotalex.lutter.model.value.Value
 /**
  * One `doc.*` instance's params, bound over the scope the instance was written in.
  *
- * §5.5 makes a declaration's params its whole input surface, so this answers every
+ * makes a declaration's params its whole input surface, so this answers every
  * `RefTarget.Param` itself and delegates the rest: a body that reads state resolves through the
  * screen's stores, which is where pass 5 typed it, because the owner-last scope a component body
  * gets already contains the app's state and the component's own.

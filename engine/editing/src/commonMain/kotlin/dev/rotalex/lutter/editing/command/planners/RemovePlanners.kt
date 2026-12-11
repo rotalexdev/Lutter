@@ -22,7 +22,7 @@ import dev.rotalex.lutter.schema.registry.Registry
  *
  * ### Why a root cannot be removed
  *
- * §6.2 gives every node exactly one parent, and a page's root has none — it is pointed at by
+ * gives every node exactly one parent, and a page's root has none — it is pointed at by
  * `Page.root`. Removing it would leave the page naming a node the table does not hold, and
  * the failure arrives later as `NodeTable.require`'s `IllegalStateException` from whatever
  * walks the page next. So it is refused here, where the editor can say *why* in one sentence.
@@ -68,10 +68,7 @@ internal fun planRemoveNode(
             PatchOp.RemoveSubtree(
                 root = command.id,
                 captured = RemovedSubtree(from.parentId, from.slot, from.index, rows),
-                // `DocumentIndex.parentOf` found the node *in this slot*, so the list holds it
-                // and the key was there. Removing the last child of a slot keeps the key rather
-                // than pruning it, and that is the difference between this command and the
-                // inverse of an insertion that created the key in the first place.
+
                 slotExisted = true,
             ),
         ),

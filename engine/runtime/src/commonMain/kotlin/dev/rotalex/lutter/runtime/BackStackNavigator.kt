@@ -18,9 +18,6 @@ import dev.rotalex.lutter.model.value.Value
  */
 public class BackStackNavigator(start: PageId) : Navigator {
 
-    // A whole immutable list per change rather than a snapshot list of entries: a push and a
-    // pop are the same act here, and a reader that read `current` keeps the destination it was
-    // given even after the stack moves on.
     private val stack: MutableState<List<Destination>> =
         mutableStateOf(listOf(Destination(start, emptyMap())))
 
@@ -29,8 +26,7 @@ public class BackStackNavigator(start: PageId) : Navigator {
 
     /** Opens [page] on top of the stack, so a later [back] returns to where this came from. */
     override fun navigate(page: PageId, args: Map<ParamName, Value>) {
-        // Copied because a caller that reuses or mutates the map it passed must not be able to
-        // change a destination the stack already holds.
+
         stack.value = stack.value + Destination(page, args.toMap())
     }
 

@@ -12,7 +12,7 @@ import kotlin.jvm.JvmInline
  * The distinction is between the *shape* of a finding and the *vocabulary* of one. A code is
  * a value every producer of a finding has to supply, so the type belongs where producers can
  * reach it — and `:engine:editing` is a producer, since a refused command is a finding.
- * The catalog is `DiagnosticCodes`, it is a list of §17.3's rows, and it lives in
+ * The catalog is `DiagnosticCodes`, it is a list of rows, and it lives in
  * `:engine:analysis` beside the passes that raise them.
  *
  * That split is also what lets two vocabularies coexist without either one borrowing the

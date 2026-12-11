@@ -9,15 +9,15 @@ import dev.rotalex.lutter.schema.component.componentSpec
 import dev.rotalex.lutter.schema.component.prop
 
 /**
- * `core.SlotOutlet`: where a declaration's body draws the content an instance filled in (§5.5).
+ * `core.SlotOutlet`: where a declaration's body draws the content an instance filled in.
  *
- * The one builtin that only makes sense inside a document component, and the reason §33.2 put
+ * The one builtin that only makes sense inside a document component, and the reason put
  * `SlotOutlet` in the plan's vocabulary without a spec of its own until now: a body that
  * composes its slot lambdas has to name them somewhere, and a node is the only thing the
  * document already has a way to express.
  *
  * Intrinsic rather than a Compose call because there is no Compose function for it — the runtime
- * draws the open instance's children and the generator writes `content()`, and neither is a call
+ * draws the open instance's children and the generator writes `content`, and neither is a call
  * into a library. It declares no slots and no events, which is what keeps [dev.rotalex.lutter.
  * codegen.CodegenCoverage] from refusing an intrinsic spec it has nothing to emit.
  */

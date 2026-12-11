@@ -16,7 +16,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 
-/** The §31.2 modifier set: each spec's shape, the enum types they name, and the wiring. */
+/** The modifier set: each spec's shape, the enum types they name, and the wiring. */
 class BuiltinModifierSpecsTest {
 
     private val specs = LayoutModifiers.all + DecorationModifiers.all + InteractionModifiers.all
@@ -57,9 +57,7 @@ class BuiltinModifierSpecsTest {
 
     @Test
     fun `the argument-free modifiers carry no params and no cases`() {
-        // The three holders share no supertype, so a `listOf` of the objects infers `Any` and
-        // every `.spec` on it stops resolving. Collect the specs instead. `clickable` is
-        // argument-free too but has its own case, so it is pinned on its own test below.
+
         val bare: List<ModifierSpec> = listOf(
             FillMaxSizeModifier.spec,
             FillMaxWidthModifier.spec,
@@ -77,11 +75,11 @@ class BuiltinModifierSpecsTest {
     }
 
     /**
-     * `clickable` is argument-free but not case-free: the long overload the compiler resolves a
-     * call to requires `interactionSource`, `indication` and `onClick`, and a document names
-     * none of them. The case's pattern spells the propertyless call with its trailing lambda,
-     * which is exactly the call the runtime's `ClickableApplier` writes off the chain.
-     */
+ * `clickable` is argument-free but not case-free: the long overload the compiler resolves a
+ * call to requires `interactionSource`, `indication` and `onClick`, and a document names
+ * none of them. The case's pattern spells the propertyless call with its trailing lambda,
+ * which is exactly the call the runtime's `ClickableApplier` writes off the chain.
+ */
     @Test
     fun `clickable emits the propertyless call with its trailing lambda`() {
         assertEquals(emptyList(), ClickableModifier.spec.params)
@@ -89,8 +87,7 @@ class BuiltinModifierSpecsTest {
         val cases = ClickableModifier.spec.emit.cases
         assertEquals(1, cases.size)
         assertEquals(emptySet(), cases.single().whenPresent)
-        // The braces are doubled on the pattern: a single one names a fill key to fillPattern,
-        // so the trailing lambda's pair is spelled escaped and emits the literal `{ }`.
+
         assertEquals("clickable {{ }}", cases.single().pattern)
         assertEquals(
             KotlinSymbol("androidx.compose.foundation", "clickable"),

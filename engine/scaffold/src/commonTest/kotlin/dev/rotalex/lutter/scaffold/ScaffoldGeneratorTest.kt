@@ -19,7 +19,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * §32 Phase 14's shape, and the two properties the phase asks a test to hold: a golden of the
+ * shape, and the two properties the phase asks a test to hold: a golden of the
  * scaffolded project, and regeneration that is byte-stable.
  *
  * The paths are asserted individually and not as a count: a scaffold's failure mode is a file
@@ -44,10 +44,10 @@ class ScaffoldGeneratorTest {
         ScaffoldGenerator.generate(spec, codegen).files.single { it.path == path }.content
 
     /**
-     * D28: per-platform app modules, `shared/` kept because the generated project *is* a
-     * generated app, and `composeApp/` gone because AGP 9 refuses `com.android.application`
-     * beside `kotlin.multiplatform` in one module.
-     */
+ * D28: per-platform app modules, `shared/` kept because the generated project *is* a
+ * generated app, and `composeApp/` gone because AGP 9 refuses `com.android.application`
+ * beside `kotlin.multiplatform` in one module.
+ */
     @Test
     fun `the project has the shape D28 decided`() {
         val paths = generated()
@@ -80,7 +80,7 @@ class ScaffoldGeneratorTest {
         )
     }
 
-    /** §33: scaffolding is separate from UI codegen, and the two meet in `shared/`. */
+    /**: scaffolding is separate from UI codegen, and the two meet in `shared/`. */
     @Test
     fun `generated ui lands in the shared module`() {
         val paths = generated()
@@ -101,12 +101,12 @@ class ScaffoldGeneratorTest {
     }
 
     /**
-     * §15's default pair needs no library, so the catalog has no `[libraries]` table at all.
-     *
-     * Not cosmetic: an empty table would rewrite every scaffold golden for a feature that
-     * states nothing about the default project, and "the default app depends on nothing" is
-     * exactly what the absent table says.
-     */
+ * default pair needs no library, so the catalog has no `[libraries]` table at all.
+ *
+ * Not cosmetic: an empty table would rewrite every scaffold golden for a feature that
+ * states nothing about the default project, and "the default app depends on nothing" is
+ * exactly what the absent table says.
+ */
     @Test
     fun `the default strategies add no dependency`() {
         val catalog = content("gradle/libs.versions.toml")
@@ -119,13 +119,13 @@ class ScaffoldGeneratorTest {
     }
 
     /**
-     * A generated `Navigation3` app calls `NavDisplay`, so the project has to resolve
-     * `navigation3-ui` — the pairing this feature exists to make automatic.
-     *
-     * The version asserted is the one `ScaffoldVersions` carries, which the build generated from
-     * the catalogs it resolved against: a test that spelled `1.2.0` would pass on a machine
-     * whose catalog said something else.
-     */
+ * A generated `Navigation3` app calls `NavDisplay`, so the project has to resolve
+ * `navigation3-ui` — the pairing this feature exists to make automatic.
+ *
+ * The version asserted is the one `ScaffoldVersions` carries, which the build generated from
+ * the catalogs it resolved against: a test that spelled `1.2.0` would pass on a machine
+ * whose catalog said something else.
+ */
     @Test
     fun `a navigation3 project depends on navigation3-ui`() {
         val navigation3 = spec.copy(navigation = Navigation3("com.example.sample"))
@@ -149,12 +149,12 @@ class ScaffoldGeneratorTest {
     }
 
     /**
-     * A `Koin` project resolves the container and the composable lookup, both at one version.
-     *
-     * Two entries because the generated source imports both: `module` and `koinConfiguration` from
-     * `koin-core`, `KoinApplication` and `koinViewModel()` from `koin-compose-viewmodel`. One key,
-     * so the project cannot end up with two containers of different vintages.
-     */
+ * A `Koin` project resolves the container and the composable lookup, both at one version.
+ *
+ * Two entries because the generated source imports both: `module` and `koinConfiguration` from
+ * `koin-core`, `KoinApplication` and `koinViewModel` from `koin-compose-viewmodel`. One key,
+ * so the project cannot end up with two containers of different vintages.
+ */
     @Test
     fun `a koin project depends on the container and its compose lookup`() {
         val koin = spec.copy(state = ViewModelState, injection = Koin)
@@ -180,12 +180,12 @@ class ScaffoldGeneratorTest {
     }
 
     /**
-     * A `Metro` project declares the container, the compose lookup and the compiler plugin.
-     *
-     * The plugin is the whole difference between Metro and Koin: the generated graph is an
-     * interface `dev.zacsweers.metro` implements, so a project with the runtime on its classpath
-     * and no plugin does not compile.
-     */
+ * A `Metro` project declares the container, the compose lookup and the compiler plugin.
+ *
+ * The plugin is the whole difference between Metro and Koin: the generated graph is an
+ * interface `dev.zacsweers.metro` implements, so a project with the runtime on its classpath
+ * and no plugin does not compile.
+ */
     @Test
     fun `a metro project depends on the runtime and applies its compiler plugin`() {
         val metro = spec.copy(state = ViewModelState, injection = Metro)
@@ -221,10 +221,10 @@ class ScaffoldGeneratorTest {
     }
 
     /**
-     * A container the project cannot host is refused before a file exists, and the refusal is a
-     * fact about the container: Hilt's compiler runs in an Android compilation, and this scaffold
-     * writes every generated file into `shared/src/commonMain`.
-     */
+ * A container the project cannot host is refused before a file exists, and the refusal is a
+ * fact about the container: Hilt's compiler runs in an Android compilation, and this scaffold
+ * writes every generated file into `shared/src/commonMain`.
+ */
     @Test
     fun `a container the project cannot host is refused by name`() {
         val hilt = spec.copy(state = ViewModelState, injection = Hilt)
@@ -234,12 +234,11 @@ class ScaffoldGeneratorTest {
         }
 
         assertEquals(Hilt.scaffoldRefusal, refusal.message)
-        // The default container is unaffected, so the refusal is a fact about one strategy rather
-        // than a check that every scaffold now pays for and every caller has to satisfy.
+
         ScaffoldGenerator.generate(spec.copy(state = ViewModelState))
     }
 
-    /** The `viewModel()` a `ViewModelState` app calls comes from `lifecycle-viewmodel-compose`. */
+    /** The `viewModel` a `ViewModelState` app calls comes from `lifecycle-viewmodel-compose`. */
     @Test
     fun `a viewmodel project depends on lifecycle-viewmodel-compose`() {
         val viewModel = spec.copy(state = ViewModelState)
@@ -259,9 +258,9 @@ class ScaffoldGeneratorTest {
     }
 
     /**
-     * Both strategies at once, and each library exactly once: the set is a union, and a
-     * dependency emitted twice is a catalog Gradle refuses to build.
-     */
+ * Both strategies at once, and each library exactly once: the set is a union, and a
+ * dependency emitted twice is a catalog Gradle refuses to build.
+ */
     @Test
     fun `the two strategies contribute their libraries without duplication`() {
         val both = spec.copy(
@@ -281,7 +280,7 @@ class ScaffoldGeneratorTest {
         )
     }
 
-    /** §32: "regeneration is byte-stable" — same input, same bytes, no timestamps, no ordering luck. */
+    /**: "regeneration is byte-stable" — same input, same bytes, no timestamps, no ordering luck. */
     @Test
     fun `emitting twice is byte-identical`() {
         val first = ScaffoldGenerator.generate(spec, codegen)
@@ -292,9 +291,9 @@ class ScaffoldGeneratorTest {
     }
 
     /**
-     * The whole tree, committed. `render` is the marker format every golden in this repo
-     * already uses, so a reviewer reads one dialect.
-     */
+ * The whole tree, committed. `render` is the marker format every golden in this repo
+ * already uses, so a reviewer reads one dialect.
+ */
     @Test
     fun `the scaffolded shape matches its golden`() {
         Golden.assertEquals(

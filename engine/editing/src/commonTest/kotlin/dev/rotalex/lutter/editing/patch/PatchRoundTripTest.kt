@@ -43,7 +43,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The table form of PLAN §26.2's property.
+ * The table form of property.
  *
  * The property, verbatim: *for any valid document `d` and patch `p` produced by a command,
  * applying `p`'s inverse to the result of applying `p` to `d` gives `d` back.* Plus the second
@@ -54,7 +54,7 @@ import kotlin.test.assertTrue
  * **No property-testing library is wired into this repository.** `gradle/libs.versions.toml`
  * carries JUnit and `kotlinx-collections-immutable` and nothing else, `settings.gradle.kts`
  * takes every other coordinate from the org-wide `rootLibs` catalog, and no module's build
- * file mentions kotest, jqwik or quickcheck. PLAN §32's testing row for this module says
+ * file mentions kotest, jqwik or quickcheck. testing row for this module says
  * "patch/inverse property tests" without naming a library, and adding one would be a
  * dependency the whole build would carry for eight cases that can be written out in full.
  *
@@ -84,10 +84,6 @@ import kotlin.test.assertTrue
  */
 class PatchRoundTripTest {
 
-    // -----------------------------------------------------------------------------------
-    // The table
-    // -----------------------------------------------------------------------------------
-
     @Test
     fun `every op applies forwards and its inverse applies backwards`() {
         for (case in CASES) {
@@ -96,11 +92,6 @@ class PatchRoundTripTest {
             val applied = PatchApplier.apply(patch, case.before)
             val restored = PatchApplier.apply(patch.inverse(), applied)
 
-            // The tree is asserted before the document, and both are asserted. `NodeTable`
-            // prints as `NodeTable(size=5)`, so a difference in the table reaches the message
-            // as nothing at all — two rounds of this table were spent reading two documents
-            // that printed identically. [treeOf] names the node instead, and the whole-document
-            // assertion is kept because it is the property and the tree is only part of it.
             assertEquals(treeOf(case.after), treeOf(applied), "forward, ${case.name}: node tree")
             assertEquals(case.after, applied, "forward, ${case.name}: whole document")
             assertEquals(treeOf(case.before), treeOf(restored), "inverse, ${case.name}: node tree")
@@ -109,25 +100,25 @@ class PatchRoundTripTest {
     }
 
     /**
-     * The table is only worth what it covers, and a row that was forgotten leaves no trace.
-     *
-     * Eleven distinct op classes is the whole of the set — §26.2's eight, plus D30's `PutNodes`,
-     * D31's `SetTheme` and §19.3's `SetComponentVersion` — so anything less than eleven means an
-     * op nobody round-tripped and the test above passed anyway.
-     *
-     * **This count is a floor, not a ceiling, and it did not catch the twelfth op on its own.**
-     * `SetComponentVersion` was added to [PatchOp] with no row here, and this test kept passing:
-     * `covered.size` was still ten, because the table was still covering ten ops — the same ten.
-     * A count answers "is the table as big as the set", never "does the table hold the set", and
-     * those are different questions whenever the new op is one the table has not heard of. The
-     * rows below are the real coverage; this number is the thing that notices when one is
-     * dropped again.
-     *
-     * Counting classes and not ops is deliberate: [PatchOp.PutRecord] is one class with eight
-     * payloads, and a table could satisfy a count of eleven while every one of its eight
-     * references went untested. The rows for the two list containers and for the selection are
-     * therefore checked by name as well — see the next test.
-     */
+ * The table is only worth what it covers, and a row that was forgotten leaves no trace.
+ *
+ * Eleven distinct op classes is the whole of the set — eight, plus D30's `PutNodes`,
+ * D31's `SetTheme` and `SetComponentVersion` — so anything less than eleven means an
+ * op nobody round-tripped and the test above passed anyway.
+ *
+ * **This count is a floor, not a ceiling, and it did not catch the twelfth op on its own.**
+ * `SetComponentVersion` was added to [PatchOp] with no row here, and this test kept passing:
+ * `covered.size` was still ten, because the table was still covering ten ops — the same ten.
+ * A count answers "is the table as big as the set", never "does the table hold the set", and
+ * those are different questions whenever the new op is one the table has not heard of. The
+ * rows below are the real coverage; this number is the thing that notices when one is
+ * dropped again.
+ *
+ * Counting classes and not ops is deliberate: [PatchOp.PutRecord] is one class with eight
+ * payloads, and a table could satisfy a count of eleven while every one of its eight
+ * references went untested. The rows for the two list containers and for the selection are
+ * therefore checked by name as well — see the next test.
+ */
     @Test
     fun `the table names every op in the closed set`() {
         val covered = CASES.mapTo(mutableSetOf()) { it.op::class }
@@ -136,19 +127,19 @@ class PatchRoundTripTest {
     }
 
     /**
-     * Every `RecordRef` variant the table reaches, named rather than counted.
-     *
-     * [RecordRef] is sealed and `PatchApplier.applyPutRecord` switches on it, so a variant with
-     * no row here is a container this table has never written or removed — and the count above
-     * cannot see it, because every one of those ops is a `PutRecord` and they all share a class.
-     *
-     * The list is written out rather than derived from the hierarchy on purpose. A row is the
-     * only thing that proves a container round-trips, and a list derived from the hierarchy would
-     * grow by itself whenever `RecordRef` did — which is the opposite of what this test is for.
-     * [RecordRef.HostFunction] is the variant D31 added, and it is why the table needed more
-     * than the count to change: it is the second list container, so it is the second
-     * implementation of a position protocol.
-     */
+ * Every `RecordRef` variant the table reaches, named rather than counted.
+ *
+ * [RecordRef] is sealed and `PatchApplier.applyPutRecord` switches on it, so a variant with
+ * no row here is a container this table has never written or removed — and the count above
+ * cannot see it, because every one of those ops is a `PutRecord` and they all share a class.
+ *
+ * The list is written out rather than derived from the hierarchy on purpose. A row is the
+ * only thing that proves a container round-trips, and a list derived from the hierarchy would
+ * grow by itself whenever `RecordRef` did — which is the opposite of what this test is for.
+ * [RecordRef.HostFunction] is the variant D31 added, and it is why the table needed more
+ * than the count to change: it is the second list container, so it is the second
+ * implementation of a position protocol.
+ */
     @Test
     fun `the table writes every declaration container, including the two lists`() {
         val covered: Set<RecordRef> = CASES.mapNotNullTo(mutableSetOf<RecordRef>()) { case ->
@@ -171,23 +162,19 @@ class PatchRoundTripTest {
         )
     }
 
-    // -----------------------------------------------------------------------------------
-    // Ops that interact: the reason the op order is reversed
-    // -----------------------------------------------------------------------------------
-
     /**
-     * Insert, then remove, then move, on one tree — undone in reverse.
-     *
-     * Every position here is a position in the document *as the op before it left it*, and that
-     * is the only reason this works. `n_f` goes in at index 0, which pushes `n_a` from 0 to 1 —
-     * and the removal says 1, and is only correct because the insert ran first. Removing `n_a`
-     * then pushes `n_c` from 3 to 2, and the move says 2. Nothing recomputes anything, and
-     * nothing could: every index was fixed when its op was planned, against a document state
-     * that exists only as the result of the ops before it.
-     *
-     * The trace is asserted step by step because the end state alone cannot say *why* the
-     * removal says 1 or the move says 2, and those two numbers are the whole subject.
-     */
+ * Insert, then remove, then move, on one tree — undone in reverse.
+ *
+ * Every position here is a position in the document *as the op before it left it*, and that
+ * is the only reason this works. `n_f` goes in at index 0, which pushes `n_a` from 0 to 1 —
+ * and the removal says 1, and is only correct because the insert ran first. Removing `n_a`
+ * then pushes `n_c` from 3 to 2, and the move says 2. Nothing recomputes anything, and
+ * nothing could: every index was fixed when its op was planned, against a document state
+ * that exists only as the result of the ops before it.
+ *
+ * The trace is asserted step by step because the end state alone cannot say *why* the
+ * removal says 1 or the move says 2, and those two numbers are the whole subject.
+ */
     @Test
     fun `the ops interact on one tree and the inverse undoes them in reverse order`() {
         val before = document()
@@ -221,26 +208,26 @@ class PatchRoundTripTest {
     }
 
     /**
-     * Inverting each op is not enough — the list has to be reversed as well.
-     *
-     * The two lists below hold the same three ops and differ by nothing but their order. One is
-     * what [Patch.inverse] returns and it restores the document. The other is what a plausible
-     * implementation produces by inverting op by op and leaving the list alone, and the
-     * applier refuses its very first op: the insertion's inverse says `n_f` was at index 0 of
-     * `n_root`'s `children`, and index 0 now holds `n_c`, which the move put there.
-     *
-     * That refusal is the point of [PatchApplier]'s position checks. §5.6's normalized
-     * document is built so that a wrong-order result is *invisible* to every existence check in
-     * the engine — every row is still present and every slot still names real nodes — so the
-     * applier comparing the id it expects against the id it finds is the only place in the
-     * engine that can catch a patch applied to the wrong moment.
-     *
-     * The in-place list is written out by hand rather than derived from `patch.inverse().ops`,
-     * and that is deliberate. `inverse().ops` is *already* reversed, so reading both lists off
-     * the same call is how an earlier draft of this file came to assert that the correct order
-     * fails. The two lists here are the claim: they differ only by order, and only one of them
-     * applies.
-     */
+ * Inverting each op is not enough — the list has to be reversed as well.
+ *
+ * The two lists below hold the same three ops and differ by nothing but their order. One is
+ * what [Patch.inverse] returns and it restores the document. The other is what a plausible
+ * implementation produces by inverting op by op and leaving the list alone, and the
+ * applier refuses its very first op: the insertion's inverse says `n_f` was at index 0 of
+ * `n_root`'s `children`, and index 0 now holds `n_c`, which the move put there.
+ *
+ * That refusal is the point of [PatchApplier]'s position checks. normalized
+ * document is built so that a wrong-order result is *invisible* to every existence check in
+ * the engine — every row is still present and every slot still names real nodes — so the
+ * applier comparing the id it expects against the id it finds is the only place in the
+ * engine that can catch a patch applied to the wrong moment.
+ *
+ * The in-place list is written out by hand rather than derived from `patch.inverse.ops`,
+ * and that is deliberate. `inverse.ops` is *already* reversed, so reading both lists off
+ * the same call is how an earlier draft of this file came to assert that the correct order
+ * fails. The two lists here are the claim: they differ only by order, and only one of them
+ * applies.
+ */
     @Test
     fun `inverting each op without reversing the list is refused`() {
         val before = document()
@@ -283,11 +270,11 @@ class PatchRoundTripTest {
 
         assertEquals(
             listOf(
-                // The move swaps its two placements, and nothing else.
+
                 PatchOp.MoveNode(GAMMA, Placement(ROOT, CHILDREN, 0), Placement(ROOT, CHILDREN, 2)),
-                // The removal becomes an insertion of the captured subtree at the captured index.
+
                 PatchOp.InsertNodes(ROOT, CHILDREN, 1, listOf(alphaRow()), slotExisted = true),
-                // The insertion becomes a removal whose root is the subtree's first element.
+
                 PatchOp.RemoveSubtree(
                     FALCON,
                     RemovedSubtree(ROOT, CHILDREN, 0, listOf(falconRow())),
@@ -297,27 +284,21 @@ class PatchRoundTripTest {
             patch.inverse().ops,
         )
 
-        // Double inversion is identity, which is what a redo stack depends on and what makes
-        // the property above hold when undo and redo are the same code.
         assertEquals(patch, patch.inverse().inverse())
     }
 
-    // -----------------------------------------------------------------------------------
-    // touchedNodes
-    // -----------------------------------------------------------------------------------
-
     /**
-     * The set is the ids the ops name, in op order, and nothing else.
-     *
-     * Three claims, and each of them can be wrong in a way that matters. The **order** is
-     * asserted as a list as well as a set, because two equal patches must iterate in the same
-     * order on every target — that is §6.2's determinism reaching a collection whose equality
-     * ignores order. The **absence of the parents** is asserted too: `n_root`'s slot changed
-     * three times and `n_f` went into it, and the parent is still not in the set, because this
-     * is the set of nodes an op names and an op names a parent only when it is writing to it.
-     * And [PatchOp.PutRecord] contributes nothing, because it addresses a declaration and a
-     * declaration is not a `NodeId`.
-     */
+ * The set is the ids the ops name, in op order, and nothing else.
+ *
+ * Three claims, and each of them can be wrong in a way that matters. The **order** is
+ * asserted as a list as well as a set, because two equal patches must iterate in the same
+ * order on every target — that is determinism reaching a collection whose equality
+ * ignores order. The **absence of the parents** is asserted too: `n_root`'s slot changed
+ * three times and `n_f` went into it, and the parent is still not in the set, because this
+ * is the set of nodes an op names and an op names a parent only when it is writing to it.
+ * And [PatchOp.PutRecord] contributes nothing, because it addresses a declaration and a
+ * declaration is not a `NodeId`.
+ */
     @Test
     fun `touched nodes are the ids the ops name, in op order`() {
         val patch = Patch(
@@ -335,8 +316,6 @@ class PatchRoundTripTest {
         assertFalse(touched.contains(ROOT), "a parent whose slot changed is not a node an op names")
         assertFalse(touched.contains(BETA), "nor is one an op merely left alone")
 
-        // A subtree touches every row it carries, not only its root — the descendants are
-        // written into the table and are as new as the root is.
         assertEquals(
             setOf(DELTA, ECHO),
             Patch(listOf(PatchOp.InsertNodes(ROOT, CHILDREN, 0, listOf(deltaRow(), echoRow()), slotExisted = true)))
@@ -349,28 +328,16 @@ class PatchRoundTripTest {
             "a record op addresses a declaration, not a node",
         )
 
-        // The tenth op names no node at all, and the rule it follows is the one two lines
-        // above rather than a second convention: an op contributes the `NodeId`s it names, and
-        // this one names a field of the document. A sentinel id would put a value in this set
-        // that names nothing a document holds, and every consumer would then have to know which
-        // ids are real.
         assertTrue(
             Patch(listOf(PatchOp.SetTheme(BASE_THEME, DARK_THEME))).touchedNodes.isEmpty(),
             "the theme selection is a field of the document, not a node",
         )
 
-        // The twelfth op follows the same rule and for the same reason, and stating it here is
-        // what keeps "an op contributes the ids it names" a single rule rather than one rule per
-        // document-level field. It matters more for this one than for `SetTheme`: a §19.3
-        // upgrade patch is node ops *plus* these, so an editor asking "which nodes does this
-        // change reach?" must still get the right answer, and the answer is not "none".
         assertTrue(
             Patch(listOf(PatchOp.SetComponentVersion(TEXT_TYPE, old = 1, new = 2))).touchedNodes.isEmpty(),
             "a recorded contract version is a field of the document, not a node",
         )
 
-        // `PutNodes` names every row it writes, exactly as `InsertNodes` does, and a removal
-        // with no position still names its root.
         assertEquals(
             setOf(DELTA, ECHO),
             Patch(listOf(PatchOp.PutNodes(listOf(deltaRow(), echoRow())))).touchedNodes,
@@ -386,27 +353,23 @@ class PatchRoundTripTest {
         )
     }
 
-    // -----------------------------------------------------------------------------------
-    // The one canonicalisation, pinned rather than discovered
-    // -----------------------------------------------------------------------------------
-
     /**
-     * An insert is undone into the spelling the parent used, and which spelling that is belongs
-     * to the op rather than to the applier.
-     *
-     * Both halves of D33 in one test, because the two halves are what make it work: the same
-     * insertion into `n_c`'s `content` slot, planned against a document that spelled the key and
-     * one that did not, and each undo has to return the document it was planned against.
-     * `Node.slots` is a map with an empty-map default, every reader treats a missing key and an
-     * empty list identically, and no §17 pass reports a difference — so before this field the
-     * two cases could not both hold, and an applier that pruned every emptied slot lost the
-     * second one silently. A thousand generated documents found it at seed 7.
-     *
-     * **The third assertion is why the field is not a default.** The same op carrying the wrong
-     * answer comes back as a document that is not the one it was planned against, and the whole
-     * difference is one key of one row. Whoever plans the insertion is the only thing that met
-     * the document, so that is where the answer is read.
-     */
+ * An insert is undone into the spelling the parent used, and which spelling that is belongs
+ * to the op rather than to the applier.
+ *
+ * Both halves of D33 in one test, because the two halves are what make it work: the same
+ * insertion into `n_c`'s `content` slot, planned against a document that spelled the key and
+ * one that did not, and each undo has to return the document it was planned against.
+ * `Node.slots` is a map with an empty-map default, every reader treats a missing key and an
+ * empty list identically, and no pass reports a difference — so before this field the
+ * two cases could not both hold, and an applier that pruned every emptied slot lost the
+ * second one silently. A thousand generated documents found it at seed 7.
+ *
+ * **The third assertion is why the field is not a default.** The same op carrying the wrong
+ * answer comes back as a document that is not the one it was planned against, and the whole
+ * difference is one key of one row. Whoever plans the insertion is the only thing that met
+ * the document, so that is where the answer is read.
+ */
     @Test
     fun `an insert is undone into the spelling the parent used`() {
         val absent = document()
@@ -428,11 +391,6 @@ class PatchRoundTripTest {
             "the slot the document had spelled came back without it",
         )
 
-        // The same op against the other spelling, which is what a planner that guessed the flag
-        // produces. The two fixtures differ by one key of one row, so the wrong answer lands in
-        // the *other* document exactly — which is what makes this worth asserting rather than
-        // leaving out: nothing downstream of here can tell the two apart, so the wrong one would
-        // look like a successful undo.
         val mislabelled = PatchApplier.apply(intoSpelled.inverse(), PatchApplier.apply(intoSpelled, absent))
 
         assertEquals(
@@ -444,26 +402,26 @@ class PatchRoundTripTest {
     }
 
     /**
-     * A move's own limit, which the test above cannot reach because its subject is an insertion,
-     * and which **D33 did not close**.
-     *
-     * `PatchApplier` canonicalises insertions and removals and deliberately does **not**
-     * canonicalise a move — a move writes each slot key back rather than choosing between the
-     * two spellings, because choosing on one half and writing on the other is not an
-     * involution. That fixes a move into a slot the parent spells, which is what the two move
-     * rows above are about, and it cannot fix a move into a slot the parent **never had**.
-     *
-     * The missing field is the same one, and the reason it is still missing is a shape rather
-     * than an oversight: `InsertNodes` and `RemoveSubtree` each gained a `slotExisted` because
-     * each is *one* operation with *one* slot, while a move has two and they are each other's
-     * negation, so the field would have to be duplicated onto both halves of a record whose
-     * whole property is that its two placements swap. §4.6's row records the decision as it
-     * stands; nothing here claims the alternative was not available.
-     *
-     * **This asserts the limit, and the last assertion is what keeps it honest.** A test that
-     * documents a defect by passing is easy to leave behind after the defect is fixed, so if
-     * this ever holds the round trip fails and the message says what to do about it.
-     */
+ * A move's own limit, which the test above cannot reach because its subject is an insertion,
+ * and which **D33 did not close**.
+ *
+ * `PatchApplier` canonicalises insertions and removals and deliberately does **not**
+ * canonicalise a move — a move writes each slot key back rather than choosing between the
+ * two spellings, because choosing on one half and writing on the other is not an
+ * involution. That fixes a move into a slot the parent spells, which is what the two move
+ * rows above are about, and it cannot fix a move into a slot the parent **never had**.
+ *
+ * The missing field is the same one, and the reason it is still missing is a shape rather
+ * than an oversight: `InsertNodes` and `RemoveSubtree` each gained a `slotExisted` because
+ * each is *one* operation with *one* slot, while a move has two and they are each other's
+ * negation, so the field would have to be duplicated onto both halves of a record whose
+ * whole property is that its two placements swap. row records the decision as it
+ * stands; nothing here claims the alternative was not available.
+ *
+ * **This asserts the limit, and the last assertion is what keeps it honest.** A test that
+ * documents a defect by passing is easy to leave behind after the defect is fixed, so if
+ * this ever holds the round trip fails and the message says what to do about it.
+ */
     @Test
     fun `a move into a slot the parent never had is the one spelling a move cannot restore`() {
         val absent = document()
@@ -490,19 +448,15 @@ class PatchRoundTripTest {
         )
     }
 
-    // -----------------------------------------------------------------------------------
-    // Refusal: a patch built for another document
-    // -----------------------------------------------------------------------------------
-
     /**
-     * The guards, one at a time.
-     *
-     * These are not defensive programming. Each of them is a patch that was planned against a
-     * document this one is not, and applying it "successfully" would leave a document whose
-     * nodes are all still present and whose *order* is wrong — which §5.6's normalization makes
-     * invisible to every existence check in the engine. The order check is the interesting one:
-     * nothing is missing, so only the applier can catch it.
-     */
+ * The guards, one at a time.
+ *
+ * These are not defensive programming. Each of them is a patch that was planned against a
+ * document this one is not, and applying it "successfully" would leave a document whose
+ * nodes are all still present and whose *order* is wrong — which normalization makes
+ * invisible to every existence check in the engine. The order check is the interesting one:
+ * nothing is missing, so only the applier can catch it.
+ */
     @Test
     fun `an op that does not fit the document is refused`() {
         assertFailsWith<IllegalArgumentException> {
@@ -512,7 +466,6 @@ class PatchRoundTripTest {
             appliedTo(PatchOp.InsertNodes(ROOT, CHILDREN, 0, emptyList(), slotExisted = true))
         }
 
-        // The capture says `n_b` was at index 0. It is at index 1.
         assertFailsWith<IllegalArgumentException> {
             appliedTo(
                 PatchOp.RemoveSubtree(
@@ -523,28 +476,22 @@ class PatchRoundTripTest {
             )
         }
 
-        // The move says `n_c` is at index 0. It is at index 2.
         assertFailsWith<IllegalArgumentException> {
             appliedTo(PatchOp.MoveNode(GAMMA, Placement(ROOT, CHILDREN, 0), Placement(ROOT, CHILDREN, 1)))
         }
 
-        // A reference that names one declaration while carrying another.
         assertFailsWith<IllegalArgumentException> {
             appliedTo(PatchOp.PutRecord(RecordRef.Theme(DARK_THEME), null, Record.Theme(ThemeDecl(BASE_THEME, "Base"))))
         }
 
-        // A reference and a record of two different kinds.
         assertFailsWith<IllegalArgumentException> {
             appliedTo(PatchOp.PutRecord(RecordRef.Page(DETAIL), null, Record.Theme(ThemeDecl(BASE_THEME, "Base"))))
         }
 
-        // A removal naming a position that holds something else.
         assertFailsWith<IllegalArgumentException> {
             appliedTo(PatchOp.PutRecord(RecordRef.State(StateId("s_count"), 1), null, null))
         }
 
-        // The same three refusals on the second list container, which is a second implementation
-        // of the position protocol and would otherwise be the copy nobody ran.
         val withFunctions = document(hostFunctions = listOf(SUBMIT_DECL))
         assertFailsWith<IllegalArgumentException>(message = "a removal one past the end") {
             appliedTo(PatchOp.PutRecord(RecordRef.HostFunction(SUBMIT, 1), null, null), base = withFunctions)
@@ -568,45 +515,36 @@ class PatchRoundTripTest {
             appliedTo(PatchOp.PutRecord(RecordRef.HostFunction(SUBMIT, 0), null, Record.State(COUNT)))
         }
 
-        // A selection naming a theme the document does not declare is *not* one of these, and
-        // there is a test of its own below rather than an exception here.
-        // Writing a row the table already holds, twice over: `NodeTable.with` *replaces*, so
-        // neither of these would fail loudly on its own — the first would delete a live node
-        // and the second would silently drop a row the op claimed to carry.
         assertFailsWith<IllegalArgumentException>(message = "PutNodes replaces rather than refuses") {
             appliedTo(PatchOp.PutNodes(listOf(alphaRow())))
         }
         assertFailsWith<IllegalArgumentException>(message = "the same id twice in one op") {
             appliedTo(PatchOp.PutNodes(listOf(falconRow(), falconRow())))
         }
-        // An empty one cannot be built at all: its inverse is a removal whose root is the first
-        // row, and there is no first row.
+
         assertFailsWith<IllegalArgumentException>(message = "an empty PutNodes has no inverse") {
             appliedTo(PatchOp.PutNodes(emptyList()))
         }
 
-        // A node that is not in the table is `NodeTable.require`'s `IllegalStateException`,
-        // deliberately not this file's `IllegalArgumentException`: "no such node" is the
-        // table's own failure and rewriting it here would hide which of the two checks fired.
         assertFailsWith<IllegalStateException> {
             appliedTo(PatchOp.SetNodeName(NodeId("n_absent"), null, "x"))
         }
     }
 
     /**
-     * A selection naming a theme the document does not declare is applied, not refused.
-     *
-     * **The absence of a check, asserted**, because an absent check is the one thing this file
-     * cannot leave to a comment: every other op in the set is guarded by something, and a
-     * well-meaning "fix" that made this one refuse would look like tightening rather than like a
-     * change of meaning. It would break the ordinary case too — a document that adds a theme and
-     * selects it in one patch — and it would make whether the patch applied depend on the order
-     * the caller chose, which is the one property of a patch this file refuses to give up.
-     *
-     * §14.2 makes the resolution a total function of the id and `themes` together, and §17's
-     * passes are where "this pairing is nonsense" is reported. An applier that reported it would
-     * be a validator, and this object is not one.
-     */
+ * A selection naming a theme the document does not declare is applied, not refused.
+ *
+ * **The absence of a check, asserted**, because an absent check is the one thing this file
+ * cannot leave to a comment: every other op in the set is guarded by something, and a
+ * well-meaning "fix" that made this one refuse would look like tightening rather than like a
+ * change of meaning. It would break the ordinary case too — a document that adds a theme and
+ * selects it in one patch — and it would make whether the patch applied depend on the order
+ * the caller chose, which is the one property of a patch this file refuses to give up.
+ *
+ * makes the resolution a total function of the id and `themes` together, and
+ * passes are where "this pairing is nonsense" is reported. An applier that reported it would
+ * be a validator, and this object is not one.
+ */
     @Test
     fun `a selection naming an undeclared theme is applied rather than refused`() {
         val before = document(themes = mapOf(BASE_THEME to BASE_THEME_DECL), theme = BASE_THEME)
@@ -616,9 +554,6 @@ class PatchRoundTripTest {
         assertEquals(BASE_THEME, before.theme, "the fixture starts on the theme it declares")
         assertEquals(ThemeId("t_absent"), applied.theme, "the selection was not applied")
 
-        // And the inverse restores it, which is the reason `old` is on the op at all: an undo of
-        // "I picked a theme this document has not declared" has to put the old selection back
-        // rather than leave the document on the theme the user just rejected.
         assertEquals(
             PatchOp.SetTheme(ThemeId("t_absent"), BASE_THEME),
             Patch(listOf(op)).inverse().ops.single(),
@@ -628,12 +563,12 @@ class PatchRoundTripTest {
     }
 
     /**
-     * [op] applied to [base], for the refusal assertions above.
-     *
-     * The parameter is `base` rather than `document` because the default has to name the
-     * top-level `document()` fixture, and a parameter called `document` would shadow it — in its
-     * own default expression, of all places, where a reader cannot see which one resolved.
-     */
+ * [op] applied to [base], for the refusal assertions above.
+ *
+ * The parameter is `base` rather than `document` because the default has to name the
+ * top-level `document` fixture, and a parameter called `document` would shadow it — in its
+ * own default expression, of all places, where a reader cannot see which one resolved.
+ */
     private fun appliedTo(op: PatchOp, base: UiDocument = document()): UiDocument =
         PatchApplier.apply(Patch(listOf(op)), base)
 }
@@ -654,7 +589,7 @@ private class PatchCase(
 /**
  * The document's node table as `id(type) slot:[children]` lines, one per row, ascending by id.
  *
- * `NodeTable.toString()` is `NodeTable(size=5)` — the size and nothing else — so an assertion
+ * `NodeTable.toString` is `NodeTable(size=5)` — the size and nothing else — so an assertion
  * about a whole [UiDocument] reports a difference inside the table as two documents that print
  * identically. That is not a small annoyance: it is how a broken row here survived two rounds
  * of review, because the message carried no evidence at all.
@@ -664,7 +599,7 @@ private class PatchCase(
  * at all — and both of those are invisible in a reachable-only view.
  *
  * The order is the document's, not this function's: [dev.rotalex.lutter.model.doc.NodeTable.ids]
- * is ascending by id by contract (§18.2), and slots are sorted by name for the same reason, so
+ * is ascending by id by contract, and slots are sorted by name for the same reason, so
  * two runs on two targets produce the same string and a diff of two failures is readable.
  */
 private fun treeOf(document: UiDocument): String = buildString {
@@ -678,10 +613,6 @@ private fun treeOf(document: UiDocument): String = buildString {
         append(id.value).append('(').append(node.type.value).append(')').append(' ').append(slots).append('\n')
     }
 }
-
-// ---------------------------------------------------------------------------------------
-// Fixtures
-// ---------------------------------------------------------------------------------------
 
 private val ROOT = NodeId("n_root")
 private val ALPHA = NodeId("n_a")
@@ -714,7 +645,7 @@ private val TEXT_TYPE: ComponentType = ComponentType("m3.Text")
 private val COUNT = StateDecl(id = StateId("s_count"), name = "count", type = TypeRef.Str)
 private val USER_NAME = StateDecl(id = StateId("s_name"), name = "userName", type = TypeRef.Str)
 
-/** The same declaration, renamed. A rename is not an id change (§6.2), which is the point. */
+/** The same declaration, renamed. A rename is not an id change, which is the point. */
 private val DISPLAY_NAME = StateDecl(id = StateId("s_name"), name = "displayName", type = TypeRef.Str)
 
 private fun alphaRow(
@@ -753,10 +684,10 @@ private fun echoRow(): Node = Node(id = ECHO, type = ComponentType("m3.Text"))
 /**
  * `n_c` with a `content` slot that **exists and holds [children]** — empty by default.
  *
- * The point is the key, not the list. `gammaRow()` above is a row with no slots at all, and
+ * The point is the key, not the list. `gammaRow` above is a row with no slots at all, and
  * the difference between the two is the whole of what the two move rows are about: a document
  * may spell a slot it has never filled, and a move into it has to come back with that key
- * still spelled. §5.5 gives `Node.slots` an empty-map default rather than a map of empty
+ * still spelled. gives `Node.slots` an empty-map default rather than a map of empty
  * lists, so both spellings are legal documents and only one of them round-trips through a move.
  */
 private fun spelledEmptyContent(children: List<NodeId> = emptyList()): Node = Node(
@@ -768,7 +699,7 @@ private fun spelledEmptyContent(children: List<NodeId> = emptyList()): Node = No
 /**
  * `n_c` as a two-slot host whose slots differ in fullness: `children` holds two, `content` none.
  *
- * §6.2 gives every node one parent, so the row that uses this also takes `n_a` and `n_b` out of
+ * gives every node one parent, so the row that uses this also takes `n_a` and `n_b` out of
  * `n_root`'s own `children`. A host that claimed them as well would be a document with two
  * parents for one row, and a row here is not worth what that would cost.
  */
@@ -845,7 +776,7 @@ private fun document(
 
 private val BASE_THEME_DECL = ThemeDecl(BASE_THEME, "Base")
 
-/** A second theme, so "select one of two" is a choice and §14.2's single-theme rule is not. */
+/** A second theme, so "select one of two" is a choice and single-theme rule is not. */
 private val DARK_THEME_DECL = ThemeDecl(DARK_THEME, "Dark")
 
 private val CARD_COMPONENT = ComponentDeclId("c_card")
@@ -868,7 +799,7 @@ private val USER_DECL = DataModelDecl(id = USER, name = "User")
 private val ROLE = TypeId("t_role")
 private val ROLE_DECL = EnumTypeDecl(id = ROLE, name = "Role", entries = listOf(EnumEntryDecl("Admin")))
 
-/** §11.6's unit, as a table row would declare it: a name, no parameters, and a return. */
+/** unit, as a table row would declare it: a name, no parameters, and a return. */
 private val SUBMIT = "submit"
 private val SUBMIT_DECL = HostFunctionDecl(name = SUBMIT, params = emptyList(), returns = TypeRef.Str)
 
@@ -880,9 +811,7 @@ private val CASES: List<PatchCase> = listOf(
         after = document(rootChildren = listOf(FALCON, ALPHA, BETA, GAMMA), extra = listOf(falconRow())),
     ),
     PatchCase(
-        // D30's ninth op. No slot index, so there is nothing for `PatchApplier`'s position
-        // checks to be wrong about — and the row exists to prove the *inverse* round trips,
-        // since an unplaced removal is a form `RemoveSubtree` did not have before.
+
         name = "put rows in the table with no parent",
         before = document(),
         op = PatchOp.PutNodes(listOf(falconRow())),
@@ -898,22 +827,14 @@ private val CASES: List<PatchCase> = listOf(
         ),
     ),
     PatchCase(
-        // D33's two spellings, and this row and the next differ in exactly two things: the
-        // document's `n_c` and the flag. `gammaRow()` has no slots at all, so `content` has to be
-        // *created*, and the inverse has to take the key away again — `slotExisted = false`, which
-        // is what tells `PatchApplier` that an emptied key is one this op made up.
+
         name = "insert into a slot that does not exist yet",
         before = document(),
         op = PatchOp.InsertNodes(GAMMA, CONTENT, 0, listOf(falconRow()), slotExisted = false),
         after = document(gamma = spelledEmptyContent(listOf(FALCON)), extra = listOf(falconRow())),
     ),
     PatchCase(
-        // **The other half of the pair above, and the row D33's seed-7 finding belongs to.**
-        // `spelledEmptyContent()` is `n_c` with a `content` key and nothing in it, so the
-        // insertion lands in a slot that already existed and the inverse has to leave the key
-        // spelled. An applier that pruned every emptied slot answered these two rows identically
-        // and failed this one — and the failure is invisible in `treeOf`'s output and in
-        // `NodeTable.toString()` alike, which is why a generated document had to find it.
+
         name = "insert into a slot the parent already spelled empty",
         before = document(gamma = spelledEmptyContent()),
         op = PatchOp.InsertNodes(GAMMA, CONTENT, 0, listOf(falconRow()), slotExisted = true),
@@ -951,21 +872,7 @@ private val CASES: List<PatchCase> = listOf(
         after = document(rootChildren = listOf(BETA, GAMMA), betaContent = listOf(LEAF, ALPHA)),
     ),
     PatchCase(
-        // The row above and this one differ in exactly one fact, and that fact is the whole
-        // defect. **There, `n_b`'s `content` slot holds one child; here it holds none.**
-        //
-        // "The two slots differ in fullness" is true of *both* rows and it is not the
-        // property: three children against one is already a difference in fullness, and the row
-        // above's destination is never empty in either direction, so neither of its two
-        // detaches ever reaches the branch where a slot key could be dropped. Here the
-        // destination is spelled and empty, the node arrives into an empty list, and it is the
-        // *inverse's* detach that empties it again.
-        //
-        // The source is `n_root.children` at index 1 of 3 and keeps two children, so the
-        // forward detach is not the one under test either. Only the undo half can fail, which
-        // is what makes this a statement about undo and about nothing else — and why
-        // `PatchInversePropertyTest` failed on exactly this shape at seed 0, with the single
-        // differing row being `n_c`'s `content` key and nothing else in the document.
+
         name = "move into a slot the parent has and holds nothing in",
         before = document(gamma = spelledEmptyContent()),
         op = PatchOp.MoveNode(BETA, Placement(ROOT, CHILDREN, 1), Placement(GAMMA, CONTENT, 0)),
@@ -975,14 +882,7 @@ private val CASES: List<PatchCase> = listOf(
         ),
     ),
     PatchCase(
-        // The same mechanism one level in: the two placements name **one** parent and two
-        // different slots, so nothing about the parent relationship can be blamed for it.
-        //
-        // This is the case worth pinning separately because the two move rows above leave it
-        // alone for opposite reasons — the first is cross-parent and the second is cross-slot —
-        // and a future change to either half could reintroduce the defect in the shape no row
-        // covers. `children` holds two and `content` holds none, so `content` is the empty one
-        // in the same direction as the row above.
+
         name = "move between two slots of one parent, into the empty one",
         before = document(rootChildren = listOf(GAMMA), gamma = twoSlotHost()),
         op = PatchOp.MoveNode(ALPHA, Placement(GAMMA, CHILDREN, 0), Placement(GAMMA, CONTENT, 0)),
@@ -1082,23 +982,15 @@ private val CASES: List<PatchCase> = listOf(
         after = document(enums = mapOf(ROLE to ROLE_DECL)),
     ),
     PatchCase(
-        // D31's second list container. The row exists for the *position* rather than for the
-        // declaration: writing at index 0 over nothing is an append, and its inverse has to
-        // remove index 0 again rather than restore the list by appending.
+
         name = "declare a host function at the front of the list",
         before = document(),
         op = PatchOp.PutRecord(RecordRef.HostFunction(SUBMIT, 0), null, Record.HostFunction(SUBMIT_DECL)),
         after = document(hostFunctions = listOf(SUBMIT_DECL)),
     ),
-    // -----------------------------------------------------------------------------------
-    // D31's tenth op: the document's own pointer at one of its themes
-    // -----------------------------------------------------------------------------------
 
     PatchCase(
-        // §14.2's rule is a *selection*, so a null on either side is a value rather than an
-        // absence — which is the whole reason this op exists instead of a `PutRecord`. The two
-        // rows are separate rather than one row with both directions because an op with equal
-        // values on both sides is a no-op and would prove nothing.
+
         name = "select one of the document's themes",
         before = document(themes = mapOf(BASE_THEME to BASE_THEME_DECL, DARK_THEME to DARK_THEME_DECL)),
         op = PatchOp.SetTheme(null, DARK_THEME),
@@ -1113,34 +1005,16 @@ private val CASES: List<PatchCase> = listOf(
         op = PatchOp.SetTheme(BASE_THEME, null),
         after = document(themes = mapOf(BASE_THEME to BASE_THEME_DECL)),
     ),
-    // -----------------------------------------------------------------------------------
-    // §19.3's twelfth op: the document's own record of what it was written against
-    // -----------------------------------------------------------------------------------
 
     PatchCase(
-        // **The node tree and the declarations are identical on both sides, and that is what
-        // this row is for.** `SetTheme`'s two rows above are the other document-level ops and
-        // they are in the same position: the only thing separating their `before` from their
-        // `after` is one field of `UiDocument` that neither `treeOf` nor `NodeTable.toString()`
-        // prints. `treeOf` emits ids, types and slots; `NodeTable` emits a size. A difference
-        // confined to `meta` is invisible to both, so a failure here prints two identical trees
-        // and a whole-document diff pointing at a field no renderer mentions — the exact shape
-        // of failure this file's KDoc says cost two rounds of review, reached from a third
-        // direction.
-        //
-        // `assertEquals(case.after, applied)` on the whole document is what actually carries
-        // this row, and the `treeOf` assertions on either side are the part that proves the node
-        // table really was untouched rather than merely unreported.
+
         name = "record a component's contract version as advanced",
         before = document(componentVersions = mapOf(TEXT_TYPE to 1)),
         op = PatchOp.SetComponentVersion(TEXT_TYPE, old = 1, new = 2),
         after = document(componentVersions = mapOf(TEXT_TYPE to 2)),
     ),
     PatchCase(
-        // The other direction, and a separate row for the reason `SetTheme`'s two are: the
-        // `null` here is **the removal of a map entry**, not a version of zero, and the inverse
-        // of that removal has to put the entry back at v2 rather than appending it somewhere
-        // else. A row with both directions in one op would be a no-op and would prove nothing.
+
         name = "stop recording a component's contract version",
         before = document(componentVersions = mapOf(TEXT_TYPE to 2)),
         op = PatchOp.SetComponentVersion(TEXT_TYPE, old = 2, new = null),

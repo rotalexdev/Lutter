@@ -7,7 +7,7 @@ import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.PropertyKey
 
 /**
- * One finding: PLAN §17.2 field for field. Values, not wire — never serialized.
+ * One finding: field for field. Values, not wire — never serialized.
  *
  * [message] is rendered from [code] plus [args] in English; [args] carries the same
  * facts for tooling. [suggestions] stays empty until the editing layer owns fixes.
@@ -19,12 +19,12 @@ import dev.rotalex.lutter.model.ids.PropertyKey
  * a record that was always data — a code, a severity, a location, a message and the arguments
  * behind them — and nothing else.
  *
- * The move is forced by a contradiction the plan had rather than chosen. §25.2 has
- * `DocumentController.dispatch` return `Rejected(reasons: List<Diagnostic>)` and §33.6 files
+ * The move is forced by a contradiction the plan had rather than chosen. has
+ * `DocumentController.dispatch` return `Rejected(reasons: List<Diagnostic>)` and files
  * that controller in `:engine:editing`, whose allow-list is `:engine:model` and
  * `:engine:schema`. The module that owns the commands therefore could not name the thing its
  * own commands refuse with. Widening the allow-list to admit `:engine:analysis` would have
- * inverted §23.3's *"the editor composes the layers, the layers do not compose the editor"*;
+ * inverted *"the editor composes the layers, the layers do not compose the editor"*;
  * moving a data type down violates no boundary at all.
  *
  * ### What did *not* move, and why
@@ -51,7 +51,7 @@ public data class Diagnostic(
 )
 
 /**
- * Where a diagnostic points: PLAN §17.2's seven fields. Only the relevant ones are set.
+ * Where a diagnostic points: seven fields. Only the relevant ones are set.
  *
  * [path] disambiguates inside a node — slot plus index, or the app-level address.
  */
@@ -73,6 +73,6 @@ public data class DiagnosticLocation(
 )
 
 /**
- * A proposed fix, human-readable. The Patch arm PLAN sketches arrives with the editor.
+ * A proposed fix, human-readable. The Patch arm sketches arrives with the editor.
  */
 public data class Suggestion(public val label: String)

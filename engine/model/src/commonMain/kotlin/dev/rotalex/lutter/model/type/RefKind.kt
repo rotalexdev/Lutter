@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 /**
  * What a reference points at — the four things in a document a reference is allowed to name.
  *
- * PLAN §5.4 names the four in a comment on `Value.Ref`: *"page, component, resource,
+ * names the four in a comment on `Value.Ref`: *"page, component, resource,
  * dataModel"*. That comment is the whole specification, and the wire spelling of each entry
  * is taken from it verbatim, including the camel case of `dataModel`. A list of four words in
  * a comment is not much of a specification, which is exactly why every entry carries an
@@ -24,8 +24,7 @@ import kotlinx.serialization.Serializable
  *
  * ### Why the id is a bare `String`
  *
- * `Value.Ref` carries `id: String`, not a union of the four typed ids, and that is PLAN's
- * spelling rather than an oversight of mine. The kind decides which id type the target is —
+ * `Value.Ref` carries `id: String`, not a union of the four typed ids, and that is * spelling rather than an oversight of mine. The kind decides which id type the target is —
  * `PageId`, `ComponentDeclId`, `ResourceId`, `DataModelId` — and a document may legitimately
  * point at a page that this engine has never heard of, which is a `PageId` whether or not the
  * page exists. Narrowing the string to the typed id at decode time would mean guessing the

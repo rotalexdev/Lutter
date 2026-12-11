@@ -38,9 +38,7 @@ public object DialogSpec {
     /** The spec renderers, validation and codegen share. */
     public val spec: ComponentSpec = componentSpec(ComponentType("m3.Dialog"), version = 1) {
         metadata(displayName = "Dialog", category = Category.Layout)
-        // The binding below passes `modifierParam = null`, and the policy now says the same
-        // thing in the spec's own vocabulary: no modifier is accepted, so validation refuses
-        // one as `modifier.not_allowed` instead of codegen failing on a chain it cannot emit.
+
         modifiers(ModifierPolicy.None)
         property(visible)
         event(onDismiss)

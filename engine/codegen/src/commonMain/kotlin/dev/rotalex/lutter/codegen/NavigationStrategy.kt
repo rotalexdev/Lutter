@@ -16,34 +16,34 @@ import dev.rotalex.lutter.schema.component.KotlinSymbol
 public interface NavigationStrategy {
 
     /**
-     * The top-level names this strategy emits whole, which a document may therefore not declare.
-     *
-     * A property rather than something a caller reads off emitted files, because the answer has
-     * to exist before the first file is written: `ReservedCodegenNames` checks a document's names
-     * against this set, and a strategy that declared fewer names than it emits would hand back a
-     * document that only fails later.
-     */
+ * The top-level names this strategy emits whole, which a document may therefore not declare.
+ *
+ * A property rather than something a caller reads off emitted files, because the answer has
+ * to exist before the first file is written: `ReservedCodegenNames` checks a document's names
+ * against this set, and a strategy that declared fewer names than it emits would hand back a
+ * document that only fails later.
+ */
     public val reservedTopLevelNames: Set<String>
 
     /**
-     * The class a screen receives as its navigator, declared by [emitRoutes] under this name.
-     *
-     * A property because the parameter's *type* is what a screen's signature and its caller have
-     * to agree on, and a second strategy names it differently — and, for one that wraps a host
-     * library's controller, does not declare it in the document's package at all. A constant here
-     * would type every screen with the first strategy's class.
-     */
+ * The class a screen receives as its navigator, declared by [emitRoutes] under this name.
+ *
+ * A property because the parameter's *type* is what a screen's signature and its caller have
+ * to agree on, and a second strategy names it differently — and, for one that wraps a host
+ * library's controller, does not declare it in the document's package at all. A constant here
+ * would type every screen with the first strategy's class.
+ */
     public val navigatorType: KotlinSymbol
 
     /**
-     * The libraries the generated project needs to compile this strategy's emission.
-     *
-     * Empty by default, which is the honest answer for a strategy that emits self-contained
-     * Kotlin: [SimpleBackStack] is one. A strategy that calls a host library names it here, and
-     * `:engine:scaffold` turns each key into a catalog entry and a `shared` dependency — so the
-     * documented default of "a generated app with no dependencies" is a fact this interface
-     * states rather than a scaffold that forgot a row.
-     */
+ * The libraries the generated project needs to compile this strategy's emission.
+ *
+ * Empty by default, which is the honest answer for a strategy that emits self-contained
+ * Kotlin: [SimpleBackStack] is one. A strategy that calls a host library names it here, and
+ * `:engine:scaffold` turns each key into a catalog entry and a `shared` dependency — so the
+ * documented default of "a generated app with no dependencies" is a fact this interface
+ * states rather than a scaffold that forgot a row.
+ */
     public val libraries: Set<GeneratedLibrary>
         get() = emptySet()
 
@@ -51,11 +51,11 @@ public interface NavigationStrategy {
     public fun emitRoutes(pages: List<ResolvedPage>, ctx: FileContext): List<KtDeclaration>
 
     /**
-     * The statement a `nav.navigate` handler carries.
-     *
-     * [args] is the route's arguments, and this strategy reads none of them: the navigator takes
-     * a route alone, so a step carrying arguments is refused before it reaches here.
-     */
+ * The statement a `nav.navigate` handler carries.
+ *
+ * [args] is the route's arguments, and this strategy reads none of them: the navigator takes
+ * a route alone, so a step carrying arguments is refused before it reaches here.
+ */
     public fun emitNavigateCall(target: ResolvedPage, args: List<KtExpr>): KtStmt
 
     /** `App.kt` whole: the root composable, the receivers it is given and the screen each route reaches. */
@@ -79,69 +79,69 @@ public class FileContext(
     public val header: String?,
 
     /**
-     * What each screen emitted so far demands of its caller, keyed by the page it renders.
-     *
-     * Keyed rather than one list because a strategy's root may call every screen: a receiver
-     * only one page's handlers used is not a parameter of another page's screen, and handing it
-     * there would name an argument the call has no home for.
-     */
+ * What each screen emitted so far demands of its caller, keyed by the page it renders.
+ *
+ * Keyed rather than one list because a strategy's root may call every screen: a receiver
+ * only one page's handlers used is not a parameter of another page's screen, and handing it
+ * there would name an argument the call has no home for.
+ */
     public val receivers: Map<PageId, List<ActionReceiver>>,
 
     /**
-     * Wraps the file's content in §12.1's app-state provider.
-     *
-     * A function rather than the emitter itself because wrapping is all `AppRoot` needs of
-     * §12.1, and identity is the whole of it for a document that declares no app state.
-     */
+ * Wraps the file's content in app-state provider.
+ *
+ * A function rather than the emitter itself because wrapping is all `AppRoot` needs of
+ *, and identity is the whole of it for a document that declares no app state.
+ */
     public val appState: (KtStmt) -> List<KtStmt>,
 
     /**
-     * The declared type of [receiver]'s parameter, or null when the composition owns it.
-     *
-     * A function on the context because the answer is a property of the run, not of the receiver:
-     * the navigator's class is the navigation strategy's, while the others name declarations the
-     * generator emits into the base package. Handing it here keeps a strategy from having to know
-     * another one's types, and keeps `ActionReceiver` from naming any of them.
-     */
+ * The declared type of [receiver]'s parameter, or null when the composition owns it.
+ *
+ * A function on the context because the answer is a property of the run, not of the receiver:
+ * the navigator's class is the navigation strategy's, while the others name declarations the
+ * generator emits into the base package. Handing it here keeps a strategy from having to know
+ * another one's types, and keeps `ActionReceiver` from naming any of them.
+ */
     public val receiverType: (ActionReceiver) -> KotlinSymbol?,
 
     /**
-     * `AppRoot`'s `store` parameter, or null when nothing in the document asks to be saved.
-     *
-     * A parameter of the root rather than a later setter because the store is what a screen's
-     * state class reads at construction, and the construction happens inside the composition the
-     * root opens. Null keeps a document without a `Saveable` declaration byte-identical.
-     */
+ * `AppRoot`'s `store` parameter, or null when nothing in the document asks to be saved.
+ *
+ * A parameter of the root rather than a later setter because the store is what a screen's
+ * state class reads at construction, and the construction happens inside the composition the
+ * root opens. Null keeps a document without a `Saveable` declaration byte-identical.
+ */
     public val storeParameter: KtParam? = null,
 
     /**
-     * Wraps the app's content in whatever the selected container needs around it.
-     *
-     * Beside [appState] and applied *outside* it: a container is started above every composable
-     * that looks anything up, so the app-state provider — which a screen may itself read — has to
-     * be inside. Identity is the default, which is every run that selected no container.
-     */
+ * Wraps the app's content in whatever the selected container needs around it.
+ *
+ * Beside [appState] and applied *outside* it: a container is started above every composable
+ * that looks anything up, so the app-state provider — which a screen may itself read — has to
+ * be inside. Identity is the default, which is every run that selected no container.
+ */
     public val injected: (List<KtStmt>) -> List<KtStmt> = { body -> body },
 ) {
 
     /**
-     * `AppRoot`'s body: [content] under §12.1's app-state provider and inside the container.
-     *
-     * One call rather than three at each strategy's root, so the order (provider inside, container
-     * outside) is written once. A document with no pages has no content to wrap and gets none.
-     */
+ * `AppRoot`'s body: [content] under app-state provider and inside the container.
+ *
+ * One call rather than three at each strategy's root, so the order (provider inside, container
+ * outside) is written once. A document with no pages has no content to wrap and gets none.
+ */
     public fun rootBody(content: KtStmt): List<KtStmt> = injected(appState(content))
 
     /**
-     * The receivers `AppRoot` declares as parameters.
-     *
-     * The navigator is one of them whether or not any handler reached for it: a root dispatches
-     * on the navigator it was given, so a root declaring none names a subject it holds nothing
-     * for. What the screens asked for beside it, sorted so two runs over one document agree.
-     *
-     * §11.5's `scope` is the odd one out and falls out with the rest: the composition owns it, so
-     * a screen reads it out of itself and `AppRoot` never declares it.
-     */
+ * The receivers `AppRoot` declares as parameters.
+ *
+ * The navigator is one of them whether or not any handler reached for it: a root dispatches
+ * on the navigator it was given, so a root declaring none names a subject it holds nothing
+ * for. What the screens asked for beside it, sorted so two runs over one document agree.
+ *
+ * `scope` is the odd one out and falls out with the rest: the composition owns it, so
+ * a screen reads it out of itself and `AppRoot` never declares it.
+ */
     public fun appRootReceivers(): List<ActionReceiver> =
         (listOf(ActionReceiver.Navigator) + receivers.values.flatten())
             .distinct()
@@ -153,18 +153,16 @@ public class FileContext(
         receivers[page.id].orEmpty().filter { receiverType(it) != null }.sortedBy { it.member }
 
     /**
-     * Everything `AppRoot` declares: the receivers it reads, the store it may be handed, and the
-     * modifier it always takes last.
-     *
-     * One list because a second navigation strategy that ordered the same parameters differently
-     * would still compile — and would still be a root whose callers cannot rely on one shape.
-     */
+ * Everything `AppRoot` declares: the receivers it reads, the store it may be handed, and the
+ * modifier it always takes last.
+ *
+ * One list because a second navigation strategy that ordered the same parameters differently
+ * would still compile — and would still be a root whose callers cannot rely on one shape.
+ */
     public fun appRootParameters(): List<KtParam> =
         appRootReceivers().mapNotNull { receiver ->
             receiverType(receiver)?.let { type ->
-                // The dispatcher defaults to Main so existing hosts keep compiling; a host
-                // that runs sequences elsewhere passes its own (D47), exactly the seam the
-                // interpreter's environment exposes.
+
                 val default: KtExpr? = if (receiver == ActionReceiver.Dispatcher) {
                     KtExpr.Snippet(
                         "Dispatchers.Main",
@@ -182,7 +180,7 @@ public class FileContext(
  * The one strategy that exists: a back stack in a snapshot list, and no dependency at all.
  *
  * Sits beside [NavigationStrategy] rather than inside it for the reason `ComposeSnapshotState`
- * does: it is a whole implementation of the interface, not a piece of its vocabulary, and §16.8
+ * does: it is a whole implementation of the interface, not a piece of its vocabulary, and
  * spells the default as the bare name.
  *
  * [basePackage] is what the strategy cannot be asked for. `emitNavigateCall` writes into a
@@ -195,20 +193,20 @@ public data class SimpleBackStack(public val basePackage: String) : NavigationSt
     override val navigatorType: KotlinSymbol = KotlinSymbol(basePackage, NavigatorName)
 
     /**
-     * `sealed interface Route` then `class AppNavigator`.
-     *
-     * Pages arrive in the plan's order, by id, and the first of them is the route the stack is
-     * seeded with — the same list `AppRoot` builds its arms from, so the two files cannot
-     * disagree about which routes exist. A document with no page is refused by the generator,
-     * which is why the first page is read without a fallback here.
-     */
+ * `sealed interface Route` then `class AppNavigator`.
+ *
+ * Pages arrive in the plan's order, by id, and the first of them is the route the stack is
+ * seeded with — the same list `AppRoot` builds its arms from, so the two files cannot
+ * disagree about which routes exist. A document with no page is refused by the generator,
+ * which is why the first page is read without a fallback here.
+ */
     override fun emitRoutes(pages: List<ResolvedPage>, ctx: FileContext): List<KtDeclaration> =
         listOf(route(pages), navigator(pages.first(), ctx))
 
     /**
-     * `navigator.navigate(Route.Profile)`, written against [basePackage] rather than a file's
-     * package: the statement lands in a screen, and `Route` is not in that screen's package.
-     */
+ * `navigator.navigate(Route.Profile)`, written against [basePackage] rather than a file's
+ * package: the statement lands in a screen, and `Route` is not in that screen's package.
+ */
     override fun emitNavigateCall(target: ResolvedPage, args: List<KtExpr>): KtStmt = KtStmt.Expr(
         KtExpr.Call(
             KtExpr.Member(KtExpr.Name(ActionReceiver.Navigator.member), "navigate"),
@@ -217,13 +215,13 @@ public data class SimpleBackStack(public val basePackage: String) : NavigationSt
     )
 
     /**
-     * `when (navigator.current) { Route.Home -> HomeScreen(…) … }`, one arm per page.
-     *
-     * The arms are [document]'s pages in the plan's order and the routes are built from the same
-     * list, so an arm cannot go missing: a route no arm matches is unreachable rather than a gap
-     * to catch, and an `else` arm could only have shown the start page for it, which would hide
-     * that gap rather than close it.
-     */
+ * `when (navigator.current) { Route.Home -> HomeScreen(…) … }`, one arm per page.
+ *
+ * The arms are [document]'s pages in the plan's order and the routes are built from the same
+ * list, so an arm cannot go missing: a route no arm matches is unreachable rather than a gap
+ * to catch, and an `else` arm could only have shown the start page for it, which would hide
+ * that gap rather than close it.
+ */
     override fun emitAppRoot(document: ResolvedDocument, ctx: FileContext): KtFile {
         val pages: List<ResolvedPage> = document.pages.entries.sortedBy { it.key.value }.map { it.value }
         val dispatch: KtStmt = KtStmt.When(
@@ -258,11 +256,11 @@ public data class SimpleBackStack(public val basePackage: String) : NavigationSt
     }
 
     /**
-     * The route dispatch under its width chrome: a rail beside the content from the expanded
-     * row up, a bar below it. Decided here, once per strategy, because the chrome belongs to
-     * the app rather than to any page — and gated on a declared breakpoint set, so a document
-     * without one keeps the bare dispatch this strategy has always emitted.
-     */
+ * The route dispatch under its width chrome: a rail beside the content from the expanded
+ * row up, a bar below it. Decided here, once per strategy, because the chrome belongs to
+ * the app rather than to any page — and gated on a declared breakpoint set, so a document
+ * without one keeps the bare dispatch this strategy has always emitted.
+ */
     private fun adaptiveChrome(
         document: ResolvedDocument,
         pages: List<ResolvedPage>,
@@ -400,11 +398,11 @@ public data class SimpleBackStack(public val basePackage: String) : NavigationSt
     }
 
     /**
-     * One arm: the route of [page], and the call to the screen that page generated.
-     *
-     * Each receiver is handed down under the name the screen declared it as, so the screen's
-     * parameter and this call cannot drift apart.
-     */
+ * One arm: the route of [page], and the call to the screen that page generated.
+ *
+ * Each receiver is handed down under the name the screen declared it as, so the screen's
+ * parameter and this call cannot drift apart.
+ */
     private fun screenArm(page: ResolvedPage, ctx: FileContext): KtStmt.When.Branch {
         val screen: KotlinSymbol = KotlinSymbol(
             basePackage + ".screens",
@@ -425,12 +423,12 @@ public data class SimpleBackStack(public val basePackage: String) : NavigationSt
     }
 
     /**
-     * One `data object` per page, named by the page's own name so a handler can spell it.
-     *
-     * `data` because the stack reads a route back to compare it, and `sealed` because the page
-     * list is the whole of the hierarchy — a screen's handler cannot name a route that is not a
-     * page of this document.
-     */
+ * One `data object` per page, named by the page's own name so a handler can spell it.
+ *
+ * `data` because the stack reads a route back to compare it, and `sealed` because the page
+ * list is the whole of the hierarchy — a screen's handler cannot name a route that is not a
+ * page of this document.
+ */
     private fun route(pages: List<ResolvedPage>): KtDeclaration.Interface = KtDeclaration.Interface(
         name = RouteName,
         annotations = emptyList(),
@@ -446,12 +444,12 @@ public data class SimpleBackStack(public val basePackage: String) : NavigationSt
     )
 
     /**
-     * The stack, seeded with the start route and read as its last element.
-     *
-     * A constructor property rather than a parameter beside a member because the back stack is
-     * the navigator's whole state, and `private` because nothing outside the three members below
-     * reads or replaces it.
-     */
+ * The stack, seeded with the start route and read as its last element.
+ *
+ * A constructor property rather than a parameter beside a member because the back stack is
+ * the navigator's whole state, and `private` because nothing outside the three members below
+ * reads or replaces it.
+ */
     private fun navigator(start: ResolvedPage, ctx: FileContext): KtDeclaration.Class {
         val routeType: KotlinSymbol = KotlinSymbol(ctx.pkg, RouteName)
         return KtDeclaration.Class(
@@ -507,11 +505,11 @@ public data class SimpleBackStack(public val basePackage: String) : NavigationSt
     )
 
     /**
-     * Pop and report, guarded so the root of the stack survives a back press.
-     *
-     * A block body with an explicit `return` because the IR has an expression body nowhere, which
-     * is the same trade §12.1's `remember…State()` makes.
-     */
+ * Pop and report, guarded so the root of the stack survives a back press.
+ *
+ * A block body with an explicit `return` because the IR has an expression body nowhere, which
+ * is the same trade `remember…State` makes.
+ */
     private fun back(): KtDeclaration.Function = KtDeclaration.Function(
         name = "back",
         annotations = emptyList(),
@@ -547,11 +545,11 @@ public data class SimpleBackStack(public val basePackage: String) : NavigationSt
         KtStmt.Expr(KtExpr.Call(KtExpr.Name("return"), listOf(KtArg(null, value))))
 
     /**
-     * §30.6's three names, which the plan, this strategy and a handler's call all agree on.
-     *
-     * Public because they are also the reserved set a document is refused against, and a
-     * `public const` inside a private companion is unreachable however public it is declared.
-     */
+ * three names, which the plan, this strategy and a handler's call all agree on.
+ *
+ * Public because they are also the reserved set a document is refused against, and a
+ * `public const` inside a private companion is unreachable however public it is declared.
+ */
     public companion object {
         public const val RouteName: String = "Route"
         public const val NavigatorName: String = "AppNavigator"

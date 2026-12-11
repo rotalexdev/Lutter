@@ -16,10 +16,10 @@ package dev.rotalex.lutter.codegen
 public enum class GeneratedPlugin {
 
     /**
-     * `dev.zacsweers.metro`: the compiler plugin [Metro]'s graph is resolved by.
-     *
-     * `apply false` in the root build and applied in the shared module, the shape this scaffold
-     * already uses for the Kotlin and Compose plugins: one classpath, one place a version lives.
-     */
+ * `dev.zacsweers.metro`: the compiler plugin [Metro]'s graph is resolved by.
+ *
+ * `apply false` in the root build and applied in the shared module, the shape this scaffold
+ * already uses for the Kotlin and Compose plugins: one classpath, one place a version lives.
+ */
     Metro,
 }

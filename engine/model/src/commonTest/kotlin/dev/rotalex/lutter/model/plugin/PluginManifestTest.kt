@@ -31,8 +31,6 @@ class PluginManifestTest {
     fun `a manifest round-trips through json with the wire names the format fixes`() {
         val text: String = Json.encodeToString(material3)
 
-        // The three build names are part of the format: a `PluginBuild` entry renamed in Kotlin
-        // must not silently rename the wire value a container already on disk carries.
         assertTrue("\"full\"" in text, text)
         assertEquals(material3, Json.decodeFromString<PluginManifest>(text))
     }
@@ -83,9 +81,9 @@ class PluginManifestTest {
     }
 
     /**
-     * Every problem is reportable on its own: a container can be wrong in more than one way, and a
-     * host that stopped at the first would make the second a discovery for the next run.
-     */
+ * Every problem is reportable on its own: a container can be wrong in more than one way, and a
+ * host that stopped at the first would make the second a discovery for the next run.
+ */
     @Test
     fun `problems accumulate rather than the first one hiding the rest`() {
         val wrong = material3.copy(apiVersion = 0, entryPoints = PluginEntryPoints())

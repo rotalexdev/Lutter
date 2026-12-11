@@ -19,7 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * PLAN §7.4's renderer for the wave-2 image row (§10:795).
+ * renderer for the wave-2 image row.
  *
  * The source prop holds a `Value.Ref(kind=resource, id)` — read raw off the resolved node,
  * because a ref is not a string and the reader's decode would be the wrong question. The
@@ -60,9 +60,7 @@ internal object ImageRenderer : ComponentRenderer {
                 modifier = scope.modifierFor(node),
             )
         } else {
-            // Nothing yet (or a miss): hold the node's place so the layout does not jump
-            // when the bytes arrive, and say loading, so a reader can wait for the real
-            // content rather than race it.
+
             Box(modifier = scope.modifierFor(node).testTag(ImageLoadingTag))
         }
     }

@@ -17,7 +17,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * §6.2:537's reporting half: the passes validate the dirty closure and carry the rest.
+ * reporting half: the passes validate the dirty closure and carry the rest.
  *
  * Every fixture is the same shape `AnalyzerDirtySetTest` uses — one column with two text leaves
  * — so the dirty set for a one-property edit on `n_b` is exactly `{ n_b, n_root }` and `n_a`
@@ -31,9 +31,9 @@ class AnalyzerCarriedFindingsTest {
     private val analyzer: Analyzer<String, String, String> = Analyzer(testSchema())
 
     /**
-     * One column with two text leaves. [aText] and [bText] are the leaves' `text` properties;
-     * `null` leaves the property absent, which is a required-missing finding for a `Text`.
-     */
+ * One column with two text leaves. [aText] and [bText] are the leaves' `text` properties;
+ * `null` leaves the property absent, which is a required-missing finding for a `Text`.
+ */
     private fun document(aText: Value?, bText: Value?): UiDocument = homeDocument {
         node(ColumnType, id = NodeId("n_root")) {
             val a = node(TextType, id = NodeId("n_a")) {
@@ -51,16 +51,12 @@ class AnalyzerCarriedFindingsTest {
 
     @Test
     fun `a finding outside the closure is carried while the edited node is recomputed`() {
-        // Before: `n_a` is missing its required `text`; `n_b` is valid. The run reports one
-        // error, so it resolves nothing — which is exactly why the previous resolution passed
-        // below is null and only the findings are carried.
+
         val before = analyzer.analyze(document(aText = null, bText = Value.Str("ok")))
         val beforeFindings = before.diagnostics
         assertEquals(listOf(DiagnosticCodes.PropRequiredMissing), beforeFindings.map { it.code })
         assertNull(before.resolved)
 
-        // The edit gives `n_b` a value of the wrong type. `n_a` is untouched, so its finding has
-        // to come across from the previous run while `n_b`'s is found afresh.
         val patched = document(aText = null, bText = Value.Int32(3))
         val dirty = dirtyOf(patched, NodeId("n_b"))
         val incremental = analyzer.analyze(patched, dirty, null, beforeFindings)
@@ -70,8 +66,7 @@ class AnalyzerCarriedFindingsTest {
 
         val carried = incremental.diagnostics.single { it.location.nodeId == NodeId("n_a") }
         assertEquals(DiagnosticCodes.PropRequiredMissing, carried.code)
-        // Identity, not merely equality: the carried finding is the previous run's object, which
-        // is what proves the clean node was not validated again.
+
         assertSame(beforeFindings.single(), carried)
 
         val recomputed = incremental.diagnostics.single { it.location.nodeId == NodeId("n_b") }
@@ -90,7 +85,6 @@ class AnalyzerCarriedFindingsTest {
             mapOf("type" to "core.Ghost", "node" to "n_gone"),
         )
 
-        // No exception, no stale finding: the carry filter drops the node the table does not hold.
         val incremental = analyzer.analyze(doc, dirty, null, listOf(stale))
         val full = analyzer.analyze(doc)
 

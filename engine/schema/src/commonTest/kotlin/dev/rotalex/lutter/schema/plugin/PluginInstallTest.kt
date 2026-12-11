@@ -12,7 +12,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
- * `install` (§8.2, §27.2, S6/S7): the builder records what it installed, refuses the two
+ * `install`: the builder records what it installed, refuses the two
  * load-order mistakes before the plugin contributes anything, and keeps the installation order.
  */
 class PluginInstallTest {
@@ -160,7 +160,7 @@ class PluginInstallTest {
         assertTrue(failure.message!!.contains("1.0.0"), failure.message!!)
     }
 
-    /** A duplicate registry key inside `contribute()` is still the builder's own failure. */
+    /** A duplicate registry key inside `contribute` is still the builder's own failure. */
     @Test
     fun `a contribution that duplicates a key fails as a schema build failure`() {
         val failure = assertFailsWith<SchemaBuildException> {

@@ -11,7 +11,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Phase 29 DSL slice: every builder is a spelling of the constructor it names, so a
+ * DSL slice: every builder is a spelling of the constructor it names, so a
  * handler built through the DSL is the handler built by hand — the same claim
  * `ExpressionDslTest` pins per expression shape, here per action shape.
  */

@@ -21,7 +21,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * §12.1's read scopes: the page store answers before the app store, and a derived declaration is
+ * read scopes: the page store answers before the app store, and a derived declaration is
  * computed on every read rather than looked up.
  */
 class ScreenEvalScopeTest {

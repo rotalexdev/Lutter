@@ -29,7 +29,7 @@ import dev.rotalex.lutter.schema.types.TypeSpec
 import dev.rotalex.lutter.schema.types.type
 
 /**
- * The schema half of the plugin pair: the skeleton components and the §31.2 modifier set.
+ * The schema half of the plugin pair: the skeleton components and the modifier set.
  *
  * Two builders rather than one, because the modifier registry is typed: a schema that binds
  * its components to a stub cannot also bind modifiers to [ModifierSpec]. The runtime halves
@@ -85,16 +85,16 @@ public fun <C : Any, M : Any, A : Any, F : Any> SchemaBuilder<C, M, A, F, TypeSp
     type(ContentScaleSpec.spec)
 }
 
-/** Registers §20:1599's builtin icon set. The runtime resolver half is `MaterialIconImages`. */
+/** Registers builtin icon set. The runtime resolver half is `MaterialIconImages`. */
 public fun <C : Any, M : Any, A : Any, F : Any, T : Any> SchemaBuilder<C, M, A, F, T>.registerBuiltinIconSets(): Unit {
     iconSet(MaterialIconSet.set)
 }
 
 /**
- * Registers §10.2's fifteen seed functions, which are the whole of the expression vocabulary
+ * Registers fifteen seed functions, which are the whole of the expression vocabulary
  * for the first production-capable version.
  *
- * §10.3's other half is [builtinFunctionImpls]: a spec is only half a function, and an
+ * other half is [builtinFunctionImpls]: a spec is only half a function, and an
  * assembly that registers these without wiring those gets every call refused at run time.
  */
 public fun <C : Any, M : Any, A : Any, T : Any>
@@ -106,7 +106,7 @@ public fun <C : Any, M : Any, A : Any, T : Any>
 }
 
 /**
- * Registers §11.4's six MVP action specs, all intrinsic because §11.4 calls state, navigation,
+ * Registers six MVP action specs, all intrinsic because calls state, navigation,
  * control flow and host calls engine-owned. Descriptions only: `IntrinsicHandlers` owns the
  * runtime half, and `CoverageTests` holds the bijection, because a registered spec alone is
  * not handler coverage.
@@ -123,8 +123,8 @@ public fun <C : Any, M : Any, F : Any, T : Any>
 /**
  * Every builtin [FunctionImpl], keyed by the id its `FunctionSpec` is filed under.
  *
- * Its own constructor rather than a `SchemaBuilder` extension because §10.3's two halves live
- * in two registries that two assemblies build separately; §10.3's coverage test is what holds
+ * Its own constructor rather than a `SchemaBuilder` extension because two halves live
+ * in two registries that two assemblies build separately; coverage test is what holds
  * them together, because there is nowhere at construction time that sees both.
  */
 public fun builtinFunctionImpls(): FunctionImpls = FunctionImpls.of(
@@ -132,10 +132,10 @@ public fun builtinFunctionImpls(): FunctionImpls = FunctionImpls.of(
 )
 
 /**
- * The argument a §10.3 `ParamSig` declared, or the refusal that says the checker and the
+ * The argument a `ParamSig` declared, or the refusal that says the checker and the
  * implementation disagree.
  *
- * §10.6 makes a *value* the document does not have a `Value.Null`; this is the other half, the
+ * makes a *value* the document does not have a `Value.Null`; this is the other half, the
  * document that could not have got here at all. It throws for the same reason `Evaluator` does:
  * pass 5 already refused a call whose arguments do not fill the signature, so reaching this
  * means the two halves have stopped agreeing and hiding it would let a document render on one

@@ -27,17 +27,17 @@ import dev.rotalex.lutter.schema.registry.Registry
  * moving the third child of a `Column` to the front says index 0, and after the detach index 0
  * is the second child, so the move does what the user drew. It is *not* an off-by-one to be
  * corrected for; adjusting it here would put the adjustment on one side of the inverse and
- * not the other, and §26.2's property would fail exactly when the move was within one slot.
+ * not the other, and property would fail exactly when the move was within one slot.
  *
  * ### The two checks a move needs and an insertion does not
  *
- * **A cycle.** A node moved into its own subtree becomes its own ancestor, and §6.2 forbids
+ * **A cycle.** A node moved into its own subtree becomes its own ancestor, and forbids
  * that. `PatchApplier` would apply the patch and leave a document whose walk never returns —
  * it has no view of the tree, only of the slot it is editing — so the check is here.
  *
  * **Cardinality against the vacated slot.** For a move within one slot the count does not
  * change, and re-checking it would refuse a reorder of a slot that was already over-full,
- * which is a document §17.1 reports rather than an edit to refuse.
+ * which is a document reports rather than an edit to refuse.
  */
 internal fun planMoveNode(
     command: Command.MoveNode,
@@ -82,7 +82,6 @@ internal fun planMoveNode(
         return reasons.result(emptyList())
     }
 
-    // The index is against the slot as the applier will see it, which is after the detach.
     val withinSameSlot = from.parentId == command.newParent && from.slot == command.slot
     val occupied: List<NodeId> = if (withinSameSlot) {
         parent.slots[from.slot].orEmpty().filter { it != command.id }
@@ -100,10 +99,6 @@ internal fun planMoveNode(
         return reasons.result(emptyList())
     }
 
-    // A move puts `command.id` under `command.newParent`, so a cycle exists exactly when the
-    // new parent is the node itself or one of its own descendants. Note the direction: asking
-    // whether `id` is a descendant of the *target* would refuse a node being lifted out of
-    // that subtree, which is the opposite of the move a tree view makes on every drag.
     if (command.id == command.newParent || command.newParent in under.descendants(command.id)) {
         reasons.add(
             EditCodes.Cycle,

@@ -21,7 +21,7 @@ import dev.rotalex.lutter.schema.component.prop
  * binds it to a `Bool` state or writes a constant) and an event the handler dispatches with the
  * new value as its one argument. Material's `onCheckedChange: ((Boolean) -> Unit)?` is nullable,
  * but the generator never drops the parameter: an event with no handler emits an empty lambda
- * (§11's every-event-emitted rule), so the checkbox stays enabled and merely ignores taps
+ *, so the checkbox stays enabled and merely ignores taps
  * instead of rendering Compose's disabled variant — binding the event is the user's steer.
  */
 public object CheckboxSpec {

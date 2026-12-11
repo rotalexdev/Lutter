@@ -20,11 +20,11 @@ import dev.rotalex.lutter.schema.component.prop
  *
  * The state follows [RadioButtonSpec]'s `selected` idiom: a Bool prop read, required because an
  * item without a state renders nothing meaningful, and Material's nav press hands its handler no
- * argument (`onClick: () -> Unit`) — which entry is selected is the bar's decision, not the
+ * argument (`onClick: -> Unit`) — which entry is selected is the bar's decision, not the
  * press's — so the event carries no args, the same shape [ButtonSpec] binds, and the generator
  * emits `{}` for an item whose press the document left unbound. The two slots are declared in
  * argument order and both are receiverless: Compose's `icon` and `label` lambdas are
- * `() -> Unit`, so neither provides a scope and neither opens a handle — the icon is exactly
+ * ` -> Unit`, so neither provides a scope and neither opens a handle — the icon is exactly
  * one, because an item without an icon is not a nav entry, and the label is optional, the one
  * thing a document may leave off. The item composes inside the row scope its bar provides —
  * `NavigationBarItem` is a `RowScope` extension, so a rail or drawer entry is not this leaf:
