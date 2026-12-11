@@ -1,5 +1,6 @@
 plugins {
     id("lutter.kmp.compose")
+    alias(libs.plugins.dokka)
 }
 
 dependencies {
