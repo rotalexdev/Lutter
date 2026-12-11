@@ -4,10 +4,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * §36.1: every §17.3 code has a positive and a negative test.
+ *: every code has a positive and a negative test.
  *
  * `EveryDiagnosticCodeIsReferencedTest` counts who names a code; both halves here are a
- * census over the same test sources: a reference whose line negates (`none {`, `isEmpty()`,
+ * census over the same test sources: a reference whose line negates (`none {`, `isEmpty`,
  * `assertFalse`, `assertNot…`) is negative evidence, and every other reference is positive
  * evidence. A code missing from either half is a code whose firing or not-firing a
  * document can never demonstrate.
@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test
  */
 class DiagnosticCatalogTest {
 
-    /** Declared §17.3 codes, their values and the files that declare them (D29's paths). */
+    /** Declared codes, their values and the files that declare them (D29's paths). */
     private val declarations: List<Triple<String, String, String>> = RepositoryRoot
         .engineModules()
         .values

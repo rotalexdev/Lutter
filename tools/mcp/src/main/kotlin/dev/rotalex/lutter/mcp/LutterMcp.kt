@@ -49,7 +49,7 @@ import kotlinx.serialization.json.putJsonObject
 
 /**
  * The Lutter MCP server: the editing API as protocol tools, over the same public surface
- * the CLI uses (§36.3's claim, one more embedder).
+ * the CLI uses.
  *
  * One rule shapes every write: **a write is a [Patch]**. `plan` turns an intent into a
  * patch without touching the document; `apply` takes a patch, refuses it when the result
@@ -346,10 +346,6 @@ public object LutterMcp {
         appendLine("Older schema versions migrate on read; future versions are refused.")
     }
 
-    // -------------------------------------------------------------------------------------
-    // Intent -> Command (the plan tool's whole vocabulary)
-    // -------------------------------------------------------------------------------------
-
     private fun planIntent(arguments: JsonObject, state: McpState): Command {
         val kind: String = arguments.requireKind()
         return when (kind) {
@@ -382,10 +378,6 @@ public object LutterMcp {
             else -> error("unknown plan kind '$kind'; expected move, remove, setProperty or insert")
         }
     }
-
-    // -------------------------------------------------------------------------------------
-    // Result plumbing
-    // -------------------------------------------------------------------------------------
 
     private fun textResult(text: String, structured: JsonObject, isError: Boolean = false): CallToolResult =
         CallToolResult(

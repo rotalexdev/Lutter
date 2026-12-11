@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * PLAN §23.4: no `object` declaration with a `var` property.
+ *: no `object` declaration with a `var` property.
  *
  * An object is a singleton for the lifetime of its classloader, so a `var` in one is global
  * mutable state that leaks between tests and between the runtime and a worker. It also

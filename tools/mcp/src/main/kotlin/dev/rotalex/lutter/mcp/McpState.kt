@@ -52,11 +52,11 @@ internal class McpState(
         document ?: error("no document is open; call open first")
 
     /**
-     * Writes [next] to the open location and makes it current.
-     *
-     * Only called after analysis of [next] came back clean (the apply tool's gate), so
-     * this never has to refuse a write of its own: the file and the session move together.
-     */
+ * Writes [next] to the open location and makes it current.
+ *
+ * Only called after analysis of [next] came back clean (the apply tool's gate), so
+ * this never has to refuse a write of its own: the file and the session move together.
+ */
     suspend fun replace(next: UiDocument) {
         val target: String = location ?: error("no document is open; call open first")
         storage.write(target, JsonDocumentCodec.encode(next))

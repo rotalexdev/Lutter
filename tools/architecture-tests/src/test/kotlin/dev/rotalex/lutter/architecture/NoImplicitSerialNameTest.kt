@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * PLAN §23.4: every variant of a persisted sealed hierarchy spells the tag it is written with.
+ *: every variant of a persisted sealed hierarchy spells the tag it is written with.
  *
  * The tag, not the class name, is what a stored document carries. A rename without an explicit
  * tag repoints every saved document at a discriminator no reader answers to, and it surfaces as

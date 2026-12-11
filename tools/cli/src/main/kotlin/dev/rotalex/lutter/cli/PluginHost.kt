@@ -51,17 +51,17 @@ internal object PluginHost {
     )
 
     /**
-     * Every container in [files], in the order given, or a [CliFailure] naming the first one that
-     * cannot be loaded by this host.
-     *
-     * @param command the command's name, so a refusal reads `lutter check: …`.
-     */
+ * Every container in [files], in the order given, or a [CliFailure] naming the first one that
+ * cannot be loaded by this host.
+ *
+ * @param command the command's name, so a refusal reads `lutter check: …`.
+ */
     fun load(files: List<File>, command: String): List<Loaded> = files.map { loadOne(it, command) }
 
     /**
-     * One container. Public within the module because a test loads a single file, and because
-     * `plugin-loading` is one operation whose loop is not the interesting part.
-     */
+ * One container. Public within the module because a test loads a single file, and because
+ * `plugin-loading` is one operation whose loop is not the interesting part.
+ */
     fun loadOne(file: File, command: String): Loaded {
         val container: PluginContainer = try {
             PluginContainerReader.read(file)
@@ -75,8 +75,7 @@ internal object PluginHost {
 
         val jvmPayloads = container.payloadsFor(PluginPayload.JvmJar)
         if (jvmPayloads.isEmpty()) {
-            // The container itself is valid — its build and payloads agree — and it is still not
-            // loadable here. Saying which build it declares tells the reader what to ask for.
+
             throw CliFailure(
                 ExitCode.Unusable,
                 "lutter $command: plugin '${container.manifest.id}' is " +
@@ -104,15 +103,15 @@ internal object PluginHost {
     }
 
     /**
-     * The contribution behind [entryPoint]: its class, its `INSTANCE` field when it is an
-     * `object`, a no-argument constructor otherwise.
-     *
-     * `INSTANCE` rather than `KClass.objectInstance` because that property lives in
-     * `kotlin-reflect`, which this CLI does not ship — so a loader that needed it would work in a
-     * test and fail in the artifact. A `Jar`-per-plugin classloader, whose parent is this class's
-     * own, is what lets a plugin's `:engine:schema` types be the same classes the host compares
-     * against.
-     */
+ * The contribution behind [entryPoint]: its class, its `INSTANCE` field when it is an
+ * `object`, a no-argument constructor otherwise.
+ *
+ * `INSTANCE` rather than `KClass.objectInstance` because that property lives in
+ * `kotlin-reflect`, which this CLI does not ship — so a loader that needed it would work in a
+ * test and fail in the artifact. A `Jar`-per-plugin classloader, whose parent is this class's
+ * own, is what lets a plugin's `:engine:schema` types be the same classes the host compares
+ * against.
+ */
     private fun instantiate(
         entryPoint: String,
         container: PluginContainer,
@@ -165,13 +164,13 @@ internal object PluginHost {
     }
 
     /**
-     * The jar inside [container], written to a temporary file and marked for deletion at exit.
-     *
-     * A URL needs a file or a directory, and a classloader over a `byte[]` would mean a custom
-     * loader with a map of names to bytes — a second, unreviewed implementation of what the JDK
-     * already does. `deleteOnExit` rather than a `finally`: the loader keeps reading the file while
-     * the process runs, so the file has to outlive this call.
-     */
+ * The jar inside [container], written to a temporary file and marked for deletion at exit.
+ *
+ * A URL needs a file or a directory, and a classloader over a `byte[]` would mean a custom
+ * loader with a map of names to bytes — a second, unreviewed implementation of what the JDK
+ * already does. `deleteOnExit` rather than a `finally`: the loader keeps reading the file while
+ * the process runs, so the file has to outlive this call.
+ */
     private fun extract(container: PluginContainer, file: File, jar: String, command: String): File {
         val bytes = readEntry(file, jar, container, command)
         val extracted = File.createTempFile("lutter-plugin-", ".jar")

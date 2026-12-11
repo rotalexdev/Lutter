@@ -5,10 +5,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * PLAN §7.4, enforced under the guard name §35 and §36.3 give it: no branching expression in
+ *, enforced under the guard name and give it: no branching expression in
  * the engine dispatches on a component type or on a node's type.
  *
- * PLAN §7.4 states the rule and its reason in one sentence, and the reason is the part worth
+ * states the rule and its reason in one sentence, and the reason is the part worth
  * keeping: *"No `when` over component types exists anywhere in the engine. `ThirdPartyComponentTest`
  * proves that a component defined in a test-only module works through validation, runtime,
  * codegen and serialization without editing any engine module."* A dispatch is an enumeration

@@ -20,7 +20,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * The registry-generation half of Phase 28: a newly registered action reaches the schema
+ * The registry-generation half of: a newly registered action reaches the schema
  * resource and the plan tool's vocabulary without a second edit anywhere, because both
  * are read out of the registries at call time.
  */

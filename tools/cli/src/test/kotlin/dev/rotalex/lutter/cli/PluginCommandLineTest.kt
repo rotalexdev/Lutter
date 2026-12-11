@@ -40,16 +40,12 @@ class PluginCommandLineTest {
     @TempDir
     lateinit var directory: File
 
-    // -------------------------------------------------------------------------------------
-    // The load
-    // -------------------------------------------------------------------------------------
-
     /**
-     * The whole point: a document naming a plugin is valid exactly when that plugin is installed.
-     *
-     * Without the flag the same document is `plugin.missing`, which is the negative half of the
-     * same test and the reason the two are next to each other.
-     */
+ * The whole point: a document naming a plugin is valid exactly when that plugin is installed.
+ *
+ * Without the flag the same document is `plugin.missing`, which is the negative half of the
+ * same test and the reason the two are next to each other.
+ */
     @Test
     fun `a loaded plugin registers its component and reports its identity`() {
         val document = document("1.0.0")
@@ -88,7 +84,7 @@ class PluginCommandLineTest {
         assertTrue(invocation.err.contains("plugin.version_mismatch"), invocation.err.toString())
     }
 
-    /** Generation reads the same schema, so the flag has to exist there too (§36.3's two stages). */
+    /** Generation reads the same schema, so the flag has to exist there too. */
     @Test
     fun `generate takes the plugin flag and installs it`() {
         val document = document("1.0.0")
@@ -101,14 +97,10 @@ class PluginCommandLineTest {
         assertTrue(invocation.out.contains("loaded plugin lutter.clitest 1.0.0"), invocation.out.toString())
     }
 
-    // -------------------------------------------------------------------------------------
-    // The refusals, in the order the host asks
-    // -------------------------------------------------------------------------------------
-
     /**
-     * A dex-only container is *valid* and still not loadable here. The message names the build the
-     * manifest declares, because "no jar" alone reads like a corrupt file.
-     */
+ * A dex-only container is *valid* and still not loadable here. The message names the build the
+ * manifest declares, because "no jar" alone reads like a corrupt file.
+ */
     @Test
     fun `an android-only container is refused by a jar host, naming the build`() {
         val document = document("1.0.0")
@@ -179,10 +171,6 @@ class PluginCommandLineTest {
         assertTrue(invocation.err.contains(notAContainer.path), invocation.err.toString())
     }
 
-    // -------------------------------------------------------------------------------------
-    // Fixtures
-    // -------------------------------------------------------------------------------------
-
     private class Invocation {
         val out: StringBuilder = StringBuilder()
         val err: StringBuilder = StringBuilder()
@@ -233,11 +221,11 @@ class PluginCommandLineTest {
     }
 
     /**
-     * A container holding [build]'s payloads, the fixture's identity, and [entryPoints].
-     *
-     * The dex is four arbitrary bytes: nothing in this repository produces a real one (P6 says so),
-     * and the reader's rule is about presence, not about the format of a payload it never opens.
-     */
+ * A container holding [build]'s payloads, the fixture's identity, and [entryPoints].
+ *
+ * The dex is four arbitrary bytes: nothing in this repository produces a real one (P6 says so),
+ * and the reader's rule is about presence, not about the format of a payload it never opens.
+ */
     private fun container(
         build: PluginBuild = PluginBuild.DesktopOnly,
         entryPoints: PluginEntryPoints = PluginEntryPoints(schema = CliFixturePlugin.SCHEMA_ENTRY_POINT),
@@ -260,12 +248,12 @@ class PluginCommandLineTest {
     }
 
     /**
-     * The fixture's class file, as a one-entry jar.
-     *
-     * Read from the compiled test output rather than written as bytes here: a test that carried a
-     * hand-made class file would break the day the class changes, and in a way that would look like
-     * a loader bug.
-     */
+ * The fixture's class file, as a one-entry jar.
+ *
+ * Read from the compiled test output rather than written as bytes here: a test that carried a
+ * hand-made class file would break the day the class changes, and in a way that would look like
+ * a loader bug.
+ */
     private fun fixtureJar(): ByteArray {
         val entry = "dev/rotalex/lutter/cli/plugin/CliFixturePlugin.class"
         val bytes = checkNotNull(CliFixturePlugin::class.java.classLoader.getResourceAsStream(entry)) {

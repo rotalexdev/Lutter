@@ -5,10 +5,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * PLAN §23.4: a number that reaches a document is written through the canonical form, not by
+ *: a number that reaches a document is written through the canonical form, not by
  * printing the machine's idea of it.
  *
- * Narrower than "no raw `Float`", because §5.4's canonical numerics, the two serializers that
+ * Narrower than "no raw `Float`", because canonical numerics, the two serializers that
  * use them and the `Value` variants that carry one all hold raw floating point on purpose, and a
  * rule that reported those would be reporting the machinery. The boundary drawn here is the place
  * a number is *stored*: a floating-point field on a type the serialization plugin was pointed at

@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * PLAN §23.3 / §23.4, and ADR-018 for the last entry: no `java.`, `javax.`, `android.` or
+ * /, and ADR-018 for the last entry: no `java.`, `javax.`, `android.` or
  * `kotlin.reflect` import may appear in any `commonMain` source set, in any module.
  *
  * `java.util.zip` arrives with `java.`, and `java.lang.ClassLoader`/`java.lang.reflect` with the
@@ -35,7 +35,7 @@ class NoPlatformApisInCommonMainTest {
         assertTrue(violations.isEmpty()) { "unexpected violations:\n" + violations.joinToString("\n") }
     }
 
-    /** §28.1: the rule has a positive case, so a green run means it looked, not that it slept. */
+    /**: the rule has a positive case, so a green run means it looked, not that it slept. */
     @Test
     fun `a kotlin reflect import is a platform api`() {
         val template = KotlinFile(
@@ -71,12 +71,12 @@ class NoPlatformApisInCommonMainTest {
     }
 
     /**
-     * The rule is about what a module compiles, not about the characters it contains.
-     *
-     * `:engine:scaffold` emits Kotlin that imports `android.app.Activity` as text. Counting
-     * that as a platform-API import would forbid every generator in the repository from
-     * emitting platform code, which is the opposite of §23.4's point.
-     */
+ * The rule is about what a module compiles, not about the characters it contains.
+ *
+ * `:engine:scaffold` emits Kotlin that imports `android.app.Activity` as text. Counting
+ * that as a platform-API import would forbid every generator in the repository from
+ * emitting platform code, which is the opposite of point.
+ */
     @Test
     fun `an import inside a string literal is not an import`() {
         val template = KotlinFile(

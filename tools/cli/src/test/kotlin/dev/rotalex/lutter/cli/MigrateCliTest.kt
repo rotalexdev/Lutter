@@ -18,7 +18,7 @@ import org.junit.jupiter.api.io.TempDir
  * `MigrationTests` already proves the chain against the frozen corpus. What only the CLI can
  * say is that the command exists, that stdout carries the document and stderr the status
  * line, and that `lutter check` answers a future version as a finding rather than a usage
- * error. Those are the parts PLAN §32 Phase 25 writes as the command's contract.
+ * error. Those are the parts writes as the command's contract.
  *
  * ### Why generation is compared here as well
  *
@@ -149,10 +149,10 @@ class MigrateCliTest {
     private companion object {
 
         /**
-         * The same shape `LutterCliTest` uses: a built-in `core.Column` holding two
-         * `m3.Text` rows. Kept inline because this module has no test-scoped edge to the
-         * fixture modules (see the class KDoc there).
-         */
+ * The same shape `LutterCliTest` uses: a built-in `core.Column` holding two
+ * `m3.Text` rows. Kept inline because this module has no test-scoped edge to the
+ * fixture modules (see the class KDoc there).
+ */
         const val V1: String = """
             {
               "format": "lutter.ui-document",
