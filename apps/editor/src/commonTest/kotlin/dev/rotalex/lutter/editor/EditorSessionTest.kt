@@ -2,6 +2,7 @@ package dev.rotalex.lutter.editor
 
 import dev.rotalex.lutter.editing.command.Command
 import dev.rotalex.lutter.editing.command.CommandResult
+import dev.rotalex.lutter.model.doc.HostFunctionDecl
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.value.Value
 import kotlin.test.Test
@@ -12,6 +13,48 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class EditorSessionTest {
+
+
+    @Test
+    fun `declareHostFunction adds the declaration and a second write replaces it`() {
+        val session = session()
+
+        val added = session.declareHostFunction(HostFunctionDecl("ping", emptyList(), null))
+        assertIs<PropertyWrite.Applied>(added)
+        assertEquals(listOf("ping"), session.document.hostFunctions.map { it.name })
+
+        val replaced = session.declareHostFunction(
+            HostFunctionDecl("ping", emptyList(), dev.rotalex.lutter.model.type.TypeRef.Bool),
+        )
+        assertIs<PropertyWrite.Applied>(replaced)
+        assertEquals(1, session.document.hostFunctions.size)
+        assertEquals(
+            dev.rotalex.lutter.model.type.TypeRef.Bool,
+            session.document.hostFunctions.single().returns,
+        )
+    }
+
+    @Test
+    fun `declareHostFunction with a bad name is refused and writes nothing`() {
+        val session = session()
+        val before = session.document
+
+        val refused = session.declareHostFunction(HostFunctionDecl("not an ident", emptyList(), null))
+
+        assertIs<PropertyWrite.Refused>(refused)
+        assertEquals(before, session.document)
+    }
+
+    @Test
+    fun `removeHostFunction takes the declaration out`() {
+        val session = session()
+        session.declareHostFunction(HostFunctionDecl("ping", emptyList(), null))
+
+        val removed = session.removeHostFunction("ping")
+
+        assertIs<PropertyWrite.Applied>(removed)
+        assertTrue(session.document.hostFunctions.isEmpty())
+    }
 
     @Test
     fun `addPage adds the page and its root and selects it`() {

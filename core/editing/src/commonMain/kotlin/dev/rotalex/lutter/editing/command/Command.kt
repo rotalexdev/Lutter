@@ -4,6 +4,7 @@ import dev.rotalex.lutter.editing.patch.Patch
 import dev.rotalex.lutter.editing.template.NodeTemplate
 import dev.rotalex.lutter.model.action.ActionSequence
 import dev.rotalex.lutter.model.action.ActionStep
+import dev.rotalex.lutter.model.doc.HostFunctionDecl
 import dev.rotalex.lutter.model.doc.ModifierEntry
 import dev.rotalex.lutter.model.doc.Page
 import dev.rotalex.lutter.model.doc.StateDecl
@@ -504,6 +505,29 @@ public sealed interface Command {
 
         /** The declaration to remove. */
         public val id: StateId,
+    ) : Command
+
+    /**
+     * One host-function declaration written, or replaced by name.
+     *
+     * Host functions are keyed by the name calls use, so a write whose name the document
+     * already holds replaces that entry where it stands, and the planner refuses only a name
+     * that is not a Kotlin identifier — the name is emitted as one.
+     */
+    public data class PutHostFunction(
+        /** The declaration to write. */
+        public val function: HostFunctionDecl,
+    ) : Command
+
+    /**
+     * One host-function declaration removed, by the name calls use.
+     *
+     * A name the document does not declare is refused, for the same reason removing state
+     * the page does not hold is: a no-op reported as success teaches the caller nothing.
+     */
+    public data class RemoveHostFunction(
+        /** The name an action or an expression calls. */
+        public val name: String,
     ) : Command
 
     /**

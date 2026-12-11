@@ -7,6 +7,7 @@ import dev.rotalex.lutter.model.diagnostic.Diagnostic
 import dev.rotalex.lutter.model.diagnostic.DiagnosticCode
 import dev.rotalex.lutter.model.diagnostic.Severity
 import dev.rotalex.lutter.model.doc.ComponentDecl
+import dev.rotalex.lutter.model.doc.HostFunctionDecl
 import dev.rotalex.lutter.model.doc.Node
 import dev.rotalex.lutter.model.doc.Page
 import dev.rotalex.lutter.model.doc.UiDocument
@@ -160,7 +161,7 @@ class CommandLegalityTest {
         val named: Set<KClass<out Command>> = REFUSED_COMMANDS + CommandPlannerRoundTripTest.PLANNED_COMMANDS
 
         assertEquals(COMMAND_VARIANTS.toSet(), named, "the two tables name ${named.size} commands")
-        assertEquals(22, COMMAND_VARIANTS.size, "the closed set has twenty-two variants; this list is the count check")
+        assertEquals(24, COMMAND_VARIANTS.size, "the closed set has twenty-four variants; this list is the count check")
     }
 
     companion object {
@@ -211,6 +212,8 @@ private val ALL_CODES: List<DiagnosticCode> = listOf(
     EditCodes.StepPath,
     EditCodes.UndeclaredBranch,
     EditCodes.BranchExists,
+    EditCodes.FunctionName,
+    EditCodes.UnknownFunction,
     EditCodes.UnknownArgument,
     EditCodes.UnknownPage,
     EditCodes.UnknownState,
@@ -222,7 +225,8 @@ private val ALL_CODES: List<DiagnosticCode> = listOf(
  * four deferred decisions is on the variant's KDoc; the four step commands arrived in Phase
  * 18.7, and [Command.SetStepArg] joined them there for the argument editor. [Command.PutState]
  * and [Command.RemoveState] arrived with the state panel. [Command.AddBranch] arrived with
- * the editor's branch authoring. Twenty-two, asserted below.
+ * the editor's branch authoring. [Command.PutHostFunction] and
+ * [Command.RemoveHostFunction] arrived with the host-function pane. Twenty-four, asserted below.
  */
 private val COMMAND_VARIANTS: Set<KClass<out Command>> = setOf(
     Command.InsertNode::class,
@@ -244,6 +248,8 @@ private val COMMAND_VARIANTS: Set<KClass<out Command>> = setOf(
     Command.MoveStep::class,
     Command.WrapInBranch::class,
     Command.AddBranch::class,
+    Command.PutHostFunction::class,
+    Command.RemoveHostFunction::class,
     Command.SetStepArg::class,
     Command.PutState::class,
     Command.RemoveState::class,
@@ -812,6 +818,22 @@ private val REFUSALS: List<RejectionCase> = listOf(
         command = Command.AddBranch(ALPHA, ON_CLICK, listOf("step0"), BranchName("else")),
         ids = ::freshIds,
         expected = EditCodes.BranchExists,
+        only = true,
+    ),
+    RejectionCase(
+        name = "declare a host function whose name is not an identifier",
+        document = plannerDocument(),
+        command = Command.PutHostFunction(HostFunctionDecl("not an identifier", emptyList(), null)),
+        ids = ::freshIds,
+        expected = EditCodes.FunctionName,
+        only = true,
+    ),
+    RejectionCase(
+        name = "remove a host function the document does not declare",
+        document = plannerDocument(),
+        command = Command.RemoveHostFunction("ghost"),
+        ids = ::freshIds,
+        expected = EditCodes.UnknownFunction,
         only = true,
     ),
     RejectionCase(

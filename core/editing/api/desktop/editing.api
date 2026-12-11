@@ -183,6 +183,17 @@ public final class dev/rotalex/lutter/editing/command/Command$MoveStep : dev/rot
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/rotalex/lutter/editing/command/Command$PutHostFunction : dev/rotalex/lutter/editing/command/Command {
+	public fun <init> (Ldev/rotalex/lutter/model/doc/HostFunctionDecl;)V
+	public final fun component1 ()Ldev/rotalex/lutter/model/doc/HostFunctionDecl;
+	public final fun copy (Ldev/rotalex/lutter/model/doc/HostFunctionDecl;)Ldev/rotalex/lutter/editing/command/Command$PutHostFunction;
+	public static synthetic fun copy$default (Ldev/rotalex/lutter/editing/command/Command$PutHostFunction;Ldev/rotalex/lutter/model/doc/HostFunctionDecl;ILjava/lang/Object;)Ldev/rotalex/lutter/editing/command/Command$PutHostFunction;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFunction ()Ldev/rotalex/lutter/model/doc/HostFunctionDecl;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/rotalex/lutter/editing/command/Command$PutState : dev/rotalex/lutter/editing/command/Command {
 	public synthetic fun <init> (Ljava/lang/String;Ldev/rotalex/lutter/model/doc/StateDecl;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-rrQF154 ()Ljava/lang/String;
@@ -192,6 +203,17 @@ public final class dev/rotalex/lutter/editing/command/Command$PutState : dev/rot
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getPage-rrQF154 ()Ljava/lang/String;
 	public final fun getState ()Ldev/rotalex/lutter/model/doc/StateDecl;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/rotalex/lutter/editing/command/Command$RemoveHostFunction : dev/rotalex/lutter/editing/command/Command {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/rotalex/lutter/editing/command/Command$RemoveHostFunction;
+	public static synthetic fun copy$default (Ldev/rotalex/lutter/editing/command/Command$RemoveHostFunction;Ljava/lang/String;ILjava/lang/Object;)Ldev/rotalex/lutter/editing/command/Command$RemoveHostFunction;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -412,6 +434,7 @@ public final class dev/rotalex/lutter/editing/command/EditCodes {
 	public final fun getDanglingItem-a0Ipk4o ()Ljava/lang/String;
 	public final fun getDuplicateId-a0Ipk4o ()Ljava/lang/String;
 	public final fun getEmptySubtree-a0Ipk4o ()Ljava/lang/String;
+	public final fun getFunctionName-a0Ipk4o ()Ljava/lang/String;
 	public final fun getInComponentBody-a0Ipk4o ()Ljava/lang/String;
 	public final fun getIndexOutOfRange-a0Ipk4o ()Ljava/lang/String;
 	public final fun getMultipleParents-a0Ipk4o ()Ljava/lang/String;
@@ -428,6 +451,7 @@ public final class dev/rotalex/lutter/editing/command/EditCodes {
 	public final fun getUnknownAction-a0Ipk4o ()Ljava/lang/String;
 	public final fun getUnknownArgument-a0Ipk4o ()Ljava/lang/String;
 	public final fun getUnknownComponent-a0Ipk4o ()Ljava/lang/String;
+	public final fun getUnknownFunction-a0Ipk4o ()Ljava/lang/String;
 	public final fun getUnknownHandler-a0Ipk4o ()Ljava/lang/String;
 	public final fun getUnknownNode-a0Ipk4o ()Ljava/lang/String;
 	public final fun getUnknownPage-a0Ipk4o ()Ljava/lang/String;
