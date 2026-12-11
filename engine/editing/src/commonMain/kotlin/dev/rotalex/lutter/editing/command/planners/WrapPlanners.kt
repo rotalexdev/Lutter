@@ -32,7 +32,7 @@ import dev.rotalex.lutter.schema.registry.Registry
  * The wrapper is inserted with **no slots at all** and the node is moved into it afterwards.
  * That is not a convenience. If the wrapper arrived already holding the node, the removal
  * half of the inverse would delete only the wrapper's row and leave the node behind with no
- * parent — §26.2's property would fail on the command a designer presses most. With an empty
+ * parent — property would fail on the command a designer presses most. With an empty
  * wrapper and an explicit move, the inverse of the move puts the node back first and the
  * inverse of the insertion then removes a row whose slot is empty again.
  *
@@ -42,19 +42,19 @@ import dev.rotalex.lutter.schema.registry.Registry
  * ordering is not a style choice; it is what makes the patch invertible, and it is worth
  * spelling out because the forward result and the inverse want opposite things:
  *
- *  * **Forward**, each child lands at the same index and pushes the previous one right, so
- *    the children end up in their original order and the node ends up after them. Iterating
- *    them backwards is what makes the *last* child land first and therefore leaves the
- *    *first* child in front.
- *  * **Inverted**, the ops run in the opposite order and each one restores a child at the
- *    index it held *in the node*, which — because the children were lifted from the back —
- *    is still the index it has room for.
+ * * **Forward**, each child lands at the same index and pushes the previous one right, so
+ * the children end up in their original order and the node ends up after them. Iterating
+ * them backwards is what makes the *last* child land first and therefore leaves the
+ * *first* child in front.
+ * * **Inverted**, the ops run in the opposite order and each one restores a child at the
+ * index it held *in the node*, which — because the children were lifted from the back —
+ * is still the index it has room for.
  *
  * The removal's capture is the node **as it stands once the children have left**, so every
  * slot it spelled now holds nothing. That is not a convenient rewrite of the capture: it is
- * what the applier will find, and §26.2's property is about the state an op actually met.
+ * what the applier will find, and property is about the state an op actually met.
  *
- * **Every slot, and every key — a capture of `slots = {}` is a different row.** §5.5 gives
+ * **Every slot, and every key — a capture of `slots = {}` is a different row.** gives
  * `Node.slots` an empty-map default, so `{}` and `{"footer":[]}` are two spellings of the same
  * node that every reader treats alike, and the applier cannot recover the one the capture threw
  * away: `InsertNodes` writes `captured.nodes` back verbatim, so a key missing from the capture
@@ -65,7 +65,7 @@ import dev.rotalex.lutter.schema.registry.Registry
  * key it is handed — so a capture of `{}` survives every unwrap whose children cover its slots.
  * What does not survive is a slot the node spelled and held **nothing** in, because no inverse
  * move ever names it and the capture was its only witness.
- * `CommandPlannerRoundTripTest` holds that row now, and it is the shape the Phase 9 rows never
+ * `CommandPlannerRoundTripTest` holds that row now, and it is the shape the rows never
  * built: both of them refill every key the node they dissolved held.
  *
  * Children of several slots are lifted in slot-name order, which is a determinism choice and
@@ -125,18 +125,10 @@ internal fun planWrapNode(
         return reasons.result(emptyList())
     }
 
-    // The wrapper's own slot. One child is about to go into a brand new slot, which every
-    // `Cardinality` admits — `ExactlyOne` included — so the filter is the only question.
     reasons.addAll(slotFilterRejections(wrapperSpec, parent.id, command.slot, node.type))
 
-    // The parent's slot. The wrapper takes the node's place, so the count is unchanged and
-    // only the filter is a question; asking about capacity here would refuse an edit to a
-    // slot that was already at its limit before the user touched anything.
     reasons.addAll(slotFilterRejections(parentSpec, parent.id, from.slot, command.wrapper))
 
-    // One row created out of nothing, which is the smallest thing `IdRemapper` does. It is
-    // the same class `Command.DuplicateNode` mints a whole subtree's worth through, so there
-    // is one place in this module that decides what a new node's id is.
     val wrapperId: NodeId = IdRemapper(document, ids).fresh()
     if (wrapperId in document.nodes) {
         reasons.add(
@@ -149,13 +141,7 @@ internal fun planWrapNode(
 
     return reasons.result(
         listOf(
-            // The wrapper arrives empty and at the position the node held, so the node is at
-            // `from.index + 1` by the time the move runs.
-            //
-            // `slotExisted` reads the parent, and it reads `true` for the same reason the
-            // duplicate's does: the node being wrapped is in this slot right now, so the key is.
-            // A wrap never creates a slot key — the wrapper's own empty `content` arrives with
-            // the move, which writes its keys back rather than choosing.
+
             PatchOp.InsertNodes(
                 parent = from.parentId,
                 slot = from.slot,
@@ -182,7 +168,7 @@ private data class UnwrappedChild(
 /**
  * [Command.UnwrapNode]: the node is dissolved and its children take its place.
  *
- * Refuses a node with no children rather than producing an empty patch. §26.2 calls an empty
+ * Refuses a node with no children rather than producing an empty patch. calls an empty
  * patch legal, and it is — but it is what a command produces when it has nothing to do, not
  * what a user pressing *unwrap* on an empty container should get back as a silent success.
  */
@@ -228,10 +214,6 @@ internal fun planUnwrapNode(
         return reasons.result(emptyList())
     }
 
-    // A child the table does not hold would make a move the applier cannot make, and one two
-    // slots claim would make two moves out of the same row. §17.1 reports both on the
-    // document; refusing them here is what keeps the promise that nothing this planner
-    // returns throws.
     val dangling: List<NodeId> = danglingChildren(document, node)
     if (dangling.isNotEmpty()) {
         reasons.add(
@@ -242,7 +224,6 @@ internal fun planUnwrapNode(
         return reasons.result(emptyList())
     }
 
-    // Slot-name order, then index order. See the file KDoc: determinism, not intent.
     val children: List<UnwrappedChild> = node.slots.entries
         .sortedBy { it.key.value }
         .flatMap { (slotName, childIds) ->
@@ -271,8 +252,6 @@ internal fun planUnwrapNode(
         return reasons.result(emptyList())
     }
 
-    // One refusal per offending child *type*: three `Text` children in a slot that admits
-    // none of them needs one sentence, not three.
     val countAfter: Int = parent.slots[from.slot].orEmpty().size - 1 + children.size
     val offending: List<ComponentType> = children
         .mapNotNull { document.nodes[it.id]?.type }
@@ -290,10 +269,6 @@ internal fun planUnwrapNode(
         )
     }
 
-    // The row as the lifts above leave it: every slot the node spelled, each holding nothing.
-    // The keys are the whole of this line — `emptyMap()` would describe a node with no slots at
-    // all, which is a different row, and the inverse would put that row back rather than this
-    // one. See the file KDoc for why only a slot the node left empty ever showed it.
     val dissolved: Map<SlotName, List<NodeId>> = node.slots.mapValues { emptyList() }
 
     return reasons.result(
@@ -306,10 +281,7 @@ internal fun planUnwrapNode(
                     index = from.index + children.size,
                     nodes = listOf(node.copy(slots = dissolved)),
                 ),
-                // The node being dissolved is in this slot when the patch runs, so the key was
-                // there before it — and the slot holds the children it is lifting, so it holds
-                // more afterwards. Undoing this removal restores the node rather than deleting a
-                // key, which is the one thing a `false` here would get wrong.
+
                 slotExisted = true,
             ),
         ),

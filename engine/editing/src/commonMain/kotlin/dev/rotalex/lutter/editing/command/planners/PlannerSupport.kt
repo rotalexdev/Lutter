@@ -18,28 +18,6 @@ import dev.rotalex.lutter.schema.component.ComponentSpec
 import dev.rotalex.lutter.schema.component.SlotSpec
 import dev.rotalex.lutter.schema.registry.Registry
 
-// Everything the planners share that is not a command.
-//
-// The helpers are here rather than duplicated per family because each of them is a *fact about
-// the document* that two families need and a third would otherwise re-derive: what a slot's
-// `Cardinality` permits, and which child types its `ChildFilter` admits. A copy of "may this
-// slot take that" written four times is four answers to one question, and the day they disagree
-// is the day an editor offers a drop the planner refuses.
-//
-// The two facts that used to be here — which rows a subtree has, and which of a node's children
-// the document does not hold — moved to `template/NodeTemplate.kt`, where `NodeTemplate.capture`
-// needs them too. Three callers now walk a subtree rather than two, and two walks that disagreed
-// on which row is first would put a different node in a parent's slot depending on which command
-// asked. The direction is one-way because `Command.InsertNode` already carries a `NodeTemplate`,
-// so `command` depends on `template` and the walk belongs on that side of the edge.
-//
-// **Nothing in this file is public.** §33.6 gives the planners `internal`, and that includes
-// their vocabulary: a caller that wants the legal drop targets of a node asks `DropTargets`
-// (§33.6's own `policy` file), and a caller that wants to plan a command of its own — a
-// plugin, a migration — goes through `CommandPlanner`. `DropTargets` is the one exception and
-// it is a deliberate one: §25.3's promise is that it answers the same question the planners do,
-// so it calls `slotRejections` below rather than re-deriving it.
-
 /**
  * The reasons a command was refused, gathered in the order they were found.
  *
@@ -82,12 +60,12 @@ internal class Rejections {
     val isEmpty: Boolean get() = found.isEmpty()
 
     /**
-     * `Ok(Patch(ops))` when nothing was refused, and every refusal otherwise.
-     *
-     * [ops] is ignored on the rejection arm, which is the whole point: a refused command has
-     * produced nothing, and a planner that handed its half-built patch along with its
-     * complaints would leave the caller to decide whether to trust it.
-     */
+ * `Ok(Patch(ops))` when nothing was refused, and every refusal otherwise.
+ *
+ * [ops] is ignored on the rejection arm, which is the whole point: a refused command has
+ * produced nothing, and a planner that handed its half-built patch along with its
+ * complaints would leave the caller to decide whether to trust it.
+ */
     fun result(ops: List<PatchOp>): CommandResult =
         if (found.isEmpty()) CommandResult.Ok(Patch(ops)) else CommandResult.Rejected(found.toList())
 }
@@ -103,7 +81,7 @@ internal fun slotSpecOf(spec: ComponentSpec, slot: SlotName): SlotSpec? =
 /**
  * How many children a slot of this cardinality may hold.
  *
- * §7.1 gives three values and only one of them is a bound; the other two are bounds of one,
+ * gives three values and only one of them is a bound; the other two are bounds of one,
  * which is what "exactly one" and "at most one" both mean to a caller asking *"may I put one
  * more in?"*. A bound that is not a bound is `Int.MAX_VALUE`, so the caller below needs no
  * special case for the unbounded slot.
@@ -115,7 +93,7 @@ internal val Cardinality.capacity: Int
         Cardinality.Many -> Int.MAX_VALUE
     }
 
-/** Whether this filter admits a child of [type]. §7.1's three filters, one question. */
+/** Whether this filter admits a child of [type]. three filters, one question. */
 internal fun ChildFilter.admits(type: ComponentType): Boolean = when (this) {
     ChildFilter.Any -> true
     is ChildFilter.Only -> type in types
@@ -123,7 +101,7 @@ internal fun ChildFilter.admits(type: ComponentType): Boolean = when (this) {
 }
 
 /**
- * The refusals that §25.3 names: the slot is not declared, it is full, or it does not admit
+ * The refusals that names: the slot is not declared, it is full, or it does not admit
  * this child. Zero, one or two of them.
  *
  * The three are independent *given* a [SlotSpec], which is why they are accumulated rather

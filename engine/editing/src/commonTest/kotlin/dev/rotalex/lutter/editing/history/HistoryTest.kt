@@ -17,15 +17,15 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * [History] on its own: the merge rules, the limit, and §26.3's rule one at the level that owns
+ * [History] on its own: the merge rules, the limit, and rule one at the level that owns
  * it.
  *
  * ### Why the window is a parameter and not a clock
  *
  * Every stamp below is a literal the test wrote. If this class held a clock the assertions would
- * still pass and §28.3's determinism claim about the module would be false — a scripted session
+ * still pass and determinism claim about the module would be false — a scripted session
  * that produced one document on a fast machine and another on a slow one is not a test that can
- * catch a defect, it is a coin. §26.2's comment forbids the clock, and this file is what that
+ * catch a defect, it is a coin. comment forbids the clock, and this file is what that
  * costs: to exercise a merge, the test has to decide the timestamps, because there is nothing
  * here that would decide them for it.
  *
@@ -38,12 +38,12 @@ import kotlin.test.assertTrue
 class HistoryTest {
 
     /**
-     * §26.2's merge in the shape the plan states it: one key, inside the window, one entry.
-     *
-     * The label and the key are asserted as well as the count, because a merge that produced the
-     * right number of entries from the wrong two would otherwise look identical. The entry has
-     * to be the *first* one — it is the run's name — with both patches inside it.
-     */
+ * merge in the shape the plan states it: one key, inside the window, one entry.
+ *
+ * The label and the key are asserted as well as the count, because a merge that produced the
+ * right number of entries from the wrong two would otherwise look identical. The entry has
+ * to be the *first* one — it is the run's name — with both patches inside it.
+ */
     @Test
     fun `two edits with one key inside the window are one entry`() {
         val history = History()
@@ -58,12 +58,12 @@ class HistoryTest {
     }
 
     /**
-     * The same two edits, a second apart. Two entries, because the editor said they were not
-     * one run and the engine has no opinion of its own.
-     *
-     * The identities of the two entries are asserted as well as the count, so a history that
-     * pushed a third entry and dropped one would not pass.
-     */
+ * The same two edits, a second apart. Two entries, because the editor said they were not
+ * one run and the engine has no opinion of its own.
+ *
+ * The identities of the two entries are asserted as well as the count, so a history that
+ * pushed a third entry and dropped one would not pass.
+ */
     @Test
     fun `two edits with one key outside the window are two entries`() {
         val history = History()
@@ -76,13 +76,13 @@ class HistoryTest {
     }
 
     /**
-     * The comparison includes its own edge, and both sides of that are asserted.
-     *
-     * An edit exactly [TOLERANCE] after the last one is inside the window; one millisecond later
-     * is outside. §26.2 does not say which way the boundary falls, so this test pins the choice
-     * rather than leaving it to whichever operator was typed first — and it is a millisecond of
-     * slack, which is exactly the size of an error nobody notices by hand.
-     */
+ * The comparison includes its own edge, and both sides of that are asserted.
+ *
+ * An edit exactly [TOLERANCE] after the last one is inside the window; one millisecond later
+ * is outside. does not say which way the boundary falls, so this test pins the choice
+ * rather than leaving it to whichever operator was typed first — and it is a millisecond of
+ * slack, which is exactly the size of an error nobody notices by hand.
+ */
     @Test
     fun `the window includes its own edge and excludes one more`() {
         val atEdge = History()
@@ -98,9 +98,9 @@ class HistoryTest {
     }
 
     /**
-     * A stamp that moves backwards does not merge, so a caller whose clock wraps or resets gets
-     * separate entries instead of one edit silently joined to another from across the wrap.
-     */
+ * A stamp that moves backwards does not merge, so a caller whose clock wraps or resets gets
+ * separate entries instead of one edit silently joined to another from across the wrap.
+ */
     @Test
     fun `a stamp that moves backwards does not merge`() {
         val history = History()
@@ -123,12 +123,12 @@ class HistoryTest {
     }
 
     /**
-     * A key with no window is not a merge.
-     *
-     * The caller grouped the edits by field and then could not answer the timing question, and
-     * this class refuses to answer it on their behalf: a window of "however long ago that was"
-     * is not a window. The run also *closes*, so the third edit cannot join the second.
-     */
+ * A key with no window is not a merge.
+ *
+ * The caller grouped the edits by field and then could not answer the timing question, and
+ * this class refuses to answer it on their behalf: a window of "however long ago that was"
+ * is not a window. The run also *closes*, so the third edit cannot join the second.
+ */
     @Test
     fun `an edit with no window never joins a run and closes it`() {
         val history = History()
@@ -141,13 +141,13 @@ class HistoryTest {
     }
 
     /**
-     * An undo is a boundary the user drew, so it ends the run.
-     *
-     * **The shape matters and is easy to get wrong.** Two entries, undo the second, and the one
-     * left on the stack is the first — which is the one a surviving run would merge into. With
-     * only one entry before the undo there is nothing left to merge into and the rule would look
-     * like it worked no matter what this class did.
-     */
+ * An undo is a boundary the user drew, so it ends the run.
+ *
+ * **The shape matters and is easy to get wrong.** Two entries, undo the second, and the one
+ * left on the stack is the first — which is the one a surviving run would merge into. With
+ * only one entry before the undo there is nothing left to merge into and the rule would look
+ * like it worked no matter what this class did.
+ */
     @Test
     fun `an undo ends a merge run`() {
         val history = History()
@@ -179,11 +179,11 @@ class HistoryTest {
     }
 
     /**
-     * §26.3's first rule, at the class that owns it.
-     *
-     * The stack itself is asserted empty rather than only the boolean: [canRedo] could be a
-     * flag somebody forgot to compute, and [redoEntries] is what an editor's redo menu would read.
-     */
+ * first rule, at the class that owns it.
+ *
+ * The stack itself is asserted empty rather than only the boolean: [canRedo] could be a
+ * flag somebody forgot to compute, and [redoEntries] is what an editor's redo menu would read.
+ */
     @Test
     fun `the next recorded edit clears the redo stack`() {
         val history = History()
@@ -201,12 +201,12 @@ class HistoryTest {
     }
 
     /**
-     * An entry with no ops is not an entry, and it changes nothing.
-     *
-     * §26.2 says an empty patch is legal — it is what a command with nothing to do produces — so
-     * this is the interesting boundary rather than a degenerate one. Both halves are asserted:
-     * the stack is the size it was, and the redo stack survived, because nothing happened.
-     */
+ * An entry with no ops is not an entry, and it changes nothing.
+ *
+ * says an empty patch is legal — it is what a command with nothing to do produces — so
+ * this is the interesting boundary rather than a degenerate one. Both halves are asserted:
+ * the stack is the size it was, and the redo stack survived, because nothing happened.
+ */
     @Test
     fun `an edit with no ops is neither stored nor a reason to luttert a redo`() {
         val history = History()
@@ -222,13 +222,13 @@ class HistoryTest {
     }
 
     /**
-     * The merged patch is still a patch, and §26.2's property still holds for it.
-     *
-     * This is the assertion the whole merge mechanism rests on and the one nothing above
-     * reaches: the ops were planned one after another against the document each left behind, so
-     * undoing the single merged entry has to restore the document the run started from — not the
-     * state halfway through the first keystroke.
-     */
+ * The merged patch is still a patch, and property still holds for it.
+ *
+ * This is the assertion the whole merge mechanism rests on and the one nothing above
+ * reaches: the ops were planned one after another against the document each left behind, so
+ * undoing the single merged entry has to restore the document the run started from — not the
+ * state halfway through the first keystroke.
+ */
     @Test
     fun `a merged entry applies and inverts as one`() {
         val document: UiDocument = plannerDocument()
@@ -257,11 +257,11 @@ class HistoryTest {
     }
 
     /**
-     * The stacks a caller reads are copies.
-     *
-     * Without this a caller could take [History.undoEntries], hold it, and watch it grow
-     * underneath itself — or hold a reference to a list the stack is still writing to.
-     */
+ * The stacks a caller reads are copies.
+ *
+ * Without this a caller could take [History.undoEntries], hold it, and watch it grow
+ * underneath itself — or hold a reference to a list the stack is still writing to.
+ */
     @Test
     fun `the entry list a caller read does not change underneath it`() {
         val history = History()
@@ -296,18 +296,17 @@ class HistoryTest {
         assertFalse(history.canRedo)
         assertEquals(emptyList<Transaction>(), history.undoEntries)
 
-        // The run is closed too, so the next edit does not merge into an entry that is gone.
         history.record(typing("Third", "Alph", "Alphc"), window(atMillis = 1_020L))
         assertEquals(listOf("Third"), history.undoEntries.map { it.label })
     }
 
     /**
-     * One rename op, written as a patch.
-     *
-     * Every merge test needs a patch with no document in hand, and a node rename is the smallest
-     * op that carries both sides — an `old` and a `new` — so a merged entry built from these
-     * inverts without a fixture and without a row that has to exist anywhere.
-     */
+ * One rename op, written as a patch.
+ *
+ * Every merge test needs a patch with no document in hand, and a node rename is the smallest
+ * op that carries both sides — an `old` and a `new` — so a merged entry built from these
+ * inverts without a fixture and without a row that has to exist anywhere.
+ */
     private fun typing(
         label: String,
         old: String,

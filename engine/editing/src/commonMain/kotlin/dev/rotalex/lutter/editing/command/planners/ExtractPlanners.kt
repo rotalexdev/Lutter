@@ -32,22 +32,22 @@ import dev.rotalex.lutter.schema.registry.Registry
  * `ExtractComponent`: a subtree lifted into a document-declared component, its place taken by
  * an instance of it.
  *
- * The four document-shape questions §25.3 deferred are settled on [Command.ExtractComponent]'s
+ * The four document-shape questions deferred are settled on [Command.ExtractComponent]'s
  * KDoc — this file is where they become a patch, and the patch is the shape the decisions
  * imply:
  *
- *  1. [PatchOp.RemoveSubtree] lifts the subtree, capturing the rows and the position they
- *     held, so the inverse is a field-for-field restore.
- *  2. [PatchOp.PutNodes] puts the same rows back with no parent. A component body is rows in
- *     the table that `ComponentDecl.root` points at — §5.5's "the body lives in
- *     `UiDocument.nodes`" — and a row nothing references is the legal intermediate state
- *     [PatchOp.PutNodes] exists to hold.
- *  3. [PatchOp.PutRecord] declares the component: empty params (the dangling-item rule), the
- *     body's `core.SlotOutlet` names as its slots, and the extracted root — unchanged id — as
- *     its root.
- *  4. [PatchOp.InsertNodes] places the instance at the captured position: a fresh id, the type
- *     `doc.` + the name, and no props — the complete override surface is params and slots
- *     (§5.7), and both start empty.
+ * 1. [PatchOp.RemoveSubtree] lifts the subtree, capturing the rows and the position they
+ * held, so the inverse is a field-for-field restore.
+ * 2. [PatchOp.PutNodes] puts the same rows back with no parent. A component body is rows in
+ * the table that `ComponentDecl.root` points at — "the body lives in
+ * `UiDocument.nodes`" — and a row nothing references is the legal intermediate state
+ * [PatchOp.PutNodes] exists to hold.
+ * 3. [PatchOp.PutRecord] declares the component: empty params (the dangling-item rule), the
+ * body's `core.SlotOutlet` names as its slots, and the extracted root — unchanged id — as
+ * its root.
+ * 4. [PatchOp.InsertNodes] places the instance at the captured position: a fresh id, the type
+ * `doc.` + the name, and no props — the complete override surface is params and slots
+ *, and both start empty.
  *
  * The slot the instance enters is asked the filter question, not the cardinality one:
  * extraction replaces one child with one child, so the count cannot move, and asking the
@@ -62,9 +62,6 @@ internal fun planExtractComponent(
 ): CommandResult {
     val reasons = Rejections()
 
-    // The name is the declaration's id and the generated composable's name; the command's
-    // KDoc says why one string does both jobs. Shape first, existence second: a string that
-    // is not an identifier cannot collide, and an identifier that collides is a real one.
     if (!IDENTIFIER.matches(command.name)) {
         reasons.add(
             EditCodes.ComponentName,
@@ -99,9 +96,6 @@ internal fun planExtractComponent(
         return reasons.result(emptyList())
     }
 
-    // Inside a component body the outer declaration's param reads would dangle differently
-    // than an item would, and the extraction surface for now is page-owned subtrees. The
-    // code's KDoc carries the argument; this check is the one thing that makes it true.
     when (indexOf(document).ownerOf(command.root)) {
         is NodeOwner.Component -> {
             reasons.add(
@@ -130,8 +124,6 @@ internal fun planExtractComponent(
         return reasons.result(emptyList())
     }
 
-    // The same promise DuplicateNode checks: a dangling child would make the body a smaller
-    // document than the subtree the user pointed at.
     val dangling: List<NodeId> = danglingChildren(document, node)
     if (dangling.isNotEmpty()) {
         reasons.add(
@@ -144,10 +136,6 @@ internal fun planExtractComponent(
 
     val rows: List<Node> = subtreeRows(document, command.root)
 
-    // A body can read its params, its slots and the document's app state — an item variable
-    // bound by an iteration outside the subtree survives none of those. Promoting it to a
-    // param needs the item's type, and §23.3 keeps that knowledge in analysis; the planner
-    // refuses rather than guess. The command's KDoc carries the whole argument.
     val danglingItem: Node? = rows.firstOrNull { row -> row.props.values.any { it.readsAnItem() } }
     if (danglingItem != null) {
         reasons.add(
@@ -158,8 +146,6 @@ internal fun planExtractComponent(
         return reasons.result(emptyList())
     }
 
-    // The declaration's slots are the body's outlets, named by their `slot` property in
-    // first-occurrence order — deterministic, like every derivation this engine makes.
     val outlets: List<SlotName> = outletSlots(rows, reasons)
     if (!reasons.isEmpty) return reasons.result(emptyList())
 

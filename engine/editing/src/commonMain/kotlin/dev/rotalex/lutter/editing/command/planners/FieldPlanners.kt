@@ -22,19 +22,19 @@ import dev.rotalex.lutter.schema.registry.Registry
  *
  * ### None of them consults the schema, and that is the decision
  *
- * §25.3 names the policies a planner checks, and they are both about slots:
+ * names the policies a planner checks, and they are both about slots:
  * *"Planners check schema policies (`SlotSpec.accepts/cardinality`) so an editor can offer
  * only legal drop targets."* The half of the sentence after the comma is the whole scope: an
  * editor offers legal drop targets from the spec, and the four setters place no children.
  *
  * So there is no check that the property key is declared, no check that the value's type
  * matches, no check that the modifier type exists, no check that the component raises the
- * event. Each of those is a §17 diagnostic with a code and a place in the catalogue:
+ * event. Each of those is a diagnostic with a code and a place in the catalogue:
  * `prop.unknown`, `prop.type_mismatch`, `modifier.unknown`, `event.unknown`. Answering any of
  * them here would start validation and not finish it — the cross-property `PropertyRule`s,
  * the scope requirements on a modifier and the action arguments in a handler are all further
- * questions this file would then be expected to answer, and §17's passes answer all of them
- * with a `ResolvedDocument` in hand. §25.4 makes the same division on the read side: the
+ * questions this file would then be expected to answer, and passes answer all of them
+ * with a `ResolvedDocument` in hand. makes the same division on the read side: the
  * property panel is `ComponentSpec.properties`, so the editor already knows which keys the
  * spec declares and does not need the engine to repeat it back as a refusal.
  *
@@ -142,7 +142,7 @@ internal fun planSetEventHandler(
     )
 }
 
-/** Writes the label. §5.3's `Node.name` is a hint, validated by nothing and resolved by nothing. */
+/** Writes the label. `Node.name` is a hint, validated by nothing and resolved by nothing. */
 internal fun planRenameNode(
     command: Command.RenameNode,
     document: UiDocument,
