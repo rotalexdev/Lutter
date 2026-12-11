@@ -32,7 +32,7 @@ import kotlin.test.assertTrue
 /**
  * What a `doc.*` instance actually draws, on the runtime, with a real composition.
  *
- * `:engine:runtime`'s own tests stop at `DefaultRenderScope.expand`, which decides everything
+ * `:core:runtime`'s own tests stop at `DefaultRenderScope.expand`, which decides everything
  * about the document and nothing about pixels. These close that half: a real schema, a real
  * analyzer, a real `UiScreen`, and the tree Compose produced.
  *
@@ -56,19 +56,19 @@ class ComponentRuntimeTest {
     private val home: PageId = PageId("p_home")
 
     /**
-     * The one fixture's tree, read straight off the composition.
-     *
-     * The whole ordered list rather than a set of "is this text present" checks, because the order
-     * is half of what is being proved: each instance's label has to arrive **before** its own
-     * slot's content, so a runtime that filled the slots from the wrong instance would still have
-     * every word on screen and would fail here.
-     *
-     * The five strings are three different mechanisms. `Live` and `Idle` are the declaration's
-     * `label` parameter, read inside a body that declares it once. `amber body` and `green body`
-     * are the call sites' slot content, drawn through an outlet in a different tree.
-     * `Tap` is the page's own button label, the element that is *not* inside any component and
-     * anchors the order.
-     */
+ * The one fixture's tree, read straight off the composition.
+ *
+ * The whole ordered list rather than a set of "is this text present" checks, because the order
+ * is half of what is being proved: each instance's label has to arrive **before** its own
+ * slot's content, so a runtime that filled the slots from the wrong instance would still have
+ * every word on screen and would fail here.
+ *
+ * The five strings are three different mechanisms. `Live` and `Idle` are the declaration's
+ * `label` parameter, read inside a body that declares it once. `amber body` and `green body`
+ * are the call sites' slot content, drawn through an outlet in a different tree.
+ * `Tap` is the page's own button label, the element that is *not* inside any component and
+ * anchors the order.
+ */
     @Test
     fun `an instance draws its declaration body with the instance's params and its slot`() =
         runComposeUiTest {
@@ -84,8 +84,7 @@ class ComponentRuntimeTest {
                 texts(),
                 "two instances, two labels, two slots",
             )
-            // Nothing was reported, which is the other half of "it drew": the runtime reports
-            // rather than blanking, so a silent tree and a correct one look identical otherwise.
+
             assertEquals(emptyList<RuntimeDiagnostic>(), reported)
         }
 
@@ -99,8 +98,6 @@ class ComponentRuntimeTest {
         }
         waitForIdle()
 
-        // An outlet with no instance open has no children to draw. Reporting is what tells that
-        // apart from a component that drew an empty column, which reads on screen as a bug.
         assertEquals(1, reported.size)
         assertTrue(reported.single().message.contains("outside a component body"), reported.single().message)
         assertNotNull(reported.single().nodeId, "the finding must name the node it is about")
@@ -110,9 +107,7 @@ class ComponentRuntimeTest {
     fun `a component that instantiates itself reports instead of recursing forever`() =
         runComposeUiTest {
             val reported = mutableListOf<RuntimeDiagnostic>()
-            // Pass 1 walks nodes and the inner instance is not a descendant of the outer one, so
-            // analysis has nothing to say about it: a self-instantiating component resolves
-            // cleanly and is only caught when it is drawn. That is the whole of R1.
+
             val resolved = resolve(recursive())
 
             setContent {
@@ -120,15 +115,9 @@ class ComponentRuntimeTest {
             }
             waitForIdle()
 
-            // One finding and a composition that finished: the alternative is a stack overflow,
-            // which no assertion survives.
             assertEquals(1, reported.size)
             assertTrue(reported.single().message.contains("instantiates itself"), reported.single().message)
         }
-
-    // -------------------------------------------------------------------------------------
-    // Documents
-    // -------------------------------------------------------------------------------------
 
     /** An outlet in a page's own tree: there is no instance, so there is nothing to draw. */
     private fun outletOutsideBody(): UiDocument = buildDocument("OutletOutsideBody") {
@@ -156,10 +145,6 @@ class ComponentRuntimeTest {
             node("doc.c_loop") { prop("label", Value.Str("start")) }
         }
     }
-
-    // -------------------------------------------------------------------------------------
-    // Harness
-    // -------------------------------------------------------------------------------------
 
     /** Every text in the composed tree, in tree order. */
     private fun ComposeUiTest.texts(): List<String> {
@@ -205,9 +190,5 @@ class ComponentRuntimeTest {
     }
 }
 
-// `SemanticsConfiguration` has no optional read in this Compose version, so this is a `get` that
-// may throw and `runCatching` is the whole of the optionality. The same helper exists privately
-// in `ConformanceTest` and `RecompositionTest`; a shared one is a fourth file to change when the
-// version moves, and two of the three are already copies.
 private fun <T> SemanticsConfiguration.valueOrNull(key: SemanticsPropertyKey<T>): T? =
     runCatching { get(key) }.getOrNull()

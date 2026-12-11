@@ -28,7 +28,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * PLAN §32's corpus: the seed set's fifteen names and §10.4's thirteen operators through the
+ * corpus: the seed set's fifteen names and thirteen operators through the
  * interpreter and through the generated code, in one document, asserted as text and as Kotlin.
  *
  * ### Why the interesting rows are the ones here
@@ -37,85 +37,85 @@ import kotlin.test.assertTrue
  * Every row below is a place where the two backends *could* land on different text or a
  * different value, and the expected string is what catches it:
  *
- *  * **`num.format`** — §10.6's rule is integer math on both sides. The template names
- *    `fixedDecimalText` rather than Kotlin's `format`, which is locale-sensitive, and
- *    `decimals` is a width: `1.250`, not the `1.25` a trimming formatter would answer.
- *  * **`core.coalesce` over a `list.get` miss** — the interpreter answers `Null`, and Kotlin's
- *    `List.get` throws, so the template has to be `getOrNull`. A `[0]`-shaped template does not
- *    render differently; it throws at composition.
- *  * **`core.isNull` under `!`** — D15's `Comparison` level. Without it the emitted text is
- *    `!x == null`, which Kotlin reads as `(!x) == null`: always false, and a warning rather
- *    than an error, so the corpus is what notices.
- *  * **`core.isNull` against `core.isNull`** — the same level, one operator tighter. The
- *    template is an equality, so beside another `==` its right-hand side has to be
- *    parenthesised: `a == null == b == null` is four operands and two of them are `null`.
- *  * **`num.toDouble` inside `num.format`** — §10.4 allows no implicit conversion, so this is
- *    the only route from an `i32` to text. `2.0`, not the `2` a half that stayed an integer gives.
- *  * **a derived read** — the interpreter re-evaluates the body on every read and the generated
- *    half is a `val` with a getter, so `n_shout` is the one row that is not a function call at all.
+ * * **`num.format`** — rule is integer math on both sides. The template names
+ * `fixedDecimalText` rather than Kotlin's `format`, which is locale-sensitive, and
+ * `decimals` is a width: `1.250`, not the `1.25` a trimming formatter would answer.
+ * * **`core.coalesce` over a `list.get` miss** — the interpreter answers `Null`, and Kotlin's
+ * `List.get` throws, so the template has to be `getOrNull`. A `[0]`-shaped template does not
+ * render differently; it throws at composition.
+ * * **`core.isNull` under `!`** — D15's `Comparison` level. Without it the emitted text is
+ * `!x == null`, which Kotlin reads as `(!x) == null`: always false, and a warning rather
+ * than an error, so the corpus is what notices.
+ * * **`core.isNull` against `core.isNull`** — the same level, one operator tighter. The
+ * template is an equality, so beside another `==` its right-hand side has to be
+ * parenthesised: `a == null == b == null` is four operands and two of them are `null`.
+ * * **`num.toDouble` inside `num.format`** — allows no implicit conversion, so this is
+ * the only route from an `i32` to text. `2.0`, not the `2` a half that stayed an integer gives.
+ * * **a derived read** — the interpreter re-evaluates the body on every read and the generated
+ * half is a `val` with a getter, so `n_shout` is the one row that is not a function call at all.
  *
  * The operator rows carry the same burden and the same discipline. Each one names the mistake a
  * backend can plausibly make that the other three rows already made impossible:
  *
- *  * **`i64 + i64`** — §10.4 admits `i64` as a template part directly, so an `Int64` reaches text
- *    without `num.format` and only the width decides what that text is. The seed is
- *    `9007199254740993`, one past `2^53`, because a `Double`-widening half prints
- *    `9.007199254740992E15` and a narrowing half prints `9007199254740994` as an `Int`.
- *  * **`-i64`** — the same width through the one arithmetic row that is a prefix rather than a
- *    binary, so it also pins that `-state.wide` needs no parentheses: a `0 - state.wide` spelling
- *    renders identically and a `Double` one does not.
- *  * **`10 - 3 - 2`** — every operand is the same `i32`, so no type rule can break the tie and
- *    associativity is the only thing left to settle it. The generated half answers `5` or `9`
- *    depending on which side it parenthesised, and the interpreter answers whichever order its
- *    own rows recursed in.
- *  * **`s_count + s_count * 3`** — `*` binds tighter than `+` in Kotlin and both halves have to
- *    agree about it: `2 + 6` against `(2 + 2) * 3`. The generated text carries the parentheses
- *    either way, so the golden and the rendered text fail separately.
- *  * **`&&` and `||` over two calls** — the shape where the printer's right-operand minimum is
- *    decided, and `&&`'s answer depends on whether the right side was read. Both rows are `bool`
- *    over `bool`, which §10.4's own rule admits, so they are the cheapest rows that still cross
- *    the template's type boundary back to text.
- *  * **`str.uppercase(x) == str.uppercase(x)`** — two separately evaluated `String`s that hold
- *    the same text. The interpreter compares `Value`s by value; a generated half that reached for
- *    `===` compares two fresh `String` objects by reference and answers `false` here, which is the
- *    only row in this corpus where the wrong operator type-checks.
- *  * **`s_count < str.length(s_label)`** — `<` answers a `bool` and `bool` is one of §10.4's four
- *    template parts, so the comparison's answer re-enters the document as text. The two operands
- *    settle independently, one from a state read and one from a call, so a half that compared
- *    against the declared property type rather than the settled one would refuse or widen.
+ * * **`i64 + i64`** — admits `i64` as a template part directly, so an `Int64` reaches text
+ * without `num.format` and only the width decides what that text is. The seed is
+ * `9007199254740993`, one past `2^53`, because a `Double`-widening half prints
+ * `9.007199254740992E15` and a narrowing half prints `9007199254740994` as an `Int`.
+ * * **`-i64`** — the same width through the one arithmetic row that is a prefix rather than a
+ * binary, so it also pins that `-state.wide` needs no parentheses: a `0 - state.wide` spelling
+ * renders identically and a `Double` one does not.
+ * * **`10 - 3 - 2`** — every operand is the same `i32`, so no type rule can break the tie and
+ * associativity is the only thing left to settle it. The generated half answers `5` or `9`
+ * depending on which side it parenthesised, and the interpreter answers whichever order its
+ * own rows recursed in.
+ * * **`s_count + s_count * 3`** — `*` binds tighter than `+` in Kotlin and both halves have to
+ * agree about it: `2 + 6` against `(2 + 2) * 3`. The generated text carries the parentheses
+ * either way, so the golden and the rendered text fail separately.
+ * * **`&&` and `||` over two calls** — the shape where the printer's right-operand minimum is
+ * decided, and `&&`'s answer depends on whether the right side was read. Both rows are `bool`
+ * over `bool`, which own rule admits, so they are the cheapest rows that still cross
+ * the template's type boundary back to text.
+ * * **`str.uppercase(x) == str.uppercase(x)`** — two separately evaluated `String`s that hold
+ * the same text. The interpreter compares `Value`s by value; a generated half that reached for
+ * `===` compares two fresh `String` objects by reference and answers `false` here, which is the
+ * only row in this corpus where the wrong operator type-checks.
+ * * **`s_count < str.length(s_label)`** — `<` answers a `bool` and `bool` is one of four
+ * template parts, so the comparison's answer re-enters the document as text. The two operands
+ * settle independently, one from a state read and one from a call, so a half that compared
+ * against the declared property type rather than the settled one would refuse or widen.
  *
  * The four binding rows answer one question: which level each operator sits at. `?:` binds tighter
  * than `==` and `<` in Kotlin, so a `core.coalesce` beside either needs no parentheses, and the
  * three rows that place it on each side are what keeps the ladder saying so:
  *
- *  * **`core.isNull` on the right of `&&`** — `&&` binds looser than `==`, so the comparison is the
- *    conjunction's own right operand and `a && b == null` already means `a && (b == null)`. A
- *    ladder with `&&` above `==` would parenthesise it, and the parentheses would be the only sign.
- *  * **`core.coalesce` on each side of `==`, and on the left of `<`** — the three shapes where the
- *    elvis level is load-bearing. Parenthesised and bare are the same tree, so a wrong level here
- *    emits text that compiles and disagrees with the IR it came from rather than failing to build.
+ * * **`core.isNull` on the right of `&&`** — `&&` binds looser than `==`, so the comparison is the
+ * conjunction's own right operand and `a && b == null` already means `a && (b == null)`. A
+ * ladder with `&&` above `==` would parenthesise it, and the parentheses would be the only sign.
+ * * **`core.coalesce` on each side of `==`, and on the left of `<`** — the three shapes where the
+ * elvis level is load-bearing. Parenthesised and bare are the same tree, so a wrong level here
+ * emits text that compiles and disagrees with the IR it came from rather than failing to build.
  *
  * `str.uppercase`'s hazard is the locale and this corpus cannot reach it: the seed is ASCII, so
  * a root-locale fold and a platform fold agree here. That is stated rather than claimed.
  *
  * ### What is deliberately absent
  *
- * A `dp` or `sp` in a template part is §10.4's refusal, and it cannot be a row: a fixture that
+ * A `dp` or `sp` in a template part is refusal, and it cannot be a row: a fixture that
  * carries a finding fails `FixtureValidationTest`, and `ConformanceTest.resolve` refuses an
  * errored document before it renders anything. The rule is asserted where it lives, at
- * `ExpressionPassTest` in `:engine:analysis`, and repeating it here would test analysis rather
+ * `ExpressionPassTest` in `:core:analysis`, and repeating it here would test analysis rather
  * than agreement.
  *
- * **Mixed integer widths.** `i32 + i64` is not a row because §10.4 refuses it: an arithmetic row
+ * **Mixed integer widths.** `i32 + i64` is not a row because refuses it: an arithmetic row
  * requires the two sides to already be the same type, and `Assignability` never widens a number.
  * So the checker does not widen, and the widening question is answered rather than tested.
  *
- * **`?:` inside a `&&`.** Not a row because §10.4 refuses it: `&&` takes two `bool`s and
+ * **`?:` inside a `&&`.** Not a row because refuses it: `&&` takes two `bool`s and
  * `core.coalesce` answers the fallback's type, so no document can put one beside the other. The
  * elvis level is pinned beside `==` and `<` instead, where it is reachable from both sides.
  *
  * **`&&` short circuit over something that would throw.** Not a row because nothing in this
- * language can be: every refusal in both backends is a type refusal, and §10.4 checks both
+ * language can be: every refusal in both backends is a type refusal, and checks both
  * operands of a `&&` whatever the left one answers, so a document the checker accepts has no
  * right side the evaluator could refuse. The two logical rows therefore prove the answer and the
  * parenthesisation, not the skip — which is what `OperatorContractTest`'s last test pins, from the
@@ -130,11 +130,11 @@ class ExpressionCorpusTest {
         val HOME: PageId = PageId("p_home")
 
         /**
-         * What every one of the twenty-seven nodes renders, in slot order.
-         *
-         * The list is the corpus: conformance proves the two backends agree on it, and this
-         * literal proves they agree on *this* rather than on anything at all.
-         */
+ * What every one of the twenty-seven nodes renders, in slot order.
+ *
+ * The list is the corpus: conformance proves the two backends agree on it, and this
+ * literal proves they agree on *this* rather than on anything at all.
+ */
         val TEXT: List<String> = listOf(
             "taps",
             "  TAPS  ",
@@ -295,7 +295,7 @@ class ExpressionCorpusTest {
     fun `the whole screen is what the seed set's expressions produce`() {
         assertEquals(
             """
-            // Generated by Forge. Do not edit.
+            // Generated by Lutter. Do not edit.
             package dev.rotalex.lutter.generated.expression_corpus.screens
 
             ${"import"} androidx.compose.foundation.layout.Column
@@ -571,8 +571,6 @@ class ExpressionCorpusTest {
         for (child in node.children) collect(child, into)
     }
 
-    // `SemanticsConfiguration` has no optional read in this Compose version, so the read is a
-    // `get` that may throw; `runCatching` is the whole of the optionality.
     private fun <T> valueOrNull(config: SemanticsConfiguration, key: SemanticsPropertyKey<T>): T? =
         runCatching { config.get(key) }.getOrNull()
 
@@ -598,7 +596,7 @@ class ExpressionCorpusTest {
         return found.map { it.value }
     }
 
-    /** Exhaustive over §10.1's nine, so a tenth refuses to compile rather than going unseen. */
+    /** Exhaustive over nine, so a tenth refuses to compile rather than going unseen. */
     private fun walk(expr: Expr, into: MutableSet<FunctionId>) {
         when (expr) {
             is Expr.Const -> Unit

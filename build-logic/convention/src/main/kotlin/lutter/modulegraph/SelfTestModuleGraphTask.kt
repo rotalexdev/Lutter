@@ -7,17 +7,17 @@ import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.TaskAction
 
 /**
- * The negative test PLAN §32 Phase 0 asks for: "graph check fails on a deliberately bad
+ * The negative test asks for: "graph check fails on a deliberately bad
  * dependency".
  *
  * A checker that has never rejected anything is indistinguishable from a checker that
- * accepts everything, and Phase 0 has no real dependency edges to test against because
+ * accepts everything, and has no real dependency edges to test against because
  * every module is an empty shell. So the rules engine is driven directly with synthetic
  * graphs instead of mutating the real build, which keeps the test hermetic: it cannot be
  * satisfied by an accidental dependency and it leaves no state behind.
  *
  * Four cases, and the last two are a pair that only means something together.
- * `:engine:test-support` is reachable from a module's *test* sources and from nowhere else,
+ * `:core:test-support` is reachable from a module's *test* sources and from nowhere else,
  * so the split into [ModuleGraphRules.ALLOWED] and [ModuleGraphRules.ALLOWED_IN_TESTS] is
  * a narrowing only if the main-scope edge is still refused for every module in the graph.
  * A test harness in `commonMain` is a shipped dependency on a module whose types are
@@ -46,7 +46,7 @@ abstract class SelfTestModuleGraphTask : DefaultTask() {
 
     @TaskAction
     fun run() {
-        val badGraph = mapOf(":engine:model" to setOf(":engine:runtime"))
+        val badGraph = mapOf(":core:model" to setOf(":core:runtime"))
         val badViolations = ModuleGraphRules.validate(DeclaredGraph(main = badGraph, test = emptyMap()))
 
         if (badViolations.isEmpty()) {
@@ -58,13 +58,10 @@ abstract class SelfTestModuleGraphTask : DefaultTask() {
             )
         }
 
-        // The same edge, in the scope that is allowed to carry it. Without this case the
-        // rejection below would also be satisfied by a checker that refuses test-support
-        // everywhere, which is a different bug and an easier one to ship.
         val testScopedHarness = ModuleGraphRules.validate(
             DeclaredGraph(
                 main = emptyMap(),
-                test = mapOf(":engine:serialization" to setOf(":engine:test-support")),
+                test = mapOf(":core:serialization" to setOf(":core:test-support")),
             ),
         )
 
@@ -77,16 +74,11 @@ abstract class SelfTestModuleGraphTask : DefaultTask() {
             )
         }
 
-        // Swept over every module rather than asserted for one, because the promise is not
-        // about `:engine:serialization`: it is that the harness is unreachable from any
-        // `commonMain`. A single-module check would pass while `:samples:desktop-preview`
-        // still listed the harness in its main allowance, which is exactly the sort of entry
-        // that gets added by a well-meaning edit and never noticed.
         val harnessInMain = ModuleGraphRules.ALLOWED.keys
             .filter { module ->
                 ModuleGraphRules.validate(
                     DeclaredGraph(
-                        main = mapOf(module to setOf(":engine:test-support")),
+                        main = mapOf(module to setOf(":core:test-support")),
                         test = emptyMap(),
                     ),
                 ).isEmpty()
@@ -103,9 +95,9 @@ abstract class SelfTestModuleGraphTask : DefaultTask() {
         }
 
         val cleanGraph = mapOf(
-            ":engine:model" to emptySet(),
-            ":engine:schema" to setOf(":engine:model"),
-            ":engine:builtins-compose" to setOf(":engine:runtime", ":engine:builtins"),
+            ":core:model" to emptySet(),
+            ":core:schema" to setOf(":core:model"),
+            ":core:builtins-compose" to setOf(":core:runtime", ":core:builtins"),
         )
         val cleanViolations = ModuleGraphRules.validate(DeclaredGraph(main = cleanGraph, test = emptyMap()))
 

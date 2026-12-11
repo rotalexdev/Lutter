@@ -30,13 +30,13 @@ class PluginContainerTest {
     lateinit var directory: File
 
     private val desktop: PluginManifest = PluginManifest(
-        id = PluginId("forge.badge"),
+        id = PluginId("lutter.badge"),
         version = "1.0.0",
         apiVersion = 1,
         build = PluginBuild.DesktopOnly,
         entryPoints = PluginEntryPoints(
-            schema = "forge.badge.BadgeSchema",
-            runtime = "forge.badge.BadgeRuntime#install",
+            schema = "lutter.badge.BadgeSchema",
+            runtime = "lutter.badge.BadgeRuntime#install",
         ),
     )
 
@@ -78,9 +78,9 @@ class PluginContainerTest {
     }
 
     /**
-     * The packager's honesty rule, at the lowest level: a `full` manifest with no dex is refused by
-     * the writer, so no file that describes itself wrongly can be produced by this module.
-     */
+ * The packager's honesty rule, at the lowest level: a `full` manifest with no dex is refused by
+ * the writer, so no file that describes itself wrongly can be produced by this module.
+ */
     @Test
     fun `the writer refuses a build its arguments do not back`() {
         val full = desktop.copy(build = PluginBuild.Full)
@@ -190,7 +190,7 @@ class PluginContainerTest {
         assertEquals(listOf("x.jar"), opened.jvmPayloads)
     }
 
-    /** §36.2 applied to a second artifact: same inputs, same bytes. */
+    /** applied to a second artifact: same inputs, same bytes. */
     @Test
     fun `packaging the same input twice is byte-identical`() {
         val first = container("one.lutterplugin")

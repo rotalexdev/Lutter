@@ -1,6 +1,6 @@
-# The forge CLI
+# The lutter CLI
 
-`forge` is the command-line front door of the engine. It validates UI documents, turns
+`lutter` is the command-line front door of the engine. It validates UI documents, turns
 them into Kotlin source files and carries an older document to the current schema. The
 tool is deliberately small: four commands, no configuration file, no state between runs.
 
@@ -20,10 +20,10 @@ the scripts do not hot-reload.
 
 ## The commands
 
-### `forge generate`
+### `lutter generate`
 
 ```
-forge generate <document.json> [--out <dir>] [--package <package>]
+lutter generate <document.json> [--out <dir>] [--package <package>]
                 [--platforms <android,desktop>]
                 [--navigation <simple|navigation-compose|navigation3>]
                 [--state <snapshot|viewmodel>] [--injection <none|koin|metro|hilt>]
@@ -41,13 +41,13 @@ Generates Kotlin source from a valid document.
 | `--navigation` | Which navigation the emitted code runs (see below) | `simple` |
 | `--state` | Which state model the emitted code uses (see below) | `snapshot` |
 | `--injection` | Who builds a screen's state holder (see below) | `none` |
-| `--resources-package` | The package the compose-resources `Res` class generates into. The same value `forge scaffold` writes; absent, a resource reference is refused with a finding | none |
+| `--resources-package` | The package the compose-resources `Res` class generates into. The same value `lutter scaffold` writes; absent, a resource reference is refused with a finding | none |
 | `--plugin` | A plugin container to install before analysis and generation. Repeatable; see [Loading plugins](#loading-plugins) | none |
 
 Success output, on stdout, is one line that tells you exactly where everything went:
 
 ```
-forge generate: wrote 14 files to '/tmp/out'
+lutter generate: wrote 14 files to '/tmp/out'
 ```
 
 If the document fails validation, nothing is generated: the diagnostics are printed to
@@ -75,12 +75,12 @@ a generated app that depends on nothing beyond Compose Multiplatform itself.
 |---|---|---|
 | `none` | The state strategy's own lookup: `rememberHomeScreenState()` or `viewModel()` | nothing |
 | `koin` | `di/Injection.kt` with one binding per page holder, `AppRoot` wrapped in `KoinApplication`, screens defaulting to `koinViewModel()` | `koin-core`, `koin-compose-viewmodel` |
-| `hilt` | Screens defaulting to `hiltViewModel()`, and holders decorated `@HiltViewModel` with an `@Inject` constructor. **Android-only**: a document that targets any other platform is refused, because Hilt has no Kotlin Multiplatform ViewModel integration | `hilt-android`, `hilt-navigation-compose`, plus Hilt's compiler — and a project whose source set is Android-only, which `forge scaffold` does not emit yet (see below) |
+| `hilt` | Screens defaulting to `hiltViewModel()`, and holders decorated `@HiltViewModel` with an `@Inject` constructor. **Android-only**: a document that targets any other platform is refused, because Hilt has no Kotlin Multiplatform ViewModel integration | `hilt-android`, `hilt-navigation-compose`, plus Hilt's compiler — and a project whose source set is Android-only, which `lutter scaffold` does not emit yet (see below) |
 | `metro` | `di/Injection.kt` with a `@DependencyGraph` interface contributing every holder and binding its `MetroViewModelFactory`, `AppRoot` creating the graph and providing the factory, screens defaulting to `metroViewModel()` | `dev.zacsweers.metro:runtime`, `dev.zacsweers.metro:metrox-viewmodel-compose`, and the `dev.zacsweers.metro` compiler plugin |
 
-Hilt cannot be scaffolded yet, and `forge scaffold --injection hilt` says so instead of writing a
-tree that does not build. `forge generate --injection hilt --platforms android` emits the lookup and
-the holder decorations correctly, but `forge scaffold` emits a Kotlin Multiplatform project: its
+Hilt cannot be scaffolded yet, and `lutter scaffold --injection hilt` says so instead of writing a
+tree that does not build. `lutter generate --injection hilt --platforms android` emits the lookup and
+the holder decorations correctly, but `lutter scaffold` emits a Kotlin Multiplatform project: its
 shared module compiles `commonMain` for every target, and Hilt's compiler only runs on an Android
 compilation. Until the scaffold can emit an Android-only layout, a Hilt project's Android module is
 written by hand and takes the generated Kotlin.
@@ -100,11 +100,11 @@ koin` and `--state snapshot --injection metro` fail with a diagnostic naming the
 `--state viewmodel --injection koin` and `--state viewmodel --injection metro` are the pairs
 that emit.
 
-A strategy's library is a fact the strategy states, not something a caller wires: `forge
+A strategy's library is a fact the strategy states, not something a caller wires: `lutter
 scaffold` accepts the same three flags and emits the matching `gradle/libs.versions.toml`
 entries and `shared` dependencies, so a generated project built under `navigation3` resolves
 `navigation3-ui` without anyone editing its build files. Passing a library-needing strategy to
-`forge generate` alone gives you Kotlin and no Gradle project — the dependency is then yours
+`lutter generate` alone gives you Kotlin and no Gradle project — the dependency is then yours
 to declare.
 
 An unknown name is refused with the accepted ones listed, and nothing is generated: a typo
@@ -134,14 +134,14 @@ age = 36)`), and a `Value.Obj` naming a field the model does not declare is refu
 being dropped. The runtime reads the same record as a map keyed by those field names, so a
 document renders identically interpreted and compiled.
 
-### `forge check`
+### `lutter check`
 
 ```
-forge check <document.json>
+lutter check <document.json>
 ```
 
 ```
-forge check <document.json> [--plugin <file.lutterplugin>]...
+lutter check <document.json> [--plugin <file.lutterplugin>]...
 ```
 
 Validates a document without generating anything — the CI-friendly and editor-hook-friendly
@@ -150,7 +150,7 @@ command.
 stdout is exactly one summary line:
 
 ```
-forge check: 0 errors, 1 warning, 2 info in 'todo-list.json'
+lutter check: 0 errors, 1 warning, 2 info in 'todo-list.json'
 ```
 
 stderr carries one finding per line, in a stable, greppable shape:
@@ -173,10 +173,10 @@ Error format.unsupported at document: schemaVersion 3 is newer than supported sc
 stdout still carries the usual counts line and the exit code is `1` (`Rejected`); every other
 decode failure stays `2` (`Unusable`).
 
-### `forge migrate`
+### `lutter migrate`
 
 ```
-forge migrate <document.json> [--out <file>]
+lutter migrate <document.json> [--out <file>]
 ```
 
 Reads a document at any `schemaVersion` the registered chain can reach the current one from,
@@ -184,39 +184,39 @@ runs that chain, and writes the canonical envelope at the current version. A doc
 already current is still rewritten canonically, so this is also the way to normalize bytes.
 
 Without `--out`, stdout carries the document and nothing else, so
-`forge migrate old.json > new.json` is a pipeline:
+`lutter migrate old.json > new.json` is a pipeline:
 
 ```
-forge migrate old.json > new.json
+lutter migrate old.json > new.json
 ```
 
 The human-facing fact goes to stderr:
 
 ```
-forge migrate: 'old.json' migrated from schemaVersion 1 to 2
-forge migrate: 'current.json' is already schemaVersion 2
+lutter migrate: 'old.json' migrated from schemaVersion 1 to 2
+lutter migrate: 'current.json' is already schemaVersion 2
 ```
 
 With `--out`, the file is written and stdout stays empty. The command never edits its input
-in place; `forge migrate app.json --out app.json` is the explicit overwrite.
+in place; `lutter migrate app.json --out app.json` is the explicit overwrite.
 
 Exit `0` on success and `2` when the file is missing, the JSON does not decode, or the
 document's `schemaVersion` is newer than this engine supports. A document older than the
 earliest chain entry is equally `2`: there is no path to carry it. Nothing here is
-`Rejected` — a migration is not a verdict about the document's content; `forge check` is the
+`Rejected` — a migration is not a verdict about the document's content; `lutter check` is the
 command that asks that question.
 
-### `forge scaffold`
+### `lutter scaffold`
 
 ```
-forge scaffold <app-name> [--package <pkg>] [--out <dir>] [--platforms android,desktop]
+lutter scaffold <app-name> [--package <pkg>] [--out <dir>] [--platforms android,desktop]
                 [--document <file.json>] [--navigation <simple|navigation-compose|navigation3>]
                 [--state <snapshot|viewmodel>] [--injection <none|koin|metro|hilt>]
                 [--resources-package <pkg>]
 ```
 
-Writes a Gradle project — `shared/`, `androidApp/`, `desktopApp/` — for a generated app. With
-`--document`, it runs the same decode, validate and generate pipeline `forge generate` runs and
+Writes a Gradle project — `shared/`, `apps/android/`, `apps/desktop/` — for a generated app. With
+`--document`, it runs the same decode, validate and generate pipeline `lutter generate` runs and
 places the resulting Kotlin under `shared/src/commonMain/kotlin/`; a rejected document writes
 nothing at all, because half a project is worse than none.
 
@@ -226,14 +226,14 @@ nothing at all, because half a project is worse than none.
 | `--out` | Directory the project is written to | `scaffolded` |
 | `--platforms` | The app modules to emit; only `android` and `desktop` can be built | `android,desktop` |
 | `--document` | The document whose UI the project hosts, generated into `shared/` | none: an empty `shared` module |
-| `--navigation`, `--state`, `--injection` | The same strategies `forge generate` takes. They also decide the project's catalog and `shared` dependencies, so a `navigation3` project resolves `navigation3-ui` without anyone editing a build file | the strategy defaults |
+| `--navigation`, `--state`, `--injection` | The same strategies `lutter generate` takes. They also decide the project's catalog and `shared` dependencies, so a `navigation3` project resolves `navigation3-ui` without anyone editing a build file | the strategy defaults |
 | `--resources-package` | The package the compose-resources `Res` class generates into | `<basePackage>.resources` when the document declares resources; otherwise nothing is wired |
 
 A strategy's library is the scaffold's to declare: the project's `gradle/libs.versions.toml` is
 emitted from the versions this repository builds against, so a generated app never pins a version
 the engine was not tested with.
 
-`forge scaffold` is also where a resource declaration becomes a file. Each `string` resource
+`lutter scaffold` is also where a resource declaration becomes a file. Each `string` resource
 whose unqualified variant holds `text` becomes a `<string>` entry in
 `shared/src/commonMain/composeResources/values/strings.xml`, with XML metacharacters escaped and
 the `compose { resources { packageOfResClass } }` block generating `Res` into the package the
@@ -244,8 +244,8 @@ With `--document`, the entry points host the generated UI: `MainActivity` calls
 `setContent { GeneratedAppRoot() }` and the desktop `main` opens a window over the same
 composable. `GeneratedAppRoot` is written into `shared/` beside the codegen it calls, so the
 navigator is built once, under whichever navigation strategy was chosen, and the app modules
-stay platform-only. The document itself is written to `androidApp/src/main/assets/document.json`
-and `desktopApp/src/main/resources/document.json`. Without `--document` there is no generated
+stay platform-only. The document itself is written to `apps/android/src/main/assets/document.json`
+and `apps/desktop/src/main/resources/document.json`. Without `--document` there is no generated
 UI to host, and the entry points say so instead of pretending otherwise.
 
 The generated screens are compiled Compose: they need no engine runtime to run, so the project
@@ -262,8 +262,8 @@ plugin contributes is unknown until that plugin is installed. `--plugin` is how 
 reaches the schema, and both commands take it:
 
 ```
-forge check todo-list.json --plugin ../plugins/com.acme.charts.lutterplugin
-forge generate todo-list.json --plugin charts.lutterplugin --plugin inline.lutterplugin
+lutter check todo-list.json --plugin ../plugins/com.acme.charts.lutterplugin
+lutter generate todo-list.json --plugin charts.lutterplugin --plugin inline.lutterplugin
 ```
 
 `--plugin` is **repeatable** and order is preserved: plugins are installed in the order given,
@@ -271,7 +271,7 @@ because that is the only order a `dependsOn` between two of them can mean. Each 
 reports its identity on stdout before the usual summary:
 
 ```
-forge check: loaded plugin com.acme.charts 2.1.0 (api 1, full)
+lutter check: loaded plugin com.acme.charts 2.1.0 (api 1, full)
 ```
 
 A plugin set the engine refuses — the same id twice, a `dependsOn` no earlier plugin satisfies,
@@ -298,13 +298,13 @@ Concrete shapes you will meet:
 
 | Invocation | Result |
 |---|---|
-| `forge` with no arguments | Exit `2`; usage text on stderr. |
-| `forge lint` | Exit `2`; `unknown command 'lint' … known: generate, check, migrate, scaffold`. |
-| `forge check missing.json` | Exit `2`; `forge check: no such file 'missing.json'`. |
-| `forge check corrupt.json` | Exit `2`; `forge check: cannot decode 'corrupt.json': <reason>`. |
-| `forge check future.json` | Exit `1`; `Error format.unsupported at document: schemaVersion 3 is newer than supported schemaVersion 2`. |
-| `forge migrate missing.json` | Exit `2`; `forge migrate: no such file 'missing.json'`. |
-| `forge migrate old.json` | Exit `0`; canonical current document on stdout, status line on stderr. |
+| `lutter` with no arguments | Exit `2`; usage text on stderr. |
+| `lutter lint` | Exit `2`; `unknown command 'lint' … known: generate, check, migrate, scaffold`. |
+| `lutter check missing.json` | Exit `2`; `lutter check: no such file 'missing.json'`. |
+| `lutter check corrupt.json` | Exit `2`; `lutter check: cannot decode 'corrupt.json': <reason>`. |
+| `lutter check future.json` | Exit `1`; `Error format.unsupported at document: schemaVersion 3 is newer than supported schemaVersion 2`. |
+| `lutter migrate missing.json` | Exit `2`; `lutter migrate: no such file 'missing.json'`. |
+| `lutter migrate old.json` | Exit `0`; canonical current document on stdout, status line on stderr. |
 
 ## Argument-parsing rules
 

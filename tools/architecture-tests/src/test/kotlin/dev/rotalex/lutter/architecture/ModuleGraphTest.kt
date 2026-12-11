@@ -6,8 +6,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * PLAN §36.3's bullets 3 and 4: the module dependency graph matches §23 exactly, with no
- * cycles (`ModuleGraphTest`), and `:engine:codegen` and `:engine:runtime` do not depend on
+ * bullets 3 and 4: the module dependency graph matches exactly, with no
+ * cycles (`ModuleGraphTest`), and `:core:codegen` and `:core:runtime` do not depend on
  * each other.
  *
  * The build already holds the same policy. `lutter.moduleGraph.gradle.kts` walks the
@@ -15,27 +15,27 @@ import org.junit.jupiter.api.Test
  * proves the checker behaves. So this test is not a translated copy of that gate; it is the
  * same question answered by a second reader, and the second reader is what pays for itself:
  *
- *  * **The Gradle scanner is silent about vocabulary it does not know.** `edgesOf` reads
- *    `ModuleGraphRules.MAIN_SCOPED_CONFIGURATIONS` and `TEST_SCOPED_CONFIGURATIONS`, and a
- *    configuration outside those two lists "contributes nothing rather than failing" — its
- *    exact words. A dependency declared under a renamed or freshly invented configuration
- *    would slip past every Gradle check while sitting in plain sight in a build file. This
- *    test reads every `project(":…")` line in every build file as raw text, so a declaration
- *    the policy has no name for fails *here*, where the fix is one line in
- *    `ModuleGraphRules` plus one decision.
- *  * **The policy is read from the policy file, not from a third restatement.** Both maps,
- *    both configuration lists and `KNOWN_MODULES` are parsed out of
- *    `ModuleGraphRules.kt`'s own text. A deliberate change to the matrix updates one file
- *    and this test follows it; if the file stops being the machine-readable data object it
- *    documents itself as, the parse turns up empty and the guards say so.
- *  * **The declared graph is read from the build files, not from Gradle**, so the two
- *    readers cannot share a blind spot of implementation.
+ * * **The Gradle scanner is silent about vocabulary it does not know.** `edgesOf` reads
+ * `ModuleGraphRules.MAIN_SCOPED_CONFIGURATIONS` and `TEST_SCOPED_CONFIGURATIONS`, and a
+ * configuration outside those two lists "contributes nothing rather than failing" — its
+ * exact words. A dependency declared under a renamed or freshly invented configuration
+ * would slip past every Gradle check while sitting in plain sight in a build file. This
+ * test reads every `project(":…")` line in every build file as raw text, so a declaration
+ * the policy has no name for fails *here*, where the fix is one line in
+ * `ModuleGraphRules` plus one decision.
+ * * **The policy is read from the policy file, not from a third restatement.** Both maps,
+ * both configuration lists and `KNOWN_MODULES` are parsed out of
+ * `ModuleGraphRules.kt`'s own text. A deliberate change to the matrix updates one file
+ * and this test follows it; if the file stops being the machine-readable data object it
+ * documents itself as, the parse turns up empty and the guards say so.
+ * * **The declared graph is read from the build files, not from Gradle**, so the two
+ * readers cannot share a blind spot of implementation.
  *
  * The one shape neither of those lists can name: `integration/generated-compile` wires task
  * classpaths through derived configurations it creates itself
  * (`add(cliRuntime.name, …)`, `add(fuzzRuntime.name, …)`). Those are runtime paths of named
  * tasks rather than compiles of shipped code, so the Gradle gate has nothing to hold them
- * to — and the modules they name are exactly `forge diff`'s CLI and the readiness harness
+ * to — and the modules they name are exactly `lutter diff`'s CLI and the readiness harness
  * both plan sections already bless. The exhaustive pair list is kept here, because the
  * point of the enumeration is that a *third* derived edge cannot appear unnoticed: adding
  * one is an edit to this set, which is a decision in review rather than a build-file line.
@@ -178,11 +178,11 @@ class ModuleGraphTest {
         assertEquals(
             emptyList<String>(),
             listOf(
-                if (":engine:runtime" in declared[":engine:codegen"].orEmpty()) {
-                    ":engine:codegen -> :engine:runtime"
+                if (":core:runtime" in declared[":core:codegen"].orEmpty()) {
+                    ":core:codegen -> :core:runtime"
                 } else null,
-                if (":engine:codegen" in declared[":engine:runtime"].orEmpty()) {
-                    ":engine:runtime -> :engine:codegen"
+                if (":core:codegen" in declared[":core:runtime"].orEmpty()) {
+                    ":core:runtime -> :core:codegen"
                 } else null,
             ).filterNotNull(),
             "§23.3: generation and rendering are two answers to one document, not two layers " +
@@ -253,10 +253,6 @@ private fun findCycle(
     return emptyList()
 }
 
-// -------------------------------------------------------------------------------------------
-// What the policy file says, read rather than restated
-// -------------------------------------------------------------------------------------------
-
 /**
  * The five pieces of `ModuleGraphRules`, parsed from the file's own text.
  *
@@ -304,12 +300,12 @@ private fun readPolicy(): GraphPolicy {
         Regex("\"([A-Za-z][\\w]*)\"").findAll(slice).map { it.groupValues[1] }.toList()
 
     /**
-     * The map entries are one line each in the simple case — `":x" to setOf(":y", …)` — and
-     * grow a spine of their own when the set is long. So read each entry as: its header
-     * (module path plus `to` plus the set constructor), then every further module path
-     * quoted inside it until the next entry begins. The first quoted path of the slice is
-     * the entry's own module; everything after is its allowance.
-     */
+ * The map entries are one line each in the simple case — `":x" to setOf(":y", …)` — and
+ * grow a spine of their own when the set is long. So read each entry as: its header
+ * (module path plus `to` plus the set constructor), then every further module path
+ * quoted inside it until the next entry begins. The first quoted path of the slice is
+ * the entry's own module; everything after is its allowance.
+ */
     fun parsedMap(segmentText: String): Map<String, Set<String>> {
         val head = Regex("\"(:[\\w:-]+)\"\\s+to\\s+(emptySet\\(\\)|setOf\\s*\\()")
         val bounds = head.findAll(segmentText).map { it.range.first to it.groupValues[1] }.toList()
@@ -343,10 +339,6 @@ private fun readPolicy(): GraphPolicy {
         ),
     )
 }
-
-// -------------------------------------------------------------------------------------------
-// What the build files declare, read as text rather than through Gradle
-// -------------------------------------------------------------------------------------------
 
 /** One `project(":…")` line, by whichever shape the build file spells it. */
 internal sealed class ProjectEdge {
@@ -462,5 +454,5 @@ private val INLINE_CALL = Regex(
 
 private fun blessedDerivedEdges(): Set<Pair<String, String>> = setOf(
     ":integration:generated-compile" to ":tools:cli",
-    ":integration:generated-compile" to ":engine:test-support",
+    ":integration:generated-compile" to ":core:test-support",
 )

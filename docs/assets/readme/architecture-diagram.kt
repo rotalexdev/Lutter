@@ -37,7 +37,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// Semantic roles derived from the dark green seed 0xFF2E7D32 (see lutter-diagram-design).
 private val Paper = Color(0xFF0D120E)
 private val Panel = Color(0xFF121712)
 private val Panel2 = Color(0xFF1E2920)
@@ -277,17 +276,14 @@ private fun Edges() {
             arrowHead(tip = p(x, y2), dir = Offset(0f, 1f), color = color, s = s)
         }
 
-        // Chain: same-row neighbours, straight lines.
         straight(p(394f, 254f), p(434f, 254f), Soft)
         straight(p(744f, 254f), p(784f, 254f), Soft)
         straight(p(1114f, 254f), p(1154f, 254f), Soft)
 
-        // Document -> Interpreter (dashed, hops over the codegen corridor at y=372).
         vertical(584f, 338f, 404f, Soft, dashed = true, hopY = 372f)
 
-        // Codegen fan ports at thirds of its bottom edge (1154..1536): x=1281, x=1409.
         vertical(1281f, 338f, 616f, Accent, dashed = false)
-        // Codegen -> Desktop: down, left along y=372 (hopping the x=1281 vertical), down into Desktop.
+
         val toDesktop = Path()
         toDesktop.moveTo(1409f * s, 338f * s)
         toDesktop.lineTo(1409f * s, 372f * s)
@@ -299,7 +295,6 @@ private fun Edges() {
         drawPath(toDesktop, Accent, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Butt))
         arrowHead(tip = p(424f, 616f), dir = Offset(0f, 1f), color = Accent, s = s)
 
-        // Interpreter -> outputs (dashed).
         vertical(560f, 536f, 616f, Soft, dashed = true)
         vertical(1000f, 536f, 616f, Soft, dashed = true)
     }

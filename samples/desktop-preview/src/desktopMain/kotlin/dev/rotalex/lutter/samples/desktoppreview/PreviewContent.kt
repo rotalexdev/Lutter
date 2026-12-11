@@ -30,7 +30,7 @@ import dev.rotalex.lutter.runtime.UiRuntime
  *
  * ### Re-render is a value swap, and nothing else
  *
- * PLAN's rule that *"preview always renders a `ResolvedDocument` snapshot"* is the whole rule
+ * rule that *"preview always renders a `ResolvedDocument` snapshot"* is the whole rule
  * here, and it is a constraint rather than a permission. There is no patching here, no diff against
  * what is on screen, and no attempt to carry state from the old document into the new one. A
  * reload produces one new immutable `LoadedDocument`, the composition reads it, and every screen
@@ -56,12 +56,12 @@ import dev.rotalex.lutter.runtime.UiRuntime
  * value it never agreed to. `key` throws the subtree away so `SnapshotStateStore.seeded` runs
  * again from the new document's declarations.
  *
- * Both are here rather than in `:engine:runtime` because the answer is a preview's answer. The
+ * Both are here rather than in `:core:runtime` because the answer is a preview's answer. The
  * engine's contract is that a host decides what its own state does when the document changes,
  * and a host that patched a live screen would be a different host with a different contract.
  *
  * @param runtime the engine, built once by the caller. It does not change with the document:
- *   it is assembled from the schema, which a document does not carry.
+ * it is assembled from the schema, which a document does not carry.
  * @param loaded the current snapshot, written by the reload loop.
  * @param status what the loop last saw, which is the only thing that puts a line on screen.
  */
@@ -80,9 +80,7 @@ internal fun PreviewContent(
 
     Column(modifier.fillMaxSize()) {
         PreviewBanner(status.value)
-        // The weight sits on the box rather than on `UiApp` so the document keeps filling the
-        // window with or without a line above it: `key` takes a `@Composable () -> Unit`, and
-        // `weight` is `ColumnScope`'s, so it does not reach inside.
+
         Box(Modifier.weight(1f)) {
             key(document) {
                 UiApp(

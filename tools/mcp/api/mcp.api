@@ -1,0 +1,9 @@
+public final class dev/rotalex/lutter/mcp/LutterMcp {
+	public static final field INSTANCE Ldev/rotalex/lutter/mcp/LutterMcp;
+	public final fun createServer (Ldev/rotalex/lutter/schema/SchemaView;)Lio/modelcontextprotocol/kotlin/sdk/server/Server;
+}
+
+public final class dev/rotalex/lutter/mcp/MainKt {
+	public static final fun main ([Ljava/lang/String;)V
+}
+

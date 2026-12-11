@@ -38,7 +38,7 @@ internal typealias EngineSchema = Schema<ComponentSpec, ModifierSpec, ActionSpec
  *
  * The five `registerBuiltin*` calls and the two `registerBuiltin*` renderer/applier registrations
  * are copied from `BuiltinEngine`, deliberately rather than reused. Reusing them would mean
- * `BuiltinEngine` grew a parameter and the engine file changed, which is the one outcome §36's row
+ * `BuiltinEngine` grew a parameter and the engine file changed, which is the one outcome row
  * rules out. A copy that can drift is the lesser cost here, and the drift is visible: if the
  * builtins pack grows a sixth registry, this file stops compiling at the call rather than
  * silently assembling a smaller engine than the one it is claiming to match.
@@ -46,9 +46,9 @@ internal typealias EngineSchema = Schema<ComponentSpec, ModifierSpec, ActionSpec
 internal object ThirdPartyEngine {
 
     /**
-     * The builtins pack and nothing else — what an assembly that had never heard of the plugin
-     * would build, and the negative half of the renderer-coverage assertion.
-     */
+ * The builtins pack and nothing else — what an assembly that had never heard of the plugin
+ * would build, and the negative half of the renderer-coverage assertion.
+ */
     fun builtinSchema(): EngineSchema =
         Schema.build<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> {
             registerBuiltinSpecs()
@@ -58,7 +58,7 @@ internal object ThirdPartyEngine {
             registerBuiltinActions()
         }
 
-    /** The same pack with [StatusBadgeContribution] applied last, in §8.2's "plugins at composition time". */
+    /** The same pack with [StatusBadgeContribution] applied last, in "plugins at composition time". */
     fun schema(): EngineSchema = Schema.build<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> {
         registerBuiltinSpecs()
         registerBuiltinModifiers()
@@ -69,14 +69,14 @@ internal object ThirdPartyEngine {
     }
 
     /**
-     * A running engine over [schema].
-     *
-     * [withPluginRenderers] exists so the test can build the runtime an assembly that forgot the
-     * plugin's renderer would build. `UiRuntime`'s `init` runs `RuntimeCoverage.check`, which is
-     * the engine's §4.5 fail-fast: a schema component with no renderer refuses construction rather
-     * than drawing a blank box. Without the switch, "the plugin's renderer was required" could
-     * only be asserted by the exception the plugin's own registration prevents.
-     */
+ * A running engine over [schema].
+ *
+ * [withPluginRenderers] exists so the test can build the runtime an assembly that forgot the
+ * plugin's renderer would build. `UiRuntime`'s `init` runs `RuntimeCoverage.check`, which is
+ * the engine's fail-fast: a schema component with no renderer refuses construction rather
+ * than drawing a blank box. Without the switch, "the plugin's renderer was required" could
+ * only be asserted by the exception the plugin's own registration prevents.
+ */
     fun runtime(schema: EngineSchema, withPluginRenderers: Boolean = true): UiRuntime {
         val renderers = RendererRegistryBuilder().apply {
             registerBuiltinRenderers()

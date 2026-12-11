@@ -24,7 +24,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * §30's fixture: a `Button` labelled "Continue" whose `onClick` is `nav.navigate` to a second page.
+ * fixture: a `Button` labelled "Continue" whose `onClick` is `nav.navigate` to a second page.
  *
  * Two claims. The handler the analyzer resolved runs through `UiRuntime.runActions` and lands the
  * back stack on the page its step named, and the generator turns that same handler into a lambda
@@ -57,8 +57,7 @@ class NavigationFixtureTest {
 
         assertEquals(ActionOutcome.Done, outcome.single(), "the step reported a failure")
         assertEquals(PROFILE, stack.current.page, "the stack did not move")
-        // A push and not a replacement: one pop returning to the start page is the only thing
-        // that tells `BackStackNavigator.navigate` from a navigation that overwrote the entry.
+
         assertTrue(stack.back(), "the stack did not grow")
         assertEquals(HOME, stack.current.page)
     }
@@ -68,15 +67,11 @@ class NavigationFixtureTest {
         val target = assertNotNull(resolved().pages[PROFILE], "no page '$PROFILE'")
         val screen = generate().content("screens/HomeScreen.kt")
 
-        // The signature is the reason this fixture is generated outside the shared registry: a
-        // screen that closes over a receiver declares it as a parameter with no default, so
-        // §28.4's `{ modifier -> HomeScreen(modifier) }` cannot call one.
         assertTrue(
             screen.contains("public fun HomeScreen(navigator: AppNavigator, modifier: Modifier = Modifier) {"),
             screen,
         )
-        // The route is read off the resolved page rather than written here, so the two paths are
-        // compared over one fact about the document rather than two agreeing literals.
+
         assertTrue(screen.contains("navigator.navigate(Route.${target.name})"), screen)
     }
 
@@ -106,9 +101,9 @@ class NavigationFixtureTest {
             ?: error("no '$path' in ${files.files.map { it.path }}")
 
     /**
-     * Runs [block] to its first suspension, hand-rolled as `ScreenActionEnvTest` rolls its own:
-     * the only coroutine dependency is the core library, and this needs no dispatcher.
-     */
+ * Runs [block] to its first suspension, hand-rolled as `ScreenActionEnvTest` rolls its own:
+ * the only coroutine dependency is the core library, and this needs no dispatcher.
+ */
     private fun <T> drive(block: suspend () -> T): List<T> {
         val produced = mutableListOf<T>()
         block.startCoroutine(

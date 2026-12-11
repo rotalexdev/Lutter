@@ -21,7 +21,7 @@ import kotlin.test.Test
 /**
  * A `text` that references a `String` resource renders what the document declares, on a host.
  *
- * The unit below `:engine:builtins-compose` proves the provider's selection; this proves the
+ * The unit below `:core:builtins-compose` proves the provider's selection; this proves the
  * wiring the acceptance names (S5): the reference reaches the provider through the renderer,
  * the environment's locale picks the variant, and the unqualified variant answers a locale the
  * document never spelled. It renders through [UiApp] over a real document, so nothing here is
@@ -31,12 +31,12 @@ import kotlin.test.Test
 class StringResourceRenderTest {
 
     /**
-     * One page, one Text, one string resource with an English literal and a Spanish variant.
-     *
-     * The unqualified variant is `Hello` on purpose: a request for a locale the document does
-     * not declare must fall back to it, and a second literal would make that indistinguishable
-     * from a miss that drew something.
-     */
+ * One page, one Text, one string resource with an English literal and a Spanish variant.
+ *
+ * The unqualified variant is `Hello` on purpose: a request for a locale the document does
+ * not declare must fall back to it, and a second literal would make that indistinguishable
+ * from a miss that drew something.
+ */
     private fun document(): UiDocument = buildDocument(
         name = "StringResource",
         packageName = "com.example.resources",
@@ -78,8 +78,6 @@ class StringResourceRenderTest {
             )
         }
 
-        // The provider answers off the composition's dispatcher, so the string arrives after
-        // the first frame — the same reason ImageRenderer's conformance waits on its tag.
         waitUntil(timeoutMillis = 5_000L) {
             onAllNodes(hasText(expected)).fetchSemanticsNodes().isNotEmpty()
         }

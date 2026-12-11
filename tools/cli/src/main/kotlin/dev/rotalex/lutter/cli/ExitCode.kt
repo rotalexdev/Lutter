@@ -1,21 +1,21 @@
 package dev.rotalex.lutter.cli
 
 /**
- * The four answers `forge` can give, and what each one is a claim about.
+ * The four answers `lutter` can give, and what each one is a claim about.
  *
  * ### The convention
  *
- *  * [Ok] — the command ran, and the answer to the question it asks is yes.
- *  * [Rejected] — the command ran, and the answer is no: the document carries at least one
- *    `Severity.Error`. **This is the only code a caller should branch on to decide whether a
- *    document is good.**
- *  * [Unusable] — the command did not run. A usage error, an unknown flag, a file that is not
- *    there, a payload that does not decode.
- *  * [EngineFailure] — the engine failed on input this CLI had already accepted.
+ * * [Ok] — the command ran, and the answer to the question it asks is yes.
+ * * [Rejected] — the command ran, and the answer is no: the document carries at least one
+ * `Severity.Error`. **This is the only code a caller should branch on to decide whether a
+ * document is good.**
+ * * [Unusable] — the command did not run. A usage error, an unknown flag, a file that is not
+ * there, a payload that does not decode.
+ * * [EngineFailure] — the engine failed on input this CLI had already accepted.
  *
  * ### Why [Rejected] and [Unusable] cannot be the same number
  *
- * They were, and that was the defect. `forge` exited 1 both for a document with an error and
+ * They were, and that was the defect. `lutter` exited 1 both for a document with an error and
  * for a path that did not exist, so nothing downstream could tell "the artefact I built is
  * broken" from "you typed the command wrong". A CI step cannot retry one and fail the pipeline
  * on the other, and a wrapper cannot decide which of the two to show a person.
@@ -24,7 +24,7 @@ package dev.rotalex.lutter.cli
  * "the command printed something". A `Severity.Warning` is a finding the engine chose to
  * report without refusing the document — `AnalysisResult.hasErrors` is the engine's own
  * statement of that rule, and the CLI reads it rather than restating it. Note that no pass in
- * `:engine:analysis` emits a `Warning` today, so [Rejected] is presently the only non-zero
+ * `:core:analysis` emits a `Warning` today, so [Rejected] is presently the only non-zero
  * answer a valid invocation can give; the rule is stated for the day one appears rather than
  * for the day it does.
  *

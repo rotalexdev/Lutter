@@ -30,7 +30,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * PLAN §36.1 bullet 7's Android half: the runtime renders with Compose on the Android unit
+ * bullet 7's Android half: the runtime renders with Compose on the Android unit
  * runner, without a device.
  *
  * The desktop half lives in `ConformanceTest`, where the desktop test runner runs headless and
@@ -44,7 +44,7 @@ import org.robolectric.annotation.Config
  * Pixel capture is deliberately absent here. It is `ConformanceTest`'s claim and desktop
  * robolectric-supported image capture would only restate it on a different backend; what the
  * Android runner adds is a real framework path, so the rows assert what only this runner can
- * fail: that the composition builds under the actual activity/graph stack and that the §30
+ * fail: that the composition builds under the actual activity/graph stack and that the
  * press moves the runtime's own stack.
  *
  * SDK 36 is pinned: it is the level this Robolectric release boots cleanly, and it sits inside
@@ -53,10 +53,7 @@ import org.robolectric.annotation.Config
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36])
-// Native graphics is load-bearing for the render-all row: the stub resource provider hands the
-// renderer a 1x1 bitmap, and in the legacy shadow mode `Bitmap.createBitmap` answers null, so
-// the runtime's `Image` call dies inside the wrapper's own init. Under the native simulation
-// the decode is real, which is the behavior this runner exists to exercise.
+
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class RuntimeSemanticsTest {
 
@@ -71,21 +68,21 @@ class RuntimeSemanticsTest {
     }
 
     /**
-     * Every shared fixture renders under the runtime: the analyzer resolves it, the renderer
-     * composes it, and the resulting tree carries text, so nothing along that path stopped at
-     * a stub only the desktop runner would have furnished.
-     *
-     * One composition serves the whole loop rather than one `setContent` per fixture: this
-     * runner allows a single `setContent` per activity (the second one fails with "has already
-     * set content"), so the fixtures drive a recomposition instead — the same move the desktop
-     * side expresses by re-running `setContent` inside `runComposeUiTest`. `key` makes each
-     * fixture a fresh subtree, which matters for more than tidiness: the stateful fixture's
-     * holders are seeded inside its own subtree, and a recomposition that reuses the previous
-     * stateless fixture's would leave `text_field_state` reading a store that holds nothing.
-     * Resolution runs once before the composition, and holding the runtime in one instance for
-     * the loop is the same assembly `ConformanceHarness` documents: construction is what runs
-     * the coverage check, not each draw.
-     */
+ * Every shared fixture renders under the runtime: the analyzer resolves it, the renderer
+ * composes it, and the resulting tree carries text, so nothing along that path stopped at
+ * a stub only the desktop runner would have furnished.
+ *
+ * One composition serves the whole loop rather than one `setContent` per fixture: this
+ * runner allows a single `setContent` per activity (the second one fails with "has already
+ * set content"), so the fixtures drive a recomposition instead — the same move the desktop
+ * side expresses by re-running `setContent` inside `runComposeUiTest`. `key` makes each
+ * fixture a fresh subtree, which matters for more than tidiness: the stateful fixture's
+ * holders are seeded inside its own subtree, and a recomposition that reuses the previous
+ * stateless fixture's would leave `text_field_state` reading a store that holds nothing.
+ * Resolution runs once before the composition, and holding the runtime in one instance for
+ * the loop is the same assembly `ConformanceHarness` documents: construction is what runs
+ * the coverage check, not each draw.
+ */
     @Test
     fun `the runtime renders every fixture under the Android runner`() {
         val runtime = ConformanceHarness.runtime(ConformanceHarness.schema())
@@ -132,13 +129,13 @@ class RuntimeSemanticsTest {
     }
 
     /**
-     * §30's example, driven rather than only drawn. The press travels through the seam the
-     * runtime's `ButtonRenderer` hands out — the node's own `onClick`, run against the screen's
-     * scope — so a click event produced by the real Android input stack must land in the
-     * runtime's `BackStackNavigator` and push it onto Profile. The desktop click row in
-     * `ConformanceTest` makes the same journey; this one makes it through an actual framework
-     * dispatch.
-     */
+ * example, driven rather than only drawn. The press travels through the seam the
+ * runtime's `ButtonRenderer` hands out — the node's own `onClick`, run against the screen's
+ * scope — so a click event produced by the real Android input stack must land in the
+ * runtime's `BackStackNavigator` and push it onto Profile. The desktop click row in
+ * `ConformanceTest` makes the same journey; this one makes it through an actual framework
+ * dispatch.
+ */
     @Test
     fun `a click on Continue moves the runtime stack onto Profile under the Android runner`() {
         val runtimeStack = BackStackNavigator(HOME)
@@ -178,10 +175,10 @@ class RuntimeSemanticsTest {
         return checkNotNull(result.resolved) { "fixture '$id' resolved nothing" }
     }
 
-    /** The button by its label, which is the whole of §28.4's `click("Continue")` script. */
+    /** The button by its label, which is the whole of `click("Continue")` script. */
     private fun continueButton(): SemanticsNodeInteraction = rule.onNode(hasText(CONTINUE))
 
-    /** §28.4's "click actions" row: the press is exposed, whatever runs behind it. */
+    /** "click actions" row: the press is exposed, whatever runs behind it. */
     private fun SemanticsNodeInteraction.exposesClick(): Boolean =
         fetchSemanticsNode().config.valueOrNull(SemanticsActions.OnClick) != null
 
@@ -196,8 +193,6 @@ class RuntimeSemanticsTest {
         return found
     }
 
-    // The same optional read `ConformanceTest` spells: `SemanticsConfiguration` has no visible
-    // null-returning member in this Compose version, so `get` plus `runCatching` is the one.
     private fun <T> SemanticsConfiguration.valueOrNull(key: SemanticsPropertyKey<T>): T? =
         runCatching { get(key) }.getOrNull()
 }

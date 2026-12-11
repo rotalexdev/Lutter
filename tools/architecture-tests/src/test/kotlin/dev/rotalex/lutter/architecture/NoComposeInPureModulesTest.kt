@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * PLAN §23.3 / §23.4: the core engine modules have no Compose dependency.
+ * /: the core engine modules have no Compose dependency.
  *
  * ### This rule used to lie in two directions at once
  *
@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test
  *
  * So the set is derived *and* pinned. A new Compose-declaring engine module fails this test and
  * the failure says what it is: an architectural decision, not a filter to widen. That is the
- * precedent Phase 10 set with a codegen corpus, where a fifth exclusion is a finding about codegen
+ * precedent set with a codegen corpus, where a fifth exclusion is a finding about codegen
  * rather than a filter to relax.
  *
  * ### The guard
@@ -85,21 +85,21 @@ class NoComposeInPureModulesTest {
         const val COMPOSE_IMPORT = "androidx.compose"
 
         /**
-         * The three modules §23.3 lets reach Compose: the renderer, the Compose bindings, and
-         * the harness that drives both.
-         */
+ * The three modules lets reach Compose: the renderer, the Compose bindings, and
+ * the harness that drives both.
+ */
         val COMPOSE_DECLARING_MODULES = setOf("builtins-compose", "runtime", "test-support")
 
         /**
-         * The three declarations, and nothing looser.
-         *
-         * Anchored on the declaration so a comment cannot classify a module as exempt —
-         * `:engine:runtime`'s own build file has a comment saying a property is Compose UI's —
-         * and so a hyphenated project name is not one: `:samples:compose-preview` reads as pure,
-         * because `-` is neither a word character nor a dot.
-         */
+ * The three declarations, and nothing looser.
+ *
+ * Anchored on the declaration so a comment cannot classify a module as exempt —
+ * `:core:runtime`'s own build file has a comment saying a property is Compose UI's —
+ * and so a hyphenated project name is not one: `:samples:compose-preview` reads as pure,
+ * because `-` is neither a word character nor a dot.
+ */
         val COMPOSE_DECLARATION = Regex(
-            """id\(\s*"lutter\.kmp\.compose"|[\w.]*compose[\w.]*\s*\)|project\(":engine:builtins-compose"\)""",
+            """id\(\s*"lutter\.kmp\.compose"|[\w.]*compose[\w.]*\s*\)|project\(":core:builtins-compose"\)""",
         )
     }
 }

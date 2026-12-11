@@ -20,18 +20,18 @@ internal class KotlinFile(
 ) {
 
     /**
-     * Every imported name, in declaration order and without duplicates.
-     *
-     * Read from the file header only — the region before the first declaration, which is the
-     * only place Kotlin accepts an import. Reading the whole text would count an import that
-     * a module *emits* as one it *compiles*: a scaffolder writing `import android.app.Activity`
-     * into a generated file carries those characters in a string literal, imports nothing from
-     * the Android SDK, and is not the rule's target. The header is what the compiler sees.
-     *
-     * Parsed from the text rather than from a compiler front end. These rules are text
-     * scanners on purpose — see `SourceRules` — and an import list is the one piece of
-     * structure they do need, which the header reads exactly.
-     */
+ * Every imported name, in declaration order and without duplicates.
+ *
+ * Read from the file header only — the region before the first declaration, which is the
+ * only place Kotlin accepts an import. Reading the whole text would count an import that
+ * a module *emits* as one it *compiles*: a scaffolder writing `import android.app.Activity`
+ * into a generated file carries those characters in a string literal, imports nothing from
+ * the Android SDK, and is not the rule's target. The header is what the compiler sees.
+ *
+ * Parsed from the text rather than from a compiler front end. These rules are text
+ * scanners on purpose — see `SourceRules` — and an import list is the one piece of
+ * structure they do need, which the header reads exactly.
+ */
     val imports: List<String> = headerImports()
 
     private fun headerImports(): List<String> {
@@ -83,10 +83,10 @@ internal class KotlinFile(
  *
  * File discovery is plain `java.nio.file`, not Konsist.
  *
- * PLAN §23.4 nominates Konsist, and it was used here first. It turned out to be the wrong
+ * nominates Konsist, and it was used here first. It turned out to be the wrong
  * tool twice over: `Konsist.scopeFromDirectory` refuses any path outside the project it
  * detects, and this test JVM's project is `tools/architecture-tests`, so every scan of
- * `engine/…` died with `IllegalArgumentException` before a single rule ran. It was also
+ * `core/…` died with `IllegalArgumentException` before a single rule ran. It was also
  * never doing the work — Konsist supplied file names, text and imports, and the rules
  * themselves were already the text scanners in `SourceRules`. Removing it deletes a
  * dependency whose last release predates the Kotlin version this build uses, and changes no
@@ -113,11 +113,11 @@ internal object RepositoryRoot {
     }
 
     /**
-     * Every Kotlin file under [relativeDirectory], relative to the repository root.
-     *
-     * A directory that does not exist, or that holds no Kotlin file, yields an empty list:
-     * a rule over an empty module is a no-op, not a failure.
-     */
+ * Every Kotlin file under [relativeDirectory], relative to the repository root.
+ *
+ * A directory that does not exist, or that holds no Kotlin file, yields an empty list:
+ * a rule over an empty module is a no-op, not a failure.
+ */
     fun kotlinFilesIn(relativeDirectory: String): List<KotlinFile> =
         kotlinFilesIn(path.resolve(relativeDirectory))
 
@@ -129,15 +129,7 @@ internal object RepositoryRoot {
         return try {
             files
                 .filter { Files.isRegularFile(it) && it.fileName?.toString()?.endsWith(".kt") == true }
-                // Generated and IDE output can hold copies of the sources, and a copy
-                // scanned twice is one violation reported twice.
-                //
-                // `filter` with a negated predicate, not `filterNot`: this is a
-                // java.util.stream.Stream, and `filterNot` is a Kotlin Iterable extension
-                // that a Stream does not have.
-                //
-                // `.git` is here for the one rule that scans the whole repository: a walk of it
-                // is slow, and nothing under it is source.
+
                 .filter { file ->
                     val asText = file.toString()
                     !asText.contains("/build/") && !asText.contains("/.gradle/") &&
@@ -158,16 +150,16 @@ internal object RepositoryRoot {
     }
 
     /** Source root of every engine module: the `src` directory of each one. */
-    fun engineSourceDirectories(): List<Path> = childDirectoriesOf("engine").map { it.resolve("src") }
+    fun engineSourceDirectories(): List<Path> = childDirectoriesOf("core").map { it.resolve("src") }
 
     /**
-     * Every module under `engine/`, by name, to its source root.
-     *
-     * The keyed form is what lets a rule classify modules instead of listing them: a name is
-     * the thing a rule's failure message needs and the thing a classification is keyed on.
-     */
+ * Every module under `core/`, by name, to its source root.
+ *
+ * The keyed form is what lets a rule classify modules instead of listing them: a name is
+ * the thing a rule's failure message needs and the thing a classification is keyed on.
+ */
     fun engineModules(): Map<String, Path> =
-        childDirectoriesOf("engine").associate { it.fileName.toString() to it.resolve("src") }
+        childDirectoriesOf("core").associate { it.fileName.toString() to it.resolve("src") }
 
     /** The text of [fileName] in the module directory that owns [sourceRoot], or empty. */
     fun buildFileText(sourceRoot: Path, fileName: String): String {
@@ -176,14 +168,13 @@ internal object RepositoryRoot {
     }
 
     /**
-     * Every `src/commonMain` directory in the repository.
-     *
-     * Matching the `src/commonMain` suffix rather than a module list is the point: a new
-     * module becomes covered the moment it is created, with nothing to update here.
-     */
+ * Every `src/commonMain` directory in the repository.
+ *
+ * Matching the `src/commonMain` suffix rather than a module list is the point: a new
+ * module becomes covered the moment it is created, with nothing to update here.
+ */
     fun commonMainDirectories(): List<Path> {
-        // java.util.stream.Stream, not an Iterable: it has `filter` and `sorted` but none of
-        // Kotlin's Iterable helpers, hence the explicit comparator and collector.
+
         val candidates = Files.walk(path)
         return try {
             candidates
@@ -201,17 +192,17 @@ internal object RepositoryRoot {
     private const val TEST_SOURCE_SET_SUFFIX: String = "Test"
 
     /**
-     * Every `src/<name>Test` directory in the repository, and every `src/test`.
-     *
-     * Matching the directory name rather than listing the source sets is the whole point:
-     * `commonTest`, `desktopTest` and the `androidHostTest` that `withHostTest {}` configures are
-     * all found by it, and so is whatever a future module adds — with nothing here to update.
-     * `test` is the JVM modules' own spelling, `tools/architecture-tests` among them, and it is
-     * matched because a rule that ignored it would report a code as untested on the strength of
-     * where its test happens to live.
-     */
+ * Every `src/<name>Test` directory in the repository, and every `src/test`.
+ *
+ * Matching the directory name rather than listing the source sets is the whole point:
+ * `commonTest`, `desktopTest` and the `androidHostTest` that `withHostTest {}` configures are
+ * all found by it, and so is whatever a future module adds — with nothing here to update.
+ * `test` is the JVM modules' own spelling, `tools/architecture-tests` among them, and it is
+ * matched because a rule that ignored it would report a code as untested on the strength of
+ * where its test happens to live.
+ */
     fun testSourceDirectories(): List<Path> {
-        // java.util.stream.Stream, for the same reason as `commonMainDirectories` above.
+
         val candidates = Files.walk(path)
         return try {
             candidates
@@ -219,8 +210,7 @@ internal object RepositoryRoot {
                 .filter { isTestSourceSet(it) }
                 .filter { it.parent?.fileName?.toString() == "src" }
                 .filter { !it.toString().contains("/build/") && !it.toString().contains("/.gradle/") }
-                // `.git` because this is the second rule to walk the whole repository, and the
-                // first one's note about a walk of it being slow was written before this one.
+
                 .filter { !it.toString().contains("/.git/") }
                 .sorted(compareBy { it.toString() })
                 .collect(Collectors.toList())

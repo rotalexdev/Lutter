@@ -136,8 +136,7 @@ class ConformanceTest {
         val generatedImage = pixelBytes()
 
         assertEquals(runtimeTree, dumpSemantics(), "fixture '$NAVIGATING'")
-        // The dump carries no bounds, so the root's own are compared here and the pixels below
-        // are what say anything about the layout below it.
+
         assertEquals(runtimeBounds, firstContent(onRoot().fetchSemanticsNode()).boundsInRoot, "root bounds")
         assertEquals(runtimeImage.first, generatedImage.first, "fixture '$NAVIGATING'")
         assertContentEquals(runtimeImage.second, generatedImage.second, "fixture '$NAVIGATING'")
@@ -157,8 +156,7 @@ class ConformanceTest {
             }
             assertTrue(continueButton().exposesClick(), "the runtime button exposes no click action")
             continueButton().performClick()
-            // `waitForIdle` is what makes the two images comparable: it advances past the ripple
-            // the press started, so both sides are captured in the same settled state.
+
             waitForIdle()
             val runtimeAfter = dumpSemantics()
             val runtimeAfterImage = pixelBytes()
@@ -169,23 +167,13 @@ class ConformanceTest {
             continueButton().performClick()
             waitForIdle()
 
-            // Both sides are captured while their own stack is still on Profile, which is the only
-            // state in which the two are meant to agree. A pop before the capture would not be
-            // visible in the frame — the read that would show it is what idles the composition —
-            // so the generated side would be photographed back on Home and compared against the
-            // runtime's Profile.
             val generatedAfter = dumpSemantics()
             val generatedAfterImage = pixelBytes()
 
             assertEquals(Route.Profile, generatedStack.current, "the press did not navigate")
             assertTrue(generatedStack.back(), "the press did not push onto the stack")
             assertEquals(Route.Home, generatedStack.current, "one pop did not return to the start")
-            // The runtime reaches the same place the generated path does, through the seam
-            // `RenderScope.Dispatch` opened: `ButtonRenderer` hands its press to the node's own
-            // `onClick` sequence and `UiRuntime.runActions` runs it against the screen's scope.
-            // Both sides are asserted on their own current destination rather than through one
-            // shared shape, because they are two implementations of the same contract and only
-            // each of them can say what its own state is called.
+
             assertEquals(PROFILE, runtimeStack.current.page, "the runtime press did not navigate")
             assertTrue(runtimeStack.back(), "the runtime press did not push onto the stack")
             assertEquals(HOME, runtimeStack.current.page, "one pop did not return to the start")
@@ -196,23 +184,23 @@ class ConformanceTest {
         }
 
     /**
-     * Phase 8's click: a press whose effect travels through a component's **param**.
-     *
-     * `state.set` rewrites the page's `label`, the page passes that state into `doc.c_badge` as a
-     * declared argument, and the badge's body draws it. So this is not the same press as the one
-     * above with a component wrapped round it: if the generated side dropped the argument, or read
-     * it in the wrong scope, the badge's `Text` would still read "Live" after the press while the
-     * runtime's reads "Tapped" — and the two would differ in the semantics tree and in every
-     * pixel of that row. The idle badge next to it is the control: its `label` is a constant, so
-     * it must be unchanged on both sides.
-     *
-     * The button lives in the page's tree rather than inside the badge, and that is a limitation
-     * rather than a choice. §5.5 gives a component body the app's state and its own, so a handler
-     * in the body can write neither of them on the runtime today (§12.1's component store does
-     * not exist there) or reach them on the generated side without `AppRoot`, which the shared
-     * fixture registry never composes. A press that changes an input is the strongest click this
-     * suite can make against a document component until that store exists.
-     */
+ * click: a press whose effect travels through a component's **param**.
+ *
+ * `state.set` rewrites the page's `label`, the page passes that state into `doc.c_badge` as a
+ * declared argument, and the badge's body draws it. So this is not the same press as the one
+ * above with a component wrapped round it: if the generated side dropped the argument, or read
+ * it in the wrong scope, the badge's `Text` would still read "Live" after the press while the
+ * runtime's reads "Tapped" — and the two would differ in the semantics tree and in every
+ * pixel of that row. The idle badge next to it is the control: its `label` is a constant, so
+ * it must be unchanged on both sides.
+ *
+ * The button lives in the page's tree rather than inside the badge, and that is a limitation
+ * rather than a choice. gives a component body the app's state and its own, so a handler
+ * in the body can write neither of them on the runtime today (component store does
+ * not exist there) or reach them on the generated side without `AppRoot`, which the shared
+ * fixture registry never composes. A press that changes an input is the strongest click this
+ * suite can make against a document component until that store exists.
+ */
     @Test
     fun `a press rewrites the param one badge draws, on both paths`() = runComposeUiTest {
         val resolved = resolve(COMPONENT)
@@ -246,27 +234,27 @@ class ConformanceTest {
     }
 
     /**
-     * Phase 8, second clause: a token resolves to the same thing on both backends.
-     *
-     * The themed fixture's two token rows are the whole of the claim, and the order matters. The
-     * theme *shadows* `md.typography.labelLarge` with 30sp against Material's 14sp and declares a
-     * `caption` of its own at 12sp, so:
-     *
-     *  - if provenance were ignored, codegen would write `MaterialTheme.typography.labelLarge`
-     *    for the shadowed row and Material's 14sp would draw where 30sp was asked for. The
-     *    generated file would compile, so this is not a build failure catching the bug — it is
-     *    thirty pixels of wrong glyph between two trees that are otherwise identical;
-     *  - `caption` has no Material member at all, so the same mistake writes
-     *    `MaterialTheme.typography.caption` and the file does not compile. The shadowed row is the
-     *    one that proves provenance is *honoured*; the caption is the one that proves it is
-     *    *needed*;
-     *  - `Tokens` above them is the control, the same role `n_idle` plays in
-     *    `component_param_slot`: a row neither token touches, which must be identical either way.
-     *
-     * The heights are asserted and not the pixels: a font size is what makes one row taller than
-     * another, and the pixel comparison is the other half of the claim rather than a replacement
-     * for it.
-     */
+ *, second clause: a token resolves to the same thing on both backends.
+ *
+ * The themed fixture's two token rows are the whole of the claim, and the order matters. The
+ * theme *shadows* `md.typography.labelLarge` with 30sp against Material's 14sp and declares a
+ * `caption` of its own at 12sp, so:
+ *
+ * - if provenance were ignored, codegen would write `MaterialTheme.typography.labelLarge`
+ * for the shadowed row and Material's 14sp would draw where 30sp was asked for. The
+ * generated file would compile, so this is not a build failure catching the bug — it is
+ * thirty pixels of wrong glyph between two trees that are otherwise identical;
+ * - `caption` has no Material member at all, so the same mistake writes
+ * `MaterialTheme.typography.caption` and the file does not compile. The shadowed row is the
+ * one that proves provenance is *honoured*; the caption is the one that proves it is
+ * *needed*;
+ * - `Tokens` above them is the control, the same role `n_idle` plays in
+ * `component_param_slot`: a row neither token touches, which must be identical either way.
+ *
+ * The heights are asserted and not the pixels: a font size is what makes one row taller than
+ * another, and the pixel comparison is the other half of the claim rather than a replacement
+ * for it.
+ */
     @Test
     fun `a themed token draws the theme's style on both paths, and the sizes differ`() =
         runComposeUiTest {
@@ -290,9 +278,6 @@ class ConformanceTest {
             val generatedAfter = dumpSemantics()
             val generatedPixels = pixelBytes()
 
-            // 30sp against 12sp: the shadowed row is the taller one by a margin no rounding
-            // explains. Both rows are 30 and 12 because the theme said so, so a fixture that
-            // rendered Material's 14sp for the shadowed row would fail this on either side.
             assertTrue(runtimeRows.first > runtimeRows.second * 2f, "runtime heights $runtimeRows")
             assertTrue(generatedRows.first > generatedRows.second * 2f, "generated heights $generatedRows")
             assertEquals(runtimeRows, generatedRows, "the rows are not the same height on both paths")
@@ -303,14 +288,14 @@ class ConformanceTest {
         }
 
     /**
-     * The same claim for the other half of §14.2: a token Material answers for, in a document
-     * that selects no theme.
-     *
-     * §14.2 makes a selected theme the whole vocabulary, so this row cannot live beside a themed
-     * one — a themed document naming `md.typography.bodyLarge` is `token.unknown`. It is a
-     * separate fixture for that reason and not for convenience, and it is the only thing in this
-     * suite that draws the Material arm end to end.
-     */
+ * The same claim for the other half of: a token Material answers for, in a document
+ * that selects no theme.
+ *
+ * makes a selected theme the whole vocabulary, so this row cannot live beside a themed
+ * one — a themed document naming `md.typography.bodyLarge` is `token.unknown`. It is a
+ * separate fixture for that reason and not for convenience, and it is the only thing in this
+ * suite that draws the Material arm end to end.
+ */
     @Test
     fun `a material token draws Material's own role on both paths`() = runComposeUiTest {
         val resolved = resolve(MATERIAL)
@@ -353,10 +338,10 @@ class ConformanceTest {
         return found
     }
 
-    /** The button by its label, which is the whole of §28.4's `click("Continue")` script. */
+    /** The button by its label, which is the whole of `click("Continue")` script. */
     private fun ComposeUiTest.continueButton(): SemanticsNodeInteraction = onNode(hasText(CONTINUE))
 
-    /** §28.4's "click actions" row: both sides expose the press, whatever runs behind it. */
+    /** "click actions" row: both sides expose the press, whatever runs behind it. */
     private fun SemanticsNodeInteraction.exposesClick(): Boolean =
         fetchSemanticsNode().config.valueOrNull(SemanticsActions.OnClick) != null
 
@@ -377,8 +362,7 @@ class ConformanceTest {
             "fixture '$id': ${result.diagnostics}"
         }
         val resolved = checkNotNull(result.resolved) { "fixture '$id' resolved nothing" }
-        // The package is the build script's ResPkgs.PACKAGE spelled here: a fixture that uses
-        // a resource refuses generation without one, which is the strategy's own contract.
+
         val generated = KotlinGenerator(
             schema,
             CodegenOptions(
@@ -398,22 +382,20 @@ class ConformanceTest {
         buildString { render(firstContent(onRoot().fetchSemanticsNode())) }
 
     /**
-     * Waits for the runtime's async resource load to land, for fixtures that have resources.
-     *
-     * The runtime path's resource provider is suspend by design (§20:1598), so an image-bearing
-     * fixture composes a placeholder first and swaps the loaded content in a frame of its own —
-     * the generated path's painterResource never has that gap, and waitForIdle cannot promise
-     * the swap landed: the load completes on a dispatcher the frame clock does not drive. The
-     * renderer says what is loading, though: its placeholders carry a tag the dump prints, so
-     * "no node carries the tag" is a settled tree no frame-timing guess can fake.
-     */
+ * Waits for the runtime's async resource load to land, for fixtures that have resources.
+ *
+ * The runtime path's resource provider is suspend by design, so an image-bearing
+ * fixture composes a placeholder first and swaps the loaded content in a frame of its own —
+ * the generated path's painterResource never has that gap, and waitForIdle cannot promise
+ * the swap landed: the load completes on a dispatcher the frame clock does not drive. The
+ * renderer says what is loading, though: its placeholders carry a tag the dump prints, so
+ * "no node carries the tag" is a settled tree no frame-timing guess can fake.
+ */
     private fun ComposeUiTest.awaitSettled(resolved: ResolvedDocument) {
         if (resolved.resources.isEmpty()) return
-        // The runtime marks its not-yet-loaded placeholders with the tag, and the dump
-        // prints tags; when no node carries it, every load has landed and the tree is the
-        // settled one. No frame-timing guess can mistake a placeholder for the result.
+
         waitUntil { !dumpSemantics().contains(ImageLoadingTag) }
-        // String resources also land off the frame clock; a stable dump means they landed.
+
         var previous: String? = null
         waitUntil(timeoutMillis = 5_000L) {
             val current = dumpSemantics()
@@ -432,12 +414,6 @@ class ConformanceTest {
     }
 }
 
-// UiScreen wraps the tree in a bare Box; the generated screen does not. A wrapper with no
-// semantics and one child is layout, not content, so the comparison starts below it.
-// Emptiness is read through the dump's own signals (`valueOrNull`): `isEmpty()` is not
-// visible on `SemanticsConfiguration` from here, and a node carrying a tag or a text is
-// content by the same definition the dump uses. The strip is symmetric — both sides run
-// it — so agreement is still proved even where it strips a meaningful single-child root.
 private fun firstContent(node: SemanticsNode): SemanticsNode {
     var current = node
     while (current.children.size == 1 &&
@@ -449,9 +425,6 @@ private fun firstContent(node: SemanticsNode): SemanticsNode {
     return current
 }
 
-// `SemanticsConfiguration` has no optional read in this Compose version — the member
-// `getOrNull` does not exist here, so every call site failed at once. This helper is the
-// only optional read, built on `get` (which certainly exists) plus stdlib `runCatching`.
 private fun <T> SemanticsConfiguration.valueOrNull(key: SemanticsPropertyKey<T>): T? =
     runCatching { get(key) }.getOrNull()
 
@@ -461,7 +434,7 @@ private fun StringBuilder.render(node: SemanticsNode): Unit {
     node.config.valueOrNull(SemanticsProperties.Text)?.let { texts ->
         append(" text=")
         append(texts.joinToString("|") { it.text })
-        // Spans carry color and style; the plain string would hide them.
+
         val spans = texts.flatMap { it.spanStyles }.joinToString("|")
         if (spans.isNotEmpty()) append(" spans=[$spans]")
     }

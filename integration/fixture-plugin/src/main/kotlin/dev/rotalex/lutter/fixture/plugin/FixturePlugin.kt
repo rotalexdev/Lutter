@@ -27,38 +27,36 @@ import dev.rotalex.lutter.schema.types.TypeSpec
  *
  * This module exists so the rest of the phase has something real to package and load: P6's Gradle
  * plugin turns it into a `*.lutterplugin`, and P7's CLI loads that container and installs what is
- * inside. Nothing in `:engine:*` names this file — the component reaches the engine through
- * `SchemaBuilder.component` and `SchemaContribution`, which are §7.4's published extension points.
+ * inside. Nothing in `:core:*` names this file — the component reaches the engine through
+ * `SchemaBuilder.component` and `SchemaContribution`, which are published extension points.
  *
  * Two choices worth stating, because they are the ones a reader of a fixture should be able to
  * check rather than trust:
  *
  * - **`dependsOn` is empty.** A fixture that declared a dependency and then relied on the loader to
- *   ignore it would be a fixture teaching the wrong lesson; this plugin genuinely needs nothing but
- *   the engine's own API.
+ * ignore it would be a fixture teaching the wrong lesson; this plugin genuinely needs nothing but
+ * the engine's own API.
  * - **The component type is namespaced and not `doc.`.** `ComponentType` requires a namespace, and
- *   `doc.` is §8.4's reserved prefix for document-declared components, so a plugin squatting on it
- *   would shadow the overlay's namespace.
+ * `doc.` is reserved prefix for document-declared components, so a plugin squatting on it
+ * would shadow the overlay's namespace.
  */
 public object FixturePlugin : SchemaContribution<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> {
 
     /**
-     * The fully-qualified name a manifest's `entryPoints.schema` names — `object`, so the loader
-     * finds it through `Class.forName(...).kotlin.objectInstance` rather than a constructor.
-     *
-     * It is a constant beside the declaration instead of a string in the packaging plugin, so a
-     * rename breaks the compile rather than the load.
-     */
+ * The fully-qualified name a manifest's `entryPoints.schema` names — `object`, so the loader
+ * finds it through `Class.forName(...).kotlin.objectInstance` rather than a constructor.
+ *
+ * It is a constant beside the declaration instead of a string in the packaging plugin, so a
+ * rename breaks the compile rather than the load.
+ */
     public const val SCHEMA_ENTRY_POINT: String =
         "dev.rotalex.lutter.fixture.plugin.FixturePlugin"
 
     /** How this plugin identifies itself to `SchemaBuilder.install` and to a document. */
     override public val descriptor: PluginDescriptor = PluginDescriptor(
-        id = PluginId("forge.fixture"),
+        id = PluginId("lutter.fixture"),
         version = "1.0.0",
-        // The engine API this plugin was built against. Equal to `PluginApiVersion.Supported`, so a
-        // container carrying this manifest loads in this tree and a newer engine would report the
-        // mismatch by number rather than by a crash.
+
         apiVersion = 1,
     )
 
@@ -78,7 +76,7 @@ public object FixturePlugin : SchemaContribution<ComponentSpec, ModifierSpec, Ac
         )
         property(label)
         slot("content", Cardinality.ZeroOrOne, ChildFilter.Only(setOf(ComponentType("m3.Text"))))
-        composeCall(KotlinSymbol("com.forge.fixture", "FixtureBadge")) {
+        composeCall(KotlinSymbol("com.lutter.fixture", "FixtureBadge")) {
             param("label", from = label)
             slot("content", LambdaTarget.Trailing)
         }

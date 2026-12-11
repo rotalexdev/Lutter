@@ -1,6 +1,6 @@
 # Getting started
 
-Forge Engine turns a JSON document that describes a user interface into real Kotlin/Compose
+Lutter Engine turns a JSON document that describes a user interface into real Kotlin/Compose
 code plus a runtime that can render the same document directly. This page takes you from a
 fresh clone of this repository to a working command-line tool, a green test suite, and a
 running preview app.
@@ -31,7 +31,7 @@ tests that fail the build on forbidden module edges. For a faster inner loop, sc
 build to a module:
 
 ```
-gradle :engine:schema:test
+gradle :core:schema:test
 ```
 
 ## The modules
@@ -49,7 +49,7 @@ gradle :engine:schema:test
 | `engine:builtins` | The built-in schema pack (specs, modifiers, enums, functions, actions). |
 | `engine:builtins-compose` | The built-in Compose renderers and modifier appliers. |
 | `engine:test-support` | Test utilities, including the benchmark harness. |
-| `tools:cli` | The `forge` command-line tool. |
+| `tools:cli` | The `lutter` command-line tool. |
 | `tools:architecture-tests` | Module-graph and architecture enforcement. |
 | `integration:generated-compile` | Compiles generated golden code as part of the suite. |
 | `samples:desktop-preview` | Compose Desktop preview of any document. |
@@ -75,7 +75,7 @@ and generate code from it:
 tools/cli/build/install/cli/bin/cli generate integration/generated-compile/fixtures-navigating/button_navigate.json --out /tmp/out --package com.example.app
 ```
 
-`check` prints one summary line (`forge check: N errors, N warnings, N info in '…'`) and exits
+`check` prints one summary line (`lutter check: N errors, N warnings, N info in '…'`) and exits
 0 when the document is valid, 1 when it has errors. `generate` writes one Kotlin file per
 generated artifact and says where it wrote them. The full command and exit-code reference is
 [the CLI page](cli.md).

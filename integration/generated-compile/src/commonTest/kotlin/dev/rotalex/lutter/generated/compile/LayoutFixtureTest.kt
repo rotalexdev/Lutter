@@ -41,14 +41,11 @@ class LayoutFixtureTest {
     fun `box_align carries the box scope and emits the absolute alignment entry`() {
         val (resolved, screen) = proofOf("box_align")
 
-        // The scope reaches the child that never asks for it too, which is what makes it the
-        // box's to provide rather than something `layout.align` brings with it.
         assertEquals(setOf(LayoutScopes.Box), scopesOf(resolved, "n_a"))
         assertEquals(setOf(LayoutScopes.Box), scopesOf(resolved, "n_b"))
         assertEquals(emptySet(), scopesOf(resolved, "n_root"), "the box provides the scope, it has none")
         assertTrue(screen.contains(".align("), "no align in the generated screen:\n$screen")
-        // The entry names a side, so it resolves on `AbsoluteAlignment`; a bare `BottomRight`
-        // would be the vocabulary that does not exist.
+
         assertTrue(screen.contains("AbsoluteAlignment.BottomRight"), "no enum symbol in:\n$screen")
     }
 
@@ -66,8 +63,7 @@ class LayoutFixtureTest {
 
     @Test
     fun `a lazy column iterates its state list and binds the item`() {
-        // The end-to-end pin: the state list is the `items(...)` argument, the child's item read
-        // spells the loop variable, and the renderer's own `items(elements)` draws the frames.
+
         val (_, screen) = proofOf("lazy_list")
 
         assertTrue(screen.contains("state.teams"), "no items source in:\n$screen")
@@ -79,8 +75,6 @@ class LayoutFixtureTest {
     fun `a weight outside a row is refused rather than generated`() {
         val result = analyze(WEIGHT_OUTSIDE_ROW)
 
-        // The whole finding, not silence: the code says which gate refused and the message
-        // names the scope the modifier asked for.
         assertEquals(
             listOf("modifier.scope_missing"),
             result.diagnostics.map { it.code.value },
@@ -121,16 +115,16 @@ class LayoutFixtureTest {
         const val PACKAGE: String = "dev.rotalex.lutter.generated."
 
         /**
-         * `layout.weight` on a `core.Box` child: a scope-gated modifier outside its scope.
-         *
-         * A constant rather than a `fixtures/` file, because `generateFixtures` runs the CLI
-         * over that directory and the CLI exits non-zero on an analysis error. A document that
-         * is *meant* to be refused cannot live where generation reads.
-         */
+ * `layout.weight` on a `core.Box` child: a scope-gated modifier outside its scope.
+ *
+ * A constant rather than a `fixtures/` file, because `generateFixtures` runs the CLI
+ * over that directory and the CLI exits non-zero on an analysis error. A document that
+ * is *meant* to be refused cannot live where generation reads.
+ */
         val WEIGHT_OUTSIDE_ROW: String =
             """
             {
-              "format": "forge.ui-document",
+              "format": "lutter.ui-document",
               "formatVersion": 1,
               "schemaVersion": 1,
               "payload": {

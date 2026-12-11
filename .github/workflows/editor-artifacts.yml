@@ -1,6 +1,6 @@
 name: editor-artifacts
 
-# Downloadable, installable builds of `:desktopApp` — and proof that they launch.
+# Downloadable, installable builds of `:apps:desktop` — and proof that they launch.
 #
 # Separate from `check`, for the reason `preview-artifacts.yml` is: `check` answers "is this
 # branch sound?" and throws away everything it builds. This answers "can somebody install this and
@@ -19,9 +19,9 @@ on:
   pull_request:
     branches: [ dev, main ]
     paths:
-      - 'desktopApp/**'
-      - 'app/editor/**'
-      - 'engine/**'
+      - 'apps/desktop/**'
+      - 'apps/editor/**'
+      - 'core/**'
       - 'integration/generated-compile/fixtures-navigating/**'
       - 'build-logic/**'
       - 'gradle.properties'
@@ -107,13 +107,13 @@ jobs:
       # the installer format fails to build on that runner, which is the difference between a red
       # leg with a usable download and a red leg with nothing.
       - name: Package the editor for this operating system
-        run: gradle :desktopApp:createDistributable :desktopApp:packageDistributionForCurrentOS
+        run: gradle :apps:desktop:createDistributable :apps:desktop:packageDistributionForCurrentOS
 
       # The gate that matters: the launcher is a native binary nothing else here executes. It
       # calls `JNI_CreateJavaVM` before any application code, so an incomplete jlink image is
       # reported as a packaging defect rather than as a headless runner.
       - name: Probe the packaged editor
-        run: scripts/probe-desktop-package.sh LutterEditor desktopApp editor-probe
+        run: scripts/probe-desktop-package.sh LutterEditor apps/desktop editor-probe
 
       # The installer alone. `binaries/main` also holds `app/`, and uploading the directory would
       # deliver the `.msi` wrapped around the app-image. Each runner has exactly one of the two
@@ -121,22 +121,22 @@ jobs:
       # the app-image step below is the one that fails when nothing was built.
       - name: Upload the installer
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: editor-installer-${{ matrix.os }}
           path: |
-            desktopApp/build/compose/binaries/main/msi/
-            desktopApp/build/compose/binaries/main/deb/
+            apps/desktop/build/compose/binaries/main/msi/
+            apps/desktop/build/compose/binaries/main/deb/
           if-no-files-found: ignore
           retention-days: 30
 
       # The app-image alone, for a maintainer who would rather not install anything.
       - name: Upload the app image
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: editor-app-image-${{ matrix.os }}
-          path: 'desktopApp/build/compose/binaries/main/app/'
+          path: 'apps/desktop/build/compose/binaries/main/app/'
           if-no-files-found: error
           retention-days: 30
 
@@ -144,7 +144,7 @@ jobs:
       # speculation. Same directory the probe wrote, by name.
       - name: Upload the probe log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: editor-launch-log-${{ matrix.os }}
           path: 'editor-probe/'

@@ -4,7 +4,7 @@ Lutter ships an editor in this repository (PLAN §32 Phase 17, D28's amended dec
 two screens over one document. The **Editor** screen is three panes: a palette on the left, a
 live preview in the middle, an inspector on the right — the desktop window shows them in a row,
 the Android app shows the same three in a column. The **Code** screen is what that document
-becomes: the Kotlin `:engine:codegen` emits for it, one block per file, read-only.
+becomes: the Kotlin `:core:codegen` emits for it, one block per file, read-only.
 
 Both hosts reach the two screens the same way — a bottom navigation bar on a phone, a navigation
 rail on a desktop, both over one back stack — and both keep the save line visible on either
@@ -20,24 +20,30 @@ disagree, that is a reportable bug.
 From the repository root:
 
 ```
-gradle :desktopApp:run
+gradle :apps:desktop:run
 ```
 
 The window opens on the starter document,
-`desktopApp/src/commonMain/resources/default-document.json`: an About screen built from the
+`apps/desktop/src/commonMain/resources/default-document.json`: an About screen built from the
 palette — a surface, a header row with an icon and a headline, a tagline, a divider, three
 label/value rows and a button — plus a second page the button navigates to. It is a preset, so it
 shows what the components do without pretending to be an app, and it is the only document in the
 repository that no other harness owns: both read paths are pinned by `BundledDocumentTest`, which
 also resolves it with the engine so a schema change that invalidates it fails there.
 
-Pass another document as the first argument:
+Pass one or more documents as arguments and each opens in its own tab:
 
 ```
-gradle :desktopApp:run --args="path/to/document.json"
+gradle :apps:desktop:run --args="path/to/document.json other.json"
 ```
 
-The Android host is `:androidApp`, a single activity. It packages that same starter file as an
+Tabs are the editor's multi-document shape (Phase 27): every open document carries its own
+controller, undo history, preview and saver, the tab bar above the panes switches between
+them, and each tab autosaves on its own subscription. The last open tab cannot close — the
+workspace model always has exactly one answer to "where does this save" — and opening a
+location that is already open activates its tab instead of doubling its history.
+
+The Android host is `:apps:android`, a single activity. It packages that same starter file as an
 asset — the desktop module's resources directory is one of its asset roots, so the phone opens on
 the screen the desktop opens on, and there is no second copy to fall behind.
 
@@ -56,15 +62,19 @@ a user rather than by CI.
 
 | | Built by | When |
 | --- | --- | --- |
-| `.msi`, `.deb`, `.apk` | `.github/workflows/nightly.yml` | every push to `main` (a promotion), or a manual dispatch |
+| `.msi`, `.deb`, `.apk` | `.github/workflows/nightly.yml` | nightly: daily cron + manual dispatch, built from `dev`; stable: every push to `main` (a promotion) |
 | a pull request's `.msi`, `.deb` | `.github/workflows/editor-artifacts.yml` | that pull request, as proof it packages and launches |
 
-`nightly` publishes one rolling pre-release with all three installable builds of that commit,
-named after the commit count (`LutterEditor-431.msi`, `lutter-editor_431_amd64.deb`,
-`lutter-editor-431-debug.apk`). If any of the three legs fails, nothing is published: a "nightly"
-missing the installer somebody came for is worse than a red run. There is no schedule — the
-version *is* the commit, so rebuilding an unchanged tree would only invent a new number for the
-same program.
+Two channels, the same split RotaBlock uses. **Nightly** is the default: a daily cron
+(04:00 UTC) and manual dispatches rebuild the tip of `dev`, tag it
+`X.Y.Z-nightly` (version bumped from the last stable tag over the conventional
+subjects in between, by `scripts/release-version.sh`), and publish it as the one
+pre-release — the previous nightly is deleted first, so exactly one nightly ever
+exists and each build merely replaces it. File names carry no version at all. **Stable**
+comes only from a promotion: a push to `main` whose tree matches a `dev` commit
+publishes that commit's bumped `vX.Y.Z` as the latest release, and refuses to republish
+a tree that was already released. If any of the three legs fails, nothing is published:
+a "nightly" missing the installer somebody came for is worse than a red run.
 
 Nothing is signed: Windows SmartScreen warns about the `.msi`, the `.deb` has no gpg signature, and
 the APK is debug-signed because the repository holds no release keystore.
@@ -77,7 +87,7 @@ not been able to make.
 
 ## The frame
 
-`EditorShell` — in `:app:editor`, drawn by both hosts — owns everything between the window and
+`EditorShell` — in `:apps:editor`, drawn by both hosts — owns everything between the window and
 the panes: the app bar, the primary navigation, the destination the back stack is showing, and
 the save line. Each host now only opens a window, a theme and a session: the arrangement is not
 implemented twice, which is also why the Android activity and the desktop window stopped
@@ -185,6 +195,14 @@ type inserts the bare node instead of guessing one. Properties are still `analys
 a template adds *structure*, and the label it writes is the author's own word for the thing they
 just added.
 
+In a wide window a palette row can also be **dragged** onto the canvas: long-press a row
+and move, and a ghost chip follows the pointer over the canvas; releasing over a node
+inserts there when that node's slots admit the type, and anywhere else falls back to the
+first legal target — the same answer a tap gives. Both gestures end at the same
+`EditorSession.insert`, so the planner's rejections are identical either way (pinned by
+`EditorPaletteParityTest`). In narrower arrangements the palette is a sheet and stays
+tap-only.
+
 ### Canvas
 
 `CanvasPane` draws what the preview resolved. The preview is the runtime's own `UiApp` — the
@@ -209,7 +227,7 @@ move. A node's own subtree is never offered, because a move into it would cut th
 under the node being moved.
 
 Positions on the canvas are *measured*, not stored: a document is a layout and its nodes have no
-`x`/`y`. `RenderHooks.onNodeMeasured` reports each node's box from `:engine:runtime`, and
+`x`/`y`. `RenderHooks.onNodeMeasured` reports each node's box from `:core:runtime`, and
 `NodeBounds` keeps those boxes for the overlay. Placement is therefore a **modifier**, not a
 coordinate field: a drag writes `layout.offset(x, y)` and a handle writes `layout.size(width,
 height)`, both of which the runtime's applier draws and the generator emits (D36). A document that
@@ -365,6 +383,18 @@ refuses text that does not parse rather than storing an empty value. Removing a 
 command, and it is the row's own button rather than a delete key, because a declaration is shared
 by every handler on the page.
 
+### Diagnostics
+
+The fifth right-column answer (toggle in the app bar, wide windows only — a compact layout
+has no right column to show it in) lists every finding the current analysis carries for
+this session's document: severity dot, code, message, and the node, page or declaration it
+names with its path. Clicking a row selects what the finding names — the node, the page,
+or the component declaration's root — and shows the inspector on it, so the path from
+"this is wrong" to "here it is" is one click. A finding naming something this document no
+longer holds selects nothing and leaves the current selection alone. Watched-file
+diagnostics (edits made outside the editor) are not offered: their addresses are
+positional in another document.
+
 ## The Code screen
 
 `generatedCode(schema, resolved, packageName)` calls the same `KotlinGenerator` the CLI and the
@@ -425,8 +455,30 @@ document.
 The selection lives in the session and not in the document, because which node a person
 clicked is not a fact about the document. It must not enter history and it must not survive a
 command that removes the node, so `dispatch` is the one place that reconciles it — a UI that
-had to remember to re-check after every command would forget once, and the failure is an
+had to remember to re-check after every command would luttert once, and the failure is an
 inspector showing a node that is gone.
+
+### Several documents at once
+
+`EditorTabs` holds the open documents in tab order with one active: an `EditorTab` bundles
+a document's workspace, session, preview and saver, so history, selection and save state
+are per document by construction — undo in one tab cannot reach another's history or
+bytes (pinned by `EditorTabsTest`). The shell's single-session parameters remain as the
+one-tab fallback; with a holder, the active tab supplies session, preview and save state,
+every tab autosaves on its own subscription, and the registry's commands act on the active
+document. Opening a location that is already open activates its tab.
+
+### Copy, cut, paste
+
+`edit.copy`, `edit.cut` and `edit.paste` (Ctrl/Cmd+C, X, V) move subtrees through the
+**platform clipboard**: the selection is captured with `NodeTemplate.capture`, written as
+one marked text payload, and pasted through `IdRemapper` so the copies carry fresh ids —
+in this document or in another window's, which is the same mechanism minus the distance.
+Paste lands after the selection (or at the first legal drop target) and selects what it
+inserted; text the clipboard holds that no editor wrote is refused by name, never guessed
+at. The clipboard itself is an `EditorClipboard` — text in, text out — with the platform
+implementation in the UI layer and an in-memory one for tests, so the whole pipeline is
+proven headlessly through the session.
 
 ## What is persisted
 
@@ -491,7 +543,7 @@ owns one document at one location, chosen once when it opens. `WorkspaceSaver` c
 nothing) with `selection` and writes the pair; the desktop window's close handler then performs one
 final synchronous write, because a coroutine would be cancelled by `exitApplication()` first.
 
-The rule lives in `:app:editor` (`EditorWorkspace`, `WorkspaceSaver`, `Autosave`, `SaveStatusBar`)
+The rule lives in `:apps:editor` (`EditorWorkspace`, `WorkspaceSaver`, `Autosave`, `SaveStatusBar`)
 and both hosts use it. A host decides only **where** the two locations point, through the
 `DocumentStorage` seam.
 
@@ -500,6 +552,7 @@ and both hosts use it. A host decides only **where** the two locations point, th
 | Opened with | Document | Session record |
 | --- | --- | --- |
 | `LutterEditor my-document.json` | `my-document.json`, **in place** | `<workspace>/session.json` |
+| `LutterEditor a.json b.json` | each **in place**, one tab each | first tab: `<workspace>/session.json`; the rest: `<workspace>/session-<hash>.json` |
 | no path (`gradle run`, a launcher) | `<workspace>/document.json`, seeded from the starter | `<workspace>/session.json` |
 
 `<workspace>` is `LUTTER_EDITOR_HOME` when set, otherwise the platform's application-data
@@ -524,10 +577,15 @@ the clock and the status line sat under the gesture handle.
 
 ### What every write promises
 
-Desktop writes go to a sibling temporary file moved into place with `ATOMIC_MOVE`, so a process
-killed mid-save leaves either the old bytes or the new ones — never a truncated document. Android
-cannot use `java.nio.file` on every supported API level, so `AtomicFileStorage` uses
-`File.renameTo`, which is `rename(2)` on Android's filesystems and replaces the target in one step.
+Every write through the shared storage seam is indivisible: `FileDocumentStorage` writes a
+fixed-name `.tmp` sibling and moves it over the target with `atomicMove` (falling back to
+delete-then-move where a filesystem cannot replace atomically), so a process killed
+mid-save leaves either the old bytes or the new ones — never a truncated document — and
+the next write overwrites the interrupted sibling. Android cannot use `java.nio.file` on
+every supported API level, so its store makes the same temp-then-rename move with
+`File.renameTo`, which is `rename(2)` on Android's filesystems. A kill simulated at the
+storage layer (a sink dying two bytes in) is pinned by
+`DocumentStorageTest` against a real filesystem.
 
 A document that does not parse is **kept** as `<name>.corrupt` and the seed opens instead, with
 the reason in the status bar; throwing it away would discard the only copy of somebody's work. The
@@ -541,6 +599,9 @@ what was being looked at and starts a fresh history.
 
 ## What the editor does not do yet
 
+- **No diagnostics panel or palette drag on compact layouts.** Both live in the wide
+  arrangement's right column and side palette; on a phone the diagnostics exist in the
+  model (`EditorSession.selectDiagnostic`) but have no pane to list them in yet.
 - **No hover.** `Enter` drills into the selected container rather than into the container under
   the pointer: `pointerMoveFilter` is a desktop-only API, so a hover target would be one host's
   behaviour wearing the editor's name.
@@ -614,3 +675,12 @@ hand-written sequence produces, including the emitted `if (true) { navigator.bac
 then prove a person can reach it: a desktop test builds the same handler by clicking and reads the
 conditional out of the code pane, and the Android test builds it inside a 320dp sheet and does the
 same.
+
+Phase 27 is proven at the layers its pieces live in: `EditorClipboardTest` copies, cuts
+and pastes through the registry (fresh ids, cross-session paste through one clipboard,
+foreign text refused), `EditorTabsTest` pins per-document history isolation and tab
+close/activate semantics, `DocumentStorageTest` kills a write mid-flight against a real
+filesystem and finds the previous bytes intact, `EditorDiagnosticsTest` pins the
+finding-to-selection mapping and the session-only findings filter, and
+`EditorPaletteParityTest` asserts every target the palette offers accepts the insert
+while an invented one is refused with the planner's own reason.

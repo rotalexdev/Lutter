@@ -28,7 +28,7 @@ import java.util.zip.ZipOutputStream
  *
  * ### Why this file repeats the format
  *
- * The format lives in `:engine:model` (`PluginContainerLayout`) and its writer in
+ * The format lives in `:core:model` (`PluginContainerLayout`) and its writer in
  * `:tools:plugin-container`, and an included build cannot depend on either: the main build applies
  * this plugin, so this build is configured first, and a dependency back into the main build is a
  * cycle. The alternatives were worse — packaging through the CLI puts a JVM launch inside a
@@ -66,12 +66,12 @@ public abstract class LutterPluginContainer : DefaultTask() {
     public abstract val build: Property<String>
 
     /**
-     * `SchemaContribution` FQCN, or absent.
-     *
-     * `@get:Optional` because a plugin may carry only one of the two entry points, and Gradle
-     * refuses to run a task with an unset non-optional `@Input` before the action ever sees it.
-     * "At least one" is the rule, and it is checked in the action where it can name both fields.
-     */
+ * `SchemaContribution` FQCN, or absent.
+ *
+ * `@get:Optional` because a plugin may carry only one of the two entry points, and Gradle
+ * refuses to run a task with an unset non-optional `@Input` before the action ever sees it.
+ * "At least one" is the rule, and it is checked in the action where it can name both fields.
+ */
     @get:Input
     @get:Optional
     public abstract val schemaEntryPoint: Property<String>
@@ -82,12 +82,12 @@ public abstract class LutterPluginContainer : DefaultTask() {
     public abstract val runtimeEntryPoint: Property<String>
 
     /**
-     * Requirement id → version, in declaration order.
-     *
-     * Named `requirements` rather than `dependsOn`: `Task` already has a `getDependsOn()` returning
-     * a `TaskDependency`, and a property of the same name would collide with it at the JVM
-     * signature level rather than shadow it usefully.
-     */
+ * Requirement id → version, in declaration order.
+ *
+ * Named `requirements` rather than `dependsOn`: `Task` already has a `getDependsOn` returning
+ * a `TaskDependency`, and a property of the same name would collide with it at the JVM
+ * signature level rather than shadow it usefully.
+ */
     @get:Input
     public abstract val requirements: MapProperty<String, String>
 
@@ -108,10 +108,6 @@ public abstract class LutterPluginContainer : DefaultTask() {
         val schema = schemaEntryPoint.orNull
         val runtime = runtimeEntryPoint.orNull
 
-        // S9's refusal, before any bytes are written. Producing a dex needs D8/R8, which this
-        // repository does not carry; a container that claimed a build its payloads do not back is
-        // exactly the failure mode `PluginManifest.problems` exists to catch, so the packager must
-        // not be the thing that manufactures it.
         if (declaredBuild != DESKTOP_ONLY) {
             throw GradleException(
                 "lutter-plugin packages build '$declaredBuild', but this packager produces only " +
@@ -186,8 +182,7 @@ public abstract class LutterPluginContainer : DefaultTask() {
             size = bytes.size.toLong()
             compressedSize = bytes.size.toLong()
             this.crc = crc.value
-            // 1980-01-01, the earliest DOS timestamp: a constant, so the output bytes do not
-            // depend on when the build ran.
+
             time = FIXED_TIME
         }
         zip.putNextEntry(entry)
@@ -204,9 +199,9 @@ public abstract class LutterPluginContainer : DefaultTask() {
 
     private companion object {
         /**
-         * The format's own paths, repeated from `:engine:model`'s `PluginContainerLayout` for the
-         * reason the class documentation gives: this build cannot see that module.
-         */
+ * The format's own paths, repeated from `:core:model`'s `PluginContainerLayout` for the
+ * reason the class documentation gives: this build cannot see that module.
+ */
         const val MANIFEST_PATH: String = "META-INF/lutter/plugin.json"
         const val JVM_PREFIX: String = "classes/jvm/"
         const val ANDROID_PREFIX: String = "classes/android/"

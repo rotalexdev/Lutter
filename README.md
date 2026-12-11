@@ -77,10 +77,10 @@ git clone https://github.com/rotalexdev/Lutter.git
 cd Lutter
 
 # Run the desktop editor
-./gradlew :desktopApp:run
+./gradlew :apps:desktop:run
 
 # Build the Android app
-./gradlew :androidApp:assembleDebug
+./gradlew :apps:android:assembleDebug
 
 # Run the full test suite
 ./gradlew check
@@ -107,14 +107,14 @@ onto the canvas, and watch the generated code update in the bottom panel.
 
 | Path | What lives there |
 | --- | --- |
-| `app/editor` | The editor UI, shared by desktop and Android hosts |
-| `desktopApp` / `androidApp` | The desktop and Android applications |
-| `engine/model`, `engine/schema` | The document model and component schemas |
-| `engine/analysis` | Resource resolution and validation |
-| `engine/codegen` | Compose code generation |
-| `engine/runtime`, `engine/interpreter` | The live runtime that renders documents as-is |
-| `engine/builtins`, `engine/builtins-compose` | The component catalogs |
-| `engine/scaffold`, `engine/editing`, `engine/serialization` | Project scaffolding, editing operations, canonical JSON |
+| `apps/editor` | The editor UI, shared by desktop and Android hosts |
+| `apps/desktop` / `apps/android` | The desktop and Android applications |
+| `core/model`, `core/schema` | The document model and component schemas |
+| `core/analysis` | Resource resolution and validation |
+| `core/codegen` | Compose code generation |
+| `core/runtime`, `core/interpreter` | The live runtime that renders documents as-is |
+| `core/builtins`, `core/builtins-compose` | The component catalogs |
+| `core/scaffold`, `core/editing`, `core/serialization` | Project scaffolding, editing operations, canonical JSON |
 | `tools/cli` | Command-line tooling |
 | `integration` | Generated-code compile checks and fixtures |
 | `samples` | Sample projects |

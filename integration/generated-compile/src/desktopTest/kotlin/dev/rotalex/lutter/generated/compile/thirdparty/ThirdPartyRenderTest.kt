@@ -33,7 +33,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * The half of §36's rendering row that needs pixels.
+ * The half of rendering row that needs pixels.
  *
  * `ThirdPartyComponentTest` proves the third-party type is registered and that `UiRuntime` refuses
  * to start without its renderer. Neither is a drawing: the registry is a map, and coverage is a
@@ -52,7 +52,7 @@ import kotlin.test.assertTrue
  *
  * The renderer's Compose choices — the `Column`, the two `Text` calls — are the plugin's, and a
  * pixel comparison against a generated screen would be comparing a component nothing generates
- * here. What is asserted is narrower and is the part §36's row is about: **a component defined
+ * here. What is asserted is narrower and is the part row is about: **a component defined
  * outside the engine was reached, its own properties were read back through `RenderScope.props`,
  * its own slot was drawn, and the engine's runtime reported nothing while it happened.**
  */
@@ -62,26 +62,24 @@ class ThirdPartyRenderTest {
     @Test
     fun `the plugin's component draws its own label, its own count and its own slot`() {
         draw(badgeDocument()) { texts ->
-            // The whole ordered list rather than three "is this present" checks, because the order
-            // is half of what a renderer that ignored the slot would get wrong: a badge drawing
-            // nothing for `content` would still put every word it does draw in the right order.
+
             assertEquals(listOf("Inbox", "3", "body"), texts)
         }
     }
 
     /**
-     * The disagreement `ThirdPartyComponentTest` refuses to generate from.
-     *
-     * `md.typography.bodyLarge` carrying `TokenKind.Color` inside a property that declares
-     * `Token(Color)` analyses clean, and `LiteralPrinter` refuses it because the name's
-     * `md.<kind>.` segment is not the one the kind addresses. The runtime reads the *name*:
-     * `DefaultThemeHandle.textStyle` asks `materialRoleOf` for `"typography"` whatever the
-     * declared kind was, matches, and hands the renderer a real `TextStyle`.
-     *
-     * So one valid document renders here and is refused by the generator. That is §4.5's
-     * consistency guarantee failing for a property a plugin declared, and it is worth a test
-     * rather than a paragraph: a disagreement nobody renders is one nobody has noticed.
-     */
+ * The disagreement `ThirdPartyComponentTest` refuses to generate from.
+ *
+ * `md.typography.bodyLarge` carrying `TokenKind.Color` inside a property that declares
+ * `Token(Color)` analyses clean, and `LiteralPrinter` refuses it because the name's
+ * `md.<kind>.` segment is not the one the kind addresses. The runtime reads the *name*:
+ * `DefaultThemeHandle.textStyle` asks `materialRoleOf` for `"typography"` whatever the
+ * declared kind was, matches, and hands the renderer a real `TextStyle`.
+ *
+ * So one valid document renders here and is refused by the generator. That is
+ * consistency guarantee failing for a property a plugin declared, and it is worth a test
+ * rather than a paragraph: a disagreement nobody renders is one nobody has noticed.
+ */
     @Test
     fun `a token whose name its kind does not address still draws on the runtime`() {
         draw(badgeDocument(mismatchedAccent = true)) { texts ->
@@ -90,14 +88,14 @@ class ThirdPartyRenderTest {
     }
 
     /**
-     * The badge with a slot the document never filled.
-     *
-     * `ThirdPartyComponentTest` records that `ExactlyOne` is not enforced for a slot the node does
-     * not write. The rendering consequence is the half that matters: the renderer calls
-     * `RenderSlot` on a key pass 7 carries as an empty list, draws nothing for it, and reports
-     * nothing. A renderer that assumed the key was present — or a plugin that read the declaration
-     * as a guarantee — is what this catches.
-     */
+ * The badge with a slot the document never filled.
+ *
+ * `ThirdPartyComponentTest` records that `ExactlyOne` is not enforced for a slot the node does
+ * not write. The rendering consequence is the half that matters: the renderer calls
+ * `RenderSlot` on a key pass 7 carries as an empty list, draws nothing for it, and reports
+ * nothing. A renderer that assumed the key was present — or a plugin that read the declaration
+ * as a guarantee — is what this catches.
+ */
     @Test
     fun `the badge draws without a child when the document fills no slot`() {
         draw(badgeDocument(writeContentSlot = false)) { texts ->
@@ -105,28 +103,22 @@ class ThirdPartyRenderTest {
         }
     }
 
-    // -----------------------------------------------------------------------------------------
-    // Documents
-    // -----------------------------------------------------------------------------------------
-
     /**
-     * The fixture `ThirdPartyComponentTest` builds, at one node.
-     *
-     * Re-spelled rather than shared because the fixture there is private to it, and a fixture
-     * shared between a `commonTest` file and a `desktopTest` assertion is a second thing to move
-     * when the component's shape changes. What is *not* re-spelled is the claim: this is the same
-     * schema, the same analyzer and the same engine assembly, or the composition would be proving
-     * something about a different setup.
-     */
+ * The fixture `ThirdPartyComponentTest` builds, at one node.
+ *
+ * Re-spelled rather than shared because the fixture there is private to it, and a fixture
+ * shared between a `commonTest` file and a `desktopTest` assertion is a second thing to move
+ * when the component's shape changes. What is *not* re-spelled is the claim: this is the same
+ * schema, the same analyzer and the same engine assembly, or the composition would be proving
+ * something about a different setup.
+ */
     private fun badgeDocument(
         mismatchedAccent: Boolean = false,
         writeContentSlot: Boolean = true,
     ): UiDocument = buildDocument("ThirdPartyBadge") {
         page(name = "Home", route = "home", id = HOME) {
             node("core.Column") {
-                // `slot` is what links the badge to the tree: an id nothing slots is an orphan,
-                // and `resolve` below refuses a document carrying one. Same fixture as
-                // `ThirdPartyComponentTest`, so the same shape.
+
                 val badgeNode: NodeId = node(StatusBadgeSpec.TYPE) {
                     prop("label", Value.Str("Inbox"))
                     prop(
@@ -147,22 +139,18 @@ class ThirdPartyRenderTest {
         }
     }
 
-    // -----------------------------------------------------------------------------------------
-    // Harness
-    // -----------------------------------------------------------------------------------------
-
     /**
-     * Assemble, compose, read the tree, insist nothing was reported.
-     *
-     * The schema and the runtime are built **outside** [setContent], deliberately: they are
-     * immutable values, and building them inside the composable lambda would re-run
-     * `UiRuntime`'s coverage check on every recomposition and turn a wiring mistake into a
-     * composition crash rather than a test failure.
-     *
-     * The empty-`reported` assertion is in here rather than in each row because it is the same
-     * claim every time: the runtime reports rather than blanking, so a renderer that drew nothing
-     * and said nothing is otherwise indistinguishable from one that drew.
-     */
+ * Assemble, compose, read the tree, insist nothing was reported.
+ *
+ * The schema and the runtime are built **outside** [setContent], deliberately: they are
+ * immutable values, and building them inside the composable lambda would re-run
+ * `UiRuntime`'s coverage check on every recomposition and turn a wiring mistake into a
+ * composition crash rather than a test failure.
+ *
+ * The empty-`reported` assertion is in here rather than in each row because it is the same
+ * claim every time: the runtime reports rather than blanking, so a renderer that drew nothing
+ * and said nothing is otherwise indistinguishable from one that drew.
+ */
     private fun draw(document: UiDocument, assert: (List<String>) -> Unit) = runComposeUiTest {
         val reported = mutableListOf<RuntimeDiagnostic>()
         val resolved = resolve(document)

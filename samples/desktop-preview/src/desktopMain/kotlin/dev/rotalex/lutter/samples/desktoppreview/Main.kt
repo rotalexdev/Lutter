@@ -102,18 +102,12 @@ public fun main(args: Array<String>): Unit {
     val path = args.firstOrNull() ?: DEFAULT_DOCUMENT
     val watched: String? = path.takeIf { File(it).isFile }
 
-    // The document, in both forms, held together because the window needs one and the other: the
-    // start page is a document fact that lowering drops, so it is taken from what was decoded
-    // rather than from the resolved form that no longer carries it. A reload produces the same
-    // pair, which is what `LoadedDocument` is.
     val decoded = readDocument(path)
     val loaded = mutableStateOf(LoadedDocument(decoded, BuiltinEngine.resolve(schema, decoded)))
     val status = mutableStateOf(
         watched?.let { PreviewStatus.Watching(it) } ?: PreviewStatus.Bundled,
     )
-    // Built here rather than in the window's content: construction is what runs §4.5's coverage
-    // check, and that content recomposes on every navigation. It survives a reload unchanged,
-    // because it is assembled from the schema and a document carries no schema.
+
     val runtime = BuiltinEngine.runtime(schema)
 
     val polling = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -139,8 +133,7 @@ public fun main(args: Array<String>): Unit {
             }
         }
     } finally {
-        // The last window is closed, so there is nothing left to report to. `application` returns
-        // here, and a loop still running would keep reading a file for a process on its way out.
+
         polling.cancel()
     }
 }

@@ -77,13 +77,13 @@ jobs:
         shell: bash
         run: |
           start=$(date +%s)
-          if gradle :engine:test-support:check :integration:generated-compile:check; then status=0; else status=$?; fi
+          if gradle :core:test-support:check :integration:generated-compile:check; then status=0; else status=$?; fi
           echo "determinism: os=$(uname -s) elapsed=$(( $(date +%s) - start ))s"
           exit $status
 
       - name: Upload the test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-results-${{ matrix.os }}
           path: '**/build/test-results/**/*.xml'
