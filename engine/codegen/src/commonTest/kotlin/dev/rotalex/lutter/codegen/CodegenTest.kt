@@ -124,7 +124,6 @@ class CodegenTest {
     private val count: StateId = StateId("s_count")
     private val theme: StateId = StateId("s_theme")
 
-    // One entry, member-qualified the way an `EnumTypeSpec` declares it: the owner is the import.
     private val arrangementEnum: EnumTypeSpec = EnumTypeSpec(
         arrangementId,
         listOf(
@@ -132,8 +131,6 @@ class CodegenTest {
         ),
     )
 
-    // The two actions the event tests need, declared the way the specs in the module this cannot
-    // see declare them: the same ids, keys and shapes, or the emitter reads a different grammar.
     private val navigate: ActionSpec = ActionSpec(
         id = ActionId("nav.navigate"),
         metadata = ActionMetadata("Navigate"),
@@ -201,9 +198,7 @@ class CodegenTest {
 
     @Test
     fun `a screen's navigator parameter is typed by the strategy that emits it`() {
-        // The receiver's declared type is the navigation strategy's answer, never a constant:
-        // a second strategy names its navigator differently, and a screen typed with this one's
-        // name is a screen that strategy's `AppRoot` cannot call.
+
         val result = eventResult(
             iconButtonNode(navigateStep()),
             navigation = RenamedNavigator("com.example.app"),
@@ -270,8 +265,7 @@ class CodegenTest {
 
         assertTrue(result.diagnostics.isEmpty(), "got ${result.diagnostics}")
         val screen = homeScreenOf(result)
-        // Screens learn nothing new: the stack is still a generated class with `navigate`, and
-        // only the root sees which library renders it.
+
         assertTrue(screen.contains("navigator: AppNavigator"), screen)
         assertTrue(screen.contains("navigator.navigate(Route.Profile)"), screen)
         assertTrue(!screen.contains("androidx.navigation3"), screen)
@@ -286,8 +280,7 @@ class CodegenTest {
 
         assertTrue(result.diagnostics.isEmpty(), "got ${result.diagnostics}")
         val navigation = contentOf(result, "Navigation.kt")
-        // `NavKey` is what the library keys an entry by, and `sealed` is what makes the root's
-        // dispatch exhaustive: a page added to the document cannot fall through an `else`.
+
         assertTrue(navigation.contains("import androidx.navigation3.runtime.NavKey"), navigation)
         assertTrue(navigation.contains("public sealed interface Route : NavKey {"), navigation)
         assertTrue(navigation.contains("public data object Home : Route"), navigation)
@@ -303,8 +296,7 @@ class CodegenTest {
 
         assertTrue(result.diagnostics.isEmpty(), "got ${result.diagnostics}")
         val navigation = contentOf(result, "Navigation.kt")
-        // Nav3's whole premise is that the app owns the back stack, so the list is the
-        // navigator's and it is public: `NavDisplay` has to observe that same instance.
+
         assertTrue(navigation.contains("import androidx.compose.runtime.snapshots.SnapshotStateList"), navigation)
         assertTrue(
             navigation.contains("public val backStack: SnapshotStateList<Route> = mutableStateListOf(Route.Home)"),
@@ -326,15 +318,14 @@ class CodegenTest {
         assertTrue(app.contains("import androidx.navigation3.ui.NavDisplay"), app)
         assertTrue(app.contains("import androidx.navigation3.runtime.NavEntry"), app)
         assertTrue(app.contains("backStack = navigator.backStack,"), app)
-        // A lambda renders expanded, so the factory's shape is two lines with the call inside.
+
         assertTrue(app.contains("onBack = {"), app)
         assertTrue(app.contains("navigator.back()"), app)
         assertTrue(app.contains("NavEntry("), app)
         assertTrue(app.contains("Route.Home ->"), app)
         assertTrue(app.contains("Route.Profile ->"), app)
         assertTrue(app.contains("HomeScreen("), app)
-        // No `else`: the subject is the sealed hierarchy, so a gap is a compile error here
-        // rather than a screen that renders nothing at runtime.
+
         assertTrue(!app.contains("else ->"), app)
     }
 
@@ -391,8 +382,7 @@ class CodegenTest {
 
     @Test
     fun `an iterating slot wraps its children in the items call the list drives`() {
-        // §11.1: the source emits as the `items(...)` argument, the children become the content
-        // lambda's body, and the child's item read spells the loop variable itself.
+
         val elementsKey = PropertyKey("elements")
         val lazyStub: ComponentSpec = componentSpec(lazyType, 1) {
             metadata("LazyList", Category.Basic)
@@ -406,8 +396,7 @@ class CodegenTest {
                 slot("children", LambdaTarget.Trailing)
             }
         }
-        // The row's Text needs its own stub: the shared one binds only the positional text, and a
-        // second parameter there would flip `Positional.WhenSole` for every sibling test.
+
         val rowStub: ComponentSpec = componentSpec(textType, 1) {
             val text = prop<String>("text", TypeRef.Str, required = true)
             val maxLines = prop<Int>("maxLines", TypeRef.Int32)
@@ -506,11 +495,11 @@ class CodegenTest {
     }
 
     /**
-     * A handler whose step reads app state, the shape the fuzz batch generates and the compiler
-     * refuses: `LocalAppState.current` is a composable accessor, and the event lambda it lands in
-     * is not one. The read the argument spelled has to become a read of the hoisted local, and the
-     * enclosing screen has to declare it before the tree that hands the lambda over.
-     */
+ * A handler whose step reads app state, the shape the fuzz batch generates and the compiler
+ * refuses: `LocalAppState.current` is a composable accessor, and the event lambda it lands in
+ * is not one. The read the argument spelled has to become a read of the hoisted local, and the
+ * enclosing screen has to declare it before the tree that hands the lambda over.
+ */
     @Test
     fun `a handler reading app state reads the hoisted local instead of the composition local`() {
         val greeting: StateId = StateId("s_greeting")
@@ -543,20 +532,20 @@ class CodegenTest {
 
         assertTrue(result.diagnostics.isEmpty(), "got ${result.diagnostics}")
         val screen = homeScreenOf(result)
-        // The hoist the screen owns: exactly one, ahead of the tree whose lambda reads through it.
+
         assertEquals(1, screen.lines().count { it == "    val lutterAppState = LocalAppState.current" })
-        // The handler's own read, spelled onto the hoisted local and never onto the accessor.
+
         assertTrue(screen.contains("snackbars.show(lutterAppState.greeting)"), screen)
         assertTrue(!screen.contains("LocalAppState.current.greeting"), screen)
-        // The import rides on the hoist val's initializer, so this is where it belongs.
+
         assertEquals(1, screen.lines().count { it == "import com.example.app.state.LocalAppState" })
     }
 
     /**
-     * The inverse pin: a document whose handler reads no app state must still emit exactly the
-     * file the event tests pinned, so the hoist is demonstrably demand-driven and no byte moves
-     * for documents that need none.
-     */
+ * The inverse pin: a document whose handler reads no app state must still emit exactly the
+ * file the event tests pinned, so the hoist is demonstrably demand-driven and no byte moves
+ * for documents that need none.
+ */
     @Test
     fun `a screen whose handlers read no app state emits no hoisted local`() {
         val result = eventResult(
@@ -566,11 +555,10 @@ class CodegenTest {
 
         assertTrue(result.diagnostics.isEmpty(), "got ${result.diagnostics}")
         val screen = homeScreenOf(result)
-        // Neither name is present: the hoisted local and the import it would carry stay out.
+
         assertTrue(!screen.contains(ReservedCodegenNames.HoistedAppStateName), screen)
         assertTrue(!screen.contains("com.example.app.state.LocalAppState"), screen)
-        // The golden below is the pre-hoist pin the sibling test above asserts for the same
-        // fixture, so equality here is the byte-identity claim itself.
+
         assertEquals(
             """
             // Generated by Lutter. Do not edit.
@@ -600,14 +588,14 @@ class CodegenTest {
     }
 
     /**
-     * Two pages, one screen file.
-     *
-     * Only the name is shared: a distinct id, a distinct route and a distinct tree each, because
-     * `planDocument` spells the path from the name alone and the path is the whole of what
-     * `refuseCollisions` reads. A second id is what makes the document two pages rather than one
-     * page listed twice, and a distinct route keeps the collision from being an accident of this
-     * fixture rather than the thing it is about.
-     */
+ * Two pages, one screen file.
+ *
+ * Only the name is shared: a distinct id, a distinct route and a distinct tree each, because
+ * `planDocument` spells the path from the name alone and the path is the whole of what
+ * `refuseCollisions` reads. A second id is what makes the document two pages rather than one
+ * page listed twice, and a distinct route keeps the collision from being an accident of this
+ * fixture rather than the thing it is about.
+ */
     @Test
     fun `two pages sharing a name refuse, because their screens are one file`() {
         val pages = mapOf(
@@ -628,9 +616,7 @@ class CodegenTest {
 
         assertTrue(result.files.files.isEmpty(), "got ${result.files.files.map { it.path }}")
         assertEquals(listOf(DiagnosticCodes.CodegenNameCollision), result.diagnostics.map { it.code })
-        // No page, node or property to point at: the collision is between two entries of the plan,
-        // and §17.2's seven fields all address something inside a document. An empty location is
-        // the finding saying so rather than blaming one of the two pages for the other.
+
         assertEquals(DiagnosticLocation(), result.diagnostics.single().location)
     }
 
@@ -650,16 +636,13 @@ class CodegenTest {
 
     @Test
     fun `AppRoot forwards what the screens need and receives it itself`() {
-        // `AppRoot` is printed first but written last, so it learns the screens' demand from them.
-        // §11.6 already routes the generated `AppHost` through `AppRoot(host = …)`, so the
-        // composition supplies these and each one is handed down under the name the screen declares.
+
         val result = eventResult(iconButtonNode(navigateStep()), iconButtonStub())
         assertTrue(result.diagnostics.isEmpty(), "got ${result.diagnostics}")
         val app = result.files.files.single { it.path == "App.kt" }.content
 
         assertTrue(app.contains("navigator: AppNavigator"), app)
-        // The call is multi-line: every forwarded receiver is a named argument, and Compose's
-        // convention is one per line. `AppNavigator` needs no import — it is this file's own package.
+
         assertTrue(app.contains("navigator = navigator,"), app)
     }
 
@@ -676,8 +659,6 @@ class CodegenTest {
         val result = generate(homeDocument(columnNode("n_1", emptyMap(), listOf(textNode("n_2", "Hi")))))
         assertTrue(result.diagnostics.isEmpty(), "got ${result.diagnostics}")
 
-        // The whole file, because the navigator's three members and the stack it holds are only
-        // readable together: each one reads the property the constructor declared.
         assertEquals(
             """
             // Generated by Lutter. Do not edit.
@@ -712,9 +693,6 @@ class CodegenTest {
         )
     }
 
-    // `Text` with a second parameter, in its own schema: the shared one binds only the
-    // positional text, and a sibling parameter there would flip `Positional.WhenSole` for
-    // every other test — the omit rule needs a parameter the call actually binds.
     private fun maxLinesSchema(): Schema<ComponentSpec, ModifierSpec, String, FunctionSpec, String> {
         val maxLines = prop<Int>("maxLines", TypeRef.Int32)
         val stub: ComponentSpec = componentSpec(textType, 1) {
@@ -747,8 +725,7 @@ class CodegenTest {
 
     @Test
     fun `a theme default emits its parameter, which Compose does not carry`() {
-        // The omit rule keys off the spec default only: the generated app holds Compose's
-        // defaults, not the theme's, so a §14.2 default must reach the call.
+
         val node = maxLinesNode(PropOrigin.Theme)
         val pages = mapOf(PageId("p_home") to ResolvedPage(PageId("p_home"), "Home", "home", node, emptyList()))
         val result = KotlinGenerator(maxLinesSchema(), CodegenOptions("com.example.app")).generate(
@@ -785,8 +762,7 @@ class CodegenTest {
                 guard(visible.key)
             }
         }
-        // A root composes unconditionally — a document never makes its window the screen — so
-        // the guarded call sits as a slot child, which is the position the guard applies in.
+
         val container: ComponentSpec = componentSpec(ComponentType("test.Column"), 1) {
             metadata("Column", Category.Layout)
             slot("children", Cardinality.Many)
@@ -947,7 +923,7 @@ class CodegenTest {
     @Test
     fun `AppRoot renders the screen of the route the navigator is on`() {
         // The whole file: the subject, both arms and each arm's forwarded arguments are one
-        // statement, and reading either arm alone would not say what the other one does.
+
         assertEquals(
             """
             // Generated by Lutter. Do not edit.
@@ -982,9 +958,7 @@ class CodegenTest {
 
     @Test
     fun `AppRoot declares a navigator when no handler asked for one`() {
-        // No event anywhere, so no screen reached for a receiver. The subject is still
-        // `navigator.current`, so a root that left the parameter out would name something it
-        // holds nothing for.
+
         val app = contentOf(generate(homeDocument(columnNode("n_1", emptyMap(), emptyList()))), "App.kt")
 
         assertTrue(
@@ -1056,9 +1030,7 @@ class CodegenTest {
 
     @Test
     fun `a declared return does not give an abstract member braces`() {
-        // The fuzz batch names the concrete: `fun genHost1(first: String, second: String): String {}`
-        // inside an interface is not Kotlin ("missing return"), while the same shape with no
-        // return type compiles. Both spell abstract, so neither carries braces.
+
         val host = appHostOf(
             listOf(
                 hostDecl(
@@ -1099,9 +1071,7 @@ class CodegenTest {
 
     @Test
     fun `a suspending host call is wrapped in the handler that carries it`() {
-        // The flag is read twice on two sides of the module: the generated member has to be
-        // suspend for the hand-written implementation to satisfy it, and the handler has to be
-        // inside a launched block for the call to that member to be legal.
+
         val result = eventResult(
             iconButtonNode(hostStep("refresh")),
             iconButtonStub(),
@@ -1114,8 +1084,7 @@ class CodegenTest {
 
     @Test
     fun `a handler naming a host function no declaration holds is refused`() {
-        // The lookup is by name and answers null, so a document calling something it never
-        // declared cannot pass as one it did: nothing says whether the call may suspend.
+
         val result = eventResult(iconButtonNode(hostStep("submitOrder")), iconButtonStub())
 
         assertEquals(listOf("codegen.strategy_unsupported"), result.diagnostics.map { it.code.value })
@@ -1280,8 +1249,6 @@ class CodegenTest {
     private fun contentOf(result: CodegenResult, path: String): String =
         result.files.files.single { it.path == path }.content
 
-    // `Profile` is a real page because a navigation step resolves its destination against the
-    // document, and a step naming nothing else refuses before any file is written.
     private fun eventDocument(
         root: ResolvedNode,
         hostFunctions: List<HostFunctionDecl> = emptyList(),
@@ -1333,8 +1300,7 @@ class CodegenTest {
 
         assertTrue(result.diagnostics.isEmpty(), "got ${result.diagnostics}")
         val screen = result.files.files.single { it.path == "screens/HomeScreen.kt" }
-        // The import lines below spell `${"import"}` through a template: NoComposeInPureModulesTest
-        // scans line-starts for `import androidx`, and a golden spelling them plainly trips it.
+
         assertEquals(
             """
             // Generated by Lutter. Do not edit.
@@ -1441,10 +1407,7 @@ class CodegenTest {
 
     @Test
     fun `a computed property emits the expression pass five checked, through the scope that declared it`() {
-        // App state, not page state: the conformance fixture covers the page receiver, and a
-        // screen reading `LocalAppState` cannot be compared against the runtime, so this is the
-        // only place that receiver is proved end to end. The whole file, because the read and the
-        // `by` delegates that need `getValue` and `setValue` are visible only together.
+
         assertEquals(
             """
             // Generated by Lutter. Do not edit.
@@ -1488,9 +1451,7 @@ class CodegenTest {
 
     @Test
     fun `a computed property with no checked expression is a bug rather than a finding`() {
-        // §16.7: pass 5 checks every computed value and pass 7 attaches what it produced, and
-        // pass 7 runs only over a document no pass has errored on. A `Computed` reaching
-        // emission without one is a lost record, so it throws rather than becoming a diagnostic.
+
         val untyped = ResolvedProp(
             textKey,
             PropertyValue.Computed(Expr.Ref(RefTarget.State(theme))),
@@ -1516,9 +1477,7 @@ class CodegenTest {
 
     @Test
     fun `a computed value cannot fill a pattern, because a pattern is text`() {
-        // The one refusal a computed value still meets. A modifier's cases splice the value into
-        // `padding({all})`, and §16.2's symbols are references, not text: there is nothing here
-        // that renders one to a string to splice.
+
         val entry = ResolvedModifier(
             casedPaddingType,
             mapOf(
@@ -1624,7 +1583,7 @@ class CodegenTest {
                 content.contains("import androidx.compose.foundation.layout.padding\n"),
                 content,
             )
-            // A value filled into a pattern carries its own import: the pattern is text.
+
             assertTrue(content.contains("import androidx.compose.ui.unit.dp\n"), content)
         }
     }
@@ -1639,10 +1598,7 @@ class CodegenTest {
 
     @Test
     fun `a null spacing keeps the renderers default arrangement`() {
-        // The fuzz batch carries `Value.Null` on the spacing the minting let through, and the
-        // renderer answers the null with `ArrangementMaps`' fall-through default exactly as it
-        // answers an absence. The generated call therefore names no arrangement at all: no case
-        // survives the walk the kept params keep to the valueful keys.
+
         val props = mapOf(
             spacingKey to ResolvedProp(
                 spacingKey,
@@ -1661,9 +1617,7 @@ class CodegenTest {
 
     @Test
     fun `a null axis falls to the per-axis shape the applier reads`() {
-        // `horizontal = 8.0.dp, vertical = null` names a `Dp` the node carries no value for. The
-        // applier's `(datum.vertical ?: 0f).dp` reads the null as the default, so the generated
-        // call is the single-axis shape: the case whose pattern splices no axis at all.
+
         val content = nullishPaddedScreen(listOf(horizontalKey to 8f, verticalKey to null))
 
         assertTrue(content.contains(".padding(horizontal = 8.0.dp)"), content)
@@ -1674,13 +1628,9 @@ class CodegenTest {
 
     @Test
     fun `a modifier entry with nothing to spell drops out`() {
-        // Every case's keys read null, which is the call the applier leaves untouched: the entry
-        // leaves the chain, and with it the `padding` import no argument ever asked for.
+
         val content = nullishPaddedScreen(listOf(allKey to null))
 
-        // The printer hangs a sole argument's comma on its own line, so the bare `modifier`
-        // base ends `modifier = modifier,` — the newline is only there when a chain continues
-        // the value, which the padding tests pin with their `.padding(...)` continuation.
         assertTrue(content.contains("modifier = modifier"), content)
         assertTrue(!content.contains("padding"), content)
     }
@@ -1693,10 +1643,6 @@ class CodegenTest {
         assertTrue(!content.contains("padding"), content)
     }
 
-    // Compose's `Spacer` declares its modifier parameter without a default, so a modifier-less
-    // node must still spell the argument: the fuzz batch's bare `Spacer()` compiled into nothing
-    // but "No value passed for parameter 'modifier'". The flag on the binding makes the empty
-    // chain spell the same untouched `Modifier` base a chain would have built from.
     @Test
     fun `a modifier-less spacer spells the untouched modifier base`() {
         val schema: Schema<ComponentSpec, ModifierSpec, String, FunctionSpec, String> =
@@ -1711,12 +1657,10 @@ class CodegenTest {
         assertTrue(result.diagnostics.isEmpty(), "got ${result.diagnostics}")
         val screen = homeScreenOf(result)
         assertTrue(screen.contains("modifier = Modifier"), screen)
-        // The bare call the compiler refused never spells again.
+
         assertTrue(!screen.contains("Spacer()"), screen)
     }
 
-    // All-dropped is the same spelling: an entry that reads null leaves the chain empty, and a
-    // no-default callee cannot lean on the default the empty case leaned on before.
     @Test
     fun `a spacer whose modifier entry drops spells the bare base`() {
         val schema: Schema<ComponentSpec, ModifierSpec, String, FunctionSpec, String> =
@@ -1767,16 +1711,14 @@ class CodegenTest {
 
         val screen = screenOf(result, "clickable tile")
         // The join style is the printer's, so the pin is on the literal the escaping buys:
-        // the case's emitted text keeps `{ }` and never carries a doubled brace forward.
+
         assertTrue(screen.contains("clickable { }"), screen)
         assertTrue(!screen.contains("{{"), screen)
     }
 
     @Test
     fun `a no-case modifier arg that reads null drops its entry`() {
-        // The no-cases branch reads the argument bare, and the appliers' `?: return modifier`
-        // means a null argument leaves nothing applied: the entry drops instead of spelling
-        // `padding(null)`.
+
         val entry = ResolvedModifier(
             paddingType,
             mapOf(
@@ -1864,7 +1806,7 @@ class CodegenTest {
 
     @Test
     fun `the nearest open scope reads the entry`() {
-        // A row inside a box: the row is what the aligned node sits in, so the row's axis wins.
+
         val content = screenOf(scopedResult(boxType, alignEntry(), nested = true), "row in box")
 
         assertTrue(content.contains(".align(Alignment.Bottom)"), content)
@@ -1946,10 +1888,10 @@ class CodegenTest {
     }
 
     /**
-     * [paddedScreen]'s null-bearing twin: the fuzz batch mints `Value.Null` on nullable Dp
-     * properties about a quarter of the time, and a null here is the arrival the appliers read
-     * as absent before `?: 0f` answers it.
-     */
+ * [paddedScreen]'s null-bearing twin: the fuzz batch mints `Value.Null` on nullable Dp
+ * properties about a quarter of the time, and a null here is the arrival the appliers read
+ * as absent before `?: 0f` answers it.
+ */
     private fun nullishPaddedScreen(args: List<Pair<PropertyKey, Float?>>): String {
         val entry = ResolvedModifier(
             casedPaddingType,
@@ -1968,10 +1910,10 @@ class CodegenTest {
     }
 
     /**
-     * A layout of [parent] type at the root holding one Text that carries [modifier].
-     *
-     * [nested] puts a row between them, which is the only way a node can have two open scopes.
-     */
+ * A layout of [parent] type at the root holding one Text that carries [modifier].
+ *
+ * [nested] puts a row between them, which is the only way a node can have two open scopes.
+ */
     private fun scopedResult(
         parent: ComponentType,
         modifier: ResolvedModifier,
@@ -2086,8 +2028,6 @@ class CodegenTest {
         ),
     )
 
-    // The enum is registered or not, which is the whole difference between the two arrangement
-    // tests: a symbol nobody declared cannot be written down.
     private fun arrangementScreen(withEnum: Boolean): CodegenResult {
         val schema: Schema<ComponentSpec, ModifierSpec, String, FunctionSpec, TypeSpec> =
             Schema.build<ComponentSpec, ModifierSpec, String, FunctionSpec, TypeSpec> {
@@ -2110,10 +2050,6 @@ class CodegenTest {
         )
         return KotlinGenerator(schema, CodegenOptions("com.example.app")).generate(homeDocument(root))
     }
-
-    // ---------------------------------------------------------------------------
-    // Theme tokens: §9.2's codegen column, read against the provenance pass 7 decided.
-    // ---------------------------------------------------------------------------
 
     @Test
     fun `a material token emits the member off its own theme group`() {
@@ -2194,8 +2130,6 @@ class CodegenTest {
     private fun custom(): ResolvedToken =
         ResolvedToken(TokenKind.Typography, "caption", TokenSource.Custom)
 
-    // A theme whose `caption` role is the document's own, which is §14.1's MVP line: a single
-    // theme, selected implicitly, and one typography role with a size written down.
     private fun brandTheme(): ResolvedTheme = ResolvedTheme(
         ThemeDecl(
             id = ThemeId("t_brand"),
@@ -2241,8 +2175,7 @@ class CodegenTest {
 
     @Test
     fun `a field typed by another declaration is spelled by its name`() {
-        // §16.6's "no Kotlin class name is carried by it or its spec" is what carriage closed:
-        // the field names the model's `TypeId`, and the declaration supplies the class name.
+
         val friend: DataModelDecl = DataModelDecl(
             DataModelId("dm_friend"),
             "Friend",
@@ -2258,8 +2191,7 @@ class CodegenTest {
 
     @Test
     fun `an app state typed by a declared model starts as a constructor call`() {
-        // §16.6's opening value: the runtime holds a `Map`, the generated store holds a class,
-        // and one `User(name = "Ada", age = 36)` is the spelling both sides read the same way.
+
         val initial: Value = Value.Obj(
             TypeId("dm_user"),
             mapOf(PropertyKey("name") to Value.Str("Ada"), PropertyKey("age") to Value.Int32(36)),
@@ -2285,9 +2217,7 @@ class CodegenTest {
 
     @Test
     fun `an app state holding a list of records spells the model element and its initial`() {
-        // The list half of the same joint: `TypeRef.ListOf(Object(id))` is `List<User>` in the
-        // store and `listOf(User(...))` as the opening value, which is what a `list.append` of a
-        // record writes into.
+
         val initial: Value = Value.ListOf(
             listOf(
                 Value.Obj(
@@ -2491,7 +2421,6 @@ class CodegenTest {
             modifier(casedPaddingStub())
         }
 
-    // `PaddingModifier`'s four cases in the same order: the first match is what `all` relies on.
     private fun casedPaddingStub(): ModifierSpec = ModifierSpec(
         casedPaddingType,
         ModifierMetadata("Padding"),
@@ -2514,7 +2443,6 @@ class CodegenTest {
         ),
     )
 
-    // `RowSpec`'s arrangement half, with the document's enum spelled the way a document would.
     private fun rowStub(): ComponentSpec {
         val arrangement = prop<String?>("horizontalArrangement", TypeRef.Nullable(TypeRef.Enum(arrangementId)))
         return componentSpec(rowType, 1) {
@@ -2532,8 +2460,6 @@ class CodegenTest {
         }
     }
 
-    // Two declared properties, one parameter: the node carries the second, and `from` lists the
-    // first, which is the order a naive fill reads in the wrong direction.
     private fun choiceStub(): ComponentSpec {
         val label = prop<String>("label", TypeRef.Str)
         val value = prop<String>("value", TypeRef.Str)
@@ -2574,9 +2500,9 @@ class CodegenTest {
     }
 
     /**
-     * §7.4's `Text` with its `style` parameter, which is the one property in the engine typed as
-     * a token and so the only one a token test can travel through.
-     */
+ * `Text` with its `style` parameter, which is the one property in the engine typed as
+ * a token and so the only one a token test can travel through.
+ */
     private fun styledStub(): ComponentSpec {
         val text = prop<String>("text", TypeRef.Str, required = true)
         val style = prop<TokenName?>("style", TypeRef.Nullable(TypeRef.Token(TokenKind.Typography)))

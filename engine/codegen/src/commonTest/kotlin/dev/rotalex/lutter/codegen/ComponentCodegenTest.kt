@@ -53,7 +53,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * §5.5's component, as the generator writes it: a function with declared params, and a call that
+ * component, as the generator writes it: a function with declared params, and a call that
  * passes them.
  *
  * Over hand-built resolved documents, so every input is spelled out — in particular
@@ -79,8 +79,6 @@ class ComponentCodegenTest {
     private val childrenSlot: SlotName = SlotName("children")
     private val clickKey: EventKey = EventKey("onClick")
 
-    // The one handler the receiver test needs: `ui.showSnackbar` reaches the host the screen has
-    // to supply, which is the whole of what `environmentParams` exists for.
     private val showSnackbar: ActionSpec = ActionSpec(
         id = ActionId("ui.showSnackbar"),
         metadata = ActionMetadata("Show snackbar"),
@@ -276,21 +274,20 @@ class ComponentCodegenTest {
     }
 
     /**
-     * The instance call always names the modifier argument, even when the node carries no
-     * entries: the callee the call reaches is the generated function, whose signature was
-     * already written with a default, so the compiler has nothing to fall back on at the call
-     * site — "No value passed for parameter 'modifier'" is what an omission compiles into
-     * there. The argument spelled is the untouched `Modifier`, the same base a leaf with an
-     * update chain builds on.
-     */
+ * The instance call always names the modifier argument, even when the node carries no
+ * entries: the callee the call reaches is the generated function, whose signature was
+ * already written with a default, so the compiler has nothing to fall back on at the call
+ * site — "No value passed for parameter 'modifier'" is what an omission compiles into
+ * there. The argument spelled is the untouched `Modifier`, the same base a leaf with an
+ * update chain builds on.
+ */
     @Test
     fun `an instance call spells its modifier argument even with no entries`() {
         val result = generate(badge())
 
         assertTrue(result.diagnostics.isEmpty(), "got ${result.diagnostics}")
         val screen = content(result, "screens/HomeScreen.kt")
-        // Args at the call's own indent, the close back at the call's: the same columns the
-        // `C_badge` golden above prints the call with.
+
         assertTrue(
             "c_badge(\n            label = \"Live\",\n            modifier = Modifier,\n        ) {" in screen,
             screen,
@@ -298,10 +295,10 @@ class ComponentCodegenTest {
     }
 
     /**
-     * The slot outlet is engine-owned, so `emitNode` used to refuse it and a component body could
-     * not be emitted at all. It writes the call to the slot's own parameter — the generated twin of
-     * the runtime asking the open instance for the children the call site filled.
-     */
+ * The slot outlet is engine-owned, so `emitNode` used to refuse it and a component body could
+ * not be emitted at all. It writes the call to the slot's own parameter — the generated twin of
+ * the runtime asking the open instance for the children the call site filled.
+ */
     @Test
     fun `the slot outlet emits the call to the slot's parameter`() {
         assertTrue(
@@ -434,32 +431,27 @@ class ComponentCodegenTest {
     private fun string(key: PropertyKey, value: String): ResolvedProp =
         ResolvedProp(key, PropertyValue.Const(Value.Str(value)), PropOrigin.Specified, null)
 
-    /** [key] bound to the param named [target] — §9's `param.<name>` reference. */
+    /** [key] bound to the param named [target] — `param.<name>` reference. */
     private fun paramAs(key: PropertyKey, target: PropertyKey): ResolvedProp {
         val reference: RefTarget = RefTarget.Param(ParamName(target.value))
         return ResolvedProp(
             key,
             PropertyValue.Computed(Expr.Ref(reference)),
             PropOrigin.Specified,
-            // `token` is §14's design-token resolution and this prop names no token; `typed` is
-            // the check, and it is the fifth parameter, not the fourth.
+
             null,
             TypedExpr(Expr.Ref(reference), ExprType.Of(TypeRef.Str), setOf(reference)),
         )
     }
-
-    // -----------------------------------------------------------------------------------------
-    // Harness
-    // -----------------------------------------------------------------------------------------
 
     private fun generate(document: ResolvedDocument): CodegenResult =
         KotlinGenerator(schema(), CodegenOptions("com.example.app"))
             .generate(document, emptyList<Diagnostic>())
 
     /**
-     * `core.SlotOutlet` under its real type name, because that name is what the generator's
-     * intrinsic table is keyed by — the same coupling the architecture rules describe for actions.
-     */
+ * `core.SlotOutlet` under its real type name, because that name is what the generator's
+ * intrinsic table is keyed by — the same coupling the architecture rules describe for actions.
+ */
     private fun schema(): Schema<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, String> =
         Schema.build<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, String> {
             component(

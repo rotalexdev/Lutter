@@ -167,8 +167,6 @@ class KtPrinterTest {
             ),
         )
 
-        // The blank line is the point: §16.3 asks for it between any two top-level
-        // declarations, and a class is one.
         assertEquals(
             """
             package com.example.app
@@ -184,8 +182,7 @@ class KtPrinterTest {
 
     @Test
     fun `a declared return type prints between the parameter list and the brace`() {
-        // §12.1's `rememberHomeScreenState()` hands a screen its state, and a function that
-        // returns something cannot be spelled without one.
+
         val printed = KtPrinter().print(
             ktFile(KtDeclaration.Function("make", emptyList(), KtExpr.Name("Home"), emptyList(), emptyList())),
         )
@@ -203,9 +200,7 @@ class KtPrinterTest {
 
     @Test
     fun `a declared return type records its import`() {
-        // `fun clock(): Flow<String>`: the return type is a symbol like a parameter's, and the
-        // only member of an interface a page's host declares. Missed here, the emitted file
-        // spells `Flow` and imports nothing that resolves it.
+
         val printed = KtPrinter().print(
             ktFile(
                 KtDeclaration.Function(
@@ -316,8 +311,7 @@ class KtPrinterTest {
 
     @Test
     fun `a delegate names the operators its by resolves through`() {
-        // `by` is an operator call the IR never spells, so its imports come from the node
-        // rather than the text: a file with a delegate and a file without one differ here.
+
         val delegate = KtExpr.Delegate(
             KtExpr.Call(reference("androidx.compose.runtime", "mutableStateOf"), emptyList()),
             listOf(
@@ -351,8 +345,6 @@ class KtPrinterTest {
             ktFile(KtDeclaration.Class("Badge", emptyList(), emptyList()), drawn),
         )
 
-        // The class contributes the declared name. Before the split only a function did, so
-        // the import would have stayed plain and the call would have read `Badge()`.
         assertEquals(
             """
             package com.example.app
@@ -643,7 +635,7 @@ class KtPrinterTest {
     @Test
     fun `two type arguments separate with a comma and a space`() {
         // §16.3's one-argument-per-line rule belongs to calls; a type argument list is short by
-        // construction, so it stays inline and the separator is the same `, ` calls use.
+
         val printed = KtPrinter().print(ktFile(property("ages", typeApplied("Map", "String", "Int"))))
 
         assertEquals(
@@ -659,8 +651,7 @@ class KtPrinterTest {
 
     @Test
     fun `a nullable type composes inside a type argument`() {
-        // D16's case. Two nodes rather than one `nullable` flag is what reaches this at all:
-        // the flag would sit on the outer node, where `Int` is not, so it is built as IR.
+
         val printed = KtPrinter().print(
             ktFile(
                 property(
@@ -734,8 +725,7 @@ class KtPrinterTest {
 
     @Test
     fun `a type application and a nullable bind as atoms inside a binary operator`() {
-        // Both reach `levelOf`'s `else`, which is an atom, so neither operand loses a
-        // parenthesis to the operator's own level.
+
         val sum = KtExpr.Binary(
             KtOp.Add,
             typeApplied("Map", "String", "Int"),
@@ -780,8 +770,6 @@ class KtPrinterTest {
             ),
         )
 
-        // Three walks, one file: a type base and a nullable inner are paths collectExprSymbols
-        // does not otherwise reach.
         assertEquals(
             """
             package com.example.app
@@ -841,7 +829,7 @@ class KtPrinterTest {
         precedence = FunctionPrecedence.Comparison,
     )
 
-    /** `a ?: b` as the `core.coalesce` template spells it, which binds tighter than `==` and `<`. */
+    /** `a?: b` as the `core.coalesce` template spells it, which binds tighter than `==` and `<`. */
     private fun coalesceOf(left: String, right: String): KtExpr = KtExpr.PatternCall(
         pattern = "{0} ?: {1}",
         args = listOf(KtExpr.Name(left), KtExpr.Name(right)),

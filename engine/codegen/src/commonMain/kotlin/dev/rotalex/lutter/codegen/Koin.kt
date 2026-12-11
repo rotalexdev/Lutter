@@ -7,14 +7,14 @@ import dev.rotalex.lutter.schema.component.KotlinSymbol
  *
  * Koin is the one of the three that is a plain library rather than a compiler plugin, so it is the
  * one that can be wired with nothing but source: a `module` that declares the holders, an
- * `KoinApplication` that starts it, and `koinViewModel()` where the screen would otherwise call
- * `viewModel()`. That is why it is the first container this seam emits rather than the last.
+ * `KoinApplication` that starts it, and `koinViewModel` where the screen would otherwise call
+ * `viewModel`. That is why it is the first container this seam emits rather than the last.
  *
  * ### Why only a ViewModel holder
  *
- * `koinViewModel()` resolves a `ViewModel` and gives it the `ViewModelStore`'s lifetime. Koin can
- * also resolve a plain class with `koinInject()`, and doing so here would be a silent change of
- * meaning: §12.1 gives a page's state to the page's composition, `remember` re-runs per screen, and
+ * `koinViewModel` resolves a `ViewModel` and gives it the `ViewModelStore`'s lifetime. Koin can
+ * also resolve a plain class with `koinInject`, and doing so here would be a silent change of
+ * meaning: gives a page's state to the page's composition, `remember` re-runs per screen, and
  * a container-resolved instance is either shared by every screen or rebuilt under a key nothing
  * chose. A container that quietly moves a page's state out of the page's lifetime is not opting the
  * document into Koin; it is opting the document into a different lifetime policy. So a plain-class
@@ -39,11 +39,11 @@ public data object Koin : InjectionStrategy {
     override val emitsModule: Boolean = true
 
     /**
-     * `org.koin.core.module.dsl.viewModel`: the container's declaration for one holder.
-     *
-     * Reached as an extension on `Module`, with the holder as its type argument so the container
-     * keys by exactly the class the screen asks for.
-     */
+ * `org.koin.core.module.dsl.viewModel`: the container's declaration for one holder.
+ *
+ * Reached as an extension on `Module`, with the holder as its type argument so the container
+ * keys by exactly the class the screen asks for.
+ */
     private val viewModel: KotlinSymbol = KotlinSymbol("org.koin.core.module.dsl", "viewModel")
 
     /** `org.koin.dsl.module`: the declaration block [module] fills. */
@@ -73,12 +73,12 @@ public data object Koin : InjectionStrategy {
         }
 
     /**
-     * The state strategy's parameter, with the container's lookup as its default.
-     *
-     * The name and the type stay the state strategy's — the screen still takes
-     * `viewModel: HomeViewModel`, and its reads still hop through `viewModel.state` — because the
-     * container changes who *constructs* the holder, not what the screen is given.
-     */
+ * The state strategy's parameter, with the container's lookup as its default.
+ *
+ * The name and the type stay the state strategy's — the screen still takes
+ * `viewModel: HomeViewModel`, and its reads still hop through `viewModel.state` — because the
+ * container changes who *constructs* the holder, not what the screen is given.
+ */
     override fun holderParameter(
         page: String,
         state: StateStrategy,
@@ -94,13 +94,13 @@ public data object Koin : InjectionStrategy {
     }
 
     /**
-     * `viewModel<HomeViewModel> { HomeViewModel() }` for every page, in one `module`.
-     *
-     * The constructor call and not `viewModelOf(::HomeViewModel)`: a reference to a generated class
-     * would need the IR to spell a callable reference, and the lambda says the same thing with the
-     * vocabulary already here. The holder takes no arguments today because v1 declares no
-     * dependencies of its own; DI v2 is where a constructor gains some and this lambda gains `get()`s.
-     */
+ * `viewModel<HomeViewModel> { HomeViewModel }` for every page, in one `module`.
+ *
+ * The constructor call and not `viewModelOf(::HomeViewModel)`: a reference to a generated class
+ * would need the IR to spell a callable reference, and the lambda says the same thing with the
+ * vocabulary already here. The holder takes no arguments today because v1 declares no
+ * dependencies of its own; DI v2 is where a constructor gains some and this lambda gains `get`s.
+ */
     override fun module(pages: List<KotlinSymbol>): List<KtDeclaration> {
         val declarations: List<KtStmt> = pages.map { holder ->
             KtStmt.Expr(
@@ -118,9 +118,7 @@ public data object Koin : InjectionStrategy {
             KtDeclaration.Property(
                 name = ModuleName,
                 annotations = emptyList(),
-                // Spelled, because the project compiles under explicit API mode and a `val`
-                // without a type is refused there. It is also what makes `LutterModule` a `Module`
-                // at the next file's use site rather than an inferred type that file cannot name.
+
                 type = KtExpr.Ref(KtSymbolRef(moduleType)),
                 mutable = false,
                 initializer = KtExpr.Call(
@@ -135,14 +133,13 @@ public data object Koin : InjectionStrategy {
     }
 
     /**
-     * `KoinApplication(configuration = koinConfiguration { modules(LutterModule) }) { body }`.
-     *
-     * `KoinApplication` is what starts a container in Compose without an `Application` class, which
-     * is what a generated library can do: it owns a composable, not a process.
-     */
+ * `KoinApplication(configuration = koinConfiguration { modules(LutterModule) }) { body }`.
+ *
+ * `KoinApplication` is what starts a container in Compose without an `Application` class, which
+ * is what a generated library can do: it owns a composable, not a process.
+ */
     override fun appRoot(body: List<KtStmt>, modulePackage: String): List<KtStmt> {
-        // A document with no pages has nothing that could look anything up, and an empty
-        // `KoinApplication` would start a container for content that never asks for one.
+
         if (body.isEmpty()) return body
         val configuration: KtExpr = KtExpr.Call(
             KtExpr.Ref(KtSymbolRef(koinConfiguration)),
@@ -171,10 +168,10 @@ public data object Koin : InjectionStrategy {
     }
 
     /**
-     * `di/Injection.kt`'s one top-level name.
-     *
-     * Prefixed with the engine rather than called `AppModule`: a host's own modules are the first
-     * thing it writes, and a generated name it may not take is one it cannot have.
-     */
+ * `di/Injection.kt`'s one top-level name.
+ *
+ * Prefixed with the engine rather than called `AppModule`: a host's own modules are the first
+ * thing it writes, and a generated name it may not take is one it cannot have.
+ */
     internal const val ModuleName: String = "LutterModule"
 }

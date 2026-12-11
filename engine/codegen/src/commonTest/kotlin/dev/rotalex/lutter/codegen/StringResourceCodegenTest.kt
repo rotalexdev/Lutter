@@ -38,7 +38,7 @@ import kotlin.test.assertTrue
 /**
  * A `text` property that holds a reference instead of a literal.
  *
- * This is §20's text path on the generated side: analysis accepts a `Value.Ref(kind=resource)`
+ * This is text path on the generated side: analysis accepts a `Value.Ref(kind=resource)`
  * wherever a property declares a `resourceKind` (`SchemaPass.checkValue`), so the generator must
  * spell what the document wrote. Two facts are pinned, and the second is what keeps the first
  * from widening: a reference on a property that **declares** a resource kind emits the
@@ -89,8 +89,7 @@ class StringResourceCodegenTest {
 
         val screen = result.files.files.single { "stringResource" in it.content }.content
         assertTrue("stringResource(Res.string.Greeting)" in screen, screen)
-        // The accessor is an extension on the empty `Res.string` object, so the import of the
-        // name itself is load-bearing; `import …Res` alone leaves the call unresolved.
+
         assertTrue("import com.example.app.resources.Res" in screen, screen)
         assertTrue("import com.example.app.resources.Greeting" in screen, screen)
         assertTrue("import org.jetbrains.compose.resources.stringResource" in screen, screen)

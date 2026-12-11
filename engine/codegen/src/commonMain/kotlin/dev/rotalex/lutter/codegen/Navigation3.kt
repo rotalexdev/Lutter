@@ -33,11 +33,11 @@ import dev.rotalex.lutter.schema.component.KotlinSymbol
 public data class Navigation3(public val basePackage: String) : NavigationStrategy {
 
     /**
-     * `Route`, `AppNavigator` and `AppRoot`, the three names this strategy emits whole.
-     *
-     * The same three [SimpleBackStack] reserves, because it emits the same navigator and a caller
-     * that swapped one strategy for the other keeps its platform entry point.
-     */
+ * `Route`, `AppNavigator` and `AppRoot`, the three names this strategy emits whole.
+ *
+ * The same three [SimpleBackStack] reserves, because it emits the same navigator and a caller
+ * that swapped one strategy for the other keeps its platform entry point.
+ */
     override val reservedTopLevelNames: Set<String> =
         setOf(SimpleBackStack.RouteName, SimpleBackStack.NavigatorName, SimpleBackStack.RootName)
 
@@ -48,11 +48,11 @@ public data class Navigation3(public val basePackage: String) : NavigationStrate
     override val navigatorType: KotlinSymbol = KotlinSymbol(basePackage, SimpleBackStack.NavigatorName)
 
     /**
-     * `sealed interface Route : NavKey` then the navigator over it.
-     *
-     * Pages arrive in the plan's order, by id, and the first seeds the stack — the same list the
-     * root builds its entries from, so the two files cannot disagree about which routes exist.
-     */
+ * `sealed interface Route: NavKey` then the navigator over it.
+ *
+ * Pages arrive in the plan's order, by id, and the first seeds the stack — the same list the
+ * root builds its entries from, so the two files cannot disagree about which routes exist.
+ */
     override fun emitRoutes(pages: List<ResolvedPage>, ctx: FileContext): List<KtDeclaration> =
         listOf(route(pages), navigator(pages.first(), ctx.pkg))
 
@@ -70,12 +70,12 @@ public data class Navigation3(public val basePackage: String) : NavigationStrate
     )
 
     /**
-     * `App.kt`: one `NavDisplay` whose `entryProvider` resolves a key to its page's screen.
-     *
-     * The stack is the navigator's list, passed unchanged, because the display observes it: a copy
-     * would render the start route forever. `onBack` pops through the navigator so a back press
-     * and a handler that calls `back` move the same list.
-     */
+ * `App.kt`: one `NavDisplay` whose `entryProvider` resolves a key to its page's screen.
+ *
+ * The stack is the navigator's list, passed unchanged, because the display observes it: a copy
+ * would render the start route forever. `onBack` pops through the navigator so a back press
+ * and a handler that calls `back` move the same list.
+ */
     override fun emitAppRoot(document: ResolvedDocument, ctx: FileContext): KtFile {
         val pages: List<ResolvedPage> = document.pages.entries.sortedBy { it.key.value }.map { it.value }
         val body: List<KtStmt> = if (pages.isEmpty()) {
@@ -116,7 +116,7 @@ public data class Navigation3(public val basePackage: String) : NavigationStrate
         )
     }
 
-    /** `{ navigator.back() }`, the pop the display runs before it asks the stack for anything. */
+    /** `{ navigator.back }`, the pop the display runs before it asks the stack for anything. */
     private fun onBack(): KtExpr = KtExpr.Lambda(
         emptyList(),
         listOf(
@@ -127,11 +127,11 @@ public data class Navigation3(public val basePackage: String) : NavigationStrate
     )
 
     /**
-     * `when (key) { Route.Home -> NavEntry(key) { HomeScreen(…) } … }`, one arm per page.
-     *
-     * Exhaustive over the sealed hierarchy, so no `else` arm exists to hide a page the document
-     * declares and the root forgot.
-     */
+ * `when (key) { Route.Home -> NavEntry(key) { HomeScreen(…) } … }`, one arm per page.
+ *
+ * Exhaustive over the sealed hierarchy, so no `else` arm exists to hide a page the document
+ * declares and the root forgot.
+ */
     private fun entries(pages: List<ResolvedPage>, ctx: FileContext): KtStmt = KtStmt.When(
         subject = KtExpr.Name("key"),
         branches = pages.map { page ->
@@ -157,11 +157,11 @@ public data class Navigation3(public val basePackage: String) : NavigationStrate
     )
 
     /**
-     * One `data object` per page, all of them `NavKey`s.
-     *
-     * `data` because the display compares keys, and `sealed` because the page list is the whole
-     * hierarchy — a handler cannot name a route that is not a page of this document.
-     */
+ * One `data object` per page, all of them `NavKey`s.
+ *
+ * `data` because the display compares keys, and `sealed` because the page list is the whole
+ * hierarchy — a handler cannot name a route that is not a page of this document.
+ */
     private fun route(pages: List<ResolvedPage>): KtDeclaration.Interface = KtDeclaration.Interface(
         name = SimpleBackStack.RouteName,
         annotations = emptyList(),
@@ -178,11 +178,11 @@ public data class Navigation3(public val basePackage: String) : NavigationStrate
     )
 
     /**
-     * The stack, seeded with the start route and read as its last element.
-     *
-     * Public, unlike [SimpleBackStack]'s: the display has to observe the very list this navigator
-     * pushes onto, and a private one would leave the root rendering a stack nothing updates.
-     */
+ * The stack, seeded with the start route and read as its last element.
+ *
+ * Public, unlike [SimpleBackStack]'s: the display has to observe the very list this navigator
+ * pushes onto, and a private one would leave the root rendering a stack nothing updates.
+ */
     private fun navigator(start: ResolvedPage, pkg: String): KtDeclaration.Class {
         return KtDeclaration.Class(
             name = SimpleBackStack.NavigatorName,

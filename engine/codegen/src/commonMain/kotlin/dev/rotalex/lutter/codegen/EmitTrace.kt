@@ -90,17 +90,6 @@ public data class TracedCodegen(
     public fun fileOf(nodeId: NodeId): TracedFile? = files.firstOrNull { it.spanOf(nodeId) != null }
 }
 
-// ---------------------------------------------------------------------------------------------
-// Markers — how the printer carries a range without being rewritten into a sink.
-//
-// The printer is a tree of functions that return `String`; a call is rendered into a string and
-// concatenated by its parent, so the position a call lands at is only known to the parent. Rather
-// than thread an offset through every one of those functions, a traced call wraps itself in three
-// private-use characters: the text stays a string, the position is discovered by one scan at the
-// end, and nesting falls out of a stack. `print` strips them, so no caller and no golden ever sees
-// one — and the formatting rules that measure a line measure its visible length instead.
-// ---------------------------------------------------------------------------------------------
-
 /** Opens a traced range; the node id follows up to [TraceSep]. */
 internal const val TraceStart: Char = '\uE000'
 

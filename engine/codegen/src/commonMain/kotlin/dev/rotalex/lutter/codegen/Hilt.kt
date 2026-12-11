@@ -10,7 +10,7 @@ import dev.rotalex.lutter.schema.component.PlatformTag
  *
  * Koin and Metro refuse a *holder* they cannot build; Hilt refuses a *document* it cannot serve.
  * Hilt has no Kotlin Multiplatform story — its ViewModel integration is an Android artifact — so a
- * document that targets iOS, desktop or web cannot compile `hiltViewModel()` at all. That is not a
+ * document that targets iOS, desktop or web cannot compile `hiltViewModel` at all. That is not a
  * fact about the state strategy, and it is not something a document node can be pointed at: the
  * fix is a different target set or a different container, which is why [refusal] carries the
  * targets as well as the holder.
@@ -27,15 +27,15 @@ import dev.rotalex.lutter.schema.component.PlatformTag
 public data object Hilt : InjectionStrategy {
 
     /**
-     * `androidx.hilt:hilt-android`'s lookup, plus the navigation-compose integration that spells
-     * `hiltViewModel()`.
-     */
+ * `androidx.hilt:hilt-android`'s lookup, plus the navigation-compose integration that spells
+ * `hiltViewModel`.
+ */
     override val libraries: Set<GeneratedLibrary> = setOf(
         GeneratedLibrary.HiltAndroid,
         GeneratedLibrary.HiltNavigationCompose,
     )
 
-    /** `hiltViewModel()` for [page]'s screen parameter; the holder's type is the state's. */
+    /** `hiltViewModel` for [page]'s screen parameter; the holder's type is the state's. */
     override fun holderParameter(
         page: String,
         state: StateStrategy,
@@ -51,12 +51,12 @@ public data object Hilt : InjectionStrategy {
     }
 
     /**
-     * Android-only, and a `ViewModel`, or nothing.
-     *
-     * Both halves are load-bearing: `hiltViewModel()` is an Android artifact, so a portable target
-     * set cannot carry it, and a holder the composition remembers is not a `ViewModel` Hilt could
-     * inject in the first place.
-     */
+ * Android-only, and a `ViewModel`, or nothing.
+ *
+ * Both halves are load-bearing: `hiltViewModel` is an Android artifact, so a portable target
+ * set cannot carry it, and a holder the composition remembers is not a `ViewModel` Hilt could
+ * inject in the first place.
+ */
     override fun refusal(state: StateStrategy, targets: Set<PlatformTag>): String? {
         if (targets != setOf(PlatformTag.Android)) {
             return "Injection 'hilt' is Android-only: Hilt has no Kotlin Multiplatform ViewModel " +
@@ -78,11 +78,11 @@ public data object Hilt : InjectionStrategy {
         }
 
     /**
-     * `@HiltViewModel class HomeViewModel @Inject constructor() : ViewModel()`.
-     *
-     * Only the classes a platform owns: the decoration is what `hiltViewModel()` reads, and a class
-     * the composition remembers is refused before emission, so nothing else reaches here.
-     */
+ * `@HiltViewModel class HomeViewModel @Inject constructor: ViewModel`.
+ *
+ * Only the classes a platform owns: the decoration is what `hiltViewModel` reads, and a class
+ * the composition remembers is refused before emission, so nothing else reaches here.
+ */
     override fun decorate(declarations: List<KtDeclaration>): List<KtDeclaration> =
         declarations.map { declaration ->
             if (declaration is KtDeclaration.Class && declaration.supertype == viewModelType) {
@@ -96,19 +96,19 @@ public data object Hilt : InjectionStrategy {
         }
 
     /**
-     * A scaffolded project cannot host Hilt, and the reason is where the sources land.
-     *
-     * `@HiltViewModel` is resolved by Hilt's own compiler, which runs in an Android compilation.
-     * This scaffold writes every generated file into `shared/src/commonMain` — a KMP common source
-     * set — and Hilt has no Kotlin Multiplatform story, so there is no module in the emitted
-     * project where that compiler could see the classes it must process. Applying the plugin
-     * anyway would produce a project that resolves no graph and fails on its first build, which is
-     * the one outcome this seam exists to prevent.
-     *
-     * The emission itself is sound and stays available: `lutter generate --injection hilt
-     * --platforms android` writes the annotated Kotlin, which is what a hand-written Android
-     * module can compile.
-     */
+ * A scaffolded project cannot host Hilt, and the reason is where the sources land.
+ *
+ * `@HiltViewModel` is resolved by Hilt's own compiler, which runs in an Android compilation.
+ * This scaffold writes every generated file into `shared/src/commonMain` — a KMP common source
+ * set — and Hilt has no Kotlin Multiplatform story, so there is no module in the emitted
+ * project where that compiler could see the classes it must process. Applying the plugin
+ * anyway would produce a project that resolves no graph and fails on its first build, which is
+ * the one outcome this seam exists to prevent.
+ *
+ * The emission itself is sound and stays available: `lutter generate --injection hilt
+ * --platforms android` writes the annotated Kotlin, which is what a hand-written Android
+ * module can compile.
+ */
     override val scaffoldRefusal: String? =
         "injection 'hilt' cannot be scaffolded: Hilt's compiler only runs in an Android " +
             "compilation, and every generated file lands in shared/src/commonMain, where no " +
@@ -116,7 +116,7 @@ public data object Hilt : InjectionStrategy {
             "'lutter generate --injection hilt --platforms android' for the Kotlin alone."
 
     /** `androidx.hilt.navigation.compose.hiltViewModel`: the composable lookup. */
-    /** `dagger.hilt.android.lifecycle.HiltViewModel`: what `hiltViewModel()` resolves. */
+    /** `dagger.hilt.android.lifecycle.HiltViewModel`: what `hiltViewModel` resolves. */
     private val hiltViewModelAnnotation: KotlinSymbol =
         KotlinSymbol("dagger.hilt.android.lifecycle", "HiltViewModel")
 

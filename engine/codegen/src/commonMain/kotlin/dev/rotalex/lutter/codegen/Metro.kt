@@ -12,8 +12,8 @@ import dev.rotalex.lutter.schema.component.KotlinSymbol
  *
  * ### Why the graph carries the contributions
  *
- * `metroViewModel()` reads `LocalMetroViewModelFactory`, whose factory is built from
- * `ViewModelGraph`'s `viewModelProviders: Map<KClass<out ViewModel>, () -> ViewModel>`. That map is
+ * `metroViewModel` reads `LocalMetroViewModelFactory`, whose factory is built from
+ * `ViewModelGraph`'s `viewModelProviders: Map<KClass<out ViewModel>, -> ViewModel>`. That map is
  * a `@Multibinds(allowEmpty = true)` multibinding, so a graph that contributes nothing compiles
  * perfectly and resolves nothing at runtime — the worst failure this seam can produce, and the
  * reason every holder is contributed here rather than relying on a constructor annotation the
@@ -75,7 +75,7 @@ public data object Metro : InjectionStrategy {
         KotlinSymbol("dev.zacsweers.metrox.viewmodel", "LocalMetroViewModelFactory")
 
     /** `androidx.compose.runtime.CompositionLocalProvider`: how the root hands the factory down. */
-    /** `dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory`: the local `metroViewModel()` reads. */
+    /** `dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory`: the local `metroViewModel` reads. */
     private val localMetroViewModelFactory: KotlinSymbol =
         KotlinSymbol("dev.zacsweers.metrox.viewmodel", "LocalMetroViewModelFactory")
 
@@ -107,16 +107,15 @@ public data object Metro : InjectionStrategy {
     }
 
     /**
-     * `@DependencyGraph interface LutterGraph : ViewModelGraph` with one contribution per holder.
-     *
-     * An interface and not a class: the plugin implements it, so the declaration it starts from is
-     * the abstract half. The provider returns `() -> HomeViewModel` because that is the map's value
-     * type — the container stores builders, not instances, and a holder shared by two screens would
-     * be exactly the lifetime change this seam refuses to make.
-     */
+ * `@DependencyGraph interface LutterGraph: ViewModelGraph` with one contribution per holder.
+ *
+ * An interface and not a class: the plugin implements it, so the declaration it starts from is
+ * the abstract half. The provider returns ` -> HomeViewModel` because that is the map's value
+ * type — the container stores builders, not instances, and a holder shared by two screens would
+ * be exactly the lifetime change this seam refuses to make.
+ */
     override fun module(pages: List<KotlinSymbol>): List<KtDeclaration> {
-        // A document with no holder still gets the graph: `appRoot` names it unconditionally, and a
-        // graph with no contribution is a graph that resolves nothing — not a missing file.
+
         val members: List<KtDeclaration> = pages.map { holder ->
             val keyed: KtAnnotation = KtAnnotation(
                 viewModelKey,
@@ -125,9 +124,7 @@ public data object Metro : InjectionStrategy {
             KtDeclaration.Function(
                 name = providerName(holder),
                 annotations = listOf(provides.toAnnotation(), intoMap.toAnnotation(), keyed),
-                // The ViewModel, not `() -> ViewModel`: Metro treats a parameter-less function
-                // type as a provider type of its own and refuses it as a unique binding, so the
-                // wrapper it wants is the one it builds.
+
                 type = KtExpr.Ref(KtSymbolRef(holder)),
                 params = emptyList(),
                 body = listOf(
@@ -145,10 +142,7 @@ public data object Metro : InjectionStrategy {
                 KtExpr.FunctionType(emptyList(), KtExpr.Ref(KtSymbolRef(viewModelType))),
             ),
         )
-        // `ViewModelGraph` does not provide the factory, it declares the accessor: the factory is a
-        // subclass the graph binds, and its only state is the multibound providers map. Written as
-        // the parameter override the metrox documentation spells, so the map arrives from the
-        // multibinding above rather than from anything this file could build.
+
         val factory: KtDeclaration = KtDeclaration.Class(
             name = FactoryName,
             annotations = emptyList(),
@@ -194,12 +188,12 @@ public data object Metro : InjectionStrategy {
     }
 
     /**
-     * `val graph = createGraph<LutterGraph>()` then the factory around the content.
-     *
-     * The graph is built above the content for the same reason a container is started there: a
-     * lookup runs in a composable *below* the root, so a graph created inside the first screen
-     * would be missing from every later one.
-     */
+ * `val graph = createGraph<LutterGraph>` then the factory around the content.
+ *
+ * The graph is built above the content for the same reason a container is started there: a
+ * lookup runs in a composable *below* the root, so a graph created inside the first screen
+ * would be missing from every later one.
+ */
     override fun appRoot(body: List<KtStmt>, modulePackage: String): List<KtStmt> {
         if (body.isEmpty()) return body
         val graphType: KtExpr = KtExpr.Ref(KtSymbolRef(KotlinSymbol(modulePackage, GraphName)))
