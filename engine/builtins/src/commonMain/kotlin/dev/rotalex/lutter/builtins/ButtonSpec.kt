@@ -20,7 +20,7 @@ import dev.rotalex.lutter.schema.component.componentSpec
  * that does not compile.
  */
 public object ButtonSpec {
-    /** The label. Exactly one, per PLAN §30.4; the row scope is what `Button` puts there. */
+    /** The label. Exactly one, per; the row scope is what `Button` puts there. */
     public val content: SlotSpec = SlotSpec(
         SlotName("content"),
         Cardinality.ExactlyOne,

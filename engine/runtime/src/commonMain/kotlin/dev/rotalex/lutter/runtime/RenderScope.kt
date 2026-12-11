@@ -20,7 +20,7 @@ import dev.rotalex.lutter.schema.component.PropertySpec
  * Typed reads over one resolved node. Defaults are already applied upstream.
  *
  * Absent reads as null, which suits optional handles; required ones are proven
- * present by analysis. A computed property runs §15.3's evaluator; the reader stays
+ * present by analysis. A computed property runs evaluator; the reader stays
  * non-composable, because a snapshot read subscribes the composition it happens in
  * whichever function makes it.
  *
@@ -75,21 +75,21 @@ public interface RenderScope {
     public val theme: ThemeHandle
 
     /**
-     * The layout scope the nearest slot opened, or null outside one.
-     *
-     * The handle exists for the same reason [ScopeHandle] carries its receiver: a nested
-     * function body has no access to the `RowScope` the caller's lambda introduced, and a
-     * modifier applier is not the only nested body that needs the receiver — a renderer whose
-     * callee is a scope extension (`NavigationBarItem` is a `RowScope` member) reads the
-     * receiver here and calls `with` against it, the same path the align projections take.
-     * Renderers that need no receiver ignore it.
-     */
+ * The layout scope the nearest slot opened, or null outside one.
+ *
+ * The handle exists for the same reason [ScopeHandle] carries its receiver: a nested
+ * function body has no access to the `RowScope` the caller's lambda introduced, and a
+ * modifier applier is not the only nested body that needs the receiver — a renderer whose
+ * callee is a scope extension (`NavigationBarItem` is a `RowScope` member) reads the
+ * receiver here and calls `with` against it, the same path the align projections take.
+ * Renderers that need no receiver ignore it.
+ */
     public val handle: ScopeHandle?
 
     /**
-     * The breakpoint row answering the width this subtree receives, or null when the
-     * document declares none (or the width is below its first row).
-     */
+ * The breakpoint row answering the width this subtree receives, or null when the
+ * document declares none (or the width is below its first row).
+ */
     public val breakpointRow: BreakpointRow?
         get() = null
 
@@ -108,52 +108,52 @@ public interface RenderScope {
     public fun withScope(handle: ScopeHandle, content: @Composable RenderScope.() -> Unit)
 
     /**
-     * Binds an iterating slot's loop variable for [content]: the frame one list element renders in.
-     *
-     * A lazy children slot repeats per element, so the renderer binds [itemName] — the
-     * [IterationSpec.itemName] the slot's spec declared — to that element's value and renders
-     * the slot's children under the frame. A read of the variable answers the element; every
-     * other read is the screen's own answer, because the frame wraps rather than owning a store,
-     * and [ItemScope]'s precedence is the innermost frame the read is inside.
-     */
+ * Binds an iterating slot's loop variable for [content]: the frame one list element renders in.
+ *
+ * A lazy children slot repeats per element, so the renderer binds [itemName] — the
+ * [IterationSpec.itemName] the slot's spec declared — to that element's value and renders
+ * the slot's children under the frame. A read of the variable answers the element; every
+ * other read is the screen's own answer, because the frame wraps rather than owning a store,
+ * and [ItemScope]'s precedence is the innermost frame the read is inside.
+ */
     @Composable
     public fun withItem(itemName: String, item: Value, content: @Composable RenderScope.() -> Unit)
 
     /**
-     * The `doc.*` instance whose declaration body is rendering, or null outside one.
-     *
-     * §5.5 gives a document component no renderer of its own: an instance draws its declaration's
-     * body, and a node in that body that renders a named slot has to reach the instance to learn
-     * which children were filled in. That is the whole of what this is for, and it is null for a
-     * page's own tree so a slot outlet outside a component body has nothing to draw.
-     */
+ * The `doc.*` instance whose declaration body is rendering, or null outside one.
+ *
+ * gives a document component no renderer of its own: an instance draws its declaration's
+ * body, and a node in that body that renders a named slot has to reach the instance to learn
+ * which children were filled in. That is the whole of what this is for, and it is null for a
+ * page's own tree so a slot outlet outside a component body has nothing to draw.
+ */
     public val instance: ResolvedNode?
 
     /**
-     * Renders [node] as the instance of the declaration its type names (§5.7).
-     *
-     * The engine's own path for a node the renderer registry does not carry, so a `doc.*` type
-     * needs no renderer and no registry entry. A declaration whose body is missing, or one that
-     * instantiates itself, reports through [environment]'s diagnostics and renders nothing.
-     */
+ * Renders [node] as the instance of the declaration its type names.
+ *
+ * The engine's own path for a node the renderer registry does not carry, so a `doc.*` type
+ * needs no renderer and no registry entry. A declaration whose body is missing, or one that
+ * instantiates itself, reports through [environment]'s diagnostics and renders nothing.
+ */
     @Composable
     public fun RenderInstance(node: ResolvedNode)
 
     /**
-     * Runs the handler [node] declares for [event], with [args] bound as its event arguments.
-     *
-     * The engine's side of a press. A renderer that binds an event calls this and nothing else,
-     * which is what keeps the executor off [RuntimeEnvironment]: that record is the host's to
-     * fill — it names the host's navigator, state and diagnostics — and a handler runner is the
-     * engine's, so it would invert the dependency to put it there.
-     *
-     * The key is looked up in [node]'s own events rather than taken from the renderer, so a
-     * sequence this node does not declare is a handler that runs nothing rather than a lookup
-     * that has to be right at every call site.
-     *
-     * Not `@Composable`, and that is load-bearing: Material hands `Button`'s press a plain
-     * lambda, so a composable dispatch could not be called from the one place a button needs it.
-     * The coroutine scope is the screen's, held by the implementation, for the same reason.
-     */
+ * Runs the handler [node] declares for [event], with [args] bound as its event arguments.
+ *
+ * The engine's side of a press. A renderer that binds an event calls this and nothing else,
+ * which is what keeps the executor off [RuntimeEnvironment]: that record is the host's to
+ * fill — it names the host's navigator, state and diagnostics — and a handler runner is the
+ * engine's, so it would invert the dependency to put it there.
+ *
+ * The key is looked up in [node]'s own events rather than taken from the renderer, so a
+ * sequence this node does not declare is a handler that runs nothing rather than a lookup
+ * that has to be right at every call site.
+ *
+ * Not `@Composable`, and that is load-bearing: Material hands `Button`'s press a plain
+ * lambda, so a composable dispatch could not be called from the one place a button needs it.
+ * The coroutine scope is the screen's, held by the implementation, for the same reason.
+ */
     public fun Dispatch(node: ResolvedNode, event: EventKey, args: Map<String, Value> = emptyMap())
 }

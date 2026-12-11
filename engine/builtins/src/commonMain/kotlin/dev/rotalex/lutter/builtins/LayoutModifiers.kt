@@ -184,10 +184,10 @@ public object AlignModifier {
     )
 
     /**
-     * A row moves its children vertically, so it reads the band the entry names and ignores
-     * the side. Written out because Compose splits its own vocabulary in two, and which half a
-     * scope reads is a fact about Compose rather than a rule this module may compute.
-     */
+ * A row moves its children vertically, so it reads the band the entry names and ignores
+ * the side. Written out because Compose splits its own vocabulary in two, and which half a
+ * scope reads is a fact about Compose rather than a rule this module may compute.
+ */
     private val vertical: Map<String, KotlinSymbol> = mapOf(
         "TopLeft" to bias("Top"), "TopCenter" to bias("Top"),
         "TopRight" to bias("Top"),
@@ -213,13 +213,13 @@ public object AlignModifier {
         AlignmentSpec.entries.associate { it.name to it.kotlin }
 
     /**
-     * Each entry under each scope, which is the axis that scope's `align` takes.
-     *
-     * `BoxWithConstraints` reads the box table: its scope holds an `align(Alignment)` of its
-     * own, distinct from `BoxScope`'s, so without this entry codegen walked past the box
-     * scope to an outer column and spelled a `ColumnScope.align` where no column receiver
-     * exists — the shape the fuzz batch produced inside a `BoxWithConstraints`.
-     */
+ * Each entry under each scope, which is the axis that scope's `align` takes.
+ *
+ * `BoxWithConstraints` reads the box table: its scope holds an `align(Alignment)` of its
+ * own, distinct from `BoxScope`'s, so without this entry codegen walked past the box
+ * scope to an outer column and spelled a `ColumnScope.align` where no column receiver
+ * exists — the shape the fuzz batch produced inside a `BoxWithConstraints`.
+ */
     public val scopeEntries: Map<ScopeId, Map<String, KotlinSymbol>> = mapOf(
         LayoutScopes.Row to vertical,
         LayoutScopes.Column to horizontal,
@@ -231,9 +231,7 @@ public object AlignModifier {
         type = ModifierType("layout.align"),
         metadata = ModifierMetadata("Align", "Where the node sits inside its parent"),
         params = listOf(alignment),
-        // A pattern rather than a call: the three `align` parameters are named
-        // `alignment`, `horizontalAlignment` and `verticalAlignment`, so only a positional
-        // argument is valid in all of them.
+
         emit = ModifierEmit(
             KotlinSymbol("androidx.compose.foundation.layout", "align"),
             listOf(EmitCase(setOf(alignment.key), "align({alignment})")),

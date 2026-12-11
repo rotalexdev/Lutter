@@ -31,8 +31,6 @@ public class ScreenActionEnv(
     override val navigator: Navigator get() = environment.navigator
     override val dialogs: DialogHost get() = DialogHost.None
 
-    // Nothing renders a snackbar yet, so a host that really shows one arrives with the rendering
-    // path rather than as a slot on `RuntimeEnvironment` that only one value can ever fill.
     override val snackbars: SnackbarHost get() = SnackbarHost.None
 
     override val host: HostFunctions get() = environment.host

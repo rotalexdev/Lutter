@@ -117,11 +117,11 @@ class DesktopBundleRootsTest {
     }
 
     /**
-     * Creates a symbolic link, or reports that this platform will not.
-     *
-     * Windows refuses the call without Developer Mode or elevation, and a test that failed for
-     * a privilege is a test that says nothing about the guard. Linux is where the case runs.
-     */
+ * Creates a symbolic link, or reports that this platform will not.
+ *
+ * Windows refuses the call without Developer Mode or elevation, and a test that failed for
+ * a privilege is a test that says nothing about the guard. Linux is where the case runs.
+ */
     private fun link(link: Path, target: Path): Boolean =
         runCatching { Files.createSymbolicLink(link, target) }.isSuccess
 }

@@ -16,9 +16,9 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
- * §10.6's operator rows, reached through [Evaluator] rather than through the tables.
+ * operator rows, reached through [Evaluator] rather than through the tables.
  *
- * The tables are `internal` and this is deliberately not their unit test: the promise §10.6
+ * The tables are `internal` and this is deliberately not their unit test: the promise
  * makes is about what a document observes, and a row exercised through the evaluator is the
  * row a document reaches.
  */
@@ -33,10 +33,6 @@ class OperatorsTest {
 
     private fun arithmetic(op: BinaryOp, left: Value, right: Value): Expr =
         Expr.Binary(op, Expr.Const(left), Expr.Const(right))
-
-    // ---------------------------------------------------------------------------------
-    // §10.6: no implicit numeric conversion, so each pair has its own row
-    // ---------------------------------------------------------------------------------
 
     @Test
     fun `each numeric pair stays in its own type`() {
@@ -78,10 +74,6 @@ class OperatorsTest {
         }
     }
 
-    // ---------------------------------------------------------------------------------
-    // §10.2: Str + Str is concatenation, and it is the only row that takes text
-    // ---------------------------------------------------------------------------------
-
     @Test
     fun `str plus str concatenates`() {
         val expr = arithmetic(BinaryOp.Add, Value.Str("Hi "), Value.Str("there"))
@@ -105,10 +97,6 @@ class OperatorsTest {
         val message = failure.message.orEmpty()
         assertTrue(message.contains("text comparison is limited to ==") == true, message)
     }
-
-    // ---------------------------------------------------------------------------------
-    // §10.6: equality is total, floats compare, and overflow is Kotlin's
-    // ---------------------------------------------------------------------------------
 
     @Test
     fun `equality and inequality compare text`() {

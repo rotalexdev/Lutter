@@ -22,8 +22,7 @@ internal object ButtonRenderer : ComponentRenderer {
 
     @Composable
     override fun Render(node: ResolvedNode, scope: RenderScope): Unit {
-        // Material's `Button` hands its press no argument, so a handler that reads one is refused
-        // with a diagnostic rather than handed a value Compose never produced.
+
         Button(onClick = { scope.Dispatch(node, ON_CLICK) }, modifier = scope.modifierFor(node)) {
             scope.withScope(ScopeHandle.Row(this)) { RenderSlot(node, ButtonSpec.content.name) }
         }

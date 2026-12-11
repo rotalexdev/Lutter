@@ -14,7 +14,7 @@ import dev.rotalex.lutter.schema.component.prop
 import dev.rotalex.lutter.schema.types.IconSet
 
 /**
- * The builtin Material icon set, §20:1599's "Material Icons *core* only in MVP".
+ * The builtin Material icon set, "Material Icons *core* only in MVP".
  *
  * Keys are the names a document writes; values are the filled-family symbols the generator
  * emits. A small common core rather than the whole artifact: every entry here must exist in
@@ -46,20 +46,20 @@ public object MaterialIconSet {
 }
 
 /**
- * The `m3.Icon` spec, §10:796's row: the `icon{set,name}` shape as two required strings,
- * validated jointly against the registered set (§10:796's validation column) and emitted
+ * The `m3.Icon` spec, row: the `icon{set,name}` shape as two required strings,
+ * validated jointly against the registered set and emitted
  * through it. `contentDescription` has no Compose default, so the spec spells it as the
  * decorative literal `null` — an accessibility label arrives as a version bump with the
- * §9.2 editor row.
+ * editor row.
  */
 public object IconSpec {
     /** Which registered set the icon resolves through. MVP ships exactly one. */
     public val set: PropertySpec<String> = prop("set", TypeRef.Str, required = true)
 
     /**
-     * The icon's name inside that set, e.g. `home`, or a reference to an `Icon` resource
-     * whose unqualified text variant is the `set/name` alias.
-     */
+ * The icon's name inside that set, e.g. `home`, or a reference to an `Icon` resource
+ * whose unqualified text variant is the `set/name` alias.
+ */
     public val name: PropertySpec<String> =
         prop("name", TypeRef.Str, required = true, resourceKind = ResourceKind.Icon)
 

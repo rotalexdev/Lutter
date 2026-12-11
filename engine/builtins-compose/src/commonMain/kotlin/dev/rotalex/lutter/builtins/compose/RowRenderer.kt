@@ -11,7 +11,7 @@ import dev.rotalex.lutter.runtime.RenderScope
 import dev.rotalex.lutter.runtime.ScopeHandle
 
 /**
- * PLAN §7.3's row renderer: spacing is a dp, the named arrangement resolves through
+ * row renderer: spacing is a dp, the named arrangement resolves through
  * `ArrangementMaps`'s horizontal axis, and spacing wins when both read.
  *
  * The row scope is opened for the children because that receiver is what `layout.weight`

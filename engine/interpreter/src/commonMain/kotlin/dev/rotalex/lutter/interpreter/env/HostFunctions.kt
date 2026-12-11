@@ -25,7 +25,6 @@ public typealias HostFunction = suspend (List<Value>) -> Value?
  */
 public class HostFunctions(functions: Map<String, HostFunction>) {
 
-    // Copied so a caller that mutates its own map afterwards cannot change what is resolved.
     private val entries: Map<String, HostFunction> = functions.toMap()
 
     /** The function [name] names, or null when the application registered none. */

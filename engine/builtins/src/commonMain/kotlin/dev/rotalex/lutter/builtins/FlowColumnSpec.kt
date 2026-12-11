@@ -22,7 +22,7 @@ import dev.rotalex.lutter.schema.component.prop
  * The `core.FlowColumn` spec: [ColumnSpec]'s property shape on Compose Foundation's wrapping column.
  *
  * Children wrap onto the next column instead of scrolling or squeezing — no virtualization, the
- * wave's own rule (§29.1's `Lazy*` row names the only virtualizing layout). The children
+ * wave's own rule (`Lazy*` row names the only virtualizing layout). The children
  * provide [LayoutScopes.Column]: the wrap scope's only gated-modifier overlap is `weight`, whose
  * spelling is the column's, and the wave adds no second scope for it.
  */
@@ -63,7 +63,7 @@ public object FlowColumnSpec {
                         EmitCase(
                             setOf(spacing.key),
                             "Arrangement.spacedBy({spacing})",
-                            // Without this the snippet names a symbol nothing imports.
+
                             listOf(KotlinSymbol("androidx.compose.foundation.layout", "Arrangement")),
                         ),
                         EmitCase(setOf(verticalArrangement.key), "{verticalArrangement}"),

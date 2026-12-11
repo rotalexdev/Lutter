@@ -33,11 +33,11 @@ public object IntrinsicHandlers {
     public val back: ActionHandler = Back()
 
     /**
-     * Every handler here, keyed by the action it performs.
-     *
-     * Built over [evaluator] rather than held as a table, because a computed argument runs
-     * through it and the functions it resolves against are the host's, not the engine's.
-     */
+ * Every handler here, keyed by the action it performs.
+ *
+ * Built over [evaluator] rather than held as a table, because a computed argument runs
+ * through it and the functions it resolves against are the host's, not the engine's.
+ */
     public fun handlers(evaluator: Evaluator): Map<ActionId, ActionHandler> = mapOf(
         ActionId("nav.navigate") to navigate,
         ActionId("nav.back") to back,
@@ -54,20 +54,14 @@ public object IntrinsicHandlers {
     )
 }
 
-// The action ids and the argument keys are spelled out because the specs that declare them live
-// in `:engine:builtins`, which depends on this module and not the other way round. The ids are
-// already on the wire: a step carries its own action id, and its arguments are keyed by the very
-// key the spec names.
 private val pageArgument = PropertyKey("page")
 
-// These two are for the one action whose spec declares no parameter at all: nothing outside this
-// file says what a write step is called, so its keys are read here rather than looked up.
 private val targetArgument = PropertyKey("target")
 
-/** §12.3's `state.set(event.value)`: the value being written, which any expression may produce. */
+/** `state.set(event.value)`: the value being written, which any expression may produce. */
 private val valueArgument = PropertyKey("value")
 
-/** The condition `flow.if` chooses an arm by, and the two arms §11.2 names for it. */
+/** The condition `flow.if` chooses an arm by, and the two arms names for it. */
 private val conditionArgument = PropertyKey("cond")
 
 private val thenArm = BranchName("then")
@@ -76,7 +70,7 @@ private val elseArm = BranchName("else")
 private val callArm = BranchName("call")
 private val errorArm = BranchName("error")
 
-/** `host.call`'s callee key, and the positional list that §11.6's declaration types. */
+/** `host.call`'s callee key, and the positional list that declaration types. */
 private val nameArgument = PropertyKey("name")
 
 private val argsArgument = PropertyKey("args")
@@ -112,26 +106,17 @@ private class Navigate : ActionHandler {
             return refusal(step, "argument '$pageArgument' is a ${ref.kind.name.lowercase()} reference")
         }
 
-        // The id is checked by construction rather than trusted: analysis compares it as a bare
-        // string, so a document can carry one the model refuses to name, and its `require` is
-        // caught here because a throw would leave the one path a step has for reporting.
         val page = runCatching { PageId(ref.id) }.getOrNull()
             ?: return refusal(step, "argument '$pageArgument' names '${ref.id}', which is not a page id")
 
-        // The spec declares `page` alone, so there is nothing to pass beside it.
         env.navigator.navigate(page, emptyMap())
         return ActionOutcome.Done
     }
 }
 
-/** `nav.back`, which §13.2 gives no argument. */
+/** `nav.back`, which gives no argument. */
 private class Back : ActionHandler {
 
-    /*
-     * The Boolean is discarded. At the root there is nowhere to go, which is the navigator's
-     * answer to the question rather than a failure of the step, and nothing records it where a
-     * `flow.if` could test it: it is this handler's own return value, and no step reads another's.
-     */
     override suspend fun execute(step: ActionStep, env: ActionEnv, run: SequenceRunner): ActionOutcome {
         env.navigator.back()
         return ActionOutcome.Done
@@ -161,9 +146,6 @@ private class SetState(private val evaluator: Evaluator) : ActionHandler {
         val value = written.valueOrNull(evaluator, env.scope)
             ?: return refusal(step, "argument '$valueArgument' produces no value")
 
-        // A store that refuses the write has its own message, naming the id and the reason. It is
-        // caught rather than propagated because nothing checks a write target yet, so this is a
-        // document fault arriving where a step's one reporting path is.
         val refused = runCatching { env.state.set(id, value) }.exceptionOrNull()
         if (refused != null) return refusal(step, "could not be written: ${refused.message}")
 
@@ -174,7 +156,7 @@ private class SetState(private val evaluator: Evaluator) : ActionHandler {
 /**
  * `flow.if`: evaluates its condition and runs the one arm the condition selects.
  *
- * §11.2 keeps the arm bodies in the document and §11.3 names them in the spec, so choosing one is
+ * keeps the arm bodies in the document and names them in the spec, so choosing one is
  * this action's own job and the executor's is only to be asked. A condition that is not a boolean,
  * and an expression that refuses, are both a document fault and are reported as one.
  */
@@ -191,8 +173,7 @@ private class Conditional(private val evaluator: Evaluator) : ActionHandler {
             ?: return refusal(step, "argument '$conditionArgument' is ${value::class.simpleName}, not a Boolean")
 
         if (!taken.v) {
-            // §11.3 requires `then` alone: an `if` with no consequent has nothing to do, and one
-            // with no alternative has nothing to fall back to, which is the same as doing nothing.
+
             val alternative = step.branches[elseArm] ?: return ActionOutcome.Done
             return run(alternative)
         }
@@ -276,9 +257,6 @@ private class CallHost(private val evaluator: Evaluator) : ActionHandler {
         val statusId = step.args[statusArgument]?.stateIdOrNull()
         val errorId = step.args[errorArgument]?.stateIdOrNull()
 
-        // The declared slots are the contract (D47): pending before the call, the answer and
-        // idle after it, the message and error when it fails. A store that refuses a write
-        // stops the sequence with its own message, the answer `state.set` gives.
         fun write(id: StateId?, value: Value, what: String): ActionOutcome.Failed? {
             if (id == null) return null
             val refused: Throwable? = runCatching { env.state.set(id, value) }.exceptionOrNull()
@@ -294,9 +272,7 @@ private class CallHost(private val evaluator: Evaluator) : ActionHandler {
         try {
             value = function(arguments)
         } catch (cancelled: CancellationException) {
-            // Cancellation is not a failure to report: the composition that owned this sequence
-            // is going away (a navigation), so the status returns to idle and the cancellation
-            // propagates to the scope that is being torn down.
+
             write(statusId, Value.Str("idle"), "Status")
             throw cancelled
         } catch (failure: Exception) {
@@ -336,9 +312,6 @@ private class ShowSnackbar(private val evaluator: Evaluator) : ActionHandler {
         val message = (written.valueOrNull(evaluator, env.scope) as? Value.Str)?.v
             ?: return refusal(step, "argument '$messageArgument' is not a string")
 
-        // Two messages in one sequence are two calls, not one merged: whether the second
-        // replaces the first or waits behind it is the rendering host's answer, and a handler
-        // that picked would make every host honour a policy no document asked for.
         env.snackbars.show(message)
         return ActionOutcome.Done
     }

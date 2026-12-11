@@ -11,7 +11,7 @@ import dev.rotalex.lutter.runtime.ScopeHandle
 import dev.rotalex.lutter.analysis.resolved.ResolvedNode
 
 /**
- * PLAN §15.4's renderer: spacing is a dp, the named arrangement resolves through
+ * renderer: spacing is a dp, the named arrangement resolves through
  * `ArrangementMaps`'s vertical axis, and spacing wins when both read.
  */
 internal object ColumnRenderer : ComponentRenderer {

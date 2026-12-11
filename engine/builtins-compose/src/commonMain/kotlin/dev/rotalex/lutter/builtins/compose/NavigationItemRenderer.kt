@@ -22,7 +22,7 @@ import dev.rotalex.lutter.runtime.ScopeHandle
  * composing against a scope that is not there. Material's nav press hands its handler nothing
  * — which item is selected is the bar's decision — so the dispatch is
  * [RadioButtonRenderer]'s shape exactly: event key, no args. Neither slot opens a handle:
- * `icon` and `label` are `() -> Unit` lambdas, so there is no scope to read and the item fills
+ * `icon` and `label` are ` -> Unit` lambdas, so there is no scope to read and the item fills
  * whatever scope its container provided.
  */
 internal object NavigationItemRenderer : ComponentRenderer {
@@ -36,9 +36,7 @@ internal object NavigationItemRenderer : ComponentRenderer {
             is ScopeHandle.Row -> with(opened.scope) {
                 NavigationBarItem(
                     selected = props[NavigationItemSpec.selected] ?: false,
-                    // Material's `NavigationBarItem` hands its press no argument, so a handler
-                    // that reads one is refused with a diagnostic rather than handed a value
-                    // Compose never produced.
+
                     onClick = { scope.Dispatch(node, ON_CLICK) },
                     modifier = scope.modifierFor(node),
                     icon = { scope.RenderSlot(node, NavigationItemSpec.icon.name) },

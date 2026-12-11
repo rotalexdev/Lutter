@@ -28,9 +28,9 @@ public object AlignmentSpec {
     ).map { EnumEntrySpec(it, symbolOf(it)) }
 
     /**
-     * Compose splits its own vocabulary in two, so the owner follows the name: an entry naming
-     * a side is absolute, one naming a band is bias-aligned.
-     */
+ * Compose splits its own vocabulary in two, so the owner follows the name: an entry naming
+ * a side is absolute, one naming a band is bias-aligned.
+ */
     private fun symbolOf(entry: String): KotlinSymbol {
         val owner = if (entry.endsWith("Left") || entry.endsWith("Right")) {
             "AbsoluteAlignment"
