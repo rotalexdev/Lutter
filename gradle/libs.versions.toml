@@ -18,6 +18,9 @@
 # Ktor is pinned to the version the SDK's own POM compiles against (0.16.0 -> ktor 3.5.2), so
 # the server's SSE/HTTP transport and this module's embedded engine are one Ktor, not two.
 kotlin-sdk = "0.16.0"
+# Dokka (JetBrains' API doc generator), absent from rootLibs 1.2.7. 2.3.1 is the current
+# stable line; the docs workflow consumes it through this gap-filler like the SDK above.
+dokka = "2.3.1"
 ktor = "3.5.2"
 # Test-only, absent from rootLibs 1.2.7, and covered by the upstream pull request that
 # will retire this file.
@@ -121,5 +124,6 @@ androidx-activity-compose = { module = "androidx.activity:activity-compose", ver
 kotlinx-immutable = { module = "org.jetbrains.kotlinx:kotlinx-collections-immutable", version = "0.5.2" }
 
 [plugins]
+dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
 # Metro's compiler plugin: the graph `--injection metro` emits is an interface this implements.
 metro = { id = "dev.zacsweers.metro", version.ref = "metro" }

@@ -6,6 +6,7 @@ plugins {
     // library the CLI links against, which is also why it may be swapped for the packaging
     // plugin's own build without touching a command.
     alias(rootLibs.plugins.convention.jvm.library)
+    alias(libs.plugins.dokka)
 }
 
 kotlin {

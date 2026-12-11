@@ -7,6 +7,7 @@ plugins {
     // Android HTTP host arrives as its own slice and consumes the same server factory).
     alias(rootLibs.plugins.convention.jvm.library)
     application
+    alias(libs.plugins.dokka)
 }
 
 // Same pair of compilers as `:tools:cli`: the shared convention sets Java's target from the
