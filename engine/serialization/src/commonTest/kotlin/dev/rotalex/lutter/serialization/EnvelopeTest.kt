@@ -58,7 +58,7 @@ class EnvelopeTest {
         assertEquals(listOf("format", "formatVersion", "payload", "schemaVersion"), headerKeys(text))
         assertTrue(text.endsWith("\n"), "canonical text ends with a newline")
         assertEquals(document, decodeEnvelope(text))
-        // The payload decodes through the pinned base-type serializer, never an inferred one.
+
         assertEquals(document, ForgeJson.decodeFromJsonElement(UiDocument.serializer(), payloadOf(document)))
     }
 
@@ -102,8 +102,7 @@ class EnvelopeTest {
 
     @Test
     fun `a schema version disagreement fails before the payload shape is examined`() {
-        // The payload is deliberately not an object: a version disagreement must surface as
-        // one, not as a complaint about the shape sitting next to it.
+
         val notAPayload = JsonPrimitive("not an object")
         val future = headerOf(
             "format" to JsonPrimitive(FORMAT_ID),

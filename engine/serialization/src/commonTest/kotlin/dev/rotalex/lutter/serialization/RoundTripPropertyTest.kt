@@ -21,7 +21,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * PLAN §36.1's bullet, over a thousand documents rather than a fixture: *"the document
+ * bullet, over a thousand documents rather than a fixture: *"the document
  * serializes to canonical JSON and deserializes back to an equal document;
  * `encode(decode(encode(d))) == encode(d)` for at least 1,000 generated documents"*.
  *
@@ -30,11 +30,11 @@ import kotlin.test.assertTrue
  * The bullet is two claims about two different layers. `decode(encode(d)) == d` asks whether
  * the **codec** preserves the model, and it is the one a person debugging an editor actually
  * needs. `encode(decode(encode(d))) == encode(d)` asks whether a decoded document re-encodes to
- * the *same bytes*, which is §18's canonicality claim and is strictly stronger than the first:
+ * the *same bytes*, which is canonicality claim and is strictly stronger than the first:
  * two documents can be equal and still have been produced by a writer whose field order
  * depends on a hash map's iteration order, because the second encode is the one that would show
  * it. A test that only asserted the first would pass over a codec that is correct on model
- * equality and non-canonical on the wire, which is the whole of §18.
+ * equality and non-canonical on the wire, which is the whole of.
  *
  * ### Why a thousand, and what makes the corpus worth the runtime
  *
@@ -61,8 +61,8 @@ import kotlin.test.assertTrue
  *
  * ### Failure messages, and the one that is not optional here
  *
- * Every message leads with the seed, because `DocumentGenerator(generatorSchema(), 417)` is the
- * whole reproduction. Beyond that, `NodeTable.toString()` is `NodeTable(size=13)`, so an
+ * Every message leads with the seed, because `DocumentGenerator(generatorSchema, 417)` is the
+ * whole reproduction. Beyond that, `NodeTable.toString` is `NodeTable(size=13)`, so an
  * `assertEquals` over two documents reports a difference inside the table as two renderings
  * that are byte-identical — [firstDifference] below names the field instead, and is copied from
  * `GeneratorFixtures.kt` in `:engine:test-support` for the reason `treeOf` is copied in
@@ -77,21 +77,21 @@ import kotlin.test.assertTrue
  *
  * ### What this file does not claim
  *
- * It does not claim the codec is *validating*: §17's passes live in `:engine:analysis`, and
+ * It does not claim the codec is *validating*: passes live in `:engine:analysis`, and
  * `:engine:serialization` may not see them. Whether a decoded document is a document the engine
  * can render is `DocumentGeneratorValidityTest`'s question, and this file assumes it.
  */
 class RoundTripPropertyTest {
 
     /**
-     * `decode(encode(d)) == d`, for every generated document in the corpus.
-     *
-     * The comparison is [firstDifference] rather than `assertEquals` over the two documents,
-     * and it is not a stylistic choice: `firstDifference` returns `null` exactly when the two
-     * documents are equal, so the assertion below *is* the property, and what it adds over an
-     * `assertEquals` is a message that names the field. `UiDocument.equals` is still what
-     * decides the answer — the walk is a renderer, not an oracle.
-     */
+ * `decode(encode(d)) == d`, for every generated document in the corpus.
+ *
+ * The comparison is [firstDifference] rather than `assertEquals` over the two documents,
+ * and it is not a stylistic choice: `firstDifference` returns `null` exactly when the two
+ * documents are equal, so the assertion below *is* the property, and what it adds over an
+ * `assertEquals` is a message that names the field. `UiDocument.equals` is still what
+ * decides the answer — the walk is a renderer, not an oracle.
+ */
     @Test
     fun `a generated document decodes back to the same document`() {
         val failures = mutableListOf<String>()
@@ -100,10 +100,6 @@ class RoundTripPropertyTest {
             val generated = DocumentGenerator(propertySchema, seed).generate()
             val encoded = JsonDocumentCodec.encode(generated.document)
 
-            // A decode failure is recorded rather than thrown, so the seed that produced it is
-            // the first thing the message says. `SerializationException` is the type
-            // `DocumentCodec.decode` documents; anything else is a defect somewhere else and
-            // arrives with its own stack trace, which is more useful than a line of prose.
             val decoded: UiDocument? = try {
                 JsonDocumentCodec.decode(encoded).document
             } catch (failure: SerializationException) {
@@ -132,14 +128,14 @@ class RoundTripPropertyTest {
     }
 
     /**
-     * `encode(decode(encode(d))) == encode(d)`: three encodes and two decodes, compared as
-     * bytes.
-     *
-     * Bytes rather than documents, and that is the whole difference between this and the test
-     * above. §6.2 makes document equality order-independent, so a writer that emitted the same
-     * fields in a different order would satisfy `decode(encode(d)) == d` and violate §18's
-     * canonical form. Comparing the byte strings is what §18's claim actually is.
-     */
+ * `encode(decode(encode(d))) == encode(d)`: three encodes and two decodes, compared as
+ * bytes.
+ *
+ * Bytes rather than documents, and that is the whole difference between this and the test
+ * above. makes document equality order-independent, so a writer that emitted the same
+ * fields in a different order would satisfy `decode(encode(d)) == d` and violate
+ * canonical form. Comparing the byte strings is what claim actually is.
+ */
     @Test
     fun `encoding a document through the codec twice gives the same bytes`() {
         val failures = mutableListOf<String>()
@@ -177,25 +173,25 @@ class RoundTripPropertyTest {
     }
 
     /**
-     * The corpus is the one the argument above says it is, checked against the registries.
-     *
-     * Every expectation is read off `propertySchema` or off `plan`, never off a list written
-     * out here: a component registered tomorrow is covered the day it is registered, and a test
-     * that enumerated the twelve types by hand would keep passing over a thirteenth that no
-     * generated document ever placed.
-     *
-     * **The component-type row is a subset check, and it has to be.** `plan.componentUsage`
-     * counts the `doc.*` instances along with the registered types — its own KDoc says so, and
-     * most documents in this corpus declare a component and place one — so the set it produces
-     * is a strict superset of the registry's on any corpus that does. Equality here would have
-     * been asserting a second claim, "the corpus places nothing the registry does not declare",
-     * which is false for a reason no amount of widening `PROPERTY_SEED_COUNT` would fix.
-     *
-     * The node counts are asserted as a *spread* rather than as a number. A corpus whose
-     * documents were all the same size would satisfy every coverage claim above and would be
-     * testing one document a thousand times; a spread is what makes the count mean anything,
-     * and it is the cheapest honest proxy for "these really are a thousand documents".
-     */
+ * The corpus is the one the argument above says it is, checked against the registries.
+ *
+ * Every expectation is read off `propertySchema` or off `plan`, never off a list written
+ * out here: a component registered tomorrow is covered the day it is registered, and a test
+ * that enumerated the twelve types by hand would keep passing over a thirteenth that no
+ * generated document ever placed.
+ *
+ * **The component-type row is a subset check, and it has to be.** `plan.componentUsage`
+ * counts the `doc.*` instances along with the registered types — its own KDoc says so, and
+ * most documents in this corpus declare a component and place one — so the set it produces
+ * is a strict superset of the registry's on any corpus that does. Equality here would have
+ * been asserting a second claim, "the corpus places nothing the registry does not declare",
+ * which is false for a reason no amount of widening `PROPERTY_SEED_COUNT` would fix.
+ *
+ * The node counts are asserted as a *spread* rather than as a number. A corpus whose
+ * documents were all the same size would satisfy every coverage claim above and would be
+ * testing one document a thousand times; a spread is what makes the count mean anything,
+ * and it is the cheapest honest proxy for "these really are a thousand documents".
+ */
     @Test
     fun `the corpus reaches every shape the schema declares`() {
         val placed = mutableSetOf<ComponentType>()
@@ -224,13 +220,6 @@ class RoundTripPropertyTest {
             "nodes $smallest to $largest, ${total / PROPERTY_SEED_COUNT} on average; " +
             "${withInstances} documents carrying a document-component instance"
 
-        // A subset check and not an equality, and the difference is the whole of the assertion:
-        // `GenerationPlan.componentUsage` counts the `doc.*` instances as well as the registered
-        // types, which is what its own KDoc says it does, so a document that declares a
-        // component and places one adds a type no static registry holds. The claim this file
-        // actually makes is that every registered type is reached, and that is what is checked —
-        // the same check `DocumentGeneratorCoverageTest` makes from the other side, off the same
-        // registry rather than off a list written here.
         val registered: Set<ComponentType> = propertySchema.components.all().map { it.type }.toSet()
         val neverPlaced: List<ComponentType> = registered.filterNot { it in placed }
         assertTrue(
@@ -269,16 +258,12 @@ class RoundTripPropertyTest {
     }
 }
 
-// -------------------------------------------------------------------------------------------
-// The schema, and the corpus
-// -------------------------------------------------------------------------------------------
-
 /**
  * The schema the corpus is generated against and read back against.
  *
  * One instance rather than a call per seed, for the reason `GeneratorFixtures.kt` gives: the
  * registry is immutable and rebuilding twelve component specs a thousand times is a thousand
- * allocations doing nothing. `generatorSchema()` deliberately does *not* cache, because a shared
+ * allocations doing nothing. `generatorSchema` deliberately does *not* cache, because a shared
  * static schema is shared mutable state by another name — so the caching is here, in the test
  * that wants it.
  */
@@ -293,7 +278,7 @@ private val propertySchema: Schema<ComponentSpec, ModifierSpec, ActionSpec, Func
  * and *distinctness*, because a hundred consecutive integers are a hundred different documents
  * rather than a hundred draws that might collide.
  *
- * PLAN §36 asks for at least 1,000 and this is exactly 1,000. The class KDoc argues what the
+ * asks for at least 1,000 and this is exactly 1,000. The class KDoc argues what the
  * number buys and what it does not.
  */
 private const val PROPERTY_SEED_COUNT: Int = 1_000
@@ -302,10 +287,6 @@ private const val PROPERTY_SEED_COUNT: Int = 1_000
 private const val REPORT_LIMIT: Int = 5
 
 private fun seeds(count: Int): List<Long> = (0L until count.toLong()).toList()
-
-// -------------------------------------------------------------------------------------------
-// Naming a difference, because two node tables print identically
-// -------------------------------------------------------------------------------------------
 
 /**
  * The first place two documents differ, as an address, or `null` when they are equal.
@@ -370,9 +351,6 @@ private fun firstDifference(left: UiDocument, right: UiDocument): String? {
         return "components['$key']:\n  left  = $found\n  right = $other"
     }
 
-    // Ids before rows: a missing or extra node is a difference in its own right, and reporting
-    // it as "node 'n_x' is absent from one side" says more than reporting the first row whose
-    // content happens not to line up.
     val leftIds = left.nodes.ids().toList()
     val rightIds = right.nodes.ids().toList()
     if (leftIds != rightIds) {
@@ -424,10 +402,6 @@ private fun firstByteDifference(left: ByteArray, right: ByteArray): String {
 
 /** Bytes of context either side of the first difference. Enough to read; not enough to bury. */
 private const val CONTEXT_BYTES: Int = 16
-
-// -------------------------------------------------------------------------------------------
-// The whole document, for a failure message
-// -------------------------------------------------------------------------------------------
 
 /**
  * The whole document and the plan that produced it, as text.

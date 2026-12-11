@@ -38,7 +38,6 @@ class MigrationChainTest {
         nodes = NodeTable.EMPTY.with(Node(id = NodeId("n_root"), type = ComponentType("core.Column"))),
     )
 
-    // Synthetic 1→2: tags the document name, leaves every other key untouched.
     private val synthetic12 = object : Migration {
         override val from: Int = 1
         override val to: Int = 2
