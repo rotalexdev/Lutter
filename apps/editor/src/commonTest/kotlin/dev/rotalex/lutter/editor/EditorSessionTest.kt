@@ -14,6 +14,42 @@ import kotlin.test.assertTrue
 
 class EditorSessionTest {
 
+    @Test
+    fun `setModifierArg writes one argument and keeps the sibling arguments`() {
+        val session = session(schema = editorSchema(withPadding = true))
+
+        val first = session.setModifierArg(LEAF, PADDING, ALL, "8.dp")
+        assertIs<PropertyWrite.Applied>(first)
+        val second = session.setModifierArg(LEAF, PADDING, HORIZONTAL, "4.dp")
+        assertIs<PropertyWrite.Applied>(second)
+
+        val entry = session.document.nodes.require(LEAF).modifiers.single { it.type == PADDING }
+        assertEquals(PropertyValue.Const(Value.Dp(8f)), entry.args[ALL])
+        assertEquals(PropertyValue.Const(Value.Dp(4f)), entry.args[HORIZONTAL])
+    }
+
+    @Test
+    fun `setModifierArg on unparseable text writes nothing`() {
+        val session = session(schema = editorSchema(withPadding = true))
+        val before = session.document
+
+        val result = session.setModifierArg(LEAF, PADDING, ALL, "\"unterminated")
+
+        assertIs<PropertyWrite.Unparseable>(result)
+        assertEquals(before, session.document)
+    }
+
+    @Test
+    fun `removeModifier takes the entry off the chain`() {
+        val session = session(schema = editorSchema(withPadding = true))
+        session.setModifierArg(LEAF, PADDING, ALL, "8.dp")
+
+        val removed = session.removeModifier(LEAF, PADDING)
+
+        assertIs<PropertyWrite.Applied>(removed)
+        assertTrue(session.document.nodes.require(LEAF).modifiers.none { it.type == PADDING })
+    }
+
 
     @Test
     fun `declareHostFunction adds the declaration and a second write replaces it`() {

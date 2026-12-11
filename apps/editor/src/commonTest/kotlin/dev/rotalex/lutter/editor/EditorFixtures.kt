@@ -8,6 +8,7 @@ import dev.rotalex.lutter.model.doc.Page
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.ComponentType
+import dev.rotalex.lutter.model.ids.ModifierType
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.PropertyKey
@@ -20,12 +21,16 @@ import dev.rotalex.lutter.schema.action.ActionSpec
 import dev.rotalex.lutter.schema.component.Cardinality
 import dev.rotalex.lutter.schema.component.Category
 import dev.rotalex.lutter.schema.component.ComponentSpec
+import dev.rotalex.lutter.schema.component.KotlinSymbol
 import dev.rotalex.lutter.schema.component.SlotSpec
 import dev.rotalex.lutter.schema.component.component
 import dev.rotalex.lutter.schema.component.componentSpec
 import dev.rotalex.lutter.schema.component.prop
 import dev.rotalex.lutter.schema.function.FunctionSpec
+import dev.rotalex.lutter.schema.modifier.ModifierEmit
+import dev.rotalex.lutter.schema.modifier.ModifierMetadata
 import dev.rotalex.lutter.schema.modifier.ModifierSpec
+import dev.rotalex.lutter.schema.modifier.modifier
 import dev.rotalex.lutter.schema.types.TypeSpec
 
 /** A layout with an unbounded slot. */
@@ -36,6 +41,10 @@ internal val LABEL: ComponentType = ComponentType("test.Label")
 
 /** Declared by no schema, so the inspector's "cannot describe this node" is reachable. */
 internal val MYSTERY: ComponentType = ComponentType("test.Mystery")
+
+internal val PADDING: ModifierType = ModifierType("layout.padding")
+internal val ALL: PropertyKey = PropertyKey("all")
+internal val HORIZONTAL: PropertyKey = PropertyKey("horizontal")
 
 internal val CHILDREN: SlotName = SlotName("children")
 internal val TEXT: PropertyKey = PropertyKey("text")
@@ -73,7 +82,9 @@ internal fun editorDocument(
 }
 
 /** The schema the palette and the inspector read. */
-internal fun editorSchema(): Schema<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> =
+internal fun editorSchema(
+    withPadding: Boolean = false,
+): Schema<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> =
     Schema.build<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> {
         component(
             componentSpec(PANEL, 1) {
@@ -91,6 +102,20 @@ internal fun editorSchema(): Schema<ComponentSpec, ModifierSpec, ActionSpec, Fun
                 intrinsic()
             },
         )
+
+        if (withPadding) {
+            modifier(
+                ModifierSpec(
+                    type = PADDING,
+                    metadata = ModifierMetadata("Padding"),
+                    params = listOf(
+                        prop<Float>(ALL.value, TypeRef.Dp),
+                        prop<Float>(HORIZONTAL.value, TypeRef.Dp),
+                    ),
+                    emit = ModifierEmit(KotlinSymbol("androidx.compose.foundation.layout", "padding")),
+                ),
+            )
+        }
     }
 
 /**

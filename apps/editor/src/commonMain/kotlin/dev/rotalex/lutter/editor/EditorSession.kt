@@ -22,6 +22,7 @@ import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.EventKey
 import dev.rotalex.lutter.model.ids.IdGenerator
+import dev.rotalex.lutter.model.ids.ModifierType
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.PropertyKey
@@ -622,6 +623,48 @@ public class EditorSession(
  * because the field it came from is the place the person looks: the planner's sentence about
  * why this command is illegal belongs beside the field that produced it.
  */
+    /**
+     * One modifier's arguments written whole, or the modifier removed when [args] is `null`.
+     *
+     * The typed twin of [setModifierArg]: a caller that already holds values — a drag, a
+     * preset — writes them without a round trip through text.
+     */
+    public fun setModifierArgs(
+        node: NodeId,
+        type: ModifierType,
+        args: Map<PropertyKey, PropertyValue>?,
+    ): PropertyWrite =
+        when (val result = dispatch(Command.SetModifierArgs(node, type, args))) {
+            is CommandResult.Ok -> PropertyWrite.Applied(result.patch)
+            is CommandResult.Rejected -> PropertyWrite.Refused(result.reasons)
+        }
+
+    /**
+     * One modifier argument edited as text, merged into the entry the node already carries.
+     *
+     * The parse is [PropertyText.apply]'s, the same a property field uses; the merge is what
+     * makes this one argument's edit rather than a whole-entry rewrite, so sibling arguments
+     * the field never showed survive the commit.
+     */
+    public fun setModifierArg(
+        node: NodeId,
+        type: ModifierType,
+        key: PropertyKey,
+        text: String,
+    ): PropertyWrite {
+        val parsed = PropertyText.apply(text)
+        if (parsed is PropertyEdit.Unparseable) {
+            return PropertyWrite.Unparseable(parsed.message)
+        }
+        val value = (parsed as PropertyEdit.Value).value
+        val current = document.nodes[node]?.modifiers?.firstOrNull { it.type == type }?.args.orEmpty()
+        return setModifierArgs(node, type, current + (key to value))
+    }
+
+    /** The modifier of [type] taken off [node]'s chain. */
+    public fun removeModifier(node: NodeId, type: ModifierType): PropertyWrite =
+        setModifierArgs(node, type, null)
+
     public fun setProperty(node: NodeId, key: PropertyKey, text: String): PropertyWrite {
         val parsed = PropertyText.apply(text)
         if (parsed is PropertyEdit.Unparseable) {
