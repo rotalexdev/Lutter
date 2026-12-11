@@ -5,7 +5,7 @@ import dev.rotalex.lutter.model.ids.PluginId
 import dev.rotalex.lutter.schema.SchemaBuilder
 
 /**
- * A plugin: its identity, its version, and what it was built against (§27.1).
+ * A plugin: its identity, its version, and what it was built against.
  *
  * A plain class, as the plan spells it: descriptors are filed, never compared.
  * There is no `VersionRange` because the plan defines none — no section gives a range
@@ -19,14 +19,14 @@ public class PluginDescriptor(
 )
 
 /**
- * The schema facet of a plugin: what it contributes to a [SchemaBuilder] (§8.2, §27.1).
+ * The schema facet of a plugin: what it contributes to a [SchemaBuilder].
  *
  * Builtins are plugins through this interface, which is what makes a test-only component
  * pass validation without touching engine modules. Generic over the five registries, as
  * the builder is: a facet contributes to whichever registries it owns.
  */
 public interface SchemaContribution<C : Any, M : Any, A : Any, F : Any, T : Any> {
-    /** Which plugin contributes, and what it needs (§27.2 checks this at load). */
+    /** Which plugin contributes, and what it needs. */
     public val descriptor: PluginDescriptor
 
     /** Registers this plugin's specs. Duplicates fail in the builder, never silently. */

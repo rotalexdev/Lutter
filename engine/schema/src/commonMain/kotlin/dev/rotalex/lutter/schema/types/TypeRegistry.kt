@@ -12,7 +12,7 @@ import dev.rotalex.lutter.schema.registry.RegistryBuilder
 /**
  * A data-defined type: the schema side of the `enums`/`dataModels` maps on `UiDocument`.
  *
- * One value space (§5.5:366): an enum and an object never share a `TypeId`, because a
+ * One value space: an enum and an object never share a `TypeId`, because a
  * single registry holds both and a duplicate key fails there rather than here.
  */
 public sealed interface TypeSpec {
@@ -20,7 +20,7 @@ public sealed interface TypeSpec {
 }
 
 /**
- * A plugin-declared enum: its entries plus each entry's Kotlin symbol (§16.6:1301).
+ * A plugin-declared enum: its entries plus each entry's Kotlin symbol.
  *
  * The document's `EnumTypeDecl` carries bare names; the symbol lives here because only
  * the schema knows how an entry emits.
@@ -50,7 +50,7 @@ public class ObjectTypeSpec(
 ) : TypeSpec
 
 /**
- * A named icon set: icon names to their Kotlin symbols (§20:1560).
+ * A named icon set: icon names to their Kotlin symbols.
  *
  * Keyed by a bare name, not an id: no id type declares icon sets, and set names are
  * plugin vocabulary rather than document vocabulary.
@@ -67,7 +67,7 @@ public class IconSet(
  * The data-defined types: enums and objects in one namespace, icon sets in another.
  *
  * Built once through [TypeRegistryBuilder]. The single types map is the one-value-space
- * enforcement Phase 1 left open: a `TypeId` in both maps is one duplicate key, not two.
+ * enforcement left open: a `TypeId` in both maps is one duplicate key, not two.
  */
 public class TypeRegistry(
     public val types: Registry<TypeId, TypeSpec>,

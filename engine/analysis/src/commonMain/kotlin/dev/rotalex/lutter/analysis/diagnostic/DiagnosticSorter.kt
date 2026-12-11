@@ -3,9 +3,9 @@ package dev.rotalex.lutter.analysis.diagnostic
 import dev.rotalex.lutter.model.diagnostic.Diagnostic
 
 /**
- * PLAN §17.2's order: severity first, then page, node, code, property. Total and stable.
+ * order: severity first, then page, node, code, property. Total and stable.
  *
- * `event` follows §17.2's own field order rather than the tuple above, which does not name it:
+ * `event` follows own field order rather than the tuple above, which does not name it:
  * two handlers on one node raise two findings with the same code, and the event is what tells
  * them apart.
  */

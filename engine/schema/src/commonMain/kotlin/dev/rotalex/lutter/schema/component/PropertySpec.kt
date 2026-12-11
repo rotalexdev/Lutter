@@ -9,7 +9,7 @@ import dev.rotalex.lutter.model.value.Value
 /**
  * One typed property of a component. `T` is phantom: renderer access types itself through it.
  *
- * A plain class, as PLAN §7.1 spells it. Bounds live in [PropertyRule], not here: §9.2 puts
+ * A plain class, as spells it. Bounds live in [PropertyRule], not here: puts
  * length and range limits on the spec, and a type says what a value is rather than how much
  * of it one field accepts.
  */
@@ -33,7 +33,7 @@ public class PropertySpec<T>(
 )
 
 /**
- * Which editor affordance a property gets. One variant today; the column it answers (§9.2)
+ * Which editor affordance a property gets. One variant today; the column it answers
  * grows with the editor, not with the engine.
  */
 public sealed interface EditorHints {
@@ -41,12 +41,12 @@ public sealed interface EditorHints {
 }
 
 /**
- * Declarative cross-property checks (§17.4): exclusivity, presence, numeric bounds, slot needs.
+ * Declarative cross-property checks: exclusivity, presence, numeric bounds, slot needs.
  *
  * Sets, not varargs: the keys are value classes, which Kotlin forbids as vararg elements.
  */
 public sealed interface PropertyRule {
-    /** At most one of [keys] may be present (§7.2's spacing-vs-arrangement case). */
+    /** At most one of [keys] may be present. */
     public data class MutuallyExclusive(public val keys: Set<PropertyKey>) : PropertyRule
 
     /** At least one of [keys] must be present. */

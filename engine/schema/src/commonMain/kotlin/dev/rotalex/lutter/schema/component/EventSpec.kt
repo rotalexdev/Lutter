@@ -6,7 +6,7 @@ import dev.rotalex.lutter.model.type.TypeRef
 /**
  * One event a component raises, with the typed arguments its handler receives.
  *
- * Events are not `TypeRef`s (§9.1): a handler body is an action sequence, not a value.
+ * Events are not `TypeRef`s: a handler body is an action sequence, not a value.
  */
 public class EventSpec(
     public val key: EventKey,

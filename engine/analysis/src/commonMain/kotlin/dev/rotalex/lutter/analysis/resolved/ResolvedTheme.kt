@@ -6,7 +6,7 @@ import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.value.Value
 
 /**
- * The selected theme, if the document selects one (§14.2: explicit, or the only entry).
+ * The selected theme, if the document selects one.
  *
  * Null theme means nothing to resolve a custom name against; `md.*` still resolves.
  */
@@ -70,10 +70,10 @@ internal fun resolveToken(token: Value.Token, theme: ThemeDecl?): ResolvedToken 
 }
 
 /**
- * Whether [name] is in Material's namespace, which §14.2 resolves through `MaterialTheme.*`
+ * Whether [name] is in Material's namespace, which resolves through `MaterialTheme.*`
  * whether or not the document declares a theme.
  *
- * An MVP rule that Phase 8 reverses: MVP is the Material 3 base, so a document selecting no theme
+ * An MVP rule that reverses: MVP is the Material 3 base, so a document selecting no theme
  * resolves `md.*` to Material's defaults. Real themes make an absent theme an error instead.
  */
 internal fun isMaterialToken(name: String): Boolean = name.startsWith(MATERIAL_PREFIX)
@@ -96,7 +96,7 @@ internal fun isMaterialToken(name: String): Boolean = name.startsWith(MATERIAL_P
  *
  * @param name the token as the document wrote it, prefix and kind segment included.
  * @param kindSegment the segment a given `TokenKind` addresses, for a caller that has one and
- *   wants the name checked against it. Null skips that check.
+ * wants the name checked against it. Null skips that check.
  * @return the bare role, or null when [name] is not `md.<kind>.<role>`.
  */
 public fun materialRoleOf(name: String, kindSegment: String? = null): String? {
@@ -108,5 +108,5 @@ public fun materialRoleOf(name: String, kindSegment: String? = null): String? {
     return body.substring(separator + 1)
 }
 
-/** The `md.` prefix §14.2's runtime and codegen rows name Material's tokens by, and nothing else. */
+/** The `md.` prefix runtime and codegen rows name Material's tokens by, and nothing else. */
 private const val MATERIAL_PREFIX: String = "md."

@@ -102,11 +102,9 @@ class ReferencePassTest {
         val material = analyzer.analyze(styledBy("md.typography.bodyLarge"))
         val brand = analyzer.analyze(styledBy("brand.accent"))
 
-        // Accepted, so a source exists — and `md.*` with no theme is Material's own defaults.
         assertTrue(material.diagnostics.isEmpty(), "got ${material.diagnostics}")
         assertEquals(TokenSource.Material, assertNotNull(styleSourceOf(material)))
 
-        // Rejected, so no source exists at all: `resolveToken` is never asked and cannot disagree.
         assertNull(styleSourceOf(brand))
     }
 
@@ -198,7 +196,7 @@ class ReferencePassTest {
 
     @Test
     fun `the only theme is selected without naming it`() {
-        // A custom name, so silence proves the theme was selected rather than `md.*` answering.
+
         val document = styledBy("brand.accent").copy(
             themes = mapOf(
                 themeId to ThemeDecl(

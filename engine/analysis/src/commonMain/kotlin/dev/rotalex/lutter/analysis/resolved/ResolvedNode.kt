@@ -34,9 +34,9 @@ public data class ResolvedNode(
     public val scopes: Set<ScopeId>,
 
     /**
-     * The handlers as the document wrote them, carried through untouched: the one place a
-     * handler survives resolution, and the contract the interpreter's executor and the emitted
-     * call are both held to.
-     */
+ * The handlers as the document wrote them, carried through untouched: the one place a
+ * handler survives resolution, and the contract the interpreter's executor and the emitted
+ * call are both held to.
+ */
     public val events: Map<EventKey, ActionSequence> = emptyMap(),
 )

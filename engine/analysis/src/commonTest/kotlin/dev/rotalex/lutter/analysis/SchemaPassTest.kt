@@ -328,8 +328,7 @@ class SchemaPassTest {
     fun `a required modifier argument the document omits reports arg invalid`() {
         val codes = codesOf {
             node(ColumnType) {
-                // `layout.size` needs both axes; one is the case the applier and codegen cannot
-                // survive, so the pass has to name it rather than let it reach Compose.
+
                 modifier(SizeType, mapOf(PropertyKey("width") to constOf(Value.Dp(10f))))
                 val title = node(TextType) { prop("text", Value.Str("Hi")) }
                 slot("children", listOf(title))
@@ -444,8 +443,7 @@ class SchemaPassTest {
 
     @Test
     fun `an icon in the registered set is accepted and a stranger is refused`() {
-        // §10:796: the (set, name) pair resolves through the schema's icon registry — the
-        // case-shaped lookup no text pattern can spell, so the registry is the whole check.
+
         val setProp = schemaProp<String>("set", TypeRef.Str, required = true)
         val nameProp = schemaProp<String>("name", TypeRef.Str, required = true)
         val iconType = ComponentType("test.Icon")
@@ -496,8 +494,7 @@ class SchemaPassTest {
 
     @Test
     fun `an icon name reference resolves through its alias text`() {
-        // The alias carries both parts of the pair, so the registry answer is the same one
-        // the constant pair gets; a missing or malformed alias is the same refusal.
+
         val setProp = schemaProp<String>("set", TypeRef.Str, required = true)
         val nameProp = schemaProp<String>("name", TypeRef.Str, required = true, resourceKind = ResourceKind.Icon)
         val iconType = ComponentType("test.Icon")
@@ -571,8 +568,7 @@ class SchemaPassTest {
 
     @Test
     fun `breakpoint rows are checked against nodes slots and properties`() {
-        // Rows reference nodes and declared slots/props; each broken reference is its own
-        // diagnostic, and a valid set is carried onto the resolved document.
+
         var rootId: NodeId? = null
         val document = homeDocument {
             val root = node(ColumnType) {
@@ -667,8 +663,7 @@ class SchemaPassTest {
 
     @Test
     fun `accessibility role and label are checked against the spec`() {
-        // The rule reads the expected role off the spec's own default, so a local schema with
-        // the same keys exercises it without the builtins pack.
+
         val actionType = ComponentType("test.Action")
         val glyphType = ComponentType("test.Glyph")
         val a11ySchema =
@@ -823,8 +818,7 @@ class SchemaPassTest {
 
     @Test
     fun `an async-bound state read in a modifier argument is refused`() {
-        // The applier evaluates synchronously with no scope to suspend in, so the read that
-        // is legal on a property would be a settled-value lie there (D47).
+
         val resultId = StateId("s_result")
         fun codesOf(readInModifier: Boolean): List<String> {
             val document = buildDocument("demo") {
@@ -894,8 +888,7 @@ class SchemaPassTest {
 
     @Test
     fun `a resource reference whose kind disagrees with its property is refused`() {
-        // §10:795's resource row: a resource-typed property takes a resource reference only
-        // when the reference's kind is the one the spec declared; a matching one just passes.
+
         val titleProp = schemaProp<String>("title", TypeRef.Str, required = true, resourceKind = ResourceKind.String)
         val bannerType = ComponentType("test.Banner")
         val bannerSchema =
@@ -939,11 +932,6 @@ class SchemaPassTest {
             "got ${bannerCodesOf(ResourceKind.Image)}",
         )
     }
-
-    // ---------------------------------------------------------------------------------
-    // theme.component_unknown / theme.default_unknown / theme.default_type_mismatch /
-    // theme.default_not_const / prop.default_shadowed — §14.2's defaults against the schema
-    // ---------------------------------------------------------------------------------
 
     /** A document whose single theme carries [themeBlock] and whose page carries [pageBlock]. */
     private fun themedDocument(

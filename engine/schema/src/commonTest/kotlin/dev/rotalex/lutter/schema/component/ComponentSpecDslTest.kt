@@ -17,7 +17,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * The S2 surface: the §7.4 authoring shape, its defaults, and the S1 joint it binds.
+ * The S2 surface: the authoring shape, its defaults, and the S1 joint it binds.
  *
  * Each promise carries its own failure: a test that cannot fail proves nothing, so the
  * omissions (no metadata, no codegen), the repeats (two codegens) and the collisions

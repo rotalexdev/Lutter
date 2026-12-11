@@ -12,7 +12,7 @@ import dev.rotalex.lutter.schema.component.ScopeId
 /**
  * A layout modifier's static contract: identity, params, scope gate and emission.
  *
- * PLAN §7.3 field for field. A plain class, as the plan spells it: specs are filed by key
+ * field for field. A plain class, as the plan spells it: specs are filed by key
  * and never compared structurally, so data-class equality would promise what nothing uses.
  */
 public class ModifierSpec(
@@ -37,26 +37,26 @@ public data class ModifierMetadata(
 /**
  * How a modifier becomes Kotlin: the chained function plus per-shape cases.
  *
- * Cases reuse [EmitCase] (§7.2's shape): `padding` picks `padding({all})` or
+ * Cases reuse [EmitCase]: `padding` picks `padding({all})` or
  * `padding(horizontal = {horizontal}, vertical = {vertical})` by which params are present.
- * No cases means one unconditional call (`fillMaxSize()`).
+ * No cases means one unconditional call (`fillMaxSize`).
  */
 public data class ModifierEmit(
     public val function: KotlinSymbol,
     public val cases: List<EmitCase> = emptyList(),
     /**
-     * True when [function] names a member of the enclosing scope's receiver — `RowScope.weight`,
-     * `BoxScope.align` — rather than a top-level extension, so it has no importable FQN and the
-     * chained call resolves through the receiver the parent's content lambda opens (PLAN §7.3).
-     */
+ * True when [function] names a member of the enclosing scope's receiver — `RowScope.weight`,
+ * `BoxScope.align` — rather than a top-level extension, so it has no importable FQN and the
+ * chained call resolves through the receiver the parent's content lambda opens.
+ */
     public val scopeMember: Boolean = false,
     /**
-     * Entry symbols per enclosing scope, for an enum argument the scope narrows: a row takes a
-     * `Vertical`, a column a `Horizontal`, a box the pair, so one entry is three symbols.
-     *
-     * The nearest open scope picks the table; an entry it does not declare reads through the
-     * type's `EnumTypeSpec` instead, which is what a scope taking the whole entry needs.
-     */
+ * Entry symbols per enclosing scope, for an enum argument the scope narrows: a row takes a
+ * `Vertical`, a column a `Horizontal`, a box the pair, so one entry is three symbols.
+ *
+ * The nearest open scope picks the table; an entry it does not declare reads through the
+ * type's `EnumTypeSpec` instead, which is what a scope taking the whole entry needs.
+ */
     public val scopeEntries: Map<ScopeId, Map<String, KotlinSymbol>> = emptyMap(),
 )
 
