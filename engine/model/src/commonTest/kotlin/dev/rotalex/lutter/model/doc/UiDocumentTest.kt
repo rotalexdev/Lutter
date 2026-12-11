@@ -27,11 +27,11 @@ import kotlinx.serialization.json.jsonPrimitive
  * The `UiDocument` contract: the root record, with the two fields the amendment added to it.
  *
  * **A document with nothing optional declared is five fields of JSON.** Nine of the fourteen
- * have defaults and §6.2's canonical writer encodes no defaults, so the smallest document a
+ * have defaults and canonical writer encodes no defaults, so the smallest document a
  * person writes is `meta`, `app`, `pages`, `components` and `nodes` and nothing else. That
  * deserves an assertion in its own right: a field that acquired a value silently — a written
  * out `NodeTable.EMPTY`, a written out empty enum map — would turn every document in every
- * repository into a diff, and §18.2 freezes defaults precisely so it cannot.
+ * repository into a diff, and freezes defaults precisely so it cannot.
  *
  * The two additive fields are asserted separately because they are the amendment's: `enums` is
  * the second half of one value space with `dataModels`, and `theme` answers which of `themes`
@@ -91,14 +91,9 @@ class UiDocumentTest {
         val nodes = Json.parseToJsonElement(Json.encodeToString<UiDocument>(document))
             .jsonObject.getValue("nodes").jsonObject
 
-        // §18.2's "nodes sorted by NodeId" is the whole reason `NodeTable.ids()` is a contract
-        // rather than `map.keys`, and an unrelated edit has to leave every other node's line
-        // alone for Git to merge it.
         assertEquals(listOf("n_label", "n_root"), nodes.keys.toList())
         assertEquals("n_root", nodes.getValue("n_root").jsonObject.getValue("id").jsonPrimitive.content)
 
-        // And the table is a first-class field with no default: a document cannot be built
-        // without one, which is the reason `NodeTable.EMPTY` exists.
         assertFailsWith<SerializationException> {
             Json.decodeFromString<UiDocument>(
                 """{"meta":{"name":"D"},"app":{"packageName":"c","startPage":"p"},""" +
@@ -109,11 +104,7 @@ class UiDocumentTest {
 
     @Test
     fun `enums and dataModels are two halves of one value space`() {
-        // §5.5:366 — `DataModelId` and `TypeId` are the same value class over the same id
-        // syntax, and §9.1 references an enum type and an object type through the same `TypeId`.
-        // So a key present in both maps is the duplicate the structural pass reports, and the
-        // model adds no alias field and does not retype `dataModels` to fix a distinction
-        // nothing can observe.
+
         val full = document.copy(
             dataModels = mapOf(
                 DataModelId("User") to DataModelDecl(
@@ -155,9 +146,6 @@ class UiDocumentTest {
             themes = mapOf(ThemeId("t_base") to base, ThemeId("t_dark") to dark),
         )
 
-        // Nothing selected is the shape §30.2's excerpt implies, and §14.2 resolves it to "the
-        // only theme" when there is exactly one. An omitted field and an explicit `null` are
-        // the same document, which is what makes the field additive.
         assertNull(document.theme)
         assertEquals(document, Json.decodeFromString<UiDocument>(Json.encodeToString(document)))
         assertNull(
@@ -174,9 +162,6 @@ class UiDocumentTest {
         assertEquals(selected, Json.decodeFromString<UiDocument>(text))
         assertEquals(ThemeId("t_dark"), Json.decodeFromString<UiDocument>(text).theme)
 
-        // An id absent from `themes` decodes. §14.2's second row resolves it to nothing and
-        // every `Value.Token` becomes `token.unknown` — a diagnostic, not a document that will
-        // not open — and dangling references are §17's to report.
         val dangling = both.copy(theme = ThemeId("t_absent"))
         assertEquals(dangling, Json.decodeFromString<UiDocument>(Json.encodeToString(dangling)))
     }
@@ -215,10 +200,6 @@ class UiDocumentTest {
             Json.encodeToString<ResourceDecl>(full.resources.getValue(ResourceId("r_submit"))),
         )
 
-        // `HostFunctionDecl.returns` has no default, so under this file's `Json` — which sets
-        // `explicitNulls = true` and is not the engine's configuration — a function that returns
-        // nothing writes an explicit `null` and an absent key is refused. The engine's canonical
-        // `Json` omits the key and reads it back instead, and that is `ExplicitNullsTest`.
         assertFailsWith<SerializationException> {
             Json.decodeFromString<HostFunctionDecl>("""{"name":"host.toast","params":[]}""")
         }

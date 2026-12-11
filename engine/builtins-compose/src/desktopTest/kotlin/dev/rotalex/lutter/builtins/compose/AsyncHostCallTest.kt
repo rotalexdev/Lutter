@@ -282,8 +282,7 @@ class AsyncHostCallTest {
         onNodeWithText("Away").performClick()
         scheduler.runCurrent()
         waitForIdle()
-        // Disposal cancels the old page's scope during that recomposition; the cancellation
-        // itself is delivered on the test scheduler, so drain it after the page has gone.
+
         scheduler.advanceUntilIdle()
         waitForIdle()
 

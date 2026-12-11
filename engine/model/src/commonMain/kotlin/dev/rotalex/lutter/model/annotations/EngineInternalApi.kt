@@ -21,7 +21,7 @@ package dev.rotalex.lutter.model.annotations
  * Usage:
  * ```
  * @EngineInternalApi
- * public interface DocumentStorage { ... }
+ * public interface DocumentStorage {... }
  * ```
  */
 @RequiresOptIn(

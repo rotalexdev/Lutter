@@ -9,7 +9,7 @@ import dev.rotalex.lutter.runtime.RenderScope
 import dev.rotalex.lutter.runtime.ScopeHandle
 
 /**
- * PLAN §7.3's box renderer: nothing but the modifier chain and the children.
+ * box renderer: nothing but the modifier chain and the children.
  *
  * The box scope is opened for them because it is what `layout.align` resolves its two-axis
  * form against; a child carrying no alignment reads Compose's own `TopStart` default.

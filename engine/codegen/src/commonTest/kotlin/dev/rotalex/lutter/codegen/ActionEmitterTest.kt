@@ -282,8 +282,6 @@ class ActionEmitterTest {
     fun `a suspending host call runs inside a launched block`() {
         val sequence = sequenceOf(hostStep(Value.Str("42")))
 
-        // The whole file, because the wrapper is a member reached through a receiver and its
-        // import only exists if the printer was told which symbol the text needs.
         assertEquals(
             """
             package com.example.app.screens
@@ -303,8 +301,7 @@ class ActionEmitterTest {
 
     @Test
     fun `a sequence mixing a suspending step wraps every step in one block`() {
-        // Wrapping only the call would let the step before it run again while the call is in
-        // flight, which is the ordering the interpreter's sequential runner guarantees.
+
         val sequence = ActionSequence(
             listOf(ActionStep(action = ActionId("nav.back")), hostStep(Value.Str("42"))),
         )
@@ -362,8 +359,7 @@ class ActionEmitterTest {
 
     @Test
     fun `a conditional without an alternative emits an empty one`() {
-        // The runtime answers a false condition and no alternative with nothing done, which is
-        // what an `if` whose alternative holds nothing already means.
+
         val step = ActionStep(
             action = ActionId("flow.if"),
             args = mapOf(conditionKey to PropertyValue.Computed(readsMoreThanZero())),
@@ -580,8 +576,6 @@ class ActionEmitterTest {
     private val held: ResolvedState =
         ResolvedState(StateDecl(count, "count", TypeRef.Int32, Value.Int32(0)), null)
 
-    // The six MVP actions, declared the way their specs declare them: the same ids, the same keys
-    // and the same argument shapes, because the module those specs live in is not one this can see.
     private val navigate: ActionSpec = ActionSpec(
         id = ActionId("nav.navigate"),
         metadata = ActionMetadata("Navigate"),
@@ -696,8 +690,7 @@ class ActionEmitterTest {
         metadata = ActionMetadata("Log"),
         params = emptyList(),
         emit = ActionEmit.Template(
-            // The placeholder is replaced by the *rendered* literal, so it sits outside the
-            // quotes: PLAN.md:606 spells the shape as `Arrangement.spacedBy({spacing})`.
+
             "Analytics.track({event})",
             listOf(KotlinSymbol("com.example.analytics", "Analytics")),
         ),

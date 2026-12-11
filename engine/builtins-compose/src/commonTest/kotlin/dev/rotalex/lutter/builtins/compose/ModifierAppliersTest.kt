@@ -114,8 +114,7 @@ class ModifierAppliersTest {
 
     @Test
     fun `an alignment entry projects onto the axis its own name states`() {
-        // A row moves its children vertically, a column horizontally, so `TopLeft` is Top in
-        // a row and Left in a column. Reading one form for the other is the bug this pins.
+
         assertEquals(Alignment.Top, AlignmentMaps.vertical("TopLeft"))
         assertEquals(Alignment.Bottom, AlignmentMaps.vertical("BottomRight"))
         assertEquals(AbsoluteAlignment.Left, AlignmentMaps.horizontal("TopLeft"))

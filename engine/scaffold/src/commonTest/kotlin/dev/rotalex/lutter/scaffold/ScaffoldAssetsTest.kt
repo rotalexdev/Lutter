@@ -14,7 +14,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * The scaffold half of Phase 20 images: supplied payloads land in `composeResources/drawable`,
+ * The scaffold half of images: supplied payloads land in `composeResources/drawable`,
  * per variant, and a variant with no payload is refused instead of silently skipped.
  */
 class ScaffoldAssetsTest {

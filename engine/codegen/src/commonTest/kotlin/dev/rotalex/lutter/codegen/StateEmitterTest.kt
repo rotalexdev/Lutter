@@ -45,7 +45,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * PLAN §12.1's four kinds, asserted as the files a document turns into.
+ * four kinds, asserted as the files a document turns into.
  *
  * Each golden is the whole file rather than a fragment, because the two things this unit can get
  * wrong are both invisible to a substring: an import the class needs and does not have, and a
@@ -121,16 +121,13 @@ class StateEmitterTest {
     fun `a derived declaration is a getter over its sibling, not over the screen's parameter`() {
         val screen = screenOf(pageDocument(heldPageState()))
 
-        // The whole point of the class: `state.count` compiles here and reads nothing, because
-        // the parameter is not in scope inside the class body.
         assertTrue(screen.contains("get() = count + 1"), screen)
         assertTrue(!screen.contains("state.count"), screen)
     }
 
     @Test
     fun `a page that declares nothing emits the screen it emitted before state existed`() {
-        // The other five conformance fixtures depend on this: adding a state class and a
-        // parameter to a document that asked for neither would change every golden for nothing.
+
         val screen = screenOf(pageDocument(emptyList()))
 
         assertEquals(
@@ -279,8 +276,6 @@ class StateEmitterTest {
         val options: CodegenOptions = CodegenOptions("com.example.app")
         val emitter: StateEmitter = StateEmitter(document, options, schema().functions)
 
-        // §12.1's page and app rows, and the component row's bare local. The identifier is the
-        // document's `name`, not the id: §6.2 makes a rename change one and not the other.
         assertEquals(KtExpr.Member(KtExpr.Name("state"), "count"), emitter.readInScreen(count))
         val localAppState: KotlinSymbol = KotlinSymbol("com.example.app.state", "LocalAppState")
         assertEquals(
@@ -298,8 +293,7 @@ class StateEmitterTest {
 
         assertTrue(result.diagnostics.isEmpty(), "got ${result.diagnostics}")
         val screen: String = content(result, "screens/HomeScreen.kt")
-        // §12.1's persistent row: the value lives in the store, and the store wins over `initial`
-        // only when it has something to say.
+
         assertTrue(screen.contains("store?.read(\"p_home/s_count\")?.toIntOrNull() ?: 0"), screen)
         assertTrue(screen.contains("\"p_home/s_count\","), screen)
         assertTrue(screen.contains("value.toString(),"), screen)
@@ -326,17 +320,13 @@ class StateEmitterTest {
     fun `a viewmodel page row keeps the state a state and adds a viewmodel over it`() {
         val screen: String = screenOf(pageDocument(heldPageState()), ViewModelState)
 
-        // §12.1's page row, unchanged: the declarations are members of the state class, and the
-        // class is still called a state. What the strategy adds is the layer that owns it.
         assertTrue(screen.contains("public class HomeScreenState {"), screen)
         assertTrue(screen.contains("public var count: Int by mutableStateOf(0)"), screen)
         assertTrue(!screen.contains("HomeScreenState : ViewModel"), screen)
-        // The ViewModel is a ViewModel, down to its name, and it holds the state rather than
-        // becoming it: a configuration change keeps the instance, and the state goes with it.
+
         assertTrue(screen.contains("public class HomeViewModel : ViewModel() {"), screen)
         assertTrue(screen.contains("public val state: HomeScreenState = HomeScreenState()"), screen)
-        // The screen talks to the ViewModel, which is the layer that survives; the composition
-        // no longer remembers the state and the file no longer carries a factory for it.
+
         assertTrue(screen.contains("viewModel: HomeViewModel = viewModel()"), screen)
         assertTrue(!screen.contains("rememberHomeScreenState"), screen)
         assertTrue(screen.contains("import androidx.lifecycle.ViewModel"), screen)
@@ -349,13 +339,11 @@ class StateEmitterTest {
         val options: CodegenOptions = CodegenOptions("com.example.app", state = ViewModelState)
         val emitter: StateEmitter = StateEmitter(document, options, schema().functions)
 
-        // `viewModel.state.count`, not `state.count`: one extra hop that says which layer the
-        // value belongs to, and the same hop `ActionEmitter` writes for an assignment.
         assertEquals(
             KtExpr.Member(KtExpr.Member(KtExpr.Name("viewModel"), "state"), "count"),
             emitter.readInScreen(count),
         )
-        // The app row is the composition local under this strategy too, so its read is unchanged.
+
         val localAppState: KotlinSymbol = KotlinSymbol("com.example.app.state", "LocalAppState")
         assertEquals(
             KtExpr.Member(KtExpr.Member(KtExpr.Ref(KtSymbolRef(localAppState)), "current"), "theme"),
@@ -369,11 +357,9 @@ class StateEmitterTest {
         val files: CodegenResult = generate(document, ViewModelState)
         val app: String = content(files, "state/AppState.kt")
 
-        // The app row's lifetime is the process, which a ViewModelStore does not outlive; only a
-        // page has a lifecycle owner worth asking for, so the local keeps its remembered holder.
         assertTrue(app.contains("public class AppState {"), app)
         assertTrue(!app.contains("ViewModel"), app)
-        // The holder is remembered where `AppRoot` provides it, which is `App.kt`, not this file.
+
         val root: String = content(files, "App.kt")
         assertTrue(root.contains("remember {"), root)
     }
@@ -383,16 +369,12 @@ class StateEmitterTest {
         val saveable = StateDecl(count, "count", TypeRef.Int32, Value.Int32(0), null, Persistence.Saveable)
         val result = generate(pageDocument(listOf(held(saveable))), ViewModelState)
 
-        // A ViewModel is constructed by the platform, outside the composition that provides
-        // `LocalPersistentStore`, so the store has no way in and the declaration is refused
-        // rather than emitted as a property that silently lutterts.
         assertEquals(listOf("codegen.strategy_unsupported"), result.diagnostics.map { it.code.value })
     }
 
     @Test
     fun `a saveable declaration whose type has no store codec is refused by name`() {
-        // A codec is text on both sides of the store, so a type this engine cannot spell as one
-        // is a finding, not a silently unpersisted property.
+
         val saveable = StateDecl(
             count,
             "count",
@@ -426,7 +408,7 @@ class StateEmitterTest {
 
     @Test
     fun `a type with no Kotlin spelling is refused by name`() {
-        // §16.7: the type arrives from the user's document, so it is a finding and not a throw.
+
         val unspellable = StateDecl(count, "count", TypeRef.Enum(TypeId("testAlignment")), Value.Int32(0))
         val result = generate(pageDocument(listOf(held(unspellable))))
 
@@ -455,9 +437,6 @@ class StateEmitterTest {
         )
     }
 
-    // A held `Int` named `count`, a held `String` named `label`, and `count + 1` named
-    // `doubled`: `StateResolutionTest` already proves this trio resolves and type-checks, so the
-    // document here is the same fact expressed on the wire.
     @Test
     fun `an external declaration is collected by the ViewModel, not held by the state class`() {
         val document = pageDocument(listOf(heldExternal()))
@@ -465,8 +444,6 @@ class StateEmitterTest {
         assertTrue(files.diagnostics.isEmpty(), "got ${files.diagnostics}")
         val screen: String = content(files, "screens/HomeScreen.kt")
 
-        // The holder takes the stream, the state class does not: a value the host owns is not a
-        // property a plain class can answer.
         assertTrue("public class HomeViewModel(private val clock: Flow<String>) : ViewModel()" in screen, screen)
         assertTrue("public class HomeScreenState" !in screen, screen)
         assertTrue("private val nowState: MutableState<String>" in screen, screen)
@@ -474,7 +451,7 @@ class StateEmitterTest {
         assertTrue("get() = nowState.value" in screen, screen)
         assertTrue("clock.collect" in screen, screen)
         assertTrue("viewModelScope.launch" in screen, screen)
-        // The imports the four names above need, since a `Name` would have compiled nowhere.
+
         for (imported in listOf(
             "import kotlinx.coroutines.flow.Flow",
             "import kotlinx.coroutines.launch",
@@ -490,11 +467,9 @@ class StateEmitterTest {
         val screen: String = screenOf(pageDocument(listOf(heldExternal())), ViewModelState)
 
         // The decision: the parameter stays the screen's with a default, and the default is where
-        // the adapter is read — so `AppRoot` forwards `host` and supplies nothing else.
+
         assertTrue("host: AppHost" in screen, screen)
-        // A named argument expands, and a lambda with a body is one statement per line: the two
-        // facts pinned here are the initializer form and that it constructs the holder from the
-        // host, not the indentation the printer happens to choose.
+
         assertTrue("viewModel(" in screen, screen)
         assertTrue("initializer = {" in screen, screen)
         assertTrue("HomeViewModel(host.clock())" in screen, screen)

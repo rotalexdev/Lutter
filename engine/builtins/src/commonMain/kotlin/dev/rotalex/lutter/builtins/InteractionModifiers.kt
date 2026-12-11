@@ -10,7 +10,7 @@ import dev.rotalex.lutter.schema.modifier.ModifierSpec
 /**
  * `interaction.clickable`: the press affordance — ripple, semantics and hit region.
  *
- * The handler is an empty lambda because actions arrive with events (Phase 7); what a
+ * The handler is an empty lambda because actions arrive with events; what a
  * document can already ask for is the affordance, which is what makes a node tappable.
  *
  * The emission is a pattern rather than the bare function for one reason: Compose has two

@@ -18,27 +18,27 @@ package dev.rotalex.lutter.model.ids
 internal object IdSyntax {
 
     /**
-     * The longest an id may be, in characters.
-     *
-     * Sixty-four is short enough that an id can be a database column, a file name fragment
-     * and a Compose `key` without any of those limits becoming the reason a name is
-     * rejected.
-     */
+ * The longest an id may be, in characters.
+ *
+ * Sixty-four is short enough that an id can be a database column, a file name fragment
+ * and a Compose `key` without any of those limits becoming the reason a name is
+ * rejected.
+ */
     const val MAX_LENGTH: Int = 64
 
     /** A simple id: `[A-Za-z0-9_]{1,64}`. */
     private val SIMPLE = Regex("^[A-Za-z0-9_]{1,64}$")
 
     /**
-     * A namespaced id: two or more simple segments joined by dots.
-     *
-     * At least two segments, because one segment is a simple id wearing a dot, and the
-     * registry lookup a namespaced id exists for would find nothing.
-     *
-     * The per-segment bound is in the pattern; the *total* bound is checked separately in
-     * [isValidNamespaced]. A pattern alone cannot express both, and an id that satisfies
-     * every segment rule can still be arbitrarily long.
-     */
+ * A namespaced id: two or more simple segments joined by dots.
+ *
+ * At least two segments, because one segment is a simple id wearing a dot, and the
+ * registry lookup a namespaced id exists for would find nothing.
+ *
+ * The per-segment bound is in the pattern; the *total* bound is checked separately in
+ * [isValidNamespaced]. A pattern alone cannot express both, and an id that satisfies
+ * every segment rule can still be arbitrarily long.
+ */
     private val NAMESPACED = Regex("^[A-Za-z0-9_]{1,64}(\\.[A-Za-z0-9_]{1,64})+$")
 
     fun isValidSimple(value: String): Boolean = SIMPLE.matches(value)

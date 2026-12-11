@@ -12,9 +12,9 @@ import dev.rotalex.lutter.schema.function.ParamSig
 import dev.rotalex.lutter.schema.function.TypeSig
 
 /**
- * §10.2's five `list.*` functions, and the implementations that answer them.
+ * five `list.*` functions, and the implementations that answer them.
  *
- * Two lists rather than one list of pairs, and that is the whole design: §10.3's coverage test
+ * Two lists rather than one list of pairs, and that is the whole design: coverage test
  * is worth having only if a spec and its implementation are declared separately, so a new spec
  * with no implementation is a test failure rather than something construction quietly accepts.
  *
@@ -55,13 +55,13 @@ public object ListFunctions {
     )
 
     /**
-     * §10.6's worked example of totality: an index the list does not have answers `Null`, and
-     * the signature says so by returning a nullable element.
-     *
-     * The template is `getOrNull` rather than `[0]`, and that is the requirement landing rather
-     * than a preference: an index into a Kotlin `List` throws, so the emitted half would break
-     * on exactly the input the interpreter answers `Null` for.
-     */
+ * worked example of totality: an index the list does not have answers `Null`, and
+ * the signature says so by returning a nullable element.
+ *
+ * The template is `getOrNull` rather than `[0]`, and that is the requirement landing rather
+ * than a preference: an index into a Kotlin `List` throws, so the emitted half would break
+ * on exactly the input the interpreter answers `Null` for.
+ */
     public val get: FunctionSpec = FunctionSpec(
         id = FunctionId("list.get"),
         params = listOf(
@@ -72,10 +72,10 @@ public object ListFunctions {
         kotlin = FunctionEmit("{0}.getOrNull({1})"),
     )
 
-    /** Every spec in §10.2's order. Registration order is the family order, not the id order. */
+    /** Every spec in order. Registration order is the family order, not the id order. */
     public val all: List<FunctionSpec> = listOf(isEmpty, isNotEmpty, size, contains, get)
 
-    /** Each implementation under the id its spec is filed under; §10.3's pair, kept honest. */
+    /** Each implementation under the id its spec is filed under; pair, kept honest. */
     public val impls: List<Pair<FunctionId, FunctionImpl>> = listOf(
         isEmpty.id to FunctionImpl { args ->
             Value.Bool(declaredArgument<Value.ListOf>(args, 0, isEmpty.id).items.isEmpty())
@@ -90,8 +90,7 @@ public object ListFunctions {
             val list = declaredArgument<Value.ListOf>(args, 0, contains.id)
             Value.Bool(list.items.contains(declaredArgument<Value>(args, 1, contains.id)))
         },
-        // `getOrNull` for the same reason the template says it: a missing element is a value
-        // the document does not have, and §10.6 makes that `Null` rather than an exception.
+
         get.id to FunctionImpl { args ->
             val list = declaredArgument<Value.ListOf>(args, 0, get.id)
             val index = declaredArgument<Value.Int32>(args, 1, get.id)
@@ -100,5 +99,5 @@ public object ListFunctions {
     )
 }
 
-/** §10.3's element variable, named the way the plan's own `list.get` example names it. */
+/** element variable, named the way the plan's own `list.get` example names it. */
 private const val ELEMENT: String = "T"

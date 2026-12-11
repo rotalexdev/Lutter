@@ -192,8 +192,7 @@ class CodegenCoverageTest {
                     }
                 },
             )
-            // The uncovered case lives only in the test that expects the refusal: a schema
-            // cannot both pass coverage and contain it.
+
             if (ghost) {
                 component(
                     componentSpec(ComponentType("test.Ghost"), 1) {
@@ -212,11 +211,11 @@ class CodegenCoverageTest {
         listOf("flow.if", "host.call", "nav.back", "nav.navigate", "state.set", "ui.showSnackbar")
 
     /**
-     * A schema whose actions are named by id, and intrinsic unless the id is the plugin one.
-     *
-     * Coverage reads the emission kind off the spec and the emitter off the id, so an id is all a
-     * test has to give it; `analytics.log` stands for the shape that ships a pattern instead.
-     */
+ * A schema whose actions are named by id, and intrinsic unless the id is the plugin one.
+ *
+ * Coverage reads the emission kind off the spec and the emitter off the id, so an id is all a
+ * test has to give it; `analytics.log` stands for the shape that ships a pattern instead.
+ */
     private fun actionSchema(
         ids: List<String>,
     ): Schema<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, String> = Schema.build {

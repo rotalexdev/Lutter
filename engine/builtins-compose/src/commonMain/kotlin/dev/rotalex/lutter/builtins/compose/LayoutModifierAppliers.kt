@@ -110,14 +110,12 @@ internal object AlignApplier : ModifierApplier {
     override fun apply(modifier: Modifier, args: ResolvedArgs, scopes: ScopeBag): Modifier {
         val entry = args.reader()[AlignModifier.alignment] ?: return modifier
         val handle = scopes.handle
-        // A row's children move vertically and a column's horizontally, so the scope decides
-        // which projection of the entry is the right one rather than the entry deciding.
+
         return when (handle) {
             is ScopeHandle.Row -> with(handle.scope) { modifier.align(AlignmentMaps.vertical(entry)) }
             is ScopeHandle.Column -> with(handle.scope) { modifier.align(AlignmentMaps.horizontal(entry)) }
             is ScopeHandle.Box -> with(handle.scope) { modifier.align(AlignmentMaps.box(entry)) }
-            // The constrained box's scope extends the box's, so its children align the same
-            // two-axis way: the projection is the box's, the receiver the constrained one's.
+
             is ScopeHandle.BoxWithConstraints -> with(handle.scope) { modifier.align(AlignmentMaps.box(entry)) }
             null -> modifier
         }

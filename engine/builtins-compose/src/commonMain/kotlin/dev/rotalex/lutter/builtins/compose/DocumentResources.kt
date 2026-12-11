@@ -20,7 +20,7 @@ import org.jetbrains.compose.resources.decodeToImageBitmap
  *
  * ### Why this is in `commonMain`
  *
- * §20 puts `stringFor` on the host's [ResourceProvider] because a string's bytes can live
+ * puts `stringFor` on the host's [ResourceProvider] because a string's bytes can live
  * anywhere — an asset, a classpath file, a URL. But the MVP case is a `Text` source: the
  * string is *in the document*, and reading it needs no platform at all. Answering that case
  * once, here, is what makes "a document with a `String` resource renders its text on Android
@@ -69,10 +69,10 @@ public class DocumentResources(
 ) : ResourceProvider {
 
     /**
-     * The decoded `Image`/`Font` or raw `File` resource, when a [root] can supply its bytes.
-     * Every other kind is [LoadedResource.Missing]: a `Text` source is a string and is
-     * answered by [stringFor] instead.
-     */
+ * The decoded `Image`/`Font` or raw `File` resource, when a [root] can supply its bytes.
+ * Every other kind is [LoadedResource.Missing]: a `Text` source is a string and is
+ * answered by [stringFor] instead.
+ */
     override suspend fun load(id: ResourceId): LoadedResource = loadOrMissing(id)
 
     override suspend fun stringFor(id: ResourceId, locale: String): String? = stringOrNull(id, locale)
@@ -81,12 +81,12 @@ public class DocumentResources(
         pluralOrNull(id, locale, count)
 
     /**
-     * The lookup itself, without the suspension.
-     *
-     * [load] receives no locale, density or theme — its contract is one id — so variants
-     * are selected from the construction-time [environmentQualifiers] this provider was
-     * built with (D45). With none supplied, only unqualified variants answer.
-     */
+ * The lookup itself, without the suspension.
+ *
+ * [load] receives no locale, density or theme — its contract is one id — so variants
+ * are selected from the construction-time [environmentQualifiers] this provider was
+ * built with (D45). With none supplied, only unqualified variants answer.
+ */
     internal fun loadOrMissing(id: ResourceId): LoadedResource {
         val declaration: ResourceDecl = declarations[id] ?: return LoadedResource.Missing
         val bytes = sourceBytes(declaration, environmentQualifiers) ?: return LoadedResource.Missing
@@ -114,13 +114,13 @@ public class DocumentResources(
     }
 
     /**
-     * The lookup itself, without the suspension.
-     *
-     * [stringFor] is `suspend` because a real provider reads an asset or a URL; this class
-     * reads a map and, at most, one file through [root], so the whole rule is here and the
-     * override is the one line that wraps it. Separated so the rule is tested directly
-     * instead of through a coroutine that would only be ceremony around a pure function.
-     */
+ * The lookup itself, without the suspension.
+ *
+ * [stringFor] is `suspend` because a real provider reads an asset or a URL; this class
+ * reads a map and, at most, one file through [root], so the whole rule is here and the
+ * override is the one line that wraps it. Separated so the rule is tested directly
+ * instead of through a coroutine that would only be ceremony around a pure function.
+ */
     internal fun stringOrNull(id: ResourceId, locale: String): String? {
         val declaration: ResourceDecl = declarations[id] ?: return null
         if (declaration.kind != ResourceKind.String && declaration.kind != ResourceKind.Icon) return null
@@ -134,12 +134,12 @@ public class DocumentResources(
     }
 
     /**
-     * The counted lookup itself, without the suspension, shaped like [stringOrNull].
-     *
-     * The variant answers by the same locale ladder; the form then answers by count, with
-     * `other` as the floor when the selected category is undeclared — CLDR guarantees the
-     * category exists for the language, the document may simply not have written it.
-     */
+ * The counted lookup itself, without the suspension, shaped like [stringOrNull].
+ *
+ * The variant answers by the same locale ladder; the form then answers by count, with
+ * `other` as the floor when the selected category is undeclared — CLDR guarantees the
+ * category exists for the language, the document may simply not have written it.
+ */
     internal fun pluralOrNull(id: ResourceId, locale: String, count: Int): String? {
         val declaration: ResourceDecl = declarations[id] ?: return null
         if (declaration.kind != ResourceKind.Plural) return null
@@ -149,13 +149,13 @@ public class DocumentResources(
     }
 
     /**
-     * The winning variant for [locale] down the ladder: exact tag, language subtag, default.
-     *
-     * The construction-time qualifiers ride every rung, so density and theme still subset-
-     * match exactly (D45); only the locale qualifier ladders (D46). A rung with no answering
-     * variant falls through; analysis requires the locale-less default, so the last rung
-     * answers whenever the document is valid.
-     */
+ * The winning variant for [locale] down the ladder: exact tag, language subtag, default.
+ *
+ * The construction-time qualifiers ride every rung, so density and theme still subset-
+ * match exactly (D45); only the locale qualifier ladders (D46). A rung with no answering
+ * variant falls through; analysis requires the locale-less default, so the last rung
+ * answers whenever the document is valid.
+ */
     private fun selectByLocaleLadder(declaration: ResourceDecl, locale: String): ResourceVariant? {
         val language: String = languageOf(locale)
         val rungs: List<String?> = buildList {

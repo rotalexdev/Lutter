@@ -14,19 +14,19 @@ import dev.rotalex.lutter.model.value.Value
  * What a screen's expressions may read: the app's and the page's state, the page's params, and a
  * derived declaration evaluated on the spot.
  *
- * §15.3 puts the binding knowledge in the scope rather than in the evaluator, so this is where
+ * puts the binding knowledge in the scope rather than in the evaluator, so this is where
  * `RefTarget` stops being a variant and starts being a lookup. `MapEvalScope` is the
- * interpreter's own and answers from one plain store; this one knows the two stores §12.1 keeps
+ * interpreter's own and answers from one plain store; this one knows the two stores keeps
  * apart and the derived row beside them.
  *
  * ### Derived state is computed, never looked up
  *
- * §12.1 puts derived state at "evaluated on read (Compose tracks dependencies)", so every read
+ * puts derived state at "evaluated on read (Compose tracks dependencies)", so every read
  * runs the [Evaluator] again — which is what lets the state it names subscribe the composition
  * asking for the value.
  *
  * The page store is consulted before the app store because pass 5 resolves an owner's
- * declaration ahead of an app one carrying the same id. §6.2 makes that collision a document a
+ * declaration ahead of an app one carrying the same id. makes that collision a document a
  * NamingPass has already refused, so the order only has to agree with the checker, not choose.
  */
 internal class ScreenEvalScope(
@@ -45,8 +45,6 @@ internal class ScreenEvalScope(
         is RefTarget.Param -> params[target.name]
             ?: throw IllegalStateException("Unknown param '${target.name}': UiScreen seeds the page params")
 
-        // §17.1 puts both in pass 5's scope resolution and neither is bound in a property
-        // position; Phase 7's handler scope and an iterating slot's frame bind them there.
         is RefTarget.EventArg -> throw IllegalStateException(
             "Event arg '${target.name}' resolves only inside an action handler (Phase 7)",
         )
