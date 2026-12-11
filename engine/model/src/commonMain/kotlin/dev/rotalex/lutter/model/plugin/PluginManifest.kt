@@ -127,7 +127,7 @@ public data class PluginManifest(
 )
 
 /**
- * A reason a container is not loadable, as a code a host can report (ADR-018; §27.2).
+ * A reason a container is not loadable, as a code a host can report.
  *
  * An enum rather than a free-form string: the set is closed by the format, each entry has a
  * positive and a negative test, and a host that meets a new problem must add a code here rather

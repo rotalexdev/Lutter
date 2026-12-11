@@ -42,7 +42,7 @@ public class SequentialIdGenerator(private val prefix: String = "n_") : IdGenera
 /**
  * Ids of the form `n` followed by ten Crockford base-32 characters.
  *
- * Crockford base-32 rather than `Random.nextInt().toString(radix)`, for two reasons that
+ * Crockford base-32 rather than `Random.nextInt.toString(radix)`, for two reasons that
  * both matter to the engine. It excludes `I`, `L`, `O` and `U`, so an id read aloud or
  * copied off a screen cannot be mistranscribed into a *different but valid* id; and the
  * alphabet is fixed, so an id generated on one target is a valid id on every other one.
