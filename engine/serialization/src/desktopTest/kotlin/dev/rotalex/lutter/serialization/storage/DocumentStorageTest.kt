@@ -58,11 +58,11 @@ class DocumentStorageTest {
     }
 
     /**
-     * A write that cannot land its temporary leaves the previous document intact: the
-     * target is only ever replaced by the completed move, never written in place, so
-     * any failure before the move — here the `.tmp` sibling blocked by a directory —
-     * costs the new bytes, not the old ones.
-     */
+ * A write that cannot land its temporary leaves the previous document intact: the
+ * target is only ever replaced by the completed move, never written in place, so
+ * any failure before the move — here the `.tmp` sibling blocked by a directory —
+ * costs the new bytes, not the old ones.
+ */
     @Test
     fun `a write that cannot land its temporary leaves the previous bytes intact`() = runBlocking {
         val directory = Files.createTempDirectory("lutter-storage-test")
@@ -82,10 +82,10 @@ class DocumentStorageTest {
     }
 
     /**
-     * The other half of a kill mid-write: the `.tmp` sibling holding partial bytes is
-     * simply overwritten by the next successful write, and the move consumes it, so no
-     * partial copy is ever read as the document.
-     */
+ * The other half of a kill mid-write: the `.tmp` sibling holding partial bytes is
+ * simply overwritten by the next successful write, and the move consumes it, so no
+ * partial copy is ever read as the document.
+ */
     @Test
     fun `an interrupted write's leftover temporary is overwritten by the next write`() = runBlocking {
         val directory = Files.createTempDirectory("lutter-storage-test")
@@ -131,5 +131,3 @@ private class InMemoryDocumentStorage : DocumentStorage {
         entries[location] = bytes.copyOf()
     }
 }
-
-

@@ -25,7 +25,7 @@ class CanonicalJsonWriterTest {
                 "  \"mango\": [\n    3,\n    2\n  ],\n  \"zebra\": 1\n}\n",
             CanonicalJsonWriter.write(input),
         )
-        // `[3,2]` stays `[3,2]`: arrays keep model order, only object keys sort.
+
     }
 
     @Test
@@ -37,8 +37,7 @@ class CanonicalJsonWriterTest {
 
     @Test
     fun `whole numbers write without a decimal point`() {
-        // The spelling comes from the model's CanonicalNumbers through the Value serializer;
-        // the writer prints the scalar verbatim and formats nothing itself.
+
         assertEquals(
             "{\n  \"type\": \"dp\",\n  \"v\": 16\n}\n",
             CanonicalJsonWriter.encode(Value.serializer(), Value.Dp(16f)),
@@ -48,7 +47,6 @@ class CanonicalJsonWriterTest {
             CanonicalJsonWriter.encode(Value.serializer(), Value.Dp(16.5f)),
         )
 
-        // Non-finite has no canonical spelling, so encoding refuses instead of printing.
         assertFailsWith<IllegalArgumentException> {
             CanonicalJsonWriter.encode(Value.serializer(), Value.Dp(Float.NaN))
         }

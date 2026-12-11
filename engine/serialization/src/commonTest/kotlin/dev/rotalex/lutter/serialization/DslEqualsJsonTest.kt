@@ -37,7 +37,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
 /**
- * PLAN §36.1's first bullet, as a test: a document written by hand as wire text and a document
+ * first bullet, as a test: a document written by hand as wire text and a document
  * written by the builder DSL are the same document.
  *
  * ### Why three rows and not one
@@ -72,25 +72,25 @@ import kotlinx.serialization.json.JsonObject
  * declaration, because a fixture that grows a key without a record behind it is the way a
  * coverage claim goes stale without a red test. What each one buys:
  *
- *  * `appState` — a `StateDecl` with `persistence` set, so the sealed union reaches the wire as
- *    well as the list, and page state stays on the page so the two scopes are not confused.
- *  * `dataModels` — one type with two fields and a second with none, so a defaulted `fields` and
- *    a present one are both written; and the host function below returns a `TypeRef.Object` naming
- *    the first, so the namespace the two type maps share is exercised by something that resolves.
- *  * `enums` — an entry list, since `EnumTypeDecl.entries` is the only field an enum has.
- *  * `hostFunctions` — two, one carrying `suspend` and one not, and **one with a null return**,
- *    so the fixture holds the two states `returns` can be on the wire rather than the one that
- *    is easier to spell. `returns` has no default; the canonical configuration omits the key
- *    when the value is null, and kotlinx tolerates reading it back, which `ExplicitNullsTest`
- *    pins. The two configurations disagree about that key — the engine's omits a null and
- *    kotlinx's default `Json` writes one — which is why each needs rows of its own and the
- *    fixture alone proves neither.
- *  * `themes` — one theme filling all five token maps, with `base` left at its default so a
- *    defaulted field is omitted rather than written.
- *  * `theme` — the selection naming it, and the one of the seven that a parameter of `buildDocument`
- *    carries; the six above are calls for.
- *  * `resources` — one resource with a qualified and an unqualified variant, so both the set and
- *    the empty set are on the wire.
+ * * `appState` — a `StateDecl` with `persistence` set, so the sealed union reaches the wire as
+ * well as the list, and page state stays on the page so the two scopes are not confused.
+ * * `dataModels` — one type with two fields and a second with none, so a defaulted `fields` and
+ * a present one are both written; and the host function below returns a `TypeRef.Object` naming
+ * the first, so the namespace the two type maps share is exercised by something that resolves.
+ * * `enums` — an entry list, since `EnumTypeDecl.entries` is the only field an enum has.
+ * * `hostFunctions` — two, one carrying `suspend` and one not, and **one with a null return**,
+ * so the fixture holds the two states `returns` can be on the wire rather than the one that
+ * is easier to spell. `returns` has no default; the canonical configuration omits the key
+ * when the value is null, and kotlinx tolerates reading it back, which `ExplicitNullsTest`
+ * pins. The two configurations disagree about that key — the engine's omits a null and
+ * kotlinx's default `Json` writes one — which is why each needs rows of its own and the
+ * fixture alone proves neither.
+ * * `themes` — one theme filling all five token maps, with `base` left at its default so a
+ * defaulted field is omitted rather than written.
+ * * `theme` — the selection naming it, and the one of the seven that a parameter of `buildDocument`
+ * carries; the six above are calls for.
+ * * `resources` — one resource with a qualified and an unqualified variant, so both the set and
+ * the empty set are on the wire.
  *
  * ### Why the envelope is text and the siblings' are not
  *
@@ -104,20 +104,20 @@ import kotlinx.serialization.json.JsonObject
 class DslEqualsJsonTest {
 
     /**
-     * The claim: one document, written twice, compared in that direction.
-     *
-     * The wire is the expected value and the builder's document is the actual one, so a failure
-     * reads wire-first: the wire is the format's own contract, and a reader who has to decide
-     * which of the two spellings moved should not have to work that out from the output.
-     *
-     * The shape assertions come first and are not decoration. An envelope that decoded to an
-     * empty or a half-empty document would make the equality below true for a reason that has
-     * nothing to do with the DSL, so the fixture's shape is pinned before the comparison rather
-     * than after it: two pages, nine nodes, the component declaration, one node's prop key read
-     * back out of the decoded table, and one key per declaration on each of the seven
-     * document-level fields. The last group is what this row was unable to ask before the
-     * builder had a way to write any of them, so it is the part that carries the claim.
-     */
+ * The claim: one document, written twice, compared in that direction.
+ *
+ * The wire is the expected value and the builder's document is the actual one, so a failure
+ * reads wire-first: the wire is the format's own contract, and a reader who has to decide
+ * which of the two spellings moved should not have to work that out from the output.
+ *
+ * The shape assertions come first and are not decoration. An envelope that decoded to an
+ * empty or a half-empty document would make the equality below true for a reason that has
+ * nothing to do with the DSL, so the fixture's shape is pinned before the comparison rather
+ * than after it: two pages, nine nodes, the component declaration, one node's prop key read
+ * back out of the decoded table, and one key per declaration on each of the seven
+ * document-level fields. The last group is what this row was unable to ask before the
+ * builder had a way to write any of them, so it is the part that carries the claim.
+ */
     @Test
     fun `the hand-written envelope and the DSL build the same document`() {
         val handDecoded = decodeOrFail(
@@ -182,14 +182,14 @@ class DslEqualsJsonTest {
     }
 
     /**
-     * The claim: a document the builder wrote survives the codec the engine writes it through.
-     *
-     * Separate from the row above because that one compares two spellings of a document and this
-     * one compares a document with its own bytes, and a codec defect that only appears on the
-     * way in cannot fail a comparison between two documents at all. It is also the row that
-     * pins the envelope and the versions around the payload, which the equality above never
-     * touches because the equality never goes through them.
-     */
+ * The claim: a document the builder wrote survives the codec the engine writes it through.
+ *
+ * Separate from the row above because that one compares two spellings of a document and this
+ * one compares a document with its own bytes, and a codec defect that only appears on the
+ * way in cannot fail a comparison between two documents at all. It is also the row that
+ * pins the envelope and the versions around the payload, which the equality above never
+ * touches because the equality never goes through them.
+ */
     @Test
     fun `a document the DSL built survives the engine codec`() {
         val built = dslBuilt()
@@ -207,22 +207,22 @@ class DslEqualsJsonTest {
     }
 
     /**
-     * The claim: a document's bytes are a function of the document, and those bytes are the
-     * canonical text rather than merely equivalent text.
-     *
-     * The byte comparison is close to unfalsifiable on its own and the reason is worth stating
-     * instead of hiding behind the assertion: the writer is handed the same model object twice
-     * and nothing about that call varies. So the row is carried by the canonicality half, which
-     * pins the properties of the encoded text that a reader can see — object keys sorted at every
-     * depth, two spaces of indentation per level with no tab and no carriage return, no
-     * whitespace at the end of a line, and one newline after the closing brace.
-     *
-     * Sorting is checked at every depth rather than at the top of the document because the
-     * orders worth checking are the ones a record's own field order does not already produce:
-     * the node table's keys, a component declaration's fields, the two arms of a property union,
-     * the keys of the maps behind every prop. A check at the envelope header alone would pass
-     * over every one of them.
-     */
+ * The claim: a document's bytes are a function of the document, and those bytes are the
+ * canonical text rather than merely equivalent text.
+ *
+ * The byte comparison is close to unfalsifiable on its own and the reason is worth stating
+ * instead of hiding behind the assertion: the writer is handed the same model object twice
+ * and nothing about that call varies. So the row is carried by the canonicality half, which
+ * pins the properties of the encoded text that a reader can see — object keys sorted at every
+ * depth, two spaces of indentation per level with no tab and no carriage return, no
+ * whitespace at the end of a line, and one newline after the closing brace.
+ *
+ * Sorting is checked at every depth rather than at the top of the document because the
+ * orders worth checking are the ones a record's own field order does not already produce:
+ * the node table's keys, a component declaration's fields, the two arms of a property union,
+ * the keys of the maps behind every prop. A check at the envelope header alone would pass
+ * over every one of them.
+ */
     @Test
     fun `the encoding is canonical and the same document writes the same bytes`() {
         val built = dslBuilt()
@@ -251,12 +251,12 @@ class DslEqualsJsonTest {
     }
 
     /**
-     * Every object in [element] whose keys are not in ascending order, named by its path.
-     *
-     * Ascending rather than merely ordered, because the format's promise is a total one and a
-     * check that accepted either order would pass over a writer that emitted nothing in
-     * particular. A [JsonArray] is not an object and is not checked; only object keys sort.
-     */
+ * Every object in [element] whose keys are not in ascending order, named by its path.
+ *
+ * Ascending rather than merely ordered, because the format's promise is a total one and a
+ * check that accepted either order would pass over a writer that emitted nothing in
+ * particular. A [JsonArray] is not an object and is not checked; only object keys sort.
+ */
     private fun unsortedKeyPaths(element: JsonElement, path: String): List<String> = when (element) {
         is JsonObject -> buildList {
             val keys = element.keys.toList()
@@ -270,13 +270,13 @@ class DslEqualsJsonTest {
     }
 
     /**
-     * The document as text, for a failure message.
-     *
-     * A `NodeTable` renders as its own size, so an equality failure over two documents reports a
-     * difference inside the table as two byte-identical strings. Every field whose own `toString`
-     * says something is written, plus every node row in ascending id order with all of its own
-     * fields — which is every field except the table's.
-     */
+ * The document as text, for a failure message.
+ *
+ * A `NodeTable` renders as its own size, so an equality failure over two documents reports a
+ * difference inside the table as two byte-identical strings. Every field whose own `toString`
+ * says something is written, plus every node row in ascending id order with all of its own
+ * fields — which is every field except the table's.
+ */
     private fun renderDocument(document: UiDocument): String = buildString {
         append("meta          ").append(document.meta).append('\n')
         append("app           ").append(document.app.packageName)
@@ -298,12 +298,12 @@ class DslEqualsJsonTest {
     }
 
     /**
-     * [bytes] through the codec, with the offending text in the failure rather than a trace.
-     *
-     * A hand-written envelope and a hand-built document both go wrong by being nearly right, and
-     * the near miss is legible in the text and invisible in a serialization stack trace, so the
-     * trace is what gets thrown away.
-     */
+ * [bytes] through the codec, with the offending text in the failure rather than a trace.
+ *
+ * A hand-written envelope and a hand-built document both go wrong by being nearly right, and
+ * the near miss is legible in the text and invisible in a serialization stack trace, so the
+ * trace is what gets thrown away.
+ */
     private fun decodeOrFail(bytes: ByteArray, what: String): UiDocument = try {
         JsonDocumentCodec.decode(bytes).document
     } catch (failure: SerializationException) {
@@ -311,18 +311,18 @@ class DslEqualsJsonTest {
     }
 
     /**
-     * The same content, written with the builder.
-     *
-     * Node ids are given rather than minted, so the id in the envelope and the id in the call
-     * below are the same literal and a correspondence between the two can be read off the page
-     * without counting. The two are kept deliberately independent rather than shared through a
-     * constant: a single source for the ids would make the two sides agree by construction, and
-     * the row would stop being able to fail.
-     *
-     * The seven document-level declarations are the ones the string overloads write, because the
-     * typed overloads are what `:engine:model`'s `DslTest` compiles; between the two files every
-     * call this DSL offers is reached by a test.
-     */
+ * The same content, written with the builder.
+ *
+ * Node ids are given rather than minted, so the id in the envelope and the id in the call
+ * below are the same literal and a correspondence between the two can be read off the page
+ * without counting. The two are kept deliberately independent rather than shared through a
+ * constant: a single source for the ids would make the two sides agree by construction, and
+ * the row would stop being able to fail.
+ *
+ * The seven document-level declarations are the ones the string overloads write, because the
+ * typed overloads are what `:engine:model`'s `DslTest` compiles; between the two files every
+ * call this DSL offers is reached by a test.
+ */
     private fun dslBuilt(): UiDocument = buildDocument(
         name = "HandWritten",
         packageName = "com.example.dual",
@@ -481,29 +481,29 @@ private val SET_LABEL_ON_CLICK: ActionSequence = ActionSequence(
  *
  * ### The seven document-level fields, and what each one had to be read for
  *
- * The payload keys are in the order §18.2's writer would put them, which is ascending, so a
+ * The payload keys are in the order writer would put them, which is ascending, so a
  * reader can check this text against the bytes the third row writes without sorting anything.
  *
- *  * `appState` — [StateDecl] with `persistence`, whose arm is a sealed union and therefore a
- *    `{"type":"saveable"}` of its own rather than a bare string.
- *  * `dataModels` — `d_account` spells its two fields and their two `TypeRef` arms; `d_empty`
- *    omits `fields` because it is the record's default, which is the half of the rule that a
- *    fixture holding only populated records would not exercise.
- *  * `enums` — `entries`, the only field `EnumTypeDecl` has besides its identity.
- *  * `hostFunctions` — both states of `returns` at once. `fetchAccount` writes the key and
- *    `logEvent` does not, because a function that returns nothing has a null there and the
- *    canonical `Json` omits the key for a null. **The absent key is the wire form of a unit
- *    function, not a gap in the fixture to be filled in**, and it reads back as null because
- *    kotlinx tolerates an absent nullable under that flag. `ExplicitNullsTest` is what pins that
- *    tolerance; the second writes `suspend` because it differs from the record's.
- *  * `themes` — all five token maps, with `base` omitted for the same reason `d_empty` omits its
- *    `fields`, and a colour role carrying both halves of its `ColorSpec` so the eight-digit hex
- *    form is on the wire twice.
- *  * `theme` — the selection, and the only one of the seven that is a parameter of `buildDocument`.
- *  * `resources` — one qualified variant and one unqualified, so a set and the empty set are both
- *    written; a multi-element set is deliberately absent, because §18.2's ordering of a set's own
- *    elements is the canonical writer's to decide and asserting it here would pin a rule this
- *    module does not own.
+ * * `appState` — [StateDecl] with `persistence`, whose arm is a sealed union and therefore a
+ * `{"type":"saveable"}` of its own rather than a bare string.
+ * * `dataModels` — `d_account` spells its two fields and their two `TypeRef` arms; `d_empty`
+ * omits `fields` because it is the record's default, which is the half of the rule that a
+ * fixture holding only populated records would not exercise.
+ * * `enums` — `entries`, the only field `EnumTypeDecl` has besides its identity.
+ * * `hostFunctions` — both states of `returns` at once. `fetchAccount` writes the key and
+ * `logEvent` does not, because a function that returns nothing has a null there and the
+ * canonical `Json` omits the key for a null. **The absent key is the wire form of a unit
+ * function, not a gap in the fixture to be filled in**, and it reads back as null because
+ * kotlinx tolerates an absent nullable under that flag. `ExplicitNullsTest` is what pins that
+ * tolerance; the second writes `suspend` because it differs from the record's.
+ * * `themes` — all five token maps, with `base` omitted for the same reason `d_empty` omits its
+ * `fields`, and a colour role carrying both halves of its `ColorSpec` so the eight-digit hex
+ * form is on the wire twice.
+ * * `theme` — the selection, and the only one of the seven that is a parameter of `buildDocument`.
+ * * `resources` — one qualified variant and one unqualified, so a set and the empty set are both
+ * written; a multi-element set is deliberately absent, because ordering of a set's own
+ * elements is the canonical writer's to decide and asserting it here would pin a rule this
+ * module does not own.
  */
 private val HAND_WRITTEN_ENVELOPE: String = """
     {

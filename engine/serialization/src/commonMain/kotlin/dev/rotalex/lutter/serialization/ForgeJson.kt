@@ -3,7 +3,7 @@ package dev.rotalex.lutter.serialization
 import kotlinx.serialization.json.Json
 
 /**
- * The project's single JSON configuration (PLAN §18.2).
+ * The project's single JSON configuration.
  *
  * Every encode and decode goes through this instance, so the format has one source of truth.
  * Key order and text layout belong to [CanonicalJsonWriter], never to a second `Json {}`.
@@ -18,7 +18,7 @@ import kotlinx.serialization.json.Json
  * through kotlinx's default `Json` because this instance is not visible from there, so their
  * wire form is pinned and their reading under this configuration is not.
  */
-// Hierarchies pin their own discriminator (`type`); this is the default for ones that do not.
+
 internal val ForgeJson: Json = Json {
     encodeDefaults = false
     explicitNulls = false

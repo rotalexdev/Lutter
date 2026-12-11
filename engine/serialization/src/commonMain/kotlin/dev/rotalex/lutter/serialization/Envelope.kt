@@ -9,14 +9,14 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 
-/** Envelope `format` id (PLAN §18.1). The codec reuses it as its `formatId` in P2. */
+/** Envelope `format` id. The codec reuses it as its `formatId` in P2. */
 public const val FORMAT_ID: String = "forge.ui-document"
 
 /**
- * The envelope: format identity, two versions, and the payload (PLAN §18.1).
+ * The envelope: format identity, two versions, and the payload.
  *
  * `formatVersion` moves only with the envelope layout; `schemaVersion` versions the payload
- * and is owned here (§19.1). Both stay on the wire: defaults are never encoded (§18.2).
+ * and is owned here. Both stay on the wire: defaults are never encoded.
  */
 @Serializable
 public data class Envelope(
@@ -31,7 +31,7 @@ public data class Envelope(
 )
 
 /**
- * A document newer than this engine reads (PLAN §19.2).
+ * A document newer than this engine reads.
  *
  * [MigrationChain.migrate] returns it as a value so a caller can match instead of catching;
  * the envelope boundary throws it because a decode has no payload to hand back. Carries both
@@ -55,7 +55,7 @@ public fun encodeEnvelope(document: UiDocument): String =
  * [UiDocument] from envelope [text], migrated to the current schema when older.
  *
  * The header is checked before the payload decodes, so a version disagreement fails on the
- * versions and never on a payload shape. Unknown envelope fields are errors (§19.4). An
+ * versions and never on a payload shape. Unknown envelope fields are errors. An
  * older `schemaVersion` runs the registered [Migrations] chain; see [decodeEnvelopeResult]
  * when the version it came from matters.
  *
@@ -85,9 +85,6 @@ public fun decodeEnvelopeResult(text: String): DecodeResult {
     }
 }
 
-// The four header keys §18.1 declares; anything else is an unknown envelope field. Parsed
-// before [Migrations] runs so an envelope with an unknown key fails on the key, not on the
-// payload shape the key happens to sit next to.
 private fun envelopeObject(text: String): JsonObject {
     val root = ForgeJson.parseToJsonElement(text)
     if (root !is JsonObject) throw SerializationException("envelope must be a JSON object")
@@ -107,5 +104,4 @@ private fun envelopeObject(text: String): JsonObject {
 private fun decodePayload(payload: JsonObject): UiDocument =
     ForgeJson.decodeFromJsonElement(UiDocument.serializer(), payload)
 
-// The four header keys §18.1 declares; anything else is an unknown envelope field.
 private val ENVELOPE_KEYS: Set<String> = setOf("format", "formatVersion", "schemaVersion", "payload")

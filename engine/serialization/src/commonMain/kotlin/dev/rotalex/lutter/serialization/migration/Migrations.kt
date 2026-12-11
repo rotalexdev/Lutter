@@ -3,7 +3,7 @@ package dev.rotalex.lutter.serialization
 import kotlinx.serialization.json.JsonObject
 
 /**
- * The registered document chain (PLAN §19.2, §32 Phase 25).
+ * The registered document chain.
  *
  * ### One step, and why it changes nothing
  *
@@ -18,7 +18,7 @@ import kotlinx.serialization.json.JsonObject
  * The step is real machinery rather than a version bump hidden in the decoder: it goes
  * through [MigrationChain], it is contiguous, it is checked by `MigrationChainTest`, and the
  * next persisted-shape change that is *not* additive appends a step here instead of
- * rewriting the one already released. Released entries are immutable (§19.5).
+ * rewriting the one already released. Released entries are immutable.
  */
 public val Migrations: MigrationChain = MigrationChain(listOf(Schema1To2))
 

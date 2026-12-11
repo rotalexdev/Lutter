@@ -3,14 +3,14 @@ package dev.rotalex.lutter.serialization
 import dev.rotalex.lutter.model.doc.UiDocument
 
 /**
- * A document read through the migration chain, ready to be written back (PLAN §32 Phase 25).
+ * A document read through the migration chain, ready to be written back.
  *
  * @property text the canonical envelope at the current versions. Always canonical, even when
- *   the input arrived current with different whitespace: `forge migrate` is the command that
- *   normalizes bytes, and a document it did not touch is still a document it rewrote.
+ * the input arrived current with different whitespace: `forge migrate` is the command that
+ * normalizes bytes, and a document it did not touch is still a document it rewrote.
  * @property document the decoded model, for a caller that wants to inspect before writing.
  * @property migratedFrom the `schemaVersion` the input named when the chain carried it
- *   forward, or `null` when the input was already at the current version.
+ * forward, or `null` when the input was already at the current version.
  */
 public data class MigratedDocument(
     public val text: String,
@@ -27,7 +27,7 @@ public data class MigratedDocument(
  * newer than this engine supports throws [UnsupportedFutureVersion] with both numbers.
  *
  * @throws UnsupportedFutureVersion a payload newer than this engine; any other decode
- *   failure is a serialization error.
+ * failure is a serialization error.
  */
 public fun migrateEnvelope(text: String): MigratedDocument {
     val result = decodeEnvelopeResult(text)

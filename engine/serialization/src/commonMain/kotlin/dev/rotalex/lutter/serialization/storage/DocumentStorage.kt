@@ -1,7 +1,7 @@
 package dev.rotalex.lutter.serialization.storage
 
 /**
- * Bytes at a location (PLAN §18.3).
+ * Bytes at a location.
  *
  * Movement only: the codec owns what the bytes mean, so implementations never parse.
  * Suspended for backends that cannot answer inline; the contract stays bytes in, bytes out.
