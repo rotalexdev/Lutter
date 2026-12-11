@@ -62,7 +62,7 @@ class CapabilityCoverageTest {
         ResourceDecl(ResourceId("r_hero"), "Hero", ResourceKind.Image, emptyList())
 
     @Test
-    fun `an image resource makes m3.Image placeable with its source pointing at it`() {
+    fun `an image resource makes the image component placeable with its source pointing at it`() {
         val spec = assertNotNull(schema.components[ComponentType("m3.Image")])
 
         val withResource = templateProps(schema, spec, listOf(imageResource))
