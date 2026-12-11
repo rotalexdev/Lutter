@@ -416,7 +416,7 @@ public class EditorSession(
      * A new page with one empty root, selected.
      *
      * The page id is minted from [name] and stepped until unused, so two pages called
-     * "Settings" are `settings` and `settings-2` rather than a refusal; the root id comes
+     * "Settings" are `settings` and `settings_2` rather than a refusal; the root id comes
      * from the same collision-free minting inserts use. Route uniqueness is analysis's to
      * diagnose, not this call's to refuse.
      */
@@ -440,7 +440,7 @@ public class EditorSession(
         var candidate = PageId(base)
         var suffix = 2
         while (candidate in document.pages) {
-            candidate = PageId("$base-$suffix")
+            candidate = PageId("${base}_$suffix")
             suffix += 1
         }
         return candidate
