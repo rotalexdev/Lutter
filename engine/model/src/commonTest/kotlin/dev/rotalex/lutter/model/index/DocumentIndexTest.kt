@@ -29,9 +29,9 @@ import kotlinx.serialization.json.jsonPrimitive
  * The `DocumentIndex` contract: parent, owner, path, ancestors and descendants.
  *
  * Two claims are worth more than the queries themselves. **A malformed document must not hang
- * the index** — §6.2's invariants are §17.1's structural pass to report, the model checks
+ * the index** — invariants are structural pass to report, the model checks
  * nothing it can only see with a schema, and an index that walked a cycle naively would never
- * return. And **`pathTo` includes the node**, because §6.2:514 forms the *dirty set* for
+ * return. And **`pathTo` includes the node**, because forms the *dirty set* for
  * incremental re-analysis out of `touchedNodes` and this index, and a node that changed is in
  * its own dirty set.
  *
@@ -90,10 +90,7 @@ class DocumentIndexTest {
 
     @Test
     fun `parentOf answers the parent, the slot and the position`() {
-        // All three are needed: the parent alone is §5.6's reason a parent index has to exist,
-        // and the slot and index are what an editor needs to know *where* a node is. The index
-        // is the child's position in its parent's slot, counted from zero, because a sibling can
-        // move and the index is what a removal means.
+
         assertEquals(
             ParentRef(NodeId("n_root"), SlotName("children"), 0),
             index.parentOf(NodeId("n_button")),
@@ -108,14 +105,11 @@ class DocumentIndexTest {
 
     @Test
     fun `ownerOf answers the page or the component, by tag`() {
-        // §5.6's two cases. The tags are read back out of encoded JSON rather than off the
-        // annotation: a hierarchy that is `@Serializable` without tags falls back to class names
-        // the first time something does persist it.
+
         assertEquals(NodeOwner.Page(PageId("p_home")), index.ownerOf(NodeId("n_root")))
         assertEquals(NodeOwner.Page(PageId("p_home")), index.ownerOf(NodeId("n_label")))
         assertEquals(NodeOwner.Component(ComponentDeclId("c_card")), index.ownerOf(NodeId("n_card")))
-        // A node no root reaches — the table is global, so this is the ordinary case for a node
-        // an editor has just created and not yet attached.
+
         assertNull(index.ownerOf(NodeId("n_absent")))
 
         val text = Json.encodeToString<NodeOwner>(NodeOwner.Component(ComponentDeclId("c_card")))
@@ -131,7 +125,6 @@ class DocumentIndexTest {
         assertEquals("""{"type":"page","id":"p_home"}""", pageText)
         assertEquals(NodeOwner.Page(PageId("p_home")), Json.decodeFromString<NodeOwner>(pageText))
 
-        // The union is closed, and a tag it does not have does not decode.
         assertFailsWith<SerializationException> {
             Json.decodeFromString<NodeOwner>("""{"type":"theme","id":"t_dark"}""")
         }
@@ -144,33 +137,28 @@ class DocumentIndexTest {
             index.pathTo(NodeId("n_label")),
         )
         assertEquals(listOf(NodeId("n_root"), NodeId("n_button")), index.pathTo(NodeId("n_button")))
-        // A root is its own path, which is what makes the union below a set rather than a list
-        // of paths: a touched root contributes exactly itself.
+
         assertEquals(listOf(NodeId("n_root")), index.pathTo(NodeId("n_root")))
-        // A node no parent lists is a one-element path, and §6.2's "exactly one parent"
-        // invariant is §17.1's to report.
+
         assertEquals(listOf(NodeId("n_card")), index.pathTo(NodeId("n_card")))
         assertEquals(listOf(NodeId("n_absent")), index.pathTo(NodeId("n_absent")))
     }
 
     @Test
     fun `ancestorsOf takes a batch and returns membership`() {
-        // §6.2:514 forms the dirty set out of `Patch.touchedNodes` and this, and §26.2 already
-        // types `touchedNodes` as a Set. Folding `pathTo` per id at the call site gives a List
-        // with duplicates and the deduplication written once per call site; this does it once.
+
         assertEquals(
             setOf(NodeId("n_root"), NodeId("n_button"), NodeId("n_label")),
             index.ancestorsOf(listOf(NodeId("n_button"), NodeId("n_label"))),
         )
-        // One node's path is already a set, and the two touched nodes share an ancestor, so the
-        // result is smaller than the sum of the two paths.
+
         assertEquals(
             setOf(NodeId("n_root"), NodeId("n_button"), NodeId("n_label")),
             index.ancestorsOf(listOf(NodeId("n_label"))),
         )
         assertEquals(setOf<NodeId>(), index.ancestorsOf(emptyList()))
         assertEquals(setOf<NodeId>(), index.ancestorsOf(listOf(NodeId("n_absent"))))
-        // Two roots in one document do not bleed into each other.
+
         assertEquals(setOf(NodeId("n_card")), index.ancestorsOf(listOf(NodeId("n_card"))))
     }
 
@@ -187,10 +175,7 @@ class DocumentIndexTest {
 
     @Test
     fun `a cycle in the document does not hang the index`() {
-        // `n_loop` lists itself. §6.2's "no cycles" is §17.1's to report with a nodeId; what is
-        // this class's obligation is that answering a question about it terminates, so every
-        // walk carries a visited set. A naive walk here is an editor that stops responding
-        // rather than a diagnostic.
+
         val looped = NodeTable.EMPTY
             .with(column("n_loop", "n_leaf", "n_loop"))
             .with(Node(id = NodeId("n_leaf"), type = ComponentType("m3.Text")))
@@ -218,10 +203,7 @@ class DocumentIndexTest {
 
     @Test
     fun `a node two parents list is read from one of them, deterministically`() {
-        // A §6.2 violation — "exactly one parent" — that the model does not check. The parent
-        // index is read in ascending parent id, so the answer does not depend on the order the
-        // table happened to be built in; which of the two wins is arbitrary and only matters
-        // for a document that is already wrong.
+
         val shared = NodeTable.EMPTY
             .with(column("n_b", "n_shared"))
             .with(column("n_a", "n_shared"))
@@ -243,9 +225,7 @@ class DocumentIndexTest {
 
     @Test
     fun `a ParentRef is plain data and is not part of the document`() {
-        // §5.6's preamble says these structures are never persisted and §35 lists persisting
-        // derived data as an anti-pattern, so `ParentRef` carries no `@Serializable` and no
-        // `@SerialName` — plain data with no hierarchy, so there is no tag to state.
+
         val ref = ParentRef(NodeId("n_root"), SlotName("children"), 0)
 
         assertEquals(ref, ref.copy())

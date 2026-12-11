@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
  * Hilt's answers: an Android-only lookup, and a refusal with two axes.
  *
  * The platform axis is the one no other container has, and it is the reason the seam grew a second
- * `refusal` parameter: a document that targets iOS or desktop cannot carry `hiltViewModel()` no
+ * `refusal` parameter: a document that targets iOS or desktop cannot carry `hiltViewModel` no
  * matter which state strategy it selects.
  */
 class HiltInjectionTest {
@@ -63,7 +63,7 @@ class HiltInjectionTest {
         assertTrue("commonMain" in reason, reason)
         assertTrue("generate" in reason, "the refusal names the command that can serve it: $reason")
         // Every container that is a plain library can be scaffolded: the refusal is Hilt's own
-        // fact, not a property the seam gives every strategy.
+
         assertNull(Koin.scaffoldRefusal)
         assertNull(Metro.scaffoldRefusal)
         assertNull(NoInjection.scaffoldRefusal)
@@ -84,9 +84,9 @@ class HiltInjectionTest {
     }
 
     /**
-     * The decoration `hiltViewModel()` reads, printed: `@HiltViewModel` on the class and
-     * `@Inject constructor()` in the head.
-     */
+ * The decoration `hiltViewModel` reads, printed: `@HiltViewModel` on the class and
+ * `@Inject constructor` in the head.
+ */
     @Test
     fun `hilt decorates the holder it resolves`() {
         val holder: KtDeclaration = KtDeclaration.Class(

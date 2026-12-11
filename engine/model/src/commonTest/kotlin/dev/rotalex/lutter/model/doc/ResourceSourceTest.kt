@@ -11,7 +11,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * The `ResourceSource` contract: §20's closed union, four arms, transcribed from the plan.
+ * The `ResourceSource` contract: closed union, four arms, transcribed from the plan.
  *
  * This is the only part of the resource system that could be built without inventing a wire
  * contract, so the tests are shaped around what makes it a *union* rather than around a record:
@@ -21,10 +21,10 @@ import kotlinx.serialization.json.jsonPrimitive
  */
 class ResourceSourceTest {
 
-    /** An arm and the tag §20 spells for it. */
+    /** An arm and the tag spells for it. */
     private data class Case(val source: ResourceSource, val tag: String, val field: String)
 
-    /** PLAN §20's four arms, in the order the plan lists them. */
+    /** four arms, in the order the plan lists them. */
     private val cases: List<Case> = listOf(
         Case(ResourceSource.Text("Submit"), "text", "value"),
         Case(ResourceSource.Bundled("assets/logo.png"), "bundled", "path"),
@@ -34,10 +34,7 @@ class ResourceSourceTest {
 
     @Test
     fun `the union has four arms and no two share a tag`() {
-        // §20's list, transcribed. Asserted because a fifth arm is a `FORMAT_VERSION` event for
-        // every resource in every document, and because a count nobody checks is a count nobody
-        // notices changing. The duplicate check is the sharper half: two arms sharing a tag both
-        // compile, both round-trip, and silently corrupt a document written with the other one.
+
         assertEquals(4, cases.size, "the list of arms is not §20's")
         val tags = cases.map { it.tag }
         assertEquals(tags.size, tags.toSet().size, "two arms share a tag: $tags")
@@ -46,9 +43,7 @@ class ResourceSourceTest {
     @Test
     fun `every arm round trips and writes the tag it is named with`() {
         for (case in cases) {
-            // Pinned to the sealed base. `encodeToString` infers its type argument from the
-            // value, so a concrete arm resolves that arm's own serializer and writes no
-            // discriminator at all — `{"value":"Submit"}` — and the helper below would throw.
+
             val text = Json.encodeToString<ResourceSource>(case.source)
 
             assertEquals(case.tag, discriminatorOf(text), "wrong discriminator in '$text'")

@@ -1,12 +1,12 @@
 package dev.rotalex.lutter.model.type
 
 /**
- * What evaluating a value of a type produces at runtime — the second column of PLAN §9.2,
+ * What evaluating a value of a type produces at runtime — the second column of,
  * as a closed vocabulary rather than a table in a document.
  *
  * ### Why this is an enum and not a `KClass`
  *
- * §9.2's Runtime evaluation column names the answers a backend produces: `String`,
+ * Runtime evaluation column names the answers a backend produces: `String`,
  * `Boolean`, `Int`, Compose's `Color`, `Dp`, `TextUnit`, `ResourceProvider`, `IconSet`,
  * `Evaluator`, `ObjectValue`, `ActionSequence`. Two of those are Compose types, four are
  * types this repository has not written yet, and all of them live in `:engine:runtime` or
@@ -17,12 +17,12 @@ package dev.rotalex.lutter.model.type
  * So this enum names the *category* of the answer and nothing more. `RuntimeType.Dp` says
  * "a density-independent pixel quantity, and this module does not have one"; it does not say
  * `androidx.compose.ui.unit.Dp`, because that class is somebody else's, and a document has
- * no business knowing it. PLAN §9.2's own wording agrees: the column is titled *Runtime
+ * no business knowing it. own wording agrees: the column is titled *Runtime
  * evaluation*, not *Runtime type*.
  *
  * ### What is deliberately absent
  *
- * The other three columns of §9.2 — editor metadata, validation, codegen — have no entries
+ * The other three columns of — editor metadata, validation, codegen — have no entries
  * here, and adding them would be actively wrong. The editor column is `EditorHints` and
  * belongs to `:engine:schema`; the validation column is `PropertyRule` and the spec's bounds
  * live with the spec; the codegen column is a `KotlinSymbol` and a binding, and it belongs to
@@ -53,21 +53,21 @@ public enum class RuntimeType {
     Double,
 
     /**
-     * A `String`, from [TypeRef.Str] and from [TypeRef.Url].
-     *
-     * One entry for two types because §9.2's Runtime column gives `String` for both. The
-     * difference between them is in the *validation* column — a URL is checked for RFC-3986
-     * syntax — and inventing a distinct runtime answer for it would be asserting a type the
-     * plan does not have.
-     */
+ * A `String`, from [TypeRef.Str] and from [TypeRef.Url].
+ *
+ * One entry for two types because Runtime column gives `String` for both. The
+ * difference between them is in the *validation* column — a URL is checked for RFC-3986
+ * syntax — and inventing a distinct runtime answer for it would be asserting a type the
+ * plan does not have.
+ */
     Text,
 
     /**
-     * A colour, from [TypeRef.Color], marshalled to Compose's `Color`.
-     *
-     * The marshalling is `Color(color.argb)` with no conversion, which is the reason
-     * `ColorArgb` packs into an `Int` rather than a `ULong` — see its KDoc.
-     */
+ * A colour, from [TypeRef.Color], marshalled to Compose's `Color`.
+ *
+ * The marshalling is `Color(color.argb)` with no conversion, which is the reason
+ * `ColorArgb` packs into an `Int` rather than a `ULong` — see its KDoc.
+ */
     Color,
 
     /** A density-independent pixel quantity, from [TypeRef.Dp]. */
@@ -77,20 +77,20 @@ public enum class RuntimeType {
     TextUnit,
 
     /**
-     * A dimension, from [TypeRef.Dimension]: `Dp`, a fill fraction, or wrap.
-     *
-     * Its own entry rather than [Dp] because the union has three cases and only one of them
-     * is a `Dp`. Post-MVP, and only [Dp] is inhabited today — see the variant's KDoc.
-     */
+ * A dimension, from [TypeRef.Dimension]: `Dp`, a fill fraction, or wrap.
+ *
+ * Its own entry rather than [Dp] because the union has three cases and only one of them
+ * is a `Dp`. Post-MVP, and only [Dp] is inhabited today — see the variant's KDoc.
+ */
     Dimension,
 
     /**
-     * The inner type made optional, from [TypeRef.Nullable].
-     *
-     * A wrapper, not a value: which nullable you hold is decided by the value, not by the
-     * enum. It has its own entry so that reading a type's runtime answer never returns a
-     * half-answered "it depends".
-     */
+ * The inner type made optional, from [TypeRef.Nullable].
+ *
+ * A wrapper, not a value: which nullable you hold is decided by the value, not by the
+ * enum. It has its own entry so that reading a type's runtime answer never returns a
+ * half-answered "it depends".
+ */
     Optional,
 
     /** A `List<T>`, from [TypeRef.ListOf]. */
@@ -100,12 +100,12 @@ public enum class RuntimeType {
     Map,
 
     /**
-     * A closed runtime map per enum type, from [TypeRef.Enum].
-     *
-     * §9.2 gives the answer as "closed runtime map per enum type", so the entry says the same
-     * thing: there is no enum runtime type in the model, and there cannot be one, because the
-     * set of entries is a plugin's to declare.
-     */
+ * A closed runtime map per enum type, from [TypeRef.Enum].
+ *
+ * gives the answer as "closed runtime map per enum type", so the entry says the same
+ * thing: there is no enum runtime type in the model, and there cannot be one, because the
+ * set of entries is a plugin's to declare.
+ */
     EnumValue,
 
     /** A structured record, from [TypeRef.Object], holding a document's data models. */
@@ -118,11 +118,11 @@ public enum class RuntimeType {
     ThemeToken,
 
     /**
-     * An icon looked up in a registered icon set, from [TypeRef.Icon].
-     *
-     * §9.2's answer is "`IconSet` lookup", and a lookup is a data question: the set is
-     * registered by a plugin. Nothing about it is a model concern beyond knowing that the
-     * answer is a lookup.
-     */
+ * An icon looked up in a registered icon set, from [TypeRef.Icon].
+ *
+ * answer is "`IconSet` lookup", and a lookup is a data question: the set is
+ * registered by a plugin. Nothing about it is a model concern beyond knowing that the
+ * answer is a lookup.
+ */
     Icon,
 }

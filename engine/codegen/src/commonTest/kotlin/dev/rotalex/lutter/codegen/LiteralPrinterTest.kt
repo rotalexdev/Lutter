@@ -18,7 +18,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * §9.2's codegen column for a token, one case at a time: `md.color.primary` is a member off
+ * codegen column for a token, one case at a time: `md.color.primary` is a member off
  * `MaterialTheme.colorScheme`, and the document's own token is the value its theme wrote down.
  *
  * The printer rather than the generator, because these are the cases the generator has no way to

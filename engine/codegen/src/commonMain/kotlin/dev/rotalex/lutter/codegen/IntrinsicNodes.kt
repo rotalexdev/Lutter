@@ -14,18 +14,18 @@ import dev.rotalex.lutter.schema.component.ComponentSpec
  *
  * A `doc.*` instance is deliberately **not** here. It is not an enumeration at all: the
  * `doc.` namespace says what it is, so the generator reads the declaration id off the type and
- * looks the spec up in §8.4's synthesized set. Putting it in this table would be the one entry a
+ * looks the spec up in synthesized set. Putting it in this table would be the one entry a
  * document author could not extend without editing this file.
  */
 internal object IntrinsicNodes {
 
     /**
-     * `SlotOutletSpec.slot`, the property that names the slot an outlet draws.
-     *
-     * The same key spelled out rather than imported, for the reason above: `PropertyKey` validates
-     * itself, so a typo here is a load-time failure naming this property, and the renderer in
-     * `:engine:builtins-compose` reads its own handle for the same key.
-     */
+ * `SlotOutletSpec.slot`, the property that names the slot an outlet draws.
+ *
+ * The same key spelled out rather than imported, for the reason above: `PropertyKey` validates
+ * itself, so a typo here is a load-time failure naming this property, and the renderer in
+ * `:engine:builtins-compose` reads its own handle for the same key.
+ */
     val slotName: PropertyKey = PropertyKey("slot")
 
     private val table: Map<ComponentType, IntrinsicNode> = mapOf(

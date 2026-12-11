@@ -10,7 +10,7 @@ import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.model.value.Value
 
 /**
- * The action-sequence half of the document DSL (Phase 29, task 1): builders over
+ * The action-sequence half of the document DSL: builders over
  * `ActionStep`/`ActionSequence` so a handler reads as the steps it runs instead of
  * nested constructor calls with two maps spelled inline.
  *
@@ -42,7 +42,7 @@ public fun computedArg(key: String, expr: Expr): Pair<PropertyKey, PropertyValue
 /**
  * One named sub-sequence for [stepOf]'s branches: `armOf("then", sequenceOf(...))`.
  *
- * Branch names are the action's own vocabulary (`flow.if`'s are `then`/`else`, §11.2),
+ * Branch names are the action's own vocabulary,
  * so this helper takes the name as written rather than choosing it.
  */
 public fun armOf(name: BranchName, sequence: ActionSequence): Pair<BranchName, ActionSequence> =

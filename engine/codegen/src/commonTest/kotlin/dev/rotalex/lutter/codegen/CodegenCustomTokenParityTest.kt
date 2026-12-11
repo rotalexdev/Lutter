@@ -52,16 +52,16 @@ import kotlin.test.assertTrue
  * `DefaultThemeHandle.textStyle` walks them in a fixed order, `textStyleOf` first and
  * `materialRoleOf` after it — and this suite is that order spelled at the generated screen:
  *
- *  * a role the typography map declares whose keys all fall inside `textStyleOf`'s four-key
- *    closure — `fontSize`, `lineHeight`, `letterSpacing`, `color` — is the `TextStyle(...)`
- *    literal of what `textStyleOf` would draw. That row is what the pre-fix printer already
- *    wrote, so the test pinning it is expected to pass before and after the fix; it is here
- *    so the fix cannot unwrite it.
- *  * every other typography reading is `TextStyle.Default`, because that is literally the
- *    value the runtime returns: a key outside the four (or one of the four whose value is not
- *    the kind it names), a name the theme declares but not as a typography role (the
- *    fallthrough matches nothing `md.`-shaped), a Material name whose second segment is not
- *    `typography`, and a Material role Material does not publish.
+ * * a role the typography map declares whose keys all fall inside `textStyleOf`'s four-key
+ * closure — `fontSize`, `lineHeight`, `letterSpacing`, `color` — is the `TextStyle(...)`
+ * literal of what `textStyleOf` would draw. That row is what the pre-fix printer already
+ * wrote, so the test pinning it is expected to pass before and after the fix; it is here
+ * so the fix cannot unwrite it.
+ * * every other typography reading is `TextStyle.Default`, because that is literally the
+ * value the runtime returns: a key outside the four (or one of the four whose value is not
+ * the kind it names), a name the theme declares but not as a typography role (the
+ * fallthrough matches nothing `md.`-shaped), a Material name whose second segment is not
+ * `typography`, and a Material role Material does not publish.
  *
  * A colour or shape role the theme declares reads the emitted theme instead: Material
  * roles name their scheme member, brand roles read `LocalAppTokens`, and the wrapper
@@ -69,7 +69,7 @@ import kotlin.test.assertTrue
  *
  * The schema is hand-built and the documents are handed to the generator resolved, the way
  * `CodegenTest` builds its token cases: no analyzer, no generator fixtures. `ReferencePass`
- * accepts a token by *name* across all five theme maps (§14.2's `themeKnows`), so a
+ * accepts a token by *name* across all five theme maps, so a
  * typography-kind property may lawfully carry a name the theme declared under `colors` — that
  * shape is reachable in the fuzz batch and is what the map-miss case here tests. A colour
  * token reaches the printer only through a schema a plugin could declare, which is why the
@@ -84,11 +84,11 @@ class CodegenCustomTokenParityTest {
     private val accentKey: PropertyKey = PropertyKey("accent")
 
     /**
-     * The theme the fuzz generator draws, in kind: one role per map, the typography role carrying
-     * one key that is inside the four-key closure (`fontSize`) and one outside it (`label`), which
-     * is exactly the shape the batch writes and the pre-fix printer refuses. `brand.title` is the
-     * in-closure counterpart, all three keys declared.
-     */
+ * The theme the fuzz generator draws, in kind: one role per map, the typography role carrying
+ * one key that is inside the four-key closure (`fontSize`) and one outside it (`label`), which
+ * is exactly the shape the batch writes and the pre-fix printer refuses. `brand.title` is the
+ * in-closure counterpart, all three keys declared.
+ */
     private val parityTheme: ThemeDecl = ThemeDecl(
         id = ThemeId("t_parity"),
         name = "Parity",
@@ -117,10 +117,6 @@ class CodegenCustomTokenParityTest {
             component(tintedStub())
         }
 
-    // Two `Text`-shaped specs, transcribed from `TextSpec`: `style` is the one property the
-    // engine types as a typography token, and `tinted`'s `accent` is how a colour token reaches
-    // the printer at all, because no built-in property declares one. The color kind is the
-    // boundary half of this suite, which is why it gets its own spec.
     private fun styledStub(): ComponentSpec {
         val text = prop<String>("text", TypeRef.Str, required = true)
         val style = prop<TokenName?>("style", TypeRef.Nullable(TypeRef.Token(TokenKind.Typography)))
@@ -157,8 +153,7 @@ class CodegenCustomTokenParityTest {
 
         assertTrue(result.diagnostics.isEmpty(), "got ${result.diagnostics}")
         val screen = screenOf(result)
-        // Sorted by key, and the row `textStyleOf` reconstructs from the same numbers: a colour,
-        // a size and a line height, the three the role wrote down with the fourth left out.
+
         assertTrue(
             screen.contains(
                 "style = TextStyle(color = Color(0xFF37474F), fontSize = 16.0.sp, " +
@@ -172,9 +167,7 @@ class CodegenCustomTokenParityTest {
 
     @Test
     fun `a role with a key outside the four-key closure draws the default`() {
-        // `gen.title` is the fuzz theme's own role: `size` and `label` are keys the runtime's
-        // `textStyleOf` does not spell, so the runtime draws `TextStyle.Default` and the
-        // generated file names that same value.
+
         val result = generate(styledNode("gen.title", custom(TokenKind.Typography, "gen.title")))
 
         assertTrue(result.diagnostics.isEmpty(), "got ${result.diagnostics}")
@@ -183,10 +176,7 @@ class CodegenCustomTokenParityTest {
 
     @Test
     fun `a custom name that is not a typography role falls through to the default`() {
-        // The effective kind of the `style` parameter is typography, and the theme declares
-        // `gen.primary` under `colors` — a token usage that is legal and that the map lookup
-        // misses. The runtime takes `materialRoleOf` next, matches nothing
-        // `md.`-shaped, and answers the plain default; generated code spells the same answer.
+
         val result = generate(styledNode("gen.primary", custom(TokenKind.Typography, "gen.primary")))
 
         assertTrue(result.diagnostics.isEmpty(), "got ${result.diagnostics}")
@@ -195,10 +185,7 @@ class CodegenCustomTokenParityTest {
 
     @Test
     fun `a material name whose segment is not typography draws the default`() {
-        // §14.2's other vocabulary: with no theme selected, any `md.*` name is legal, and the
-        // `style` property lawfully carries `md.color.primary` because a token's kind comes from
-        // the property, never from the name. The runtime looks for a typography role, refuses the
-        // `color` segment, and answers `TextStyle.Default`.
+
         val result = generate(
             styledNode("md.color.primary", material(TokenKind.Typography, "md.color.primary")),
             ResolvedTheme(null),
@@ -243,10 +230,6 @@ class CodegenCustomTokenParityTest {
         )
     }
 
-    // -------------------------------------------------------------------------------------
-    // The hand-built pipeline: one root node per page, the way `CodegenTest` builds token cases.
-    // -------------------------------------------------------------------------------------
-
     private fun screenOf(result: CodegenResult): String =
         result.files.files.single { it.path == "screens/HomeScreen.kt" }.content
 
@@ -257,9 +240,9 @@ class CodegenCustomTokenParityTest {
         tokenNode(tintedType, accentKey, token.kind, name, token)
 
     /**
-     * A root node naming [name] as a token constant, its kind the property's declared one and
-     * its provenance [token] exactly as pass 7 would have attached it.
-     */
+ * A root node naming [name] as a token constant, its kind the property's declared one and
+ * its provenance [token] exactly as pass 7 would have attached it.
+ */
     private fun tokenNode(
         type: ComponentType,
         key: PropertyKey,
