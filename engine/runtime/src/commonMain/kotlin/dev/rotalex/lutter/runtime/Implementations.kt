@@ -14,7 +14,9 @@ import dev.rotalex.lutter.model.ids.ActionId
  * written as a call and a property written as one are answered by one table.
  */
 public class Implementations(
+    /** The host-function table expressions resolve against. */
     public val functions: FunctionImpls = FunctionImpls.None,
+    /** Action handlers by id; by default the engine's own, built over [functions]. */
     public val actions: Map<ActionId, ActionHandler> = IntrinsicHandlers.handlers(Evaluator(functions)),
 ) {
     public companion object {

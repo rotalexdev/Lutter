@@ -102,6 +102,7 @@ public interface InjectionStrategy {
      */
     public val plugins: Set<GeneratedPlugin> get() = emptySet()
 
+    /** Whether this strategy emits a `di/Injection.kt` module file. */
     public val emitsModule: Boolean
         get() = false
 
