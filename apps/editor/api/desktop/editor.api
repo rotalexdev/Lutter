@@ -356,7 +356,8 @@ public final class dev/rotalex/lutter/editor/Opened {
 public final class dev/rotalex/lutter/editor/Palette {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/rotalex/lutter/editor/Palette;
-	public final fun of (Ldev/rotalex/lutter/schema/SchemaView;)Ljava/util/List;
+	public final fun of (Ldev/rotalex/lutter/schema/SchemaView;Ljava/util/List;)Ljava/util/List;
+	public static synthetic fun of$default (Ldev/rotalex/lutter/editor/Palette;Ldev/rotalex/lutter/schema/SchemaView;Ljava/util/List;ILjava/lang/Object;)Ljava/util/List;
 }
 
 public final class dev/rotalex/lutter/editor/PaletteEntry {
