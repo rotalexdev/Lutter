@@ -6,67 +6,6 @@ import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.fail
 
-// PLAN §29's six rows, measured, on the JVM.
-//
-// ### Why this file is `desktopTest` and the scenarios are `commonTest`
-//
-// A clock is the one thing in a benchmark that cannot be written in `commonMain`. §21.3's
-// `expect`/`actual` allow-list does name "benchmark clocks", so declaring one was available
-// and was declined: the clock is four lines and it belongs on the JVM side, while the *work*
-// being clocked is engine code that is identical on every target and has a definition all of
-// them share (`BenchmarkScenarios.kt`). The split is what lets `LargeDocumentTest` execute all
-// six bodies on the Android host test as well as on Desktop — not the timing, but the work
-// the timing is a claim about, which is the part that is the same on both.
-//
-// §29's own header scopes the table to "JVM Desktop on a typical developer laptop", so a
-// Desktop harness measures the target the plan named. **It says nothing about Android**:
-// `androidUnitTest` runs on the host JVM, so its timings would be Desktop timings wearing an
-// Android label, and this repository runs no device tests at all. What can honestly be said
-// about the other target is the narrow one `LargeDocumentTest` makes — the same
-// ten-thousand-node document analyses, round-trips and generates on both.
-//
-// ### Why nothing here runs unless it is asked for
-//
-// A benchmark that runs in `check` is a benchmark that eventually blocks a build, gets a
-// threshold raised to unblock it, and then asserts nothing. `-Dlutter.benchmark=<mode>` makes
-// the cost opt-in:
-//
-//   * unset          — print one line saying nothing was measured, and return. The default.
-//   * `measure`      — warm up, time each row, print the table. Nothing is asserted.
-//   * `record`       — the same, and print the baseline file text to paste into
-//     `src/commonTest/resources/benchmarks/baseline.txt`.
-//   * `assert`       — the same, and fail if any row is more than the regression ratio slower
-//     than the committed baseline **for the same workload**.
-//   * `compare`      — the same, and fail if any row is past the ratio against the previous
-//     run's medians in the file `-Plutter.benchmarkPreviousFile` names (the CI cache on
-//     `dev`). This is the pull-request gate: shell only moves files around it.
-//
-// ### What makes an assertion here less flaky than a millisecond ceiling, and what it does not fix
-//
-// Four things, and they are worth separating from the things they do not fix.
-//
-//   * **The warm-up.** Three untimed runs per row before the first measurement, which is what
-//     lets the JIT compile the decode path, the six analysis passes and the Kotlin printer
-//     before anything is recorded. Timing the first call measures the compiler.
-//   * **The median, not the mean.** Each row is repeated until a time budget is spent, and the
-//     middle sample is what is reported. A single GC pause moves a mean and leaves a median
-//     where it was; a five-sample benchmark's mean is not a measurement, it is a lottery.
-//   * **The comparison is a ratio against the same machine's own baseline**, never an absolute
-//     threshold. A ratio to a number taken on *this* host cancels out the host. §29's absolute
-//     targets are printed for reference and deliberately not asserted — see
-//     [BenchmarkBaseline] for why a committed millisecond is not a portable fact.
-//   * **Enough samples for the row.** A fixed repeat count would be wrong in both directions —
-//     twenty samples of a one-millisecond row is noise, two samples of a three-hundred-
-//     millisecond row is a long pause. The loop runs until both a minimum count and a time
-//     budget are met, which is the same reason [Measurement] bounds the upper end.
-//
-// What none of that fixes: **a machine that is busy for the whole run still produces a busy
-// run.** A ratio against a baseline recorded on the same host under the same load is the only
-// comparison that survives that, and a developer laptop at the time they ran `record` is not
-// the load a CI runner will have tomorrow. That is why the regression alert is W7's nightly
-// job on a dedicated runner, and why this harness does not pretend to be one.
-
-
 /** Untimed runs per row before the first sample is taken. See the file KDoc. */
 private const val WARMUP_REPEATS: Int = 3
 
@@ -80,7 +19,7 @@ private const val MIN_REPEATS: Int = 20
 private const val MAX_REPEATS: Int = 200
 
 /** The system property naming the mode. */
-private const val MODE_PROPERTY: String = "lutter.benchmark"  // a system property, not a PropertyKey
+private const val MODE_PROPERTY: String = "lutter.benchmark"
 
 /** The system property naming the previous run's medians file (`-Plutter.benchmarkPreviousFile`). */
 private const val PREVIOUS_FILE_PROPERTY: String = "lutter.benchmarkPreviousFile"
@@ -105,7 +44,7 @@ private class Measurement(
     /** How many samples the loop took. A row that hit [MAX_REPEATS] was too cheap to fill the budget. */
     val count: Int get() = samples.size
 
-    /** One line: §29's row, §29's ceiling, and what this machine did. */
+    /** One line: row, ceiling, and what this machine did. */
     fun report(recordedMillis: Double?): String {
         val ratio = recordedMillis?.let { medianMillis / it }
         return buildString {
@@ -152,12 +91,6 @@ class PerformanceHarnessTest {
                 "${workload.bytes.size} canonical bytes; baseline machine '${entries["machine"]}'",
         )
 
-        // Best of two measured passes per row. A single pass's median still carries the
-        // host it landed on (the fleet's run-to-run swing is wider than the 1.20x gate),
-        // so each row is measured twice and the faster median stands: interference only
-        // ever adds time, never removes it, which makes the minimum the estimator that
-        // host noise cannot inflate. Every mode measures this way — seed recordings and
-        // comparisons alike — so both sides of the ratio share one estimator.
         val measurements: Map<Scenario, Measurement> = bodies.associate { body ->
             val first: Measurement = measure(body)
             val second: Measurement = measure(body)
@@ -186,14 +119,14 @@ class PerformanceHarnessTest {
     }
 
     /**
-     * This run against the previous run's medians, the pull-request gate.
-     *
-     * Always prints the `.baselineNs` lines first, so the workflow's cache plumbing reads the
-     * same shape whichever mode ran. A missing or empty previous file is the first run on a
-     * fleet: there is no shared clock, so nothing can regress and this run becomes the seed.
-     * Regressions also print as `REGRESSION ...` lines, which the workflow collects into the
-     * sticky issue without re-parsing the table.
-     */
+ * This run against the previous run's medians, the pull-request gate.
+ *
+ * Always prints the `.baselineNs` lines first, so the workflow's cache plumbing reads the
+ * same shape whichever mode ran. A missing or empty previous file is the first run on a
+ * fleet: there is no shared clock, so nothing can regress and this run becomes the seed.
+ * Regressions also print as `REGRESSION...` lines, which the workflow collects into the
+ * sticky issue without re-parsing the table.
+ */
     private fun compareAgainstPrevious(measurements: Map<Scenario, Measurement>) {
         val current: Map<Scenario, Long> = measurements.mapValues { it.value.medianNanos }
         for (scenario in Scenario.values()) {
@@ -218,12 +151,12 @@ class PerformanceHarnessTest {
     }
 
     /**
-     * Every recorded row against this run, as a ratio.
-     *
-     * A row the baseline has never recorded is a failure and not a skip: asking to assert
-     * against a baseline that records nothing is a misconfiguration, and quietly passing it
-     * is how a suite stops checking anything while still being green.
-     */
+ * Every recorded row against this run, as a ratio.
+ *
+ * A row the baseline has never recorded is a failure and not a skip: asking to assert
+ * against a baseline that records nothing is a misconfiguration, and quietly passing it
+ * is how a suite stops checking anything while still being green.
+ */
     private fun assertAgainstBaseline(
         entries: Map<String, String>,
         measurements: Map<Scenario, Measurement>,

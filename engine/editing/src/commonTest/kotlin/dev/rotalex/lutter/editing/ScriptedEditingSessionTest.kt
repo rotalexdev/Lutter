@@ -19,7 +19,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * PLAN §32's Phase 9 acceptance: *"scripted editing sessions run headless and yield
+ * acceptance: *"scripted editing sessions run headless and yield
  * deterministic documents and analyses."*
  *
  * ### What "deterministic" is asserted against
@@ -29,16 +29,16 @@ import kotlin.test.assertEquals
  * row by row, and the number of undo steps**. The last two are why this is not a single
  * `assertEquals` on a document: an implementation that reached the same tree while merging edits
  * differently, or that recorded six entries where another recorded five, would pass a document
- * comparison and is exactly the defect §28.3 is about.
+ * comparison and is exactly the defect is about.
  *
  * ### "And analyses", without an analyzer
  *
  * `:engine:analysis` is out of this module's reach — `ModuleGraphRules` allows `:engine:editing`
  * the model and the schema and nothing else — so nothing here runs an analyzer and this file
  * does not pretend otherwise. What it asserts instead is that **the document a session leaves
- * behind satisfies §6.2's invariants**, checked locally: every id a slot names exists, every
+ * behind satisfies invariants**, checked locally: every id a slot names exists, every
  * node has at most one parent, every node is reachable from a root, and no node is its own
- * ancestor. Those are the facts §17.1's structural pass reads, so a session that broke one would
+ * ancestor. Those are the facts structural pass reads, so a session that broke one would
  * produce a document that pass reports. Whether a given structural fact yields a *diagnostic* is
  * the analyzer's business; that the fact holds is this module's.
  *
@@ -46,18 +46,18 @@ import kotlin.test.assertEquals
  *
  * A named rename, a run of typing that merges, a pause that ends the run, a bulk paste, a
  * "Wrap in Card" gesture, a command the schema refuses, and an undo followed by its redo. Every
- * §26.3 rule is load-bearing somewhere in it, and a session that only ever renamed things would
+ * rule is load-bearing somewhere in it, and a session that only ever renamed things would
  * prove determinism about a fraction of what a controller does.
  */
 class ScriptedEditingSessionTest {
 
     /**
-     * The same script twice. §28.3's claim, about a whole session rather than about one patch.
-     *
-     * The four comparisons are not redundant. A document comparison alone would pass an
-     * implementation that reached the same tree by recording history differently, and a revision
-     * comparison alone would pass one that counted correctly while merging wrongly.
-     */
+ * The same script twice. claim, about a whole session rather than about one patch.
+ *
+ * The four comparisons are not redundant. A document comparison alone would pass an
+ * implementation that reached the same tree by recording history differently, and a revision
+ * comparison alone would pass one that counted correctly while merging wrongly.
+ */
     @Test
     fun `a scripted session is the same session every time it runs`() {
         val first = runScript()
@@ -70,12 +70,12 @@ class ScriptedEditingSessionTest {
     }
 
     /**
-     * Undoing the whole session is the acceptance criterion in its most literal form: the
-     * document the controller was built with comes back.
-     *
-     * The count is asserted as well as the document, because "undo everything" and "undo
-     * everything except the last thing" both end with an `undo()` that returns false.
-     */
+ * Undoing the whole session is the acceptance criterion in its most literal form: the
+ * document the controller was built with comes back.
+ *
+ * The count is asserted as well as the document, because "undo everything" and "undo
+ * everything except the last thing" both end with an `undo` that returns false.
+ */
     @Test
     fun `undoing the whole session restores the document it started from`() {
         val controller = controller()
@@ -90,12 +90,12 @@ class ScriptedEditingSessionTest {
     }
 
     /**
-     * And the other half of the round trip.
-     *
-     * An undo stack that cannot be replayed forward is one that lost work, and it is the failure
-     * mode `PatchInverter`'s KDoc warns about: per-op inverses that hold while the stack is walked
-     * one way and stop holding when it is walked back over several entries.
-     */
+ * And the other half of the round trip.
+ *
+ * An undo stack that cannot be replayed forward is one that lost work, and it is the failure
+ * mode `PatchInverter`'s KDoc warns about: per-op inverses that hold while the stack is walked
+ * one way and stop holding when it is walked back over several entries.
+ */
     @Test
     fun `redoing the whole session reproduces it exactly`() {
         val controller = controller()
@@ -114,11 +114,11 @@ class ScriptedEditingSessionTest {
     }
 
     /**
-     * What a §17.1 structural pass would find in the document a session leaves behind: nothing.
-     *
-     * The pristine document goes through the same function, so a finding means the session broke
-     * something rather than that the fixture was never sound to begin with.
-     */
+ * What a structural pass would find in the document a session leaves behind: nothing.
+ *
+ * The pristine document goes through the same function, so a finding means the session broke
+ * something rather than that the fixture was never sound to begin with.
+ */
     @Test
     fun `the document a session leaves behind is structurally sound`() {
         val controller = controller()
@@ -137,13 +137,13 @@ class ScriptedEditingSessionTest {
     )
 
     /**
-     * Runs [script] on a fresh controller and reports everything about the outcome that has to
-     * be reproducible.
-     *
-     * `undoSteps` is measured by draining the stack rather than written down, so it counts the
-     * entries the session actually recorded — which is the difference between asserting the
-     * design and asserting that the design happened.
-     */
+ * Runs [script] on a fresh controller and reports everything about the outcome that has to
+ * be reproducible.
+ *
+ * `undoSteps` is measured by draining the stack rather than written down, so it counts the
+ * entries the session actually recorded — which is the difference between asserting the
+ * design and asserting that the design happened.
+ */
     private fun runScript(): Session {
         val controller = controller()
         script(controller)
@@ -158,27 +158,25 @@ class ScriptedEditingSessionTest {
     }
 
     /**
-     * The session, end to end.
-     *
-     * Every step here is something §26.3 or §25.2 has a rule about, and none of them is here for
-     * decoration. In order: a named rename, a run of typing that merges into one entry, a pause
-     * that ends that run, a bulk paste as one gesture, a wrap as one gesture, a command the
-     * schema refuses, and an undo followed by its redo.
-     *
-     * The paste runs before the wrap on purpose. Wrapping moves the node into a `Card`, whose
-     * `content` slot takes at most one child, so a duplicate after the wrap would be refused and
-     * the paste would silently become two gestures — the kind of arrangement that makes a test
-     * pass for the wrong reason.
-     */
+ * The session, end to end.
+ *
+ * Every step here is something or has a rule about, and none of them is here for
+ * decoration. In order: a named rename, a run of typing that merges into one entry, a pause
+ * that ends that run, a bulk paste as one gesture, a wrap as one gesture, a command the
+ * schema refuses, and an undo followed by its redo.
+ *
+ * The paste runs before the wrap on purpose. Wrapping moves the node into a `Card`, whose
+ * `content` slot takes at most one child, so a duplicate after the wrap would be refused and
+ * the paste would silently become two gestures — the kind of arrangement that makes a test
+ * pass for the wrong reason.
+ */
     private fun script(controller: DocumentController<dev.rotalex.lutter.schema.action.ActionSpec, String, String>) {
         controller.dispatch(Command.RenameNode(ALPHA, "Header"), label = "Rename")
 
-        // Three keystrokes inside one window: one undo step, three applied patches.
         controller.dispatch(Command.SetProperty(ALPHA, TEXT_KEY, typed("H")), label = "Type", mergeKey = KEY, window = window(0L))
         controller.dispatch(Command.SetProperty(ALPHA, TEXT_KEY, typed("He")), label = "Type", mergeKey = KEY, window = window(80L))
         controller.dispatch(Command.SetProperty(ALPHA, TEXT_KEY, typed("Hello")), label = "Type", mergeKey = KEY, window = window(160L))
 
-        // A pause longer than the window: a second undo step in the same field.
         controller.dispatch(Command.SetProperty(ALPHA, TEXT_KEY, typed("Hello world")), label = "Type", mergeKey = KEY, window = window(4_000L))
 
         controller.transaction("Paste three") {
@@ -192,7 +190,6 @@ class ScriptedEditingSessionTest {
             dispatch(Command.RenameNode(GAMMA, "Card label"))
         }
 
-        // Refused with `EditCodes.NoParent`, and asserted by the undo count staying at five.
         controller.dispatch(Command.RemoveNode(ROOT))
 
         controller.undo()
@@ -200,15 +197,15 @@ class ScriptedEditingSessionTest {
     }
 
     /**
-     * The document's node table as `id(type) slot:[children]` lines, one per row, ascending by
-     * id.
-     *
-     * The same helper `CommandPlannerRoundTripTest` uses, copied for the reason that file gives:
-     * it is `private` there, and widening a merged work unit's test visibility is a larger change
-     * than duplicating twelve lines. `NodeTable.toString()` is the size and nothing else, so a
-     * difference inside the table would otherwise be reported as two documents that print
-     * identically.
-     */
+ * The document's node table as `id(type) slot:[children]` lines, one per row, ascending by
+ * id.
+ *
+ * The same helper `CommandPlannerRoundTripTest` uses, copied for the reason that file gives:
+ * it is `private` there, and widening a merged work unit's test visibility is a larger change
+ * than duplicating twelve lines. `NodeTable.toString` is the size and nothing else, so a
+ * difference inside the table would otherwise be reported as two documents that print
+ * identically.
+ */
     private fun treeOf(document: UiDocument): String = buildString {
         for (id in document.nodes.ids()) {
             val node: Node = document.nodes.require(id)
@@ -222,18 +219,18 @@ class ScriptedEditingSessionTest {
     }
 
     /**
-     * Everything §6.2 requires of a document, as a list of sentences.
-     *
-     * Returns an empty list rather than asserting, so one call reports every problem instead of
-     * only the first. The rules, each naming the pair it failed on:
-     *
-     *  * **Existence** — an id a slot names is in the table.
-     *  * **Uniqueness** — an id is claimed by at most one slot in the whole document.
-     *  * **Reachability** — every row is reachable from a root, and a root is a row no slot
-     *    claims, so a row nothing points at and no page names is an orphan.
-     *  * **Acyclicity** — no node is its own ancestor. Checked while walking, so a cycle is
-     *    reported as the cycle it is rather than as every node in it being unreachable.
-     */
+ * Everything requires of a document, as a list of sentences.
+ *
+ * Returns an empty list rather than asserting, so one call reports every problem instead of
+ * only the first. The rules, each naming the pair it failed on:
+ *
+ * * **Existence** — an id a slot names is in the table.
+ * * **Uniqueness** — an id is claimed by at most one slot in the whole document.
+ * * **Reachability** — every row is reachable from a root, and a root is a row no slot
+ * claims, so a row nothing points at and no page names is an orphan.
+ * * **Acyclicity** — no node is its own ancestor. Checked while walking, so a cycle is
+ * reported as the cycle it is rather than as every node in it being unreachable.
+ */
     private fun structuralFindings(document: UiDocument): List<String> {
         val table: NodeTable = document.nodes
         val findings = mutableListOf<String>()

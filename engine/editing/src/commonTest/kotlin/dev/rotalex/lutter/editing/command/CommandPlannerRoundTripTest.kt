@@ -21,20 +21,20 @@ import kotlin.test.assertEquals
 import kotlin.test.fail
 
 /**
- * The other half of the pair PLAN §32's Phase 9 asks for: each planner's output, applied.
+ * The other half of the pair asks for: each planner's output, applied.
  *
  * ### Three assertions per row, in this order
  *
- *  1. **The ops are the ones the planner claims to produce.** Written out by hand, because a
- *     row whose expected ops were the patch's own ops would assert that the planner agrees
- *     with itself — and the ordering inside a wrap or an unwrap is the whole subject there.
- *  2. **Applying the patch produces the document the command describes.** The `after` is
- *     written out for the same reason, and the tree is printed before the document so that a
- *     difference inside `UiDocument.nodes` reaches the message as something readable.
- *  3. **The inverse restores the document it started from.** §26.2's property, reached from
- *     the direction that matters: a planner may only produce patches that obey it, because
- *     undo is the applier running `inverse()` over a history, and a non-invertible patch has
- *     quietly broken undo for one command while every forward assertion still passes.
+ * 1. **The ops are the ones the planner claims to produce.** Written out by hand, because a
+ * row whose expected ops were the patch's own ops would assert that the planner agrees
+ * with itself — and the ordering inside a wrap or an unwrap is the whole subject there.
+ * 2. **Applying the patch produces the document the command describes.** The `after` is
+ * written out for the same reason, and the tree is printed before the document so that a
+ * difference inside `UiDocument.nodes` reaches the message as something readable.
+ * 3. **The inverse restores the document it started from.** property, reached from
+ * the direction that matters: a planner may only produce patches that obey it, because
+ * undo is the applier running `inverse` over a history, and a non-invertible patch has
+ * quietly broken undo for one command while every forward assertion still passes.
  *
  * ### The discipline is `PatchRoundTripTest`'s, not a second one
  *
@@ -45,7 +45,7 @@ import kotlin.test.fail
  * ### The row that needed a new op to exist
  *
  * [Command.AddPage] is the last row and the reason D30 exists. Before it, the planner refused
- * the command as unrepresentable, because §26.2's eight ops place rows only through an op
+ * the command as unrepresentable, because eight ops place rows only through an op
  * that addresses a parent *node* and a page root has none. The row pins the two-op shape D30
  * makes possible, and — because the inverse is what makes undo work — the second assertion
  * below is the one that would catch the ops being emitted in the wrong order.
@@ -76,12 +76,12 @@ class CommandPlannerRoundTripTest {
     }
 
     /**
-     * The table names every command it claims to, and now it is all sixteen of them.
-     *
-     * `CommandLegalityTest` reads this set to assert that the two tables together cover §25.3's
-     * closed set, so a command planned by neither would have no test at all while the `when`
-     * over the sealed interface still compiled.
-     */
+ * The table names every command it claims to, and now it is all sixteen of them.
+ *
+ * `CommandLegalityTest` reads this set to assert that the two tables together cover
+ * closed set, so a command planned by neither would have no test at all while the `when`
+ * over the sealed interface still compiled.
+ */
     @Test
     fun `the table names every command it claims to`() {
         assertEquals(CASES.map { it.command::class }.toSet(), PLANNED_COMMANDS)
@@ -89,13 +89,13 @@ class CommandPlannerRoundTripTest {
     }
 
     /**
-     * Planning is a pure function of its four arguments.
-     *
-     * Worth its own test because two planners read an `IdGenerator`, and a generator is the one
-     * mutable thing in the signature: a planner that consumed one and then wrote a different id
-     * into the patch than into a check would still round-trip against its own document and
-     * still be wrong for a caller planning two commands with one generator.
-     */
+ * Planning is a pure function of its four arguments.
+ *
+ * Worth its own test because two planners read an `IdGenerator`, and a generator is the one
+ * mutable thing in the signature: a planner that consumed one and then wrote a different id
+ * into the patch than into a check would still round-trip against its own document and
+ * still be wrong for a caller planning two commands with one generator.
+ */
     @Test
     fun `planning the same command twice produces the same patch`() {
         for (case in CASES) {
@@ -124,8 +124,8 @@ class CommandPlannerRoundTripTest {
  * expected tree is simply one row short.
  *
  * So: **subtract the row whose own content the edit rewrites, and never the row that merely
- * changed parent.** `MoveNode` subtracts `betaNode()` (it holds `n_a` afterwards) and leaves
- * `alphaNode()` alone. `RemoveNode` and `UnwrapNode` are the rows where subtraction *is* the
+ * changed parent.** `MoveNode` subtracts `betaNode` (it holds `n_a` afterwards) and leaves
+ * `alphaNode` alone. `RemoveNode` and `UnwrapNode` are the rows where subtraction *is* the
  * scenario, because there the rows really do leave the table — `UnwrapNode(BETA)` dissolves
  * `n_b` itself while `n_d` and `n_e` are lifted into its place and stay.
  *
@@ -147,7 +147,7 @@ private class PlanCase(
  * The document's node table as `id(type) slot:[children]` lines, one per row, ascending by id.
  *
  * The same helper `PatchRoundTripTest` uses, copied for the reason that file's is `private`.
- * `NodeTable.toString()` is `NodeTable(size=5)` — the size and nothing else — so a difference
+ * `NodeTable.toString` is `NodeTable(size=5)` — the size and nothing else — so a difference
  * inside the table would otherwise be reported as two documents printing identically, which is
  * how a broken row once survived two rounds of review.
  */
@@ -203,13 +203,7 @@ private val CASES: List<PlanCase> = listOf(
         ),
     ),
     PlanCase(
-        // **D33's row, and the only one in this table whose `slotExisted` is `false`.** `core.Column`
-        // declares `footer` and this document's root has never spelled it, so the insertion
-        // *creates* the key and undoing it has to take the key away again rather than leave
-        // `{"footer":[]}` behind. The planner reads that out of the parent's slot map rather than
-        // assuming a spelling, which is the one thing this row adds over the insertion rows above
-        // it — and the thing a planner that hard-coded either value would fail here and nowhere
-        // else in this table.
+
         name = "insert into a slot the parent declares and has never spelled",
         before = BASE,
         command = Command.InsertNode(ROOT, FOOTER, 0, NodeTemplate(listOf(nestNode(), nestLeaf()))),
@@ -218,9 +212,7 @@ private val CASES: List<PlanCase> = listOf(
             PatchOp.InsertNodes(ROOT, FOOTER, 0, listOf(nestNode(), nestLeaf()), slotExisted = false),
         ),
         after = plannerDocument(
-            // The root row is rewritten rather than added, which is the case [PlanCase]'s rule is
-            // about: this edit changes that row's own content. `NodeTable.with` replaces, so naming
-            // ROOT in `rows` is how a second spelling of it is expressed at all.
+
             rows = BASE_ROWS + Node(
                 id = ROOT,
                 type = COLUMN,
@@ -232,9 +224,7 @@ private val CASES: List<PlanCase> = listOf(
         ),
     ),
     PlanCase(
-        // The only row whose op rewrites a *declaration* rather than a node. `old` and `new` are
-        // both the whole page, which is what makes the inverse a field copy — and the reason the
-        // assertion above is a document comparison rather than a field comparison.
+
         name = "declare a page state",
         before = BASE,
         command = Command.PutState(HOME, countDecl()),
@@ -295,11 +285,7 @@ private val CASES: List<PlanCase> = listOf(
         ops = listOf(PatchOp.MoveNode(ALPHA, Placement(ROOT, CHILDREN, 0), Placement(BETA, CHILDREN, 1))),
         after = plannerDocument(
             rootChildren = listOf(BETA, GAMMA, FOXTROT, GOLF),
-            // `betaNode()` is what comes out, not `alphaNode()`. A move relocates a row and
-            // rewrites no row, so `n_a` is still in the table afterwards — only its parent
-            // changed, which is what the new `n_b` and the new `rootChildren` above say. The
-            // first version of this row subtracted `alphaNode()` and the expected tree came
-            // back one row short of the one the applier produced; see the rule on [PlanCase].
+
             rows = BASE_ROWS - betaNode() + Node(
                 id = BETA,
                 type = COLUMN,
@@ -335,8 +321,7 @@ private val CASES: List<PlanCase> = listOf(
         ),
     ),
     PlanCase(
-        // The wrapper is inserted *empty* and the node moved into it afterwards. Inserting it
-        // already holding the node would leave that node parentless after the inverse.
+
         name = "wrap a node in a component",
         before = BASE,
         command = Command.WrapNode(GAMMA, CARD, CONTENT),
@@ -351,11 +336,7 @@ private val CASES: List<PlanCase> = listOf(
         ),
     ),
     PlanCase(
-        // The ordering is the subject of this row: children lifted last-first, so the forward
-        // result keeps their order and the inverted moves still land at the index each child
-        // held. And the capture's slots are empty, because that is what the applier finds once
-        // they have all left — empty, but still spelled: the key survives because the inverse's
-        // own moves refill it, which is exactly what the row below is about and this one is not.
+
         name = "unwrap a node and lift its children into its place",
         before = BASE,
         command = Command.UnwrapNode(BETA),
@@ -375,9 +356,7 @@ private val CASES: List<PlanCase> = listOf(
         ),
     ),
     PlanCase(
-        // The same discipline with children in two slots, which is where the ordering has to
-        // be argued rather than traced: the slots are flattened in name order and the whole
-        // flattened list is then lifted back to front.
+
         name = "unwrap a node whose children are in two slots",
         before = plannerDocument(
             rootChildren = listOf(BETA, GAMMA),
@@ -418,17 +397,7 @@ private val CASES: List<PlanCase> = listOf(
         ),
     ),
     PlanCase(
-        // The shape a thousand generated documents reached and neither row above builds: the
-        // node spells a slot it leaves **empty**, so no inverse move ever names that key and the
-        // capture is the only thing that can carry it. Both rows above refill every key the node
-        // held, which is why a capture of `emptyMap()` passed them — the applier writes
-        // `captured.nodes` back verbatim and an inverse move only ever rewrites the slot it
-        // lands in, so a dropped key is a key the undo does not restore.
-        //
-        // `footer` is the empty one, and `core.Column.footer` is `Many` with no negative filter
-        // to break, so a `Column` spelling it and holding nothing is a legal row rather than a
-        // contrived one. This is the shape that failed at seed 109 of the corpus, where a
-        // document component instance spelled `actions` and had nothing to put in it.
+
         name = "unwrap a node that spells a slot it leaves empty",
         before = plannerDocument(
             rows = BASE_ROWS - betaNode() +
@@ -539,9 +508,7 @@ private val CASES: List<PlanCase> = listOf(
         after = plannerDocument(rows = BASE_ROWS - alphaNode() + alphaNode(name = "Renamed")),
     ),
     PlanCase(
-        // The two ops, in the only order that works. Swapped, `PutRecord` would name a node
-        // the table does not hold; and because `PatchInverter` reverses the list, the wrong
-        // order would undo by removing the rows before the page that points at them.
+
         name = "add a page and the tree it starts at",
         before = BASE,
         command = Command.AddPage(newPage(), NodeTemplate(listOf(Node(id = MINTED_ONE, type = COLUMN)))),
@@ -556,10 +523,7 @@ private val CASES: List<PlanCase> = listOf(
         ),
     ),
     PlanCase(
-        // One child out, one instance in, and the body's rows never leave the table: the
-        // RemoveSubtree→PutNodes pair moves them from "reachable from a slot" to "reachable
-        // from the declaration", which is the same row set with a different reason. The
-        // extracted leaf keeps its id; the fresh mint belongs to the instance.
+
         name = "extract a leaf into a document component",
         before = BASE,
         command = Command.ExtractComponent(DELTA, "Hero"),

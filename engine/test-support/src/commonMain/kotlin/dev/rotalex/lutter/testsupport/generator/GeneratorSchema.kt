@@ -29,38 +29,6 @@ import dev.rotalex.lutter.schema.function.FunctionSpec
 import dev.rotalex.lutter.schema.modifier.ModifierSpec
 import dev.rotalex.lutter.schema.types.TypeSpec
 
-// The schema the document generator generates against, and the three component types it adds
-// to the builtins.
-//
-// ### Why this file exists at all
-//
-// A generator that can only place what `BuiltinEngine.schema()` registers cannot reach half of
-// §7.1's `SlotSpec` vocabulary, and the gap is not a detail: the builtins declare `Any`, `Many`
-// and `ExactlyOne` and never declare `Only`, `Except` or `ZeroOrOne`. That is not an oversight
-// in the builtins — it is three shapes no shipped component needs — but it means a generator
-// built on the builtins alone would never produce a document that exercises a filtered slot, and
-// a filtered slot is where the interesting bugs are. `ChildFilter` refusals, a `ZeroOrOne`
-// filled to two, a `ExactlyOne` left empty: none of that is reachable from the builtins.
-//
-// So the pack below adds exactly the three missing shapes and nothing else. It is a test pack,
-// not a contribution to the engine: no engine module registers these types, and a component
-// added here is a component a test-only module contributed, which is §7.4's claim about
-// `ThirdPartyComponentTest` stated three component specs earlier.
-//
-// ### What is and is not covered here
-//
-// Every [Cardinality] and every [ChildFilter] variant is reachable from [generatorSchema], and
-// that is the whole claim. Value shapes are the other half of it, and `gen.Probe` carries the
-// ones no builtin property uses: a list, a url, a map, an icon, a document-declared object, a
-// document-declared enum and a theme token. Without it, `Value` would be exercised only through
-// `Str`, `Dp`, `Color` and the three schema enums, and the eighteen-variant union of §5.4 would
-// be tested through six of them.
-//
-// `TypeRef.Dimension` is the one inhabitable type with no inhabitant — `SchemaPass.acceptsValue`
-// refuses every value on it by name — so no property here declares one. That is not a coverage
-// gap to close later; it is a type nothing can satisfy today, and a generator that declared one
-// would produce an invalid document on purpose.
-
 /** A component whose one slot is `ZeroOrOne` and closed: the case the builtins never declare. */
 public val SINGLE_PANEL: ComponentType = ComponentType("gen.SinglePanel")
 
@@ -132,9 +100,7 @@ private fun SchemaBuilder<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec,
             metadata("Single panel", Category.Layout)
             property(prop<String>("label", TypeRef.Str, required = true))
             property(prop<Boolean>("emphasis", TypeRef.Bool))
-            // ZeroOrOne and a closed filter together: the fullness check and the filter check
-            // are independent here, which is the reason a generated `Many` slot cannot stand in
-            // for it. `PlannerFixtures` makes the same argument about its own toy vocabulary.
+
             slot(SlotSpec(SlotName("body"), Cardinality.ZeroOrOne, ChildFilter.Only(setOf(TEXT, SPACER))))
             intrinsic()
         },
@@ -143,8 +109,7 @@ private fun SchemaBuilder<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec,
         componentSpec(BANNER, version = 1) {
             metadata("Banner", Category.Layout)
             property(prop<String>("title", TypeRef.Str))
-            // The negative filter, for the reason above: a child this slot refuses can never
-            // also be one it has no room for.
+
             slot(SlotSpec(SlotName("banner"), Cardinality.Many, ChildFilter.Except(setOf(TEXT))))
             intrinsic()
         },
@@ -168,8 +133,7 @@ private fun SchemaBuilder<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec,
             property(prop<Double>("score", TypeRef.Float64))
             property(prop<Int>("count", TypeRef.Int32))
             property(prop<String>("label", TypeRef.Str))
-            // An event that binds an argument, because the builtins' two events bind none and
-            // `RefTarget.EventArg` would otherwise never be resolvable from a handler.
+
             event(PROBE_EVENT, listOf(EventArgSpec(PROBE_EVENT_ARG, TypeRef.Str)))
             intrinsic()
         },

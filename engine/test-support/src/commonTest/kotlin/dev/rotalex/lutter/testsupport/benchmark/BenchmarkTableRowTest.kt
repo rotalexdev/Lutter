@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * §29's performance table as the harness states it, and the one row phase 13 is adding.
+ * performance table as the harness states it, and the one row phase 13 is adding.
  *
  * The plan's own table is the contract, so the assertion is the table's shape — six rows, in
  * the plan's order, the last one the post-MVP promise this phase is collecting:
