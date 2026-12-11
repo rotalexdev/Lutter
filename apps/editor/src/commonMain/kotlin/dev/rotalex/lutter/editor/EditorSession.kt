@@ -130,7 +130,7 @@ public class EditorSession(
     }
 
     /** The component palette, from [schema]'s own metadata (see [Palette.of]). */
-    public fun palette(): List<PaletteSection> = Palette.of(schema)
+    public fun palette(): List<PaletteSection> = Palette.of(schema, document.resources.values.toList())
 
     /**
  * The inspector's rows for the selected node, or null when nothing is selected or the
@@ -170,7 +170,7 @@ public class EditorSession(
     public fun insert(type: ComponentType, into: DropTarget): CommandResult {
         val remapper = IdRemapper(document, ids)
         val fresh: NodeId = remapper.fresh()
-        val subtree: NodeTemplate = paletteSubtree(schema, type, fresh, remapper::fresh)
+        val subtree: NodeTemplate = paletteSubtree(schema, type, fresh, remapper::fresh, document.resources.values.toList())
         val result = dispatch(
             Command.InsertNode(
                 parent = into.parent,
