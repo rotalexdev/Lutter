@@ -191,6 +191,9 @@ public object EditCodes {
     /** A wrap into a branch the wrapper's action does not declare. */
     public val UndeclaredBranch: DiagnosticCode = DiagnosticCode("edit.branch_undeclared")
 
+    /** Adding a branch the step already holds; adding over it would empty an arm silently. */
+    public val BranchExists: DiagnosticCode = DiagnosticCode("edit.branch_exists")
+
     /**
  * An argument the step's action does not declare.
  *

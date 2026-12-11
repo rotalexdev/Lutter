@@ -19,6 +19,7 @@ import dev.rotalex.lutter.editing.command.planners.planSetModifiers
 import dev.rotalex.lutter.editing.command.planners.planSetProperty
 import dev.rotalex.lutter.editing.command.planners.planSetStepArg
 import dev.rotalex.lutter.editing.command.planners.planUnwrapNode
+import dev.rotalex.lutter.editing.command.planners.planAddBranch
 import dev.rotalex.lutter.editing.command.planners.planWrapInBranch
 import dev.rotalex.lutter.editing.command.planners.planWrapNode
 import dev.rotalex.lutter.model.doc.UiDocument
@@ -126,6 +127,7 @@ public object CommandPlanner {
             is Command.RemoveStep -> planRemoveStep(command, document)
             is Command.MoveStep -> planMoveStep(command, document)
             is Command.WrapInBranch -> planWrapInBranch(command, document, schema)
+            is Command.AddBranch -> planAddBranch(command, document, schema)
             is Command.SetStepArg -> planSetStepArg(command, document, schema)
             is Command.PutState -> planPutState(command, document, components, ids)
             is Command.RemoveState -> planRemoveState(command, document, components, ids)

@@ -1,6 +1,7 @@
 package dev.rotalex.lutter.editing.command
 
 import dev.rotalex.lutter.editing.template.NodeTemplate
+import dev.rotalex.lutter.model.action.ActionSequence
 import dev.rotalex.lutter.model.action.ActionStep
 import dev.rotalex.lutter.model.diagnostic.Diagnostic
 import dev.rotalex.lutter.model.diagnostic.DiagnosticCode
@@ -159,7 +160,7 @@ class CommandLegalityTest {
         val named: Set<KClass<out Command>> = REFUSED_COMMANDS + CommandPlannerRoundTripTest.PLANNED_COMMANDS
 
         assertEquals(COMMAND_VARIANTS.toSet(), named, "the two tables name ${named.size} commands")
-        assertEquals(21, COMMAND_VARIANTS.size, "the closed set has twenty-one variants; this list is the count check")
+        assertEquals(22, COMMAND_VARIANTS.size, "the closed set has twenty-two variants; this list is the count check")
     }
 
     companion object {
@@ -209,6 +210,7 @@ private val ALL_CODES: List<DiagnosticCode> = listOf(
     EditCodes.UnknownHandler,
     EditCodes.StepPath,
     EditCodes.UndeclaredBranch,
+    EditCodes.BranchExists,
     EditCodes.UnknownArgument,
     EditCodes.UnknownPage,
     EditCodes.UnknownState,
@@ -219,7 +221,8 @@ private val ALL_CODES: List<DiagnosticCode> = listOf(
  * closed set, complete — `ExtractComponent` arrived in wave 2 and the story of its
  * four deferred decisions is on the variant's KDoc; the four step commands arrived in Phase
  * 18.7, and [Command.SetStepArg] joined them there for the argument editor. [Command.PutState]
- * and [Command.RemoveState] arrived with the state panel. Twenty-one, asserted below.
+ * and [Command.RemoveState] arrived with the state panel. [Command.AddBranch] arrived with
+ * the editor's branch authoring. Twenty-two, asserted below.
  */
 private val COMMAND_VARIANTS: Set<KClass<out Command>> = setOf(
     Command.InsertNode::class,
@@ -240,6 +243,7 @@ private val COMMAND_VARIANTS: Set<KClass<out Command>> = setOf(
     Command.RemoveStep::class,
     Command.MoveStep::class,
     Command.WrapInBranch::class,
+    Command.AddBranch::class,
     Command.SetStepArg::class,
     Command.PutState::class,
     Command.RemoveState::class,
@@ -779,6 +783,35 @@ private val REFUSALS: List<RejectionCase> = listOf(
         command = Command.RemoveState(HOME, COUNT_ID),
         ids = ::freshIds,
         expected = EditCodes.UnknownState,
+        only = true,
+    ),
+    RejectionCase(
+        name = "add a branch the step's action does not declare",
+        document = plannerDocument(),
+        command = Command.AddBranch(ALPHA, ON_CLICK, listOf("step0"), BranchName("else")),
+        ids = ::freshIds,
+        expected = EditCodes.UndeclaredBranch,
+        only = true,
+    ),
+    RejectionCase(
+        name = "add a branch the step already holds",
+        document = plannerDocument(
+            rows = baseRows() - alphaNode() + alphaNode(
+                events = mapOf(
+                    ON_CLICK to ActionSequence(
+                        listOf(
+                            ActionStep(
+                                action = ActionId("flow.if"),
+                                branches = mapOf(BranchName("else") to ActionSequence(emptyList())),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ),
+        command = Command.AddBranch(ALPHA, ON_CLICK, listOf("step0"), BranchName("else")),
+        ids = ::freshIds,
+        expected = EditCodes.BranchExists,
         only = true,
     ),
     RejectionCase(
