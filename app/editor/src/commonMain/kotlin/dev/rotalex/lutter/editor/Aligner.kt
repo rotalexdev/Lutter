@@ -62,13 +62,13 @@ internal object Aligner {
     }
 
     /**
-     * Per-node deltas that leave equal gaps between [ids] along [axis].
-     *
-     * The first and the last keep their place, so the selection's extent is what the edit
-     * preserves and the nodes between them are what moves. Equal *gaps*, not equal centres: a
-     * wide node and a narrow one with the same gap read as evenly spaced, while equal centres
-     * would bunch the narrow ones.
-     */
+ * Per-node deltas that leave equal gaps between [ids] along [axis].
+ *
+ * The first and the last keep their place, so the selection's extent is what the edit
+ * preserves and the nodes between them are what moves. Equal *gaps*, not equal centres: a
+ * wide node and a narrow one with the same gap read as evenly spaced, while equal centres
+ * would bunch the narrow ones.
+ */
     fun spread(
         ids: List<NodeId>,
         boxes: Map<NodeId, CanvasBox>,

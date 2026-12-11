@@ -55,12 +55,12 @@ internal class LoadedDocument(
 internal sealed class PreviewStatus {
 
     /**
-     * The line to draw above the document, or null when there is nothing to say.
-     *
-     * Null for [Watching] on purpose: a window that renders a document should not carry chrome
-     * explaining that it is working, and the screenshot this module publishes is a picture of
-     * the document rather than of the preview.
-     */
+ * The line to draw above the document, or null when there is nothing to say.
+ *
+ * Null for [Watching] on purpose: a window that renders a document should not carry chrome
+ * explaining that it is working, and the screenshot this module publishes is a picture of
+ * the document rather than of the preview.
+ */
     abstract val message: String?
 
     /** Whether [message] is a refusal rather than a note about what the preview is doing. */
@@ -81,10 +81,10 @@ internal sealed class PreviewStatus {
     }
 
     /**
-     * The watched file is gone, locked, or mid-replacement. The last document stays on screen.
-     *
-     * Not a refusal: nothing was read, so there is nothing wrong with what *was* on disk.
-     */
+ * The watched file is gone, locked, or mid-replacement. The last document stays on screen.
+ *
+ * Not a refusal: nothing was read, so there is nothing wrong with what *was* on disk.
+ */
     data class Unreadable(val location: String, val reason: String) : PreviewStatus() {
         override val message: String = "Cannot read '$location': $reason"
         override val isFailure: Boolean = true
@@ -98,7 +98,7 @@ internal sealed class PreviewStatus {
 }
 
 /**
- * Re-reads one document through [DocumentStorage] and reports what it finds (PLAN §32 Phase 10).
+ * Re-reads one document through [DocumentStorage] and reports what it finds.
  *
  * ### Why a poll and not a watch
  *
@@ -146,11 +146,11 @@ internal sealed class PreviewStatus {
  * @param storage where the bytes come from. The only thing this loop knows about a filesystem.
  * @param location the document to watch, as [DocumentStorage] spells a location.
  * @param schema the schema both loads are resolved against — built once by the caller, because
- *   the schema is what the engine is built from and not what a document carries.
+ * the schema is what the engine is built from and not what a document carries.
  * @param onLoaded a document was loaded. Called on the first read too, so the screen and the
- *   loop's idea of it start from the same observation rather than from two that might disagree.
+ * loop's idea of it start from the same observation rather than from two that might disagree.
  * @param onStatus what the loop last saw. Written whenever it changes and not when it does not,
- *   so a healthy poll costs a comparison rather than a recomposition.
+ * so a healthy poll costs a comparison rather than a recomposition.
  */
 internal class DocumentReloader(
     private val storage: DocumentStorage,
@@ -163,45 +163,37 @@ internal class DocumentReloader(
 ) {
 
     /**
-     * Reads, compares and loads, forever, until the coroutine this runs in is cancelled.
-     *
-     * The wait is at the bottom so the first read is immediate, and the first read always
-     * loads: the caller opened its window on a document it read itself, and the loop has not
-     * seen a single byte yet. That costs one extra decode and resolve a quarter of a second
-     * after launch, and it buys the only arrangement in which a torn read between the caller's
-     * read and the loop's cannot leave a stale document on screen for good.
-     *
-     * Cancellation is not an error here and is rethrown before anything else: the window
-     * closing cancels this coroutine, and a loop that swallowed that would keep reading a file
-     * for a window that is gone.
-     */
+ * Reads, compares and loads, forever, until the coroutine this runs in is cancelled.
+ *
+ * The wait is at the bottom so the first read is immediate, and the first read always
+ * loads: the caller opened its window on a document it read itself, and the loop has not
+ * seen a single byte yet. That costs one extra decode and resolve a quarter of a second
+ * after launch, and it buys the only arrangement in which a torn read between the caller's
+ * read and the loop's cannot leave a stale document on screen for good.
+ *
+ * Cancellation is not an error here and is rethrown before anything else: the window
+ * closing cancels this coroutine, and a loop that swallowed that would keep reading a file
+ * for a window that is gone.
+ */
     suspend fun run(): Unit {
-        // Bytes the document on screen was built from, and the bytes already refused. The
-        // second exists so a half-written file is decoded once rather than on every tick; the
-        // first is cleared when the file comes back to it, so undoing a bad edit takes the
-        // error off the screen instead of stranding it there.
+
         var settled: ByteArray? = null
         var refused: ByteArray? = null
 
         while (true) {
-            // Null only when the read failed, and [readOrReport] has already said why. The
-            // `if` rather than a null arm of a `when` so the smart cast that makes the bytes
-            // usable below is one the compiler can read off an ordinary condition.
+
             val bytes: ByteArray? = readOrReport()
             if (bytes != null) {
                 val current: ByteArray? = settled
                 when {
                     current != null && current.contentEquals(bytes) -> {
-                        // Untouched since the document on screen was built from it. A refusal
-                        // the file has been put back from goes with it.
+
                         refused = null
                         onStatus(PreviewStatus.Watching(location))
                     }
 
                     refused != null && refused.contentEquals(bytes) -> {
-                        // The same bytes already refused. Decoding them again would fail the
-                        // same way on every tick until the file is rewritten, and a half-written
-                        // file stays half-written until it is rewritten.
+
                     }
 
                     else -> {
@@ -227,8 +219,7 @@ internal class DocumentReloader(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (unreadable: Exception) {
-            // A deleted file, a half-finished rename, a lock. None of them is a document that
-            // failed to decode, and none of them ends the loop: the file comes back.
+
             onStatus(PreviewStatus.Unreadable(location, describe(unreadable)))
             null
         }
@@ -241,23 +232,21 @@ internal class DocumentReloader(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (rejected: Exception) {
-            // A file saved half-written is the ordinary case here, not an edge: an editor
-            // truncates before it writes, and a preview that dies on one is a preview nobody
-            // leaves open. The last good document stays on screen and the reason goes above it.
+
             onStatus(PreviewStatus.Rejected(describe(rejected)))
             null
         }
 
     private companion object {
         /**
-         * How long between reads.
-         *
-         * A quarter of a second, which is under the threshold where a reload reads as instant
-         * and comfortably over the threshold where a save is read as several reloads. Four reads
-         * of a document-sized file a second, on a dispatcher that does nothing else, is not a
-         * cost worth optimising against; a debounce above it would make the common case slower
-         * to buy a bound that a byte comparison already provides.
-         */
+ * How long between reads.
+ *
+ * A quarter of a second, which is under the threshold where a reload reads as instant
+ * and comfortably over the threshold where a save is read as several reloads. Four reads
+ * of a document-sized file a second, on a dispatcher that does nothing else, is not a
+ * cost worth optimising against; a debounce above it would make the common case slower
+ * to buy a bound that a byte comparison already provides.
+ */
         val POLL_INTERVAL: Duration = 250.milliseconds
     }
 }

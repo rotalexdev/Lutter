@@ -31,12 +31,12 @@ import kotlin.test.Test
 class StringResourceRenderTest {
 
     /**
-     * One page, one Text, one string resource with an English literal and a Spanish variant.
-     *
-     * The unqualified variant is `Hello` on purpose: a request for a locale the document does
-     * not declare must fall back to it, and a second literal would make that indistinguishable
-     * from a miss that drew something.
-     */
+ * One page, one Text, one string resource with an English literal and a Spanish variant.
+ *
+ * The unqualified variant is `Hello` on purpose: a request for a locale the document does
+ * not declare must fall back to it, and a second literal would make that indistinguishable
+ * from a miss that drew something.
+ */
     private fun document(): UiDocument = buildDocument(
         name = "StringResource",
         packageName = "com.example.resources",
@@ -78,8 +78,6 @@ class StringResourceRenderTest {
             )
         }
 
-        // The provider answers off the composition's dispatcher, so the string arrives after
-        // the first frame — the same reason ImageRenderer's conformance waits on its tag.
         waitUntil(timeoutMillis = 5_000L) {
             onAllNodes(hasText(expected)).fetchSemanticsNodes().isNotEmpty()
         }

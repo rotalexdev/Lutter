@@ -27,17 +27,13 @@ import org.robolectric.annotation.LooperMode
 @LooperMode(LooperMode.Mode.PAUSED)
 class MainActivityCodeScreenTest {
 
-    // Phase 26 warning census: the v1 factories are deprecated for the v2 pair, whose
-    // `StandardTestDispatcher` changes idle-sync semantics these activity tests lean on.
-    // Suppressed narrowly here rather than migrated blind; `RuntimeSemanticsTest` already
-    // runs the v2 rule, so the migration path is proven in this repo when it is audited.
     @Suppress("DEPRECATION")
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
     fun the_code_tab_shows_the_generated_kotlin() {
-        // The workspace opens off the main thread, so the tabs are not there on the first frame.
+
         compose.waitUntil(TIMEOUT_MS) {
             compose.onAllNodes(hasText("Code")).fetchSemanticsNodes().isNotEmpty()
         }

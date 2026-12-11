@@ -1,9 +1,5 @@
 package dev.rotalex.lutter.desktopapp
 
-// Writes are indivisible because FileDocumentStorage writes atomically (a temporary
-// sibling moved over the target), so this host needs no storage wrapper of its own:
-// the guarantee lives in the shared seam both hosts save through.
-
 import java.io.File
 
 /**

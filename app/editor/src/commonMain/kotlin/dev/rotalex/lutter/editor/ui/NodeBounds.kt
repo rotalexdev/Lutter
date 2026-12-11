@@ -43,12 +43,12 @@ internal class NodeBounds : RenderHooks {
     private val boxes = mutableStateMapOf<NodeId, Rect>()
 
     /**
-     * Written only when the box actually changed.
-     *
-     * `onGloballyPositioned` fires on every layout pass, including passes this overlay caused by
-     * recomposing itself. Comparing first is what stops that from being a loop: an equal box
-     * writes nothing, so nothing observes a change and no further pass is scheduled.
-     */
+ * Written only when the box actually changed.
+ *
+ * `onGloballyPositioned` fires on every layout pass, including passes this overlay caused by
+ * recomposing itself. Comparing first is what stops that from being a loop: an equal box
+ * writes nothing, so nothing observes a change and no further pass is scheduled.
+ */
     override fun onNodeMeasured(id: NodeId, bounds: Rect) {
         if (boxes[id] != bounds) boxes[id] = bounds
     }

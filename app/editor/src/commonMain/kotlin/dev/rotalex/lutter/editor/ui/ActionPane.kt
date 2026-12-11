@@ -83,11 +83,11 @@ import dev.rotalex.lutter.schema.action.ActionSpec
  * A handler is an ordered sequence with named branches, and the interpreter runs it in that order.
  * A free graph would draw edges the interpreter does not have and would need an execution model
  * invented to justify them — so the picture is the sequence: rows top to bottom, a branch's rows
- * indented under the step that owns them, and a `+` in every gap (PLAN §32 18.7's "not in scope").
+ * indented under the step that owns them, and a `+` in every gap.
  *
  * ### Where the arithmetic lives
  *
- * `ActionGraph` flattens and addresses, `ActionGraph.rows()` orders, and this composable only draws
+ * `ActionGraph` flattens and addresses, `ActionGraph.rows` orders, and this composable only draws
  * and dispatches. Every edit is one of the engine's four step commands, dispatched through
  * [EditorSession.dispatch] like every other edit, so the undo entry, the patch and the refusal
  * message are the ones the rest of the editor already produces — the pane adds no mutation path.
@@ -107,13 +107,9 @@ internal fun ActionPane(
     modifier: Modifier = Modifier,
 ) {
     val theme = MaterialTheme.colorScheme
-    // The document is a `StateFlow`, not a Compose state: reading `session.document` would give the
-    // pane a value it never re-reads after a command, so the row it just inserted would not appear
-    // until something else recomposed the frame. Subscribing here is what makes the pane show the
-    // document it edited — the same subscription the canvas and the code pane make.
+
     val state by session.controller.state.collectAsState()
-    // Collected here rather than by the shell, for the reason `CanvasArea` collects it here: a
-    // preview state changes on every keystroke, and only this pane can see the change.
+
     val previewState by preview.state.collectAsState()
     val document: UiDocument = state.document
     val node: Node? = selected?.let { document.nodes[it] }
@@ -141,15 +137,12 @@ internal fun ActionPane(
 
     var chosen by remember(node.id) { mutableStateOf<EventKey?>(null) }
     val event: EventKey = chosen?.takeIf { it in events } ?: events.first()
-    // The selection is an address, not an index, so it survives an edit above it and clears when
-    // the step it names is removed — `withSelection` decides both, and the pane only holds the
-    // address it last clicked.
+
     var picked by remember(node.id, event) { mutableStateOf<String?>(null) }
     val graph: ActionGraph = remember(node.id, event, document) {
         actionGraph(event, node.events[event] ?: ActionSequence(emptyList()))
     }.withSelection(picked)
-    // A finding carries an analysis path, which *is* an address here — so the step a pass-6
-    // finding names is the one it draws on, with no second scheme to keep in step (T6).
+
     val findings: Map<String, List<Diagnostic>> = graph.findings(previewState.findings(), node.id)
     val choices: List<ActionChoice> = remember(session.schema) { actionChoices(session.schema) }
     var failure by remember(node.id, event) { mutableStateOf<String?>(null) }
@@ -228,8 +221,7 @@ internal fun ActionPane(
         }
 
         graph.selected()?.let { step ->
-            // `session.schema` binds the actions registry to `ActionSpec`, so the lookup is
-            // already the spec: no cast, and no second null test to warn about.
+
             session.schema.actions[step.action]?.let { spec ->
                 ArgumentSection(
                     session = session,
@@ -450,9 +442,7 @@ private fun PositionalArgs(
         )
         return
     }
-    // An absent argument is an empty list — the state an insert leaves it in — while a list
-    // written as an expression has items only at run time, so the pane shows neither fields nor
-    // an invitation to rewrite it.
+
     val items: List<Value>? = if (field.value == null) emptyList() else positionalItems(field.value)
     if (items == null) {
         Text(
@@ -476,9 +466,7 @@ private fun PositionalArgs(
                 } else if (items.size < index) {
                     onFailure("fill '${declaration.params[index - 1].name.value}' before '${param.name.value}'")
                 } else {
-                    // The list is written up to the position just filled and no further: an item
-                    // past the end of what was filled would have to be invented, and the analysis
-                    // reports the arity until the remaining fields are filled in order.
+
                     val next = (0..index).map { position ->
                         if (position == index) written else items[position]
                     }
@@ -584,8 +572,7 @@ private fun StepRow(
     val down: String? = slot?.let { current ->
         graph.slots.firstOrNull { it.parent == current.parent && it.index == current.index + 1 }?.address
     }?.takeIf { graph.node(it) != null }
-    // The wrap gesture is the conditional's: flow.await also carries branches, but wrapping
-    // a step into its then arm would bury the step past the call it was meant to await.
+
     val wrapChoice: ActionChoice? = choices.firstOrNull { it.id.value == "flow.if" }
         ?: choices.firstOrNull { it.wrapBranch != null }
 
@@ -604,8 +591,7 @@ private fun StepRow(
                 .padding(start = (12 * row.node.depth).dp)
                 .testTag("action-step:${row.node.address}"),
         ) {
-            // The label is the selection target as well as the name: at a phone's width the row is
-            // crowded by its four buttons, and a tap meant for the step landed on one of them.
+
             Text(
                 text = row.node.action.value,
                 style = MaterialTheme.typography.bodyMedium,
@@ -648,8 +634,7 @@ private fun StepRow(
                 Icon(Icons.Filled.Close, contentDescription = "Remove step", tint = theme.error)
             }
         }
-        // One line per step, not one per finding: two messages on the same step are one sentence a
-        // reader can act on, and a test that looks for the step finds exactly one node.
+
         if (findings.isNotEmpty()) {
             Text(
                 text = findings.joinToString("; ") { it.message },

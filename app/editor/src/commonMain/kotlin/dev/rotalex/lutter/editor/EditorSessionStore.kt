@@ -16,9 +16,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
- * What reopening a document should restore (PLAN §32 Phase 17 S6).
+ * What reopening a document should restore.
  *
- * History is deliberately absent: §26.3 says the undo stack is session state, not document state,
+ * History is deliberately absent: says the undo stack is session state, not document state,
  * and a stack restored from disk would let a user undo an edit whose document no longer exists in
  * the form the inverse patch expects. The record is what to *reopen*, never what to un-do.
  *
@@ -81,7 +81,7 @@ public fun EditorSessionRecord.SelectionRecord.toSelection(): EditorSelection =
     }
 
 /**
- * Reads and writes [EditorSessionRecord]s through [DocumentStorage] (PLAN §32 Phase 17 P4).
+ * Reads and writes [EditorSessionRecord]s through [DocumentStorage].
  *
  * A store and not a session field: where a session record lives is a host's answer — one file
  * beside the document, one per workspace, one in an app's data directory — and a session that
@@ -125,11 +125,11 @@ public class EditorSessionStore(
 
     private companion object {
         /**
-         * Strict about what it reads in one direction only: unknown keys are ignored so a record
-         * written by a later editor still opens here, and missing optional fields take their
-         * defaults. Everything else — a wrong type, a bad discriminator — is a null record rather
-         * than a crash, because the caller's answer to both is the same.
-         */
+ * Strict about what it reads in one direction only: unknown keys are ignored so a record
+ * written by a later editor still opens here, and missing optional fields take their
+ * defaults. Everything else — a wrong type, a bad discriminator — is a null record rather
+ * than a crash, because the caller's answer to both is the same.
+ */
         val DEFAULT_JSON: Json = Json {
             ignoreUnknownKeys = true
             encodeDefaults = true

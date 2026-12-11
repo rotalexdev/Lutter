@@ -27,7 +27,7 @@ import dev.rotalex.lutter.model.diagnostic.Diagnostic
 import dev.rotalex.lutter.model.diagnostic.Severity
 
 /**
- * Every finding the document currently carries, one clickable row each (Phase 27, T4).
+ * Every finding the document currently carries, one clickable row each.
  *
  * A row is the finding's severity dot, its code, its message and where it sits — the same
  * four facts the analysis surface reads — and clicking it hands the finding to [onSelect],

@@ -27,7 +27,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Phase 18.7's acceptance (S4, S5): a handler built through the step commands generates the same
+ * acceptance (S4, S5): a handler built through the step commands generates the same
  * Kotlin as the same handler written as a sequence.
  *
  * ### What "built through the commands" means
@@ -35,7 +35,7 @@ import kotlin.test.assertTrue
  * The three edits are exactly the ones the pane dispatches, in the order a person makes them:
  * write the step that will live inside the arm, wrap it into the arm (a branch the document does
  * not have has no rows to insert into, so the arm is made by wrapping), then type the condition.
- * The test drives [EditorSession] rather than a document it assembled, because §25.1's rule is
+ * The test drives [EditorSession] rather than a document it assembled, because rule is
  * that the editor asks the controller for a document and never builds one — a test that built the
  * sequence itself would prove nothing about the pane.
  *
@@ -70,9 +70,6 @@ class HandlerAcceptanceTest {
         assertTrue(authoredFiles.files.isNotEmpty(), "generation produced nothing, so nothing was compared")
         assertEquals(writtenFiles, authoredFiles, "the authored handler is not the written one")
 
-        // The conditional reached the screen rather than only the document: a generator that
-        // dropped an arm would still produce files, and the equality above would compare two
-        // equally empty handlers.
         val source: String = authoredFiles.files.joinToString("\n") { it.content }
         assertContains(source, "if (true)")
         assertContains(source, "navigator.back()")

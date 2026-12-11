@@ -30,8 +30,7 @@ class InspectorTest {
         val model = Inspector.of(editorDocument(), editorSchema(), LEAF)
 
         assertNotNull(model)
-        // WEIGHT has no default and no value in the document, so its field is empty — the one
-        // state `PropertyText.apply` refuses to turn into a value.
+
         assertEquals("", model.properties.single { it.key == WEIGHT }.text)
     }
 

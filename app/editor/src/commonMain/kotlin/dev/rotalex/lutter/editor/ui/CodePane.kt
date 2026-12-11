@@ -130,8 +130,6 @@ private fun CodeLines(mirror: CodeMirror, style: TextStyle) {
     var size: IntSize by remember { mutableStateOf(IntSize.Zero) }
     val theme = MaterialTheme.colorScheme
 
-    // Keyed on the mirror and the size: a new selection or a reflow both re-anchor the range, and
-    // the scroll is immediate rather than animated so a test's frame sees the final position.
     LaunchedEffect(mirror, size) {
         if (mirror.highlight != null) list.scrollToItem(mirror.anchor)
     }

@@ -32,8 +32,7 @@ class SaveStatusTextTest {
 
     @Test
     fun the_saved_line_keeps_the_word_a_test_waits_on() {
-        // `MainActivityWorkspaceTest` waits for the save to land by looking for this word; the
-        // reason it can is that the word is the status, not a decoration around it.
+
         assertContains(saveStatusText(androidLocation, SaveState.Saved(at = "08:00:00"), null), "Saved")
     }
 

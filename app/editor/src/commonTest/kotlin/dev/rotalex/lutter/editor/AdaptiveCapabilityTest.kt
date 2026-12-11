@@ -7,7 +7,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Phase 18.5 T1's capability probe: the window size class the shell derives its layout from must
+ * T1's capability probe: the window size class the shell derives its layout from must
  * resolve on every target the editor builds for, before any scene strategy depends on it.
  *
  * The breakpoints are asserted as literals rather than through the library's own constants, so a

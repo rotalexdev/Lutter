@@ -92,11 +92,11 @@ internal object Snapping {
     const val Grid = 8f
 
     /**
-     * The drag [delta] for [moving], corrected to the nearest alignment.
-     *
-     * [others] are the boxes the drag may align to — the page's other nodes, in the same
-     * coordinate space as [moving] — and [grid] is the fallback step, or `null` for no grid.
-     */
+ * The drag [delta] for [moving], corrected to the nearest alignment.
+ *
+ * [others] are the boxes the drag may align to — the page's other nodes, in the same
+ * coordinate space as [moving] — and [grid] is the fallback step, or `null` for no grid.
+ */
     fun snap(
         moving: CanvasBox,
         others: List<CanvasBox>,
@@ -180,12 +180,12 @@ internal object Snapping {
     }
 
     /**
-     * The nearest neighbour on each side, and the distance to it.
-     *
-     * Only neighbours that overlap the dragged box on the other axis count: a box far above the
-     * page has no horizontal gap with the dragged one, and labelling that distance would be a
-     * measurement of nothing.
-     */
+ * The nearest neighbour on each side, and the distance to it.
+ *
+ * Only neighbours that overlap the dragged box on the other axis count: a box far above the
+ * page has no horizontal gap with the dragged one, and labelling that distance would be a
+ * measurement of nothing.
+ */
     private fun gaps(placed: CanvasBox, others: List<CanvasBox>): List<Gap> = buildList {
         val left = others
             .filter { it.right <= placed.left && it.bottom > placed.top && it.top < placed.bottom }

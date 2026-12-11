@@ -77,15 +77,12 @@ public class PreferencesSettingsStore(
     override val settings: StateFlow<EditorSettings> = state.asStateFlow()
 
     init {
-        // Collected for the life of the store rather than per reader: the theme wraps the whole
-        // window, so the value is read at the root and a pull per reader would be the same file
-        // read twice.
+
         scope.launch {
             file.data
                 .catch { failure ->
                     if (failure is CancellationException) throw failure
-                    // Keep what this store already published: the defaults before the first read,
-                    // or the last good answer after a successful one.
+
                 }
                 .collect { preferences -> state.value = preferences.toSettings() }
         }
@@ -93,9 +90,7 @@ public class PreferencesSettingsStore(
 
     override suspend fun update(transform: (EditorSettings) -> EditorSettings) {
         val next: EditorSettings = transform(state.value).normalised()
-        // Published before the write: the control moves under the finger that moved it and the
-        // file catches up. A failed write leaves the value on screen and the next launch showing
-        // the old one, which is a failure the reader can see and retry.
+
         state.value = next
         file.edit { preferences ->
             preferences[PreferencesSettingsStoreKeys.THEME] = next.theme.name

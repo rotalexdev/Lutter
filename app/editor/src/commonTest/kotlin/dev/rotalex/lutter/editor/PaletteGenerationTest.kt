@@ -57,8 +57,7 @@ class PaletteGenerationTest {
         for (section in EditorSession.open(starter(), schema).palette()) {
             for (entry in section.entries) {
                 val type: ComponentType = entry.type
-                // A fresh session per type: an insert changes the document, and a later type
-                // judged against leftovers would be a statement about the previous test case.
+
                 val session = EditorSession.open(starter(), schema)
                 val target = session.dropTargets(type).firstOrNull()
                 if (target == null) {
@@ -91,8 +90,7 @@ class PaletteGenerationTest {
 
     @Test
     fun `the starter document itself generates`() {
-        // The document the app opens with is the one every author starts from: if the Code tab is
-        // broken before a single edit, the palette sweep above is measuring the wrong thing.
+
         val analyzed = Analyzer(schema).analyze(starter())
         val resolved = assertNotNull(analyzed.resolved, "the starter must analyze: ${analyzed.diagnostics}")
 
@@ -103,12 +101,12 @@ class PaletteGenerationTest {
     }
 
     /**
-     * The bundled document in code: a column holding a heading and a button with a label.
-     *
-     * `core.Column` with `spacing` rather than a bare column, because the spacing path is the one
-     * property-emission shape a document reaches without editing anything, and a generator that
-     * cannot write `spacing` would fail on the very first document every author sees.
-     */
+ * The bundled document in code: a column holding a heading and a button with a label.
+ *
+ * `core.Column` with `spacing` rather than a bare column, because the spacing path is the one
+ * property-emission shape a document reaches without editing anything, and a generator that
+ * cannot write `spacing` would fail on the very first document every author sees.
+ */
     private fun starter(): UiDocument {
         val children = SlotName("children")
         val content = SlotName("content")

@@ -49,9 +49,9 @@ internal object ConformanceHarness {
     ): UiRuntime = BuiltinEngine.runtime(schema)
 
     /**
-     * A host that records nothing: the fixtures navigate nowhere and hold no state.
-     * [resources] answer string-kind texts; image loads keep the stub's decoded bitmap.
-     */
+ * A host that records nothing: the fixtures navigate nowhere and hold no state.
+ * [resources] answer string-kind texts; image loads keep the stub's decoded bitmap.
+ */
     fun environment(
         resources: Map<ResourceId, ResourceDecl> = emptyMap(),
     ): RuntimeEnvironment = RuntimeEnvironment(
@@ -87,19 +87,13 @@ internal object ConformanceHarness {
     }
 
     /**
-     * The interpreter path's resource provider: any image-kind load answers a small decoded
-     * bitmap, because what the conformance dump reads is the wiring — reference, provider,
-     * renderer — and not the pixels. A real host implements its own loaders (§20:1598 puts
-     * them per platform); the generated path's spelling is compose-resources' and is proven
-     * by compiling the generated screens against this module's own `composeResources`.
-     */
+ * The interpreter path's resource provider: any image-kind load answers a small decoded
+ * bitmap, because what the conformance dump reads is the wiring — reference, provider,
+ * renderer — and not the pixels. A real host implements its own loaders; the generated path's spelling is compose-resources' and is proven
+ * by compiling the generated screens against this module's own `composeResources`.
+ */
     private object StubResources : ResourceProvider {
-        // The decode is the fixture asset's own bytes, not a stand-in: intrinsic size is what
-        // layout reads and the pixels check compares what the two paths painted, so a stub
-        // bitmap of any other size or color lays and paints the same fixture differently on
-        // the runtime and generated sides, which those checks would read as a break. Reading
-        // and decoding through the same compose-resources API the generated screens use keeps
-        // both paths on one pipeline.
+
         override suspend fun load(id: ResourceId): LoadedResource =
             LoadedResource.Image(Res.readBytes("drawable/hero.png").decodeToImageBitmap())
 
@@ -107,12 +101,12 @@ internal object ConformanceHarness {
     }
 
     /**
-     * The fixture decoded and analyzed, diagnostics included for the tests to assert on.
-     *
-     * [documents] names the generated constants to read from. It is a parameter because the
-     * fixtures are generated into two objects: a screen whose handlers read a receiver takes it
-     * as a parameter no registry entry can supply, so those fixtures get no registry entry.
-     */
+ * The fixture decoded and analyzed, diagnostics included for the tests to assert on.
+ *
+ * [documents] names the generated constants to read from. It is a parameter because the
+ * fixtures are generated into two objects: a screen whose handlers read a receiver takes it
+ * as a parameter no registry entry can supply, so those fixtures get no registry entry.
+ */
     fun analyze(
         schema: Schema<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec>,
         id: String,

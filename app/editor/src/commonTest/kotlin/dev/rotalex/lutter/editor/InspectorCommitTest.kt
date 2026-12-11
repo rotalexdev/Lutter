@@ -30,8 +30,7 @@ class InspectorCommitTest {
 
     @Test
     fun whitespace_is_a_difference_the_engine_decides_not_the_field() {
-        // The field does not trim: `PropertyText.apply` is the parser of record, and a rule that
-        // guessed at canonical form here would refuse text the engine accepts.
+
         assertTrue(isNewEdit(sent = "\"Hello\"", draft = " \"Hello\" "))
     }
 }

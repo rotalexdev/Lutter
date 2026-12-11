@@ -43,12 +43,12 @@ public enum class EditorWindowClass {
         public const val ExpandedWidthDp: Int = 840
 
         /**
-         * The class a window [widthDp] wide gets.
-         *
-         * Truncated at the call site: a window measured at 599.6dp is [Compact], because the
-         * alternative — a fraction of a density-independent pixel flipping the arrangement — is not
-         * a decision worth modelling.
-         */
+ * The class a window [widthDp] wide gets.
+ *
+ * Truncated at the call site: a window measured at 599.6dp is [Compact], because the
+ * alternative — a fraction of a density-independent pixel flipping the arrangement — is not
+ * a decision worth modelling.
+ */
         public fun of(widthDp: Int): EditorWindowClass = when {
             widthDp >= ExpandedWidthDp -> Expanded
             widthDp >= MediumWidthDp -> Medium

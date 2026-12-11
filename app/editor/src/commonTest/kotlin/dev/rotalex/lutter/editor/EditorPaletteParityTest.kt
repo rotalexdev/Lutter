@@ -7,7 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Phase 27 T5 at the layer the drag and the tap share: every drop target the palette
+ * T5 at the layer the drag and the tap share: every drop target the palette
  * path offers is one the planner accepts, and a target it does not offer is refused
  * with the planner's own reason — the same rejections a keyboard insert produces,
  * because both gestures end at [EditorSession.insert] and the planner behind it.

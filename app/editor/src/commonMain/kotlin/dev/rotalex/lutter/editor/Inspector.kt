@@ -34,18 +34,18 @@ public class PropertyRow(
     public val doc: String,
 
     /**
-     * The field's initial text: the current value in canonical form, or the spec's default when
-     * the document does not carry the property, or empty when there is neither.
-     *
-     * Empty is a real state and not a missing one: it is what an unset, undefaulted property
-     * looks like, and [PropertyText.apply] refuses to turn it into a value.
-     */
+ * The field's initial text: the current value in canonical form, or the spec's default when
+ * the document does not carry the property, or empty when there is neither.
+ *
+ * Empty is a real state and not a missing one: it is what an unset, undefaulted property
+ * looks like, and [PropertyText.apply] refuses to turn it into a value.
+ */
     public val text: String,
 
     /** Whether the current value is an expression rather than a literal (drives the hint chip). */
     public val isExpression: Boolean,
 
-    /** The spec's editor affordance. One variant today; §9.2's column grows with the editor. */
+    /** The spec's editor affordance. One variant today; column grows with the editor. */
     public val editor: EditorHints,
 )
 
@@ -69,7 +69,7 @@ public class InspectorModel(
 )
 
 /**
- * The property panel's model, from a document, a schema and a node id (§25.4's "Property panel →
+ * The property panel's model, from a document, a schema and a node id ("Property panel →
  * `ComponentSpec.properties`, `PropertySpec.editor` hints, `TypeRegistry`").
  *
  * ### Why a node the schema does not know is null, not an error
@@ -113,15 +113,15 @@ public object Inspector {
     )
 
     /**
-     * The row's initial text, or empty when the text view cannot spell the value.
-     *
-     * `ExprPrinter` refuses the value kinds the expression grammar has no literal for — a
-     * colour, an icon, a token. That refusal is right for the *grammar*, but this panel is a
-     * view of whatever the document holds, including a value a future spec defaults to or a
-     * person wrote into the JSON, and a view that threw would take the editor down with it. An
-     * empty field is the honest fallback: nothing here can be edited as text, and typing a new
-     * value replaces the stored one.
-     */
+ * The row's initial text, or empty when the text view cannot spell the value.
+ *
+ * `ExprPrinter` refuses the value kinds the expression grammar has no literal for — a
+ * colour, an icon, a token. That refusal is right for the *grammar*, but this panel is a
+ * view of whatever the document holds, including a value a future spec defaults to or a
+ * person wrote into the JSON, and a view that threw would take the editor down with it. An
+ * empty field is the honest fallback: nothing here can be edited as text, and typing a new
+ * value replaces the stored one.
+ */
     private fun spell(value: PropertyValue?): String {
         if (value == null) return ""
         return try {

@@ -10,7 +10,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Phase 27 T2 at the model layer: several documents open at once, each with its own
+ * T2 at the model layer: several documents open at once, each with its own
  * controller, history and save state, and the shell's active tab is one holder entry —
  * so an edit (or an undo) in one document cannot reach another's history or bytes.
  */

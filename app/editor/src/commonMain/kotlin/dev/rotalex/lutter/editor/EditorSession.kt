@@ -64,7 +64,7 @@ public sealed interface PropertyWrite {
  *
  * `:engine:editing` answers "what does this command do"; it deliberately does not answer "what
  * is the palette" or "which properties does the thing I selected have". Those are editor
- * questions — §25.4 tabulates them as *editor needs → engine API* and gives each one an engine
+ * questions — tabulates them as *editor needs → engine API* and gives each one an engine
  * call, not an engine type — and this class is the one place they are answered, so the hosts
  * (`desktopApp/`, `androidApp/`) hold no logic that could disagree with each other.
  *
@@ -77,26 +77,26 @@ public sealed interface PropertyWrite {
  * re-check after every command would luttert once, and the failure is an inspector showing a
  * node that is gone.
  *
- * **History is not persisted** (§26.3): a session is reopened with an empty undo stack, which
+ * **History is not persisted**: a session is reopened with an empty undo stack, which
  * is why [open] builds a fresh controller rather than accepting one whose history it cannot
  * inspect.
  */
 public class EditorSession(
 
-    /** The single mutation gateway (§25.1). Every edit goes through [dispatch]. */
+    /** The single mutation gateway. Every edit goes through [dispatch]. */
     public val controller: DocumentController<ActionSpec, FunctionSpec, TypeSpec>,
 
     /** What the palette and the inspector read. */
     public val schema: SchemaView<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec>,
 
     /**
-     * Where a freshly inserted node's id comes from.
-     *
-     * The default is a fresh sequence, and that is safe rather than merely convenient:
-     * [IdRemapper] excludes every id the document holds at the moment it is asked, and the
-     * document grows after each insert. Sharing one generator with the controller (which
-     * [open] does) is the stronger contract and the one §28.3's determinism claim prefers.
-     */
+ * Where a freshly inserted node's id comes from.
+ *
+ * The default is a fresh sequence, and that is safe rather than merely convenient:
+ * [IdRemapper] excludes every id the document holds at the moment it is asked, and the
+ * document grows after each insert. Sharing one generator with the controller (which
+ * [open] does) is the stronger contract and the one determinism claim prefers.
+ */
     private val ids: IdGenerator = SequentialIdGenerator(),
 ) {
 
@@ -114,10 +114,10 @@ public class EditorSession(
     }
 
     /**
-     * Selects [ids] as one set, normalised to the smallest representation that says the same
-     * thing: none, one, or several. Ids this document does not contain are dropped here rather
-     * than trusted, so a marquee over a stale frame cannot select a ghost.
-     */
+ * Selects [ids] as one set, normalised to the smallest representation that says the same
+ * thing: none, one, or several. Ids this document does not contain are dropped here rather
+ * than trusted, so a marquee over a stale frame cannot select a ghost.
+ */
     public fun selectNodes(ids: Set<NodeId>): Unit {
         val present: List<NodeId> = ids.filter { it in document.nodes }
         selectionFlow.value = when (present.size) {
@@ -131,9 +131,9 @@ public class EditorSession(
     public fun palette(): List<PaletteSection> = Palette.of(schema)
 
     /**
-     * The inspector's rows for the selected node, or null when nothing is selected or the
-     * selection names a node this document does not contain.
-     */
+ * The inspector's rows for the selected node, or null when nothing is selected or the
+ * selection names a node this document does not contain.
+ */
     public fun inspector(): InspectorModel? {
         val id: NodeId = when (val current = selectionFlow.value) {
             is EditorSelection.Node -> current.id
@@ -144,27 +144,27 @@ public class EditorSession(
     }
 
     /**
-     * Every place a [type] may be inserted **right now**, straight from
-     * [DropTargets.forNode] — the same check the planner will run, asked once.
-     *
-     * The list is a snapshot, not a reservation: the caller renders it, and a later edit can
-     * invalidate it. §25.3 accepts that because the planner is still the backstop.
-     */
+ * Every place a [type] may be inserted **right now**, straight from
+ * [DropTargets.forNode] — the same check the planner will run, asked once.
+ *
+ * The list is a snapshot, not a reservation: the caller renders it, and a later edit can
+ * invalidate it. accepts that because the planner is still the backstop.
+ */
     public fun dropTargets(type: ComponentType): List<DropTarget> =
         DropTargets.forNode(document, schema, type)
 
     /**
-     * [type]'s palette template placed at [into], selected once it lands.
-     *
-     * The subtree is [paletteSubtree]'s: the component plus the placeholder without which it draws
-     * nothing, derived from the schema. Properties are still `analysis`'s to default and a required
-     * property is still `analysis`'s to complain about — what the template adds is *structure*, the
-     * child a button needs to say anything, and the one string a text needs to be a text.
-     *
-     * It used to insert one bare node, and on a phone that read as a broken app: seven taps, seven
-     * empty buttons, no words. The doc-comment that defended it was right about values and wrong
-     * about children.
-     */
+ * [type]'s palette template placed at [into], selected once it lands.
+ *
+ * The subtree is [paletteSubtree]'s: the component plus the placeholder without which it draws
+ * nothing, derived from the schema. Properties are still `analysis`'s to default and a required
+ * property is still `analysis`'s to complain about — what the template adds is *structure*, the
+ * child a button needs to say anything, and the one string a text needs to be a text.
+ *
+ * It used to insert one bare node, and on a phone that read as a broken app: seven taps, seven
+ * empty buttons, no words. The doc-comment that defended it was right about values and wrong
+ * about children.
+ */
     public fun insert(type: ComponentType, into: DropTarget): CommandResult {
         val remapper = IdRemapper(document, ids)
         val fresh: NodeId = remapper.fresh()
@@ -182,12 +182,12 @@ public class EditorSession(
     }
 
     /**
-     * A copy of [node]'s subtree, selected once it lands.
-     *
-     * The copy's id is the planner's to mint, so it is read back off the patch rather than
-     * predicted: the patch is the record of what actually happened, and a second guess at the
-     * id would be a second answer to the same question.
-     */
+ * A copy of [node]'s subtree, selected once it lands.
+ *
+ * The copy's id is the planner's to mint, so it is read back off the patch rather than
+ * predicted: the patch is the record of what actually happened, and a second guess at the
+ * id would be a second answer to the same question.
+ */
     public fun duplicate(node: NodeId): CommandResult {
         val result = dispatch(Command.DuplicateNode(node))
         if (result is CommandResult.Ok) {
@@ -209,19 +209,19 @@ public class EditorSession(
     }
 
     /**
-     * [node]'s subtree lifted out. The selection is [dispatch]'s business: if it named this
-     * node, reconciliation clears it.
-     */
+ * [node]'s subtree lifted out. The selection is [dispatch]'s business: if it named this
+ * node, reconciliation clears it.
+ */
     public fun remove(node: NodeId): CommandResult = remove(setOf(node))
 
     /**
-     * Every node in [nodes] lifted out as one undo step.
-     *
-     * Only the roots are removed: taking a container already takes its children, and dispatching
-     * a second removal for a node the first one deleted would be refused against a document where
-     * it no longer exists. The selection is reconciled once, after the transaction, so a
-     * two-node selection that loses one keeps the other instead of clearing.
-     */
+ * Every node in [nodes] lifted out as one undo step.
+ *
+ * Only the roots are removed: taking a container already takes its children, and dispatching
+ * a second removal for a node the first one deleted would be refused against a document where
+ * it no longer exists. The selection is reconciled once, after the transaction, so a
+ * two-node selection that loses one keeps the other instead of clearing.
+ */
     public fun remove(nodes: Set<NodeId>): CommandResult {
         val present: Set<NodeId> = nodes.filter { it in document.nodes }.toSet()
         val roots: List<NodeId> = rootsOf(document, present)
@@ -239,11 +239,11 @@ public class EditorSession(
     }
 
     /**
-     * The selected nodes that still exist, in selection order: what copy and cut capture.
-     *
-     * Filtered against the table for the same reason [selectNodes] filters: a selection is a
-     * snapshot, and by the time a command runs its nodes may be gone.
-     */
+ * The selected nodes that still exist, in selection order: what copy and cut capture.
+ *
+ * Filtered against the table for the same reason [selectNodes] filters: a selection is a
+ * snapshot, and by the time a command runs its nodes may be gone.
+ */
     private fun selectionIds(): List<NodeId> = when (val current = selectionFlow.value) {
         is EditorSelection.Node -> listOf(current.id)
         is EditorSelection.Nodes -> current.ids.toList()
@@ -251,15 +251,15 @@ public class EditorSession(
     }.filter { it in document.nodes }
 
     /**
-     * Copies the selection's subtrees onto [clipboard] as a platform payload.
-     *
-     * [NodeTemplate.capture] is the same capture the palette and duplicate paths build from,
-     * so a pasted subtree is shaped exactly like an inserted one; [IdRemapper] at paste time
-     * is what keeps the copies' ids distinct (§6.2), here or in another window's document.
-     *
-     * @return false when nothing is selected (or nothing selected still exists); the clipboard
-     *   is left untouched, so an empty copy never evicts a payload someone meant to paste.
-     */
+ * Copies the selection's subtrees onto [clipboard] as a platform payload.
+ *
+ * [NodeTemplate.capture] is the same capture the palette and duplicate paths build from,
+ * so a pasted subtree is shaped exactly like an inserted one; [IdRemapper] at paste time
+ * is what keeps the copies' ids distinct, here or in another window's document.
+ *
+ * @return false when nothing is selected (or nothing selected still exists); the clipboard
+ * is left untouched, so an empty copy never evicts a payload someone meant to paste.
+ */
     public fun copySelection(clipboard: EditorClipboard): Boolean {
         val ids: List<NodeId> = selectionIds()
         if (ids.isEmpty()) return false
@@ -268,12 +268,12 @@ public class EditorSession(
     }
 
     /**
-     * Copies the selection onto [clipboard] and removes it, as one undo step ([remove]'s).
-     *
-     * A cut that copies nothing is a refusal, not airmail: with no selection there is nothing
-     * to lift, and the answer says so instead of deleting the clipboard's previous contents
-     * by omission.
-     */
+ * Copies the selection onto [clipboard] and removes it, as one undo step ([remove]'s).
+ *
+ * A cut that copies nothing is a refusal, not airmail: with no selection there is nothing
+ * to lift, and the answer says so instead of deleting the clipboard's previous contents
+ * by omission.
+ */
     public fun cutSelection(clipboard: EditorClipboard): CommandResult {
         val ids: List<NodeId> = selectionIds()
         if (ids.isEmpty()) {
@@ -284,15 +284,15 @@ public class EditorSession(
     }
 
     /**
-     * Pastes [clipboard]'s payload after the selection, selected once it lands.
-     *
-     * The target is the selected node's own slot position first (a paste beside what you
-     * copied is the gesture every editor teaches), and [DropTargets.forNode]'s first answer
-     * otherwise. Either way the planner still runs: a payload the slot refuses comes back
-     * rejected with the planner's reasons, identical to the keyboard insert path. Text the
-     * clipboard holds that no editor wrote — no marker, undecodable, unclosed — is a refusal
-     * naming that, never a guess at intent.
-     */
+ * Pastes [clipboard]'s payload after the selection, selected once it lands.
+ *
+ * The target is the selected node's own slot position first (a paste beside what you
+ * copied is the gesture every editor teaches), and [DropTargets.forNode]'s first answer
+ * otherwise. Either way the planner still runs: a payload the slot refuses comes back
+ * rejected with the planner's reasons, identical to the keyboard insert path. Text the
+ * clipboard holds that no editor wrote — no marker, undecodable, unclosed — is a refusal
+ * naming that, never a guess at intent.
+ */
     public fun paste(clipboard: EditorClipboard): CommandResult {
         val template: NodeTemplate = EditorClipboardPayload.decode(clipboard.readText())
             ?: return clipboardRefusal("The clipboard holds no editor subtree to paste.")
@@ -324,12 +324,12 @@ public class EditorSession(
     }
 
     /**
-     * A clipboard refusal. The code is [EditCodes.EmptySubtree] for all three shapes — nothing
-     * selected to cut, no template on the clipboard, nowhere to paste one — because the
-     * `edit.*` catalog is closed over what planners produce (CommandLegalityTest counts it),
-     * and a session-level clipboard refusal is not a planner's to give. The message carries
-     * which shape it was; the code carries that nothing was placed.
-     */
+ * A clipboard refusal. The code is [EditCodes.EmptySubtree] for all three shapes — nothing
+ * selected to cut, no template on the clipboard, nowhere to paste one — because the
+ * `edit.*` catalog is closed over what planners produce (CommandLegalityTest counts it),
+ * and a session-level clipboard refusal is not a planner's to give. The message carries
+ * which shape it was; the code carries that nothing was placed.
+ */
     private fun clipboardRefusal(message: String): CommandResult.Rejected =
         CommandResult.Rejected(
             listOf(
@@ -341,13 +341,13 @@ public class EditorSession(
         )
 
     /**
-     * One step back through the history, with the selection reconciled.
-     *
-     * The controller owns the stack, but reconciliation is the session's: undoing an insert
-     * leaves the selection pointing at a node that no longer exists, and a shell that called
-     * the controller directly would show an inspector for a ghost. `false` means there was
-     * nothing to undo, which is how the frame decides whether the action is available.
-     */
+ * One step back through the history, with the selection reconciled.
+ *
+ * The controller owns the stack, but reconciliation is the session's: undoing an insert
+ * leaves the selection pointing at a node that no longer exists, and a shell that called
+ * the controller directly would show an inspector for a ghost. `false` means there was
+ * nothing to undo, which is how the frame decides whether the action is available.
+ */
     public fun undo(): Boolean {
         val undone: Boolean = controller.undo()
         reconcile()
@@ -362,19 +362,19 @@ public class EditorSession(
     }
 
     /**
-     * Selects whatever [diagnostic] names, so a diagnostics list can walk the document the
-     * way a person would: the node it is about, the page it belongs to, or the root of the
-     * component declaration it names.
-     *
-     * The location's own precedence is the order the checks find findings in: a node first
-     * (most findings carry one), then the page, then the component declaration — whose
-     * selection is its root node, the closest thing to pointing at a declaration the
-     * selection model has. A finding naming none of those, or naming a node this document
-     * no longer holds, selects nothing and answers false: the panel then leaves the
-     * current selection alone rather than clearing it for a finding it cannot show.
-     *
-     * @return true when the selection moved to whatever the finding names.
-     */
+ * Selects whatever [diagnostic] names, so a diagnostics list can walk the document the
+ * way a person would: the node it is about, the page it belongs to, or the root of the
+ * component declaration it names.
+ *
+ * The location's own precedence is the order the checks find findings in: a node first
+ * (most findings carry one), then the page, then the component declaration — whose
+ * selection is its root node, the closest thing to pointing at a declaration the
+ * selection model has. A finding naming none of those, or naming a node this document
+ * no longer holds, selects nothing and answers false: the panel then leaves the
+ * current selection alone rather than clearing it for a finding it cannot show.
+ *
+ * @return true when the selection moved to whatever the finding names.
+ */
     public fun selectDiagnostic(diagnostic: Diagnostic): Boolean {
         val location: DiagnosticLocation = diagnostic.location
         val nodeId: NodeId? = location.nodeId
@@ -399,11 +399,11 @@ public class EditorSession(
     }
 
     /**
-     * One command, planned and applied by the controller, with the selection reconciled.
-     *
-     * A refused command changes nothing, and the selection is reconciled either way: a
-     * refusal is a fact about one command, not a reason to luttert what was selected.
-     */
+ * One command, planned and applied by the controller, with the selection reconciled.
+ *
+ * A refused command changes nothing, and the selection is reconciled either way: a
+ * refusal is a fact about one command, not a reason to luttert what was selected.
+ */
     public fun dispatch(command: Command, label: String = ""): CommandResult {
         val result: CommandResult = controller.dispatch(command, label)
         reconcile()
@@ -411,34 +411,34 @@ public class EditorSession(
     }
 
     /**
-     * [node] moved by a drag delta, in dp, as one command and therefore one undo step.
-     *
-     * The node's own offset is the source of truth: a drag that starts on an already-placed node
-     * adds to it, so two gestures compose instead of the second erasing the first. Both axes are
-     * written every time because `layout.offset` requires a pair — a document that names one axis
-     * has not said where the node goes.
-     */
+ * [node] moved by a drag delta, in dp, as one command and therefore one undo step.
+ *
+ * The node's own offset is the source of truth: a drag that starts on an already-placed node
+ * adds to it, so two gestures compose instead of the second erasing the first. Both axes are
+ * written every time because `layout.offset` requires a pair — a document that names one axis
+ * has not said where the node goes.
+ */
     public fun moveBy(node: NodeId, dx: Float, dy: Float): CommandResult = moveBy(setOf(node), dx, dy)
 
     /**
-     * Every node in [nodes] moved by the same delta, as one undo step.
-     *
-     * A group drag is one gesture, so it is one entry in the undo menu and one command per node:
-     * the offset is per-node state, and a single command cannot write several of them. The
-     * commands share a transaction, which is what makes the gesture atomic — a refusal stops the
-     * loop rather than leaving half the group moved.
-     */
+ * Every node in [nodes] moved by the same delta, as one undo step.
+ *
+ * A group drag is one gesture, so it is one entry in the undo menu and one command per node:
+ * the offset is per-node state, and a single command cannot write several of them. The
+ * commands share a transaction, which is what makes the gesture atomic — a refusal stops the
+ * loop rather than leaving half the group moved.
+ */
     public fun moveBy(nodes: Set<NodeId>, dx: Float, dy: Float): CommandResult =
         moveEach(nodes.associateWith { dx to dy })
 
     /**
-     * Each node in [deltas] moved by its own dp delta, as one undo step.
-     *
-     * Align and distribute are one edit that happens to move several nodes by different
-     * distances, so they cannot be a [moveBy] call: the group drag shares one delta, this one
-     * shares the transaction. A refusal stops the loop, which is what keeps the gesture atomic
-     * instead of half applied.
-     */
+ * Each node in [deltas] moved by its own dp delta, as one undo step.
+ *
+ * Align and distribute are one edit that happens to move several nodes by different
+ * distances, so they cannot be a [moveBy] call: the group drag shares one delta, this one
+ * shares the transaction. A refusal stops the loop, which is what keeps the gesture atomic
+ * instead of half applied.
+ */
     internal fun moveEach(deltas: Map<NodeId, Pair<Float, Float>>): CommandResult {
         val present: List<Pair<NodeId, Pair<Float, Float>>> =
             deltas.filterKeys { it in document.nodes }.toList()
@@ -468,13 +468,13 @@ public class EditorSession(
     }
 
     /**
-     * Escape: the primary's parent becomes the selection, or nothing does at a page root.
-     *
-     * The one gesture that answers "what am I inside", which is the question a canvas raises and
-     * never answers: a marquee selects what it crosses, a tap selects the deepest box, and
-     * nothing in the document says how to get back out. Returns whether the selection moved, so
-     * a key handler can leave an unconsumed Escape to whatever else wants it.
-     */
+ * Escape: the primary's parent becomes the selection, or nothing does at a page root.
+ *
+ * The one gesture that answers "what am I inside", which is the question a canvas raises and
+ * never answers: a marquee selects what it crosses, a tap selects the deepest box, and
+ * nothing in the document says how to get back out. Returns whether the selection moved, so
+ * a key handler can leave an unconsumed Escape to whatever else wants it.
+ */
     internal fun selectParent(): Boolean {
         val current: NodeId = primaryId() ?: return false
         val parent: NodeId? = DocumentIndex(document).parentOf(current)?.parentId
@@ -483,14 +483,14 @@ public class EditorSession(
     }
 
     /**
-     * Enter: drill into the selected container by selecting its first child in slot order.
-     *
-     * "First child in slot order" and not "the child under the pointer": there is no hover seam
-     * in shared Compose code (`pointerMoveFilter` is a desktop-only API), so a hovered target
-     * would be a desktop-only behaviour pretending to be the editor's. A container's first child
-     * is the same answer on both hosts, and Tab walks from there. Returns whether anything was
-     * selected, so Enter on a leaf stays available.
-     */
+ * Enter: drill into the selected container by selecting its first child in slot order.
+ *
+ * "First child in slot order" and not "the child under the pointer": there is no hover seam
+ * in shared Compose code (`pointerMoveFilter` is a desktop-only API), so a hovered target
+ * would be a desktop-only behaviour pretending to be the editor's. A container's first child
+ * is the same answer on both hosts, and Tab walks from there. Returns whether anything was
+ * selected, so Enter on a leaf stays available.
+ */
     internal fun drillIn(): Boolean {
         val current: NodeId = primaryId() ?: return false
         val node = document.nodes[current] ?: return false
@@ -505,12 +505,12 @@ public class EditorSession(
     }
 
     /**
-     * Tab and shift-Tab: the next or previous sibling of the primary, wrapping at the ends.
-     *
-     * Wrapping rather than stopping, because Tab is how a person reads through a group: reaching
-     * the last child and being stuck is the moment they reach for the pointer again. A node with
-     * no siblings answers nothing, so Tab can still move focus out of the canvas.
-     */
+ * Tab and shift-Tab: the next or previous sibling of the primary, wrapping at the ends.
+ *
+ * Wrapping rather than stopping, because Tab is how a person reads through a group: reaching
+ * the last child and being stuck is the moment they reach for the pointer again. A node with
+ * no siblings answers nothing, so Tab can still move focus out of the canvas.
+ */
     internal fun selectSibling(forward: Boolean): Boolean {
         val current: NodeId = primaryId() ?: return false
         val parent: ParentRef = DocumentIndex(document).parentOf(current) ?: return false
@@ -531,13 +531,13 @@ public class EditorSession(
     }
 
     /**
-     * [node] resized to [width] × [height] dp, moved by the handle's shift, as one undo step.
-     *
-     * A resize from a left or top grip changes the size *and* the origin — the opposite edge is
-     * what stays still — so the two commands run inside one transaction: one gesture is one
-     * entry in the undo menu, not two. The shift is a delta, so a second resize composes with the
-     * offset the first one wrote.
-     */
+ * [node] resized to [width] × [height] dp, moved by the handle's shift, as one undo step.
+ *
+ * A resize from a left or top grip changes the size *and* the origin — the opposite edge is
+ * what stays still — so the two commands run inside one transaction: one gesture is one
+ * entry in the undo menu, not two. The shift is a delta, so a second resize composes with the
+ * offset the first one wrote.
+ */
     public fun resizeBy(
         node: NodeId,
         width: Float,
@@ -561,8 +561,7 @@ public class EditorSession(
                 ),
             )
             if (sized is CommandResult.Rejected) return@transaction sized
-            // A right or bottom grip moves no origin, and writing an offset of zero would add a
-            // modifier the node never needed — the size alone is the whole gesture.
+
             if (shiftX == 0f && shiftY == 0f) return@transaction sized
             dispatch(
                 Command.SetModifierArgs(
@@ -580,12 +579,12 @@ public class EditorSession(
     }
 
     /**
-     * The expression-field commit for one property: parse, then dispatch.
-     *
-     * A refusal is surfaced with the engine's own reasons rather than as a generic failure,
-     * because the field it came from is the place the person looks: the planner's sentence about
-     * why this command is illegal belongs beside the field that produced it.
-     */
+ * The expression-field commit for one property: parse, then dispatch.
+ *
+ * A refusal is surfaced with the engine's own reasons rather than as a generic failure,
+ * because the field it came from is the place the person looks: the planner's sentence about
+ * why this command is illegal belongs beside the field that produced it.
+ */
     public fun setProperty(node: NodeId, key: PropertyKey, text: String): PropertyWrite {
         val parsed = PropertyText.apply(text)
         if (parsed is PropertyEdit.Unparseable) {
@@ -599,17 +598,17 @@ public class EditorSession(
     }
 
     /**
-     * The argument editor's commit: parse one step argument's text, then dispatch.
-     *
-     * The parse is [PropertyText.apply], the same one a property field uses, because an argument
-     * is written in the same language a property value is: a literal, or an expression. `state.set`
-     * is the case that makes the identity worth stating — its `value` is a value and its `target`
-     * is a reference, and both are spelled the way the expression editor already spells them.
-     *
-     * Blank text is [PropertyWrite.Unparseable] rather than a removal, for the reason a blank
-     * property is: clearing an argument is [clearStepArg], a different edit with a different
-     * meaning, and a field that turned empty into "absent" would delete a value nobody deleted.
-     */
+ * The argument editor's commit: parse one step argument's text, then dispatch.
+ *
+ * The parse is [PropertyText.apply], the same one a property field uses, because an argument
+ * is written in the same language a property value is: a literal, or an expression. `state.set`
+ * is the case that makes the identity worth stating — its `value` is a value and its `target`
+ * is a reference, and both are spelled the way the expression editor already spells them.
+ *
+ * Blank text is [PropertyWrite.Unparseable] rather than a removal, for the reason a blank
+ * property is: clearing an argument is [clearStepArg], a different edit with a different
+ * meaning, and a field that turned empty into "absent" would delete a value nobody deleted.
+ */
     public fun setStepArg(
         node: NodeId,
         event: EventKey,
@@ -629,12 +628,12 @@ public class EditorSession(
     }
 
     /**
-     * One argument removed from one step.
-     *
-     * A separate entry point because "remove this argument" is not text: the pane offers it as a
-     * button on the field, and routing it through [setStepArg] would mean inventing a string that
-     * means absence — the very ambiguity [PropertyText.apply] refuses.
-     */
+ * One argument removed from one step.
+ *
+ * A separate entry point because "remove this argument" is not text: the pane offers it as a
+ * button on the field, and routing it through [setStepArg] would mean inventing a string that
+ * means absence — the very ambiguity [PropertyText.apply] refuses.
+ */
     public fun clearStepArg(node: NodeId, event: EventKey, at: List<String>, key: PropertyKey): PropertyWrite =
         when (val result = dispatch(Command.SetStepArg(node, event, at, key, null))) {
             is CommandResult.Ok -> PropertyWrite.Applied(result.patch)
@@ -642,14 +641,14 @@ public class EditorSession(
         }
 
     /**
-     * One state declaration written into [page]'s list, replacing the one with its id.
-     *
-     * The declaration is the whole record rather than a field, because §12.1's three surfaces
-     * — add, change the opening value, change the type — are the same edit to the engine: a
-     * caller copies the declaration it read and passes it back. That is also why this takes no
-     * text: the field's spelling is the panel's question, and `initialEdit` is where it is
-     * answered, so a refusal to parse never reaches a command.
-     */
+ * One state declaration written into [page]'s list, replacing the one with its id.
+ *
+ * The declaration is the whole record rather than a field, because three surfaces
+ * — add, change the opening value, change the type — are the same edit to the engine: a
+ * caller copies the declaration it read and passes it back. That is also why this takes no
+ * text: the field's spelling is the panel's question, and `initialEdit` is where it is
+ * answered, so a refusal to parse never reaches a command.
+ */
     public fun putState(page: PageId, state: StateDecl): PropertyWrite =
         when (val result = dispatch(Command.PutState(page, state))) {
             is CommandResult.Ok -> PropertyWrite.Applied(result.patch)
@@ -666,12 +665,12 @@ public class EditorSession(
     public companion object {
 
         /**
-         * A session over [document], with a fresh controller and therefore an empty undo stack
-         * (§26.3: history is not persisted, and a reopened document inherits nothing).
-         *
-         * [ids] is a parameter for §28.3's reason: a scripted session that planned the same
-         * command twice must produce the same ids.
-         */
+ * A session over [document], with a fresh controller and therefore an empty undo stack
+ * (: history is not persisted, and a reopened document inherits nothing).
+ *
+ * [ids] is a parameter for reason: a scripted session that planned the same
+ * command twice must produce the same ids.
+ */
         public fun open(
             document: UiDocument,
             schema: SchemaView<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec>,

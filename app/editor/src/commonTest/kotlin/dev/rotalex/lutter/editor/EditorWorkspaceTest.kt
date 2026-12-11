@@ -132,7 +132,7 @@ class EditorWorkspaceTest {
 
     @Test
     fun `a write that fails becomes a failed state that names the reason`() = runBlocking {
-        var allowed = 1 // the seed's own write, so the workspace can open at all
+        var allowed = 1
         val flaky = object : DocumentStorage {
             override suspend fun read(location: String): ByteArray = storage.read(location)
             override suspend fun write(location: String, bytes: ByteArray) {

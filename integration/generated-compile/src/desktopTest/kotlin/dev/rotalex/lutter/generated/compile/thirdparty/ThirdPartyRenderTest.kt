@@ -33,7 +33,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * The half of §36's rendering row that needs pixels.
+ * The half of rendering row that needs pixels.
  *
  * `ThirdPartyComponentTest` proves the third-party type is registered and that `UiRuntime` refuses
  * to start without its renderer. Neither is a drawing: the registry is a map, and coverage is a
@@ -52,7 +52,7 @@ import kotlin.test.assertTrue
  *
  * The renderer's Compose choices — the `Column`, the two `Text` calls — are the plugin's, and a
  * pixel comparison against a generated screen would be comparing a component nothing generates
- * here. What is asserted is narrower and is the part §36's row is about: **a component defined
+ * here. What is asserted is narrower and is the part row is about: **a component defined
  * outside the engine was reached, its own properties were read back through `RenderScope.props`,
  * its own slot was drawn, and the engine's runtime reported nothing while it happened.**
  */
@@ -124,9 +124,7 @@ class ThirdPartyRenderTest {
     ): UiDocument = buildDocument("ThirdPartyBadge") {
         page(name = "Home", route = "home", id = HOME) {
             node("core.Column") {
-                // `slot` is what links the badge to the tree: an id nothing slots is an orphan,
-                // and `resolve` below refuses a document carrying one. Same fixture as
-                // `ThirdPartyComponentTest`, so the same shape.
+
                 val badgeNode: NodeId = node(StatusBadgeSpec.TYPE) {
                     prop("label", Value.Str("Inbox"))
                     prop(
@@ -147,22 +145,18 @@ class ThirdPartyRenderTest {
         }
     }
 
-    // -----------------------------------------------------------------------------------------
-    // Harness
-    // -----------------------------------------------------------------------------------------
-
     /**
-     * Assemble, compose, read the tree, insist nothing was reported.
-     *
-     * The schema and the runtime are built **outside** [setContent], deliberately: they are
-     * immutable values, and building them inside the composable lambda would re-run
-     * `UiRuntime`'s coverage check on every recomposition and turn a wiring mistake into a
-     * composition crash rather than a test failure.
-     *
-     * The empty-`reported` assertion is in here rather than in each row because it is the same
-     * claim every time: the runtime reports rather than blanking, so a renderer that drew nothing
-     * and said nothing is otherwise indistinguishable from one that drew.
-     */
+ * Assemble, compose, read the tree, insist nothing was reported.
+ *
+ * The schema and the runtime are built **outside** [setContent], deliberately: they are
+ * immutable values, and building them inside the composable lambda would re-run
+ * `UiRuntime`'s coverage check on every recomposition and turn a wiring mistake into a
+ * composition crash rather than a test failure.
+ *
+ * The empty-`reported` assertion is in here rather than in each row because it is the same
+ * claim every time: the runtime reports rather than blanking, so a renderer that drew nothing
+ * and said nothing is otherwise indistinguishable from one that drew.
+ */
     private fun draw(document: UiDocument, assert: (List<String>) -> Unit) = runComposeUiTest {
         val reported = mutableListOf<RuntimeDiagnostic>()
         val resolved = resolve(document)

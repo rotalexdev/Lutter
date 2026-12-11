@@ -118,7 +118,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
- * The three panes (PLAN §32 Phase 17 P5, P6): what may be added, what it looks like, what it
+ * The three panes: what may be added, what it looks like, what it
  * holds.
  *
  * ### Here, not in a host
@@ -152,7 +152,7 @@ import kotlinx.coroutines.launch
 @Composable
 public fun FollowPreview(preview: EditorPreview) {
     LaunchedEffect(preview) {
-        // Suspends for the life of the composition and is cancelled with it.
+
         preview.follow()
     }
 }
@@ -165,11 +165,7 @@ public fun PalettePane(
     onDrop: ((PaletteEntry, Offset) -> Unit)? = null,
 ) {
     val theme = MaterialTheme.colorScheme
-    // Long-press drag state (Phase 27, T5): the entry being carried and where the pointer
-    // is in root coordinates. The ghost is a Popup so it can leave the pane's bounds —
-    // a drag that cannot be seen over the canvas cannot be aimed at it. Tap-to-insert
-    // stays the same gesture it always was; the drag is the long-press alternative and
-    // the two never fight, because a tap releases long before the long-press timeout.
+
     var dragEntry: PaletteEntry? by remember { mutableStateOf(null) }
     var dragPoint: Offset by remember { mutableStateOf(Offset.Zero) }
     var paneOrigin: Offset by remember { mutableStateOf(Offset.Zero) }
@@ -198,9 +194,7 @@ public fun PalettePane(
                 )
             }
             items(section.entries, key = { it.type.value }) { entry ->
-                // Left-aligned and two-column: a centred `TextButton` reads as a menu, and the
-                // type on the right is the one piece of information that tells `m3.Text` from
-                // `m3.TextField` in a list of forty near-identical names.
+
                 var rowOrigin: Offset by remember(entry.type) { mutableStateOf(Offset.Zero) }
                 Row(
                     modifier = Modifier
@@ -327,17 +321,14 @@ internal fun CanvasPane(
                     )
                 } else {
                     val navigator = remember(document) { BackStackNavigator(document.app.startPage) }
-                    // One recorder per document: its boxes describe *this* tree, and a map kept
-                    // across documents would draw the new page's selection ring where the old
-                    // page's node used to be.
+
                     val bounds = remember(document) { NodeBounds() }
                     val environment = remember(document, navigator, bounds, pinnedWindowClass, platform, locale) {
                         RuntimeEnvironment(
                             navigator = navigator,
                             hooks = bounds,
                             resources = resources(document),
-                            // A pinned class previews its own row: the canvas may be narrow
-                            // while the author is asking what expanded draws.
+
                             forcedWidthDp = pinnedWindowClass?.previewWidthDp(),
                             platform = platform,
                             locale = locale,
@@ -406,10 +397,7 @@ private fun EditorCanvas(
     onMeasured: (Map<NodeId, CanvasBox>) -> Unit,
 ) {
     val selection: EditorSelection by session.selection.collectAsState()
-    // The chrome asks the same registry the keymap does (D41), so a command run from the palette
-    // has to see the boxes the canvas measured — otherwise align and distribute would be disabled
-    // in the palette and enabled on the keys. The map is reported, never held: the canvas stays
-    // the only place that knows where a node landed.
+
     LaunchedEffect(bounds) { onMeasured(bounds.mapValues { it.value.toBox() }) }
     val theme = MaterialTheme.colorScheme
     var originInRoot: Offset by remember { mutableStateOf(Offset.Zero) }
@@ -419,17 +407,11 @@ private fun EditorCanvas(
     val scope: CoroutineScope = rememberCoroutineScope()
     var motion: Job? by remember { mutableStateOf<Job?>(null) }
 
-    // The two motions a release owes, and the one thing that stops them: a new press. Nothing
-    // here holds state of its own — the job is the cancellation handle, and the frame loop is the
-    // only writer of the viewport while it runs, so a drag that starts mid-flight takes over.
     fun cancelMotion() {
         motion?.cancel()
         motion = null
     }
 
-    // A fling coasts by `Physics.decay`: each frame asks how far the whole motion has travelled
-    // by now and pans by the difference from the last frame, so the position is the closed form
-    // rather than an accumulation that would drift with the frame rate.
     fun fling(velocity: Offset) {
         cancelMotion()
         if (velocity.getDistance() < FlingThreshold) return
@@ -450,9 +432,6 @@ private fun EditorCanvas(
         }
     }
 
-    // A wheel notch is a jump to a target, so it is the motion a spring owns: the scale settles
-    // into the step instead of arriving in one frame, and the canvas point under the pointer is
-    // held fixed by every step of the way.
     fun zoom(anchor: ViewPoint, factor: Float) {
         cancelMotion()
         val from: Float = viewport.scale
@@ -470,9 +449,6 @@ private fun EditorCanvas(
         }
     }
 
-    // What the drag would commit if released now: the raw delta corrected to the nearest
-    // alignment, plus the lines and distances to draw. Computed once per frame from the same
-    // values the release uses, so the preview cannot promise a place the commit does not take.
     fun snapOf(move: Drag.Move): Snap {
         val moving: CanvasBox = bounds[move.primary]?.toBox() ?: return Snap(move.delta.x, move.delta.y)
         val own: Set<NodeId> = move.ids.flatMap { subtreeOf(document, it) }.toSet()
@@ -485,9 +461,6 @@ private fun EditorCanvas(
         )
     }
 
-    // The size a handle drag would commit, in dp. The measured box is in screen pixels and
-    // already carries the viewport's zoom, so dividing by the px-per-dp factor is all it takes to
-    // put the arithmetic in the unit the document stores.
     fun resizeOf(resize: Drag.Resize): Resize? {
         val box: Rect = bounds[resize.node] ?: return null
         val perDp: Float = density.density * viewport.scale
@@ -504,20 +477,20 @@ private fun EditorCanvas(
     val clipboard: EditorClipboard = rememberEditorClipboard()
 
     /**
-     * Focus on arrival, so the arrows work without a click first: the canvas is the one thing in
-     * the window a person expects to be able to move things in, and asking them to click the
-     * background before the keyboard does anything would be a bug they would report as one.
-     */
+ * Focus on arrival, so the arrows work without a click first: the canvas is the one thing in
+ * the window a person expects to be able to move things in, and asking them to click the
+ * background before the keyboard does anything would be a bug they would report as one.
+ */
     LaunchedEffect(Unit) { runCatching { keyboardFocus.requestFocus() } }
 
     /**
-     * One lookup and one call: the canvas no longer decides what a key means (D41).
-     *
-     * Everything the press needs is measured here — the boxes the runtime reported and the density
-     * that turns them into dp — because that is what the frame knows and the registry cannot. The
-     * press is consumed only when the command ran, so a key the editor has no use for still reaches
-     * the rest of the window.
-     */
+ * One lookup and one call: the canvas no longer decides what a key means (D41).
+ *
+ * Everything the press needs is measured here — the boxes the runtime reported and the density
+ * that turns them into dp — because that is what the frame knows and the registry cannot. The
+ * press is consumed only when the command ran, so a key the editor has no use for still reaches
+ * the rest of the window.
+ */
     fun onKey(event: KeyEvent): Boolean {
         if (event.type != KeyEventType.KeyDown) return false
         val command: EditorCommand = CommandRegistry.binding(
@@ -565,27 +538,16 @@ private fun EditorCanvas(
                 .matchParentSize()
                 .testTag("canvas-surface")
                 .pointerInput(Unit) {
-                    // The wheel zooms about the pointer, so the node under it stays under it.
-                    // `scrollDelta` is common API, which is what keeps this in commonMain while
-                    // the desktop window is the only host with a wheel today.
-                    //
-                    // A second finger pans, and this is the only handler that claims it: a
-                    // single pointer is the marquee's or a node's, so the two never race for the
-                    // same drag. `PointerButtons.isTertiaryPressed` is not common API in Compose
-                    // 1.12, so a mouse has no drag-to-pan here yet — the wheel still zooms.
+
                     awaitPointerEventScope {
-                        // The pan's speed is measured, not guessed from the last frame: a
-                        // tracker averages the samples of the drag, which is what makes a fling
-                        // feel like it came from the hand instead of from the last event.
+
                         var tracker: VelocityTracker? = null
                         while (true) {
                             val event = awaitPointerEvent()
                             val pressed = event.changes.filter { it.pressed }
                             if (pressed.size >= 2) {
                                 cancelMotion()
-                                // `position - previousPosition` rather than `positionChange()`:
-                                // in Compose 1.12 `positionChange` is a Boolean property, and
-                                // the subtraction is the definition it wraps.
+
                                 val total: Offset = pressed.fold(Offset.Zero) { sum, change ->
                                     sum + (change.position - change.previousPosition)
                                 }
@@ -604,7 +566,7 @@ private fun EditorCanvas(
                                 continue
                             }
                             if (pressed.isEmpty()) {
-                                // Every finger up: the pan becomes a fling if it was moving.
+
                                 val track: VelocityTracker? = tracker
                                 if (track != null) {
                                     tracker = null
@@ -628,10 +590,7 @@ private fun EditorCanvas(
                     }
                 }
                 .pointerInput(document) {
-                    // A plain drag that starts on the page's margin is a marquee: it selects
-                    // every node whose box it crosses. Panning moved to the second finger (and
-                    // the middle button) above, because one gesture cannot both select and
-                    // scroll and selecting is what a layout editor is for.
+
                     var marquee: Drag.Marquee? = null
                     detectDragGestures(
                         onDragStart = { start ->
@@ -670,27 +629,21 @@ private fun EditorCanvas(
                         cancelMotion()
                         runCatching { keyboardFocus.requestFocus() }
                         val hit = deepestNodeAt(document, bounds, position + originInRoot)
-                        // A tap on the page's margin clears the selection, the way every layout
-                        // editor does it: the alternative is a dock that keeps acting on a node
-                        // the person has stopped looking at.
+
                         session.select(
                             if (hit == null) EditorSelection.None else EditorSelection.Node(hit),
                         )
                     }
                 }
                 .pointerInput(document) {
-                    // A plain drag moves the node it starts on; a drag on the page's margin pans,
-                    // and one that begins with a hold belongs to the reorder below. The delta
-                    // accumulates in screen pixels and is committed once, on release, which is
-                    // what makes one gesture one undo step rather than one per frame.
+
                     val density: Density = this
                     var moving: Drag.Move? = null
                     detectDragGestures(
                         onDragStart = { start ->
                             cancelMotion()
                             val id = deepestNodeAt(document, bounds, start + originInRoot)
-                            // Read at the gesture, not from composition: this detector restarts
-                            // on a document change, and a selection change is neither.
+
                             val chosen: Set<NodeId> = when (val current = session.selection.value) {
                                 is EditorSelection.Node -> setOf(current.id)
                                 is EditorSelection.Nodes -> current.ids
@@ -733,10 +686,7 @@ private fun EditorCanvas(
                     )
                 }
                 .pointerInput(document) {
-                    // The list of legal homes is read once per drag, at its start: the document
-                    // cannot change while a finger is down (every edit goes through the overlay
-                    // this gesture owns), and asking the planner every frame would answer the
-                    // same question dozens of times.
+
                     var targets: List<DropTarget> = emptyList()
 
                     detectDragGesturesAfterLongPress(
@@ -781,8 +731,6 @@ private fun EditorCanvas(
                 },
         )
 
-        // The drop target first, so the selection ring is drawn on top of it: the node being
-        // moved is usually inside the container it is about to land in.
         (drag as? Drag.Reorder)?.target?.let { target ->
             Outline(
                 box = bounds[target.parent],
@@ -860,9 +808,6 @@ private fun EditorCanvas(
             )
         }
 
-        // The grips come last so they sit above the surface's own gestures: a drag that starts on
-        // one belongs to the resize, and the canvas below never sees it. Only a single selection
-        // has an unambiguous box to resize.
         val selectedBox: Rect? = if (selectedIds.size == 1) primary?.let { bounds[it] } else null
         if (primary != null && selectedBox != null && drag == Drag.None) {
             Handle.entries.forEach { handle ->
@@ -910,11 +855,11 @@ private sealed interface Drag {
     data class Reorder(val node: NodeId, val target: DropTarget?) : Drag
 
     /**
-     * A plain drag, moving every node in [ids] by a screen-pixel delta it commits on release.
-     *
-     * [primary] is the node the finger started on: the snap is measured against its box, and the
-     * rest of the group follows the correction it earns so the arrangement does not deform.
-     */
+ * A plain drag, moving every node in [ids] by a screen-pixel delta it commits on release.
+ *
+ * [primary] is the node the finger started on: the snap is measured against its box, and the
+ * rest of the group follows the correction it earns so the arrangement does not deform.
+ */
     data class Move(val ids: Set<NodeId>, val primary: NodeId, val delta: Offset) : Drag
 
     /** A drag on one of the eight grips, in screen pixels until the release turns it into dp. */
@@ -1165,16 +1110,12 @@ public fun InspectorPane(
 @Composable
 private fun PropertyField(session: EditorSession, node: NodeId, row: PropertyRow) {
     val theme = MaterialTheme.colorScheme
-    // Keyed by the node as well as the key: two nodes both carry a `text`, and a field that
-    // survived a selection change would show the previous node's value in this node's row.
+
     val focus = remember(node, row.key) { mutableStateOf(false) }
     var text by remember(node, row.key) { mutableStateOf(row.text) }
     var sent by remember(node, row.key) { mutableStateOf(row.text) }
     var refusal by remember(node, row.key) { mutableStateOf<String?>(null) }
 
-    // The document is the truth: when something else changes this value (an undo, a palette
-    // insert) the field adopts it — unless the author is in the middle of typing, in which case
-    // adopting would delete their keystrokes.
     LaunchedEffect(node, row.text) {
         if (!focus.value) {
             text = row.text
@@ -1215,8 +1156,7 @@ private fun PropertyField(session: EditorSession, node: NodeId, row: PropertyRow
                 }
                 .testTag("inspector:${row.key.value}"),
         )
-        // The engine's own words, not a rephrasing: a refusal that the author cannot read is
-        // indistinguishable from a keystroke that went nowhere.
+
         refusal?.let {
             Text(it, color = theme.error, style = MaterialTheme.typography.labelSmall)
         }

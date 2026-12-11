@@ -23,7 +23,7 @@ import dev.rotalex.lutter.model.value.Value
  *
  * ### The page a declaration belongs to
  *
- * §12.1 puts state at three scopes, and this panel edits the page's. Which page is not a
+ * puts state at three scopes, and this panel edits the page's. Which page is not a
  * separate selection: it is the page that owns the selected node, because that is the page the
  * author is looking at, and asking them to pick it again would let the panel and the canvas
  * disagree about which screen is being edited. With nothing selected the first page is the
@@ -33,17 +33,17 @@ import dev.rotalex.lutter.model.value.Value
 internal object StateEditor {
 
     /**
-     * The types a new declaration may have.
-     *
-     * Not every [TypeRef]: a declaration the panel creates needs an *opening value* that
-     * `PropertyText` can spell, and the arms of `Value` are the bound. `Bool`, `Int32`, `Int64`,
-     * `Float64`, `Str`, `Color` and `Dp` all have one and all round-trip through
-     * `ExprParser`/`ExprPrinter`; `Float32` is left out because its printed form carries an `f`
-     * the parser reads back as the same type — legal, but a spelling nobody types — and the
-     * composite arms (`ListOf`, `MapOf`, `Object`, `Nullable`) are declarations the DSL spells
-     * rather than a picker. A type outside this list is still editable: the panel renders the
-     * one the document holds, it just cannot create one.
-     */
+ * The types a new declaration may have.
+ *
+ * Not every [TypeRef]: a declaration the panel creates needs an *opening value* that
+ * `PropertyText` can spell, and the arms of `Value` are the bound. `Bool`, `Int32`, `Int64`,
+ * `Float64`, `Str`, `Color` and `Dp` all have one and all round-trip through
+ * `ExprParser`/`ExprPrinter`; `Float32` is left out because its printed form carries an `f`
+ * the parser reads back as the same type — legal, but a spelling nobody types — and the
+ * composite arms (`ListOf`, `MapOf`, `Object`, `Nullable`) are declarations the DSL spells
+ * rather than a picker. A type outside this list is still editable: the panel renders the
+ * one the document holds, it just cannot create one.
+ */
     val types: List<TypeRef> = listOf(
         TypeRef.Bool,
         TypeRef.Int32,
@@ -77,12 +77,12 @@ internal object StateEditor {
     fun text(value: Value): String = PropertyText.of(PropertyValue.Const(value))
 
     /**
-     * The page whose state the panel edits, or `null` for a document with no pages at all.
-     *
-     * The selection's owner wins; the first page is the fallback, and [ownsSelection] is what
-     * lets the panel say which of the two it is showing so a declaration is never edited under
-     * a heading that names the wrong screen.
-     */
+ * The page whose state the panel edits, or `null` for a document with no pages at all.
+ *
+ * The selection's owner wins; the first page is the fallback, and [ownsSelection] is what
+ * lets the panel say which of the two it is showing so a declaration is never edited under
+ * a heading that names the wrong screen.
+ */
     fun page(document: UiDocument, selected: NodeId?): Page? {
         val resolved: Page? = selected
             ?.let { DocumentIndex(document).ownerOf(it) }
@@ -103,14 +103,14 @@ internal object StateEditor {
             ?: false
 
     /**
-     * An id derived from [name] that no declaration in [taken] holds.
-     *
-     * The prefix is the document's own: `s_count`, matching what the DSL fixtures spell and
-     * what `RefTarget.State` addresses. A derived id is not an identity in §6.2's sense — the
-     * editor mints it once, the declaration keeps it across a rename — but it has to be unique
-     * because a second `PutState` under an id the page holds would replace the wrong
-     * declaration rather than add one, so a collision is suffixed rather than trusted.
-     */
+ * An id derived from [name] that no declaration in [taken] holds.
+ *
+ * The prefix is the document's own: `s_count`, matching what the DSL fixtures spell and
+ * what `RefTarget.State` addresses. A derived id is not an identity in sense — the
+ * editor mints it once, the declaration keeps it across a rename — but it has to be unique
+ * because a second `PutState` under an id the page holds would replace the wrong
+ * declaration rather than add one, so a collision is suffixed rather than trusted.
+ */
     fun freshId(name: String, taken: Collection<StateId>): StateId {
         val stem: String = "s_" + name.filter { it.isLetterOrDigit() || it == '_' }.ifEmpty { "state" }
         var candidate = stem

@@ -16,7 +16,6 @@ class AlignmentTest {
     fun `aligning to the start moves every node to the leftmost edge`() {
         val deltas = Aligner.deltas(listOf(A, B, C), boxes(), AlignAxis.Horizontal, AlignEdge.Start)
 
-        // A is already on the leftmost edge, so it does not move; the others come to it.
         assertTrue(A !in deltas)
         assertEquals(-90f to 0f, deltas[B])
         assertEquals(-290f to 0f, deltas[C])
@@ -65,7 +64,7 @@ class AlignmentTest {
 
     @Test
     fun `distributing leaves equal gaps and the outer nodes where they are`() {
-        // 10..50, 100..140, 300..320: 310 of span, 100 of boxes, two gaps of 105 each.
+
         val deltas = Aligner.spread(listOf(A, B, C), boxes(), SpreadAxis.Horizontal)
 
         assertTrue(A !in deltas, "the first node keeps its place")
@@ -77,8 +76,6 @@ class AlignmentTest {
     fun `distributing vertically measures the same rule on y`() {
         val deltas = Aligner.spread(listOf(A, B, C), boxes(), SpreadAxis.Vertical)
 
-        // 0..40, 20..60, 60..100: span 100, boxes 120 — the gap is negative, so B moves down to
-        // make the overlap even rather than to make it disappear.
         assertTrue(A !in deltas)
         assertTrue(C !in deltas)
         assertEquals(0f to 10f, deltas[B])

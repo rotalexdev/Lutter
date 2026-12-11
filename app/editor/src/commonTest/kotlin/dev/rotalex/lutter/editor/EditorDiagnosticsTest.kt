@@ -11,7 +11,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Phase 27 T4 at the model layer: a diagnostics row click selects what the finding names,
+ * T4 at the model layer: a diagnostics row click selects what the finding names,
  * and the findings a panel may show are this session's own.
  */
 class EditorDiagnosticsTest {

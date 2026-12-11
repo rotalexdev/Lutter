@@ -70,12 +70,12 @@ internal data class ActionGraph(
     fun slot(address: String): ActionSlot? = slots.firstOrNull { it.address == address }
 
     /**
-     * The same graph with [address] selected — kept when it still names a step, cleared when not.
-     *
-     * This is the rule that makes a selection survive an edit: [nodes] is rebuilt from the document
-     * after every command, and the caller passes the address it held. Nothing here depends on the
-     * previous instance, so a graph that skipped a rebuild cannot disagree with the document.
-     */
+ * The same graph with [address] selected — kept when it still names a step, cleared when not.
+ *
+ * This is the rule that makes a selection survive an edit: [nodes] is rebuilt from the document
+ * after every command, and the caller passes the address it held. Nothing here depends on the
+ * previous instance, so a graph that skipped a rebuild cannot disagree with the document.
+ */
     fun withSelection(address: String?): ActionGraph =
         copy(selection = address?.takeIf { node(it) != null })
 }
@@ -236,9 +236,7 @@ internal fun ActionGraph.rows(): List<ActionRow> {
     val out = mutableListOf<ActionRow>()
     fun emit(parent: String?, depth: Int) {
         for (slot in slots.filter { it.parent == parent }.sortedBy { it.index }) {
-            // Every slot is drawn, including the one a step already occupies: the `+` between two
-            // steps is the insertion point at that index, and a sequence of `n` steps has `n + 1`
-            // of them. Skipping the occupied ones would leave the pane with append-only.
+
             out += ActionRow.Slot(slot, depth)
             val step = node(slot.address) ?: continue
             out += ActionRow.Step(step)
@@ -260,9 +258,9 @@ internal data class ActionChoice(
 ) {
 
     /**
-     * The branch a wrap should land in: `then` when the action names it, its first branch
-     * otherwise, and none for an action with no branches — which cannot wrap anything.
-     */
+ * The branch a wrap should land in: `then` when the action names it, its first branch
+ * otherwise, and none for an action with no branches — which cannot wrap anything.
+ */
     val wrapBranch: BranchName?
         get() = branches.firstOrNull { it.value == "then" } ?: branches.firstOrNull()
 }

@@ -101,7 +101,7 @@ public fun readDocument(path: String): UiDocument {
  *
  * Naming a file on the command line — `LutterEditor my-document.json` — edits **that file in
  * place**. Naming nothing opens the starter, and the starter is a *seed*: it is copied into the
- * editor's own workspace first (`workspaceDirectory()`), so `gradle run` and a packaged launch
+ * editor's own workspace first (`workspaceDirectory`), so `gradle run` and a packaged launch
  * both write somewhere a user owns instead of into the repository they may not own at all.
  *
  * One document at a time is the whole of the rule. There is no file picker and no Save As,
@@ -110,16 +110,12 @@ public fun readDocument(path: String): UiDocument {
  * ### The close handler saves, and why it is blocking
  *
  * [Autosave] writes on every change, but the last keystroke before the window closes can still be
- * in flight. A coroutine would be cancelled by `exitApplication()` before it ran, so the final
+ * in flight. A coroutine would be cancelled by `exitApplication` before it ran, so the final
  * write is synchronous: at that instant the process has nothing better to do than finish one
  * small file, and losing the work would be a worse use of the last ten milliseconds.
  */
 public fun main(args: Array<String>): Unit = application {
-    // A path the caller named must exist; silently opening something else would be the window
-    // answering a question nobody asked.
-    // Every named argument is a document to open, in argument order, one tab each. A path
-    // the caller named must exist; silently opening something else would be the window
-    // answering a question nobody asked. Naming nothing opens the starter alone.
+
     val namedLocations: List<String> = args.map { arg ->
         val file = File(arg)
         if (!file.isFile) {
@@ -131,21 +127,15 @@ public fun main(args: Array<String>): Unit = application {
         file.absolutePath
     }
 
-    // The schema is what the engine is built from and what the palette and the inspector read;
-    // a document does not carry one, so it is built once and shared.
     val schema = BuiltinEngine.schema()
     val runtime = BuiltinEngine.runtime(schema)
 
     val directory: File = workspaceDirectory()
-    // A named document is edited where it lives; otherwise the workspace holds the working copy.
+
     val locations: List<String> =
         namedLocations.ifEmpty { listOf(File(directory, WORKING_COPY).path) }
     val location: String = locations.first()
 
-    // Before the window exists: an editor that paints the starter and swaps it a frame later is
-    // an editor that shows the user a document they are not editing. Each tab opens its own
-    // workspace, session, preview and saver; the first tab keeps the session record file the
-    // single-document editor always used, the rest get one named from their location.
     fun openTab(tabLocation: String, primary: Boolean): EditorTab = runBlocking {
         val seed: UiDocument = readDocument(if (tabLocation in namedLocations) tabLocation else DEFAULT_DOCUMENT)
         val recordLocation: String = if (primary) {
@@ -183,16 +173,12 @@ public fun main(args: Array<String>): Unit = application {
     val preview: EditorPreview = tabs.active.value.preview
     val saver: WorkspaceSaver = tabs.active.value.saver
 
-    // Installed before the window exists, so a crash in the first composition is recorded too.
-    // A packaged launch has no terminal: the file is the only record, and the window shows it on
-    // the next launch instead of opening the editor.
     val crashLog = File(directory, CRASH_FILE)
     installCrashLog(crashLog)
 
     Window(
         onCloseRequest = {
-            // Every open document gets its final write, not only the active one: a tab
-            // switched away from mid-keystroke still owes its last edit to disk.
+
             runBlocking {
                 for (tab in tabs.tabs.value) {
                     tab.saver.save(tab.session.document, tab.session.selection.value)
@@ -217,9 +203,7 @@ public fun main(args: Array<String>): Unit = application {
                 }
             }
         }
-        // Read here, at the root, because the theme wraps the whole window: the settings screen
-        // is inside it, so a theme that only reached the editor would leave the screen that
-        // changes it in the old scheme.
+
         val preferences: EditorSettings by Settings.settings.collectAsState()
         var crash: String? by remember { mutableStateOf(readCrashLog(crashLog)) }
         LutterTheme(theme = preferences.theme) {
@@ -243,9 +227,7 @@ public fun main(args: Array<String>): Unit = application {
                     setOf(Qualifier.Density(densityDpi), Qualifier.Theme(if (dark) "dark" else "light"))
                 val documentDir: File = File(location).absoluteFile.parentFile
                 Surface {
-                    // The frame is the same composable the Android activity draws: the app bar, the
-                    // two screens as tabs, and the three panes a 1280dp window has room for. The
-                    // window adds the close handler and nothing else.
+
                     EditorShell(
                         session = session,
                         preview = preview,

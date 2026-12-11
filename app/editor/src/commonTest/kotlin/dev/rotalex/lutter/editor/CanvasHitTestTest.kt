@@ -26,10 +26,6 @@ import kotlin.test.assertNull
  */
 class CanvasHitTestTest {
 
-    // root  ────────── 0..400 × 0..400
-    //   label           0..400 × 0..100
-    //   inner           0..400 × 100..400
-    //     deep          0..200 × 200..300
     private val inner: NodeId = NodeId("n_inner")
     private val deep: NodeId = NodeId("n_deep")
 
@@ -59,13 +55,13 @@ class CanvasHitTestTest {
 
     @Test
     fun `the deepest slot child wins, not the outermost`() {
-        // Inside `inner`, inside `deep`: the author meant the label, not its container.
+
         assertEquals(deep, deepestNodeAt(document, boxes, Offset(10f, 250f)))
     }
 
     @Test
     fun `a panel whose child is elsewhere is the hit`() {
-        // Inside `inner` but right of `deep`, which stops at x = 200.
+
         assertEquals(inner, deepestNodeAt(document, boxes, Offset(300f, 250f)))
     }
 
@@ -76,9 +72,7 @@ class CanvasHitTestTest {
 
     @Test
     fun `an unmeasured node is skipped, not guessed at the origin`() {
-        // The overlay is composed before the preview's first layout, so "no box yet" is a real
-        // state. It must mean "not this node", never "the node at (0, 0)": the point falls
-        // through to the measured container around it.
+
         assertEquals(inner, deepestNodeAt(document, boxes - deep, Offset(10f, 250f)))
     }
 
@@ -111,7 +105,6 @@ class CanvasHitTestTest {
     fun `a container that offers nothing is not a drop`() {
         val targets = listOf(DropTarget(parent = deep, slot = CHILDREN, index = 0))
 
-        // `deep` cannot receive one, and nothing above it offers a target either.
         assertNull(dropTargetAt(document, boxes, targets, Offset(300f, 250f)))
     }
 

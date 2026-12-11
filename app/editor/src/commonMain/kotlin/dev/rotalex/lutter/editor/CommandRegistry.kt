@@ -37,13 +37,13 @@ internal object CommandRegistry {
     ): EditorCommand? = all.firstOrNull { it.matches(key, shift, alt, ctrl, meta) }
 
     /**
-     * The commands a palette query matches, best first.
-     *
-     * A substring match beats a subsequence one, and among equals the shorter title wins: "nudge" as
-     * a subsequence matches `Align right edges` too, and a person typing `nudge` means the nudges.
-     * An empty query answers [all], which is what makes the registry itself the palette's default
-     * list rather than a second hand-maintained one.
-     */
+ * The commands a palette query matches, best first.
+ *
+ * A substring match beats a subsequence one, and among equals the shorter title wins: "nudge" as
+ * a subsequence matches `Align right edges` too, and a person typing `nudge` means the nudges.
+ * An empty query answers [all], which is what makes the registry itself the palette's default
+ * list rather than a second hand-maintained one.
+ */
     fun search(query: String): List<EditorCommand> {
         val wanted: String = query.trim()
         if (wanted.isEmpty()) return all
@@ -297,11 +297,11 @@ internal object CommandRegistry {
     }
 
     /**
-     * The closed set, in the order the palette lists it.
-     *
-     * Declared last on purpose: an object's properties initialise in declaration order, and this
-     * list reads the private commands above it. Declared first it would be a list of nulls.
-     */
+ * The closed set, in the order the palette lists it.
+ *
+ * Declared last on purpose: an object's properties initialise in declaration order, and this
+ * list reads the private commands above it. Declared first it would be a list of nulls.
+ */
     val all: List<EditorCommand> = listOf(
         undo,
         redo,

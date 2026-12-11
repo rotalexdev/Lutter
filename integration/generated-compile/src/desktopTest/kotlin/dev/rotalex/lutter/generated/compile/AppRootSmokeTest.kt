@@ -24,7 +24,7 @@ import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 
 /**
- * Phase 19's desktop smoke test: the generated `AppRoot` for the string-resource fixture
+ * desktop smoke test: the generated `AppRoot` for the string-resource fixture
  * builds from a fixed document, shows its first page, and paints it to a PNG CI uploads.
  */
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalTestApi::class)

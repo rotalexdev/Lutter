@@ -57,8 +57,7 @@ public fun SettingsScreen(
         ThemeChoice.entries.forEach { choice ->
             SettingChoice(
                 label = choice.label,
-                // The one line that says what picking it does, because "System" on its own reads
-                // like a fourth theme rather than like a fourth way to choose one.
+
                 detail = choice.detail,
                 selected = settings.theme == choice,
                 tag = "settings:theme:${choice.name}",
@@ -78,8 +77,7 @@ public fun SettingsScreen(
             value = settings.codeTextScale,
             onValueChange = { scale -> onChange(settings.copy(codeTextScale = scale)) },
             valueRange = EditorSettings.CODE_SCALE_RANGE,
-            // A tenth between the ends (seven positions). A slider that lands on 1.037× makes the
-            // setting a number nobody chose; the stops are the sizes somebody would pick.
+
             steps = 5,
             modifier = Modifier.fillMaxWidth().padding(horizontal = LutterSpacing.xs).testTag("settings:code-scale"),
         )
@@ -182,8 +180,7 @@ private fun SettingToggle(
         horizontalArrangement = Arrangement.spacedBy(LutterSpacing.sm),
     ) {
         LabelAndDetail(label = label, detail = detail, modifier = Modifier.weight(1f))
-        // The `Switch` draws the state; the row handles the touch, so the switch itself must not
-        // also answer a second time — the same reason the radio above has a null `onClick`.
+
         Switch(checked = checked, onCheckedChange = null)
     }
 }

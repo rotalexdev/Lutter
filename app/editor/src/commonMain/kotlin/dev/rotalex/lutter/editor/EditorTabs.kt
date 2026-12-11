@@ -61,10 +61,10 @@ public class EditorTabs(initial: EditorTab) {
     public val active: StateFlow<EditorTab> = activeFlow.asStateFlow()
 
     /**
-     * Opens [tab] and makes it active — or activates the tab already open at its location
-     * and returns that one, discarding the duplicate. A location is one document with one
-     * history; two tabs onto it would be two undo stacks claiming the same file.
-     */
+ * Opens [tab] and makes it active — or activates the tab already open at its location
+ * and returns that one, discarding the duplicate. A location is one document with one
+ * history; two tabs onto it would be two undo stacks claiming the same file.
+ */
     public fun open(tab: EditorTab): EditorTab {
         val existing: EditorTab? = tabsFlow.value.firstOrNull { it.location == tab.location }
         if (existing != null) {
@@ -84,10 +84,10 @@ public class EditorTabs(initial: EditorTab) {
     }
 
     /**
-     * Closes the tab at [location]. False when it is the only tab open (see the class note)
-     * or no such tab exists. Closing the active tab activates its neighbour at the same
-     * index, clamped to the end.
-     */
+ * Closes the tab at [location]. False when it is the only tab open (see the class note)
+ * or no such tab exists. Closing the active tab activates its neighbour at the same
+ * index, clamped to the end.
+ */
     public fun close(location: String): Boolean {
         val current: List<EditorTab> = tabsFlow.value
         val index: Int = current.indexOfFirst { it.location == location }

@@ -28,16 +28,6 @@ import dev.rotalex.lutter.schema.function.FunctionSpec
 import dev.rotalex.lutter.schema.modifier.ModifierSpec
 import dev.rotalex.lutter.schema.types.TypeSpec
 
-// The one document and the one schema every test in this module starts from.
-//
-// Hand-built, as `:engine:editing`'s planner fixtures are, because the alternative — reaching
-// for `:engine:test-support` — is an edge `ModuleGraphRules.ALLOWED_IN_TESTS` has no row for,
-// and because a generated document would make each assertion a statement about the generator.
-// Three components are enough to reach every question this slice answers: a layout with a
-// `Many` slot (the palette's `Layout` section and a parent to insert into), a leaf with a
-// required string (the ordinary property row), and a leaf with a bounded number (a value the
-// *schema* refuses, which is the only way to reach `PropertyWrite.Refused`).
-
 /** A layout with an unbounded slot. */
 internal val PANEL: ComponentType = ComponentType("test.Panel")
 
@@ -92,8 +82,7 @@ internal fun editorSchema(): Schema<ComponentSpec, ModifierSpec, ActionSpec, Fun
                 intrinsic()
             },
         )
-        // Registered second and in `Basic`, so the palette's section order (`Basic` before
-        // `Layout`) is distinguishable from its registration order.
+
         component(
             componentSpec(LABEL, 1) {
                 metadata("Label", Category.Basic, keywords = listOf("text", "caption"))

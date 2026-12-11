@@ -4,11 +4,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The conformance assembly binds the action slot to `ActionSpec` and registers §11.4's six MVP
- * actions plus §12:964's five wave-two ones.
+ * The conformance assembly binds the action slot to `ActionSpec` and registers six MVP
+ * actions plus five wave-two ones.
  *
  * The registrar's own test cannot see this: it builds a schema of its own. What fails here is the
- * assembly dropping `registerBuiltinActions()` — or the slot going back to a stub, which would
+ * assembly dropping `registerBuiltinActions` — or the slot going back to a stub, which would
  * leave the specs registered nowhere and every future handler test asserting against nothing.
  */
 class ActionRegistryTest {
