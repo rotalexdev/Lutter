@@ -325,32 +325,30 @@ class DocumentDiffTest {
             assertTrue(message.contains("app"), "$field: the message does not name app: $message")
         }
 
-        // And the pair that agrees is not refused, which is the other half: a refusal that
-        // fired on every pair would pass the loop above.
         assertEquals(Patch(emptyList()), DocumentDiff.compute(base, base))
     }
 
     /**
-     * A pair that differs only in `componentVersions` is no longer refused, and is one op per
-     * moved entry.
-     *
-     * This is the half of D31's rule that §19.3's op narrowed. The record of what a document was
-     * written against is not that document's identity — it is stale the moment a plugin ships —
-     * so a diff that refused to compare it would refuse to describe the difference between a
-     * document and the same document after an upgrade, which is the one pair a collaboration
-     * round trip has to be able to describe.
-     *
-     * All four directions are in the fixture because `componentVersions` is a `Map` and the two
-     * nulls are two different claims: an entry that moved, one that was added, one that was
-     * dropped, and one that did not move at all.
-     *
-     * **The order is `core.Column`, `m3.Banner`, `m3.Text`, and that is the type's string form
-     * rather than anything about its role.** `BANNER` is `m3.Banner`, not `core.Banner`: the
-     * planner fixtures give it an `m3` namespace like every other Material component, so `c` of
-     * `core` sorts before `m` of `m3` and the column comes first. Writing the expectation from
-     * the fixture's *role* rather than its *value* is how this row got written backwards the
-     * first time, with a comment to match that named a `core.Banner` no fixture declares.
-     */
+ * A pair that differs only in `componentVersions` is no longer refused, and is one op per
+ * moved entry.
+ *
+ * This is the half of D31's rule that op narrowed. The record of what a document was
+ * written against is not that document's identity — it is stale the moment a plugin ships —
+ * so a diff that refused to compare it would refuse to describe the difference between a
+ * document and the same document after an upgrade, which is the one pair a collaboration
+ * round trip has to be able to describe.
+ *
+ * All four directions are in the fixture because `componentVersions` is a `Map` and the two
+ * nulls are two different claims: an entry that moved, one that was added, one that was
+ * dropped, and one that did not move at all.
+ *
+ * **The order is `core.Column`, `m3.Banner`, `m3.Text`, and that is the type's string form
+ * rather than anything about its role.** `BANNER` is `m3.Banner`, not `core.Banner`: the
+ * planner fixtures give it an `m3` namespace like every other Material component, so `c` of
+ * `core` sorts before `m` of `m3` and the column comes first. Writing the expectation from
+ * the fixture's *role* rather than its *value* is how this row got written backwards the
+ * first time, with a comment to match that named a `core.Banner` no fixture declares.
+ */
     @Test
     fun `a pair that differs only in componentVersions is one op per entry, in both null directions`() {
         val before = isolated(componentVersions = mapOf(TEXT to 1, COLUMN to 1))

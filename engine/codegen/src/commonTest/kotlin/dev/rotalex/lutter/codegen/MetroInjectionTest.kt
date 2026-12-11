@@ -48,11 +48,11 @@ class MetroInjectionTest {
     }
 
     /**
-     * One contribution per page holder, and the factory that reads them.
-     *
-     * The contribution returns the `ViewModel` rather than `() -> ViewModel`: Metro treats a
-     * parameter-less function type as a provider of its own and refuses it as a unique binding.
-     */
+ * One contribution per page holder, and the factory that reads them.
+ *
+ * The contribution returns the `ViewModel` rather than ` -> ViewModel`: Metro treats a
+ * parameter-less function type as a provider of its own and refuses it as a unique binding.
+ */
     @Test
     fun `the graph contributes every page holder and binds its factory`() {
         val printed: String = printDeclarations(Metro.module(listOf(HOME, SETTINGS)))
@@ -74,11 +74,11 @@ class MetroInjectionTest {
     }
 
     /**
-     * A graph with nothing contributed is still a graph.
-     *
-     * `AppRoot` names `LutterGraph` unconditionally, so a document with no holder needs a file to
-     * name; without it the emitted app does not compile at all.
-     */
+ * A graph with nothing contributed is still a graph.
+ *
+ * `AppRoot` names `LutterGraph` unconditionally, so a document with no holder needs a file to
+ * name; without it the emitted app does not compile at all.
+ */
     @Test
     fun `a document with no holder still gets an empty graph`() {
         val printed: String = printDeclarations(Metro.module(emptyList()))

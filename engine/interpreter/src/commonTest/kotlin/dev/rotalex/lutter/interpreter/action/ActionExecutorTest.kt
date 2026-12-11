@@ -102,9 +102,7 @@ class ActionExecutorTest {
 
     @Test
     fun `a step's arms are the action's to run, not the runner's`() {
-        // The executor does not know what an arm is: only the action whose spec declares branches
-        // can say which one a condition selects, so a generic runner taking both would make
-        // `flow.if` run its two halves in sequence. `ConditionalHandlerTest` covers the arms.
+
         val executor = executorOf(
             ActionId("test.a") to Recording(ran, "a"),
             ActionId("test.then") to Recording(ran, "then"),

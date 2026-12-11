@@ -466,8 +466,6 @@ class StateEmitterTest {
     fun `the screen's default builds the holder from the host it declares`() {
         val screen: String = screenOf(pageDocument(listOf(heldExternal())), ViewModelState)
 
-        // The decision: the parameter stays the screen's with a default, and the default is where
-
         assertTrue("host: AppHost" in screen, screen)
 
         assertTrue("viewModel(" in screen, screen)

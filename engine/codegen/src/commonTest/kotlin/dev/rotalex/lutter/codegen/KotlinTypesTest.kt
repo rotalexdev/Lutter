@@ -82,8 +82,7 @@ class KotlinTypesTest {
 
     @Test
     fun `a composite of a type nothing can spell refuses with the inner's own reason`() {
-        // A `List<Enum>` has no Kotlin spelling either, and repeating "a list is a type
-        // application" would name an IR gap that closed with D16 instead of what to fix.
+
         val refusal = KotlinTypes.spellingFor(TypeRef.ListOf(TypeRef.Enum(TypeId("testAlignment"))))
 
         assertEquals(

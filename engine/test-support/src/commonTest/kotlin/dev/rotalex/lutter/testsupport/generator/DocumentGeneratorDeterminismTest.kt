@@ -73,10 +73,6 @@ class DocumentGeneratorDeterminismTest {
 
     @Test
     fun `no generated document depends on the platform's default random source`() {
-        // The minimal reproduction of the defect this file was written for, and the one test in
-        // it that could not have passed by accident.
-        //
-        // The bug was a single `pool.randomOrNull()` in the action builder. The stdlib's
 
         var navigated = 0
 

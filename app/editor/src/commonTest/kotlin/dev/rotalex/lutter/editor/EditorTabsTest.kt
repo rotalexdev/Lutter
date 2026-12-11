@@ -53,15 +53,12 @@ class EditorTabsTest {
         val secondBefore = second.session.document
         assertFalse(second.session.controller.state.value.canUndo, "second starts with no history")
 
-        // Edit and undo in the first document only.
         first.session.selectNodes(setOf(LEAF))
         val removed = first.session.remove(setOf(LEAF))
         assertTrue(removed is dev.rotalex.lutter.editing.command.CommandResult.Ok, "removal landed: $removed")
         assertTrue(first.session.controller.state.value.canUndo)
         assertTrue(first.session.undo())
 
-        // The second document still holds its original tree, has nothing to undo, and
-        // no bytes were written anywhere: saving is the saver's explicit job.
         assertEquals(secondBefore, second.session.document)
         assertFalse(second.session.controller.state.value.canUndo)
         assertTrue(storage.read("one.json").isNotEmpty(), "the first workspace seeded its file")

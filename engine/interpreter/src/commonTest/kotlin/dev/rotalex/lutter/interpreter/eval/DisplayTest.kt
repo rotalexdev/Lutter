@@ -26,8 +26,7 @@ class DisplayTest {
 
     @Test
     fun `an integer past a double's exact range prints every digit`() {
-        // `Long.toString()` is exact base ten on every target; a `Double` would have lost
-        // digits here. The whole reason integers take this path and floats do not.
+
         val past: Long = 4_000_000_000_000_000_001L
 
         assertTrue(past > MAX_EXACT_DOUBLE, "the value has to be one a double cannot hold")

@@ -34,7 +34,6 @@ class AlignmentTest {
     fun `aligning to the centre puts every centre on the selection's centre`() {
         val deltas = Aligner.deltas(listOf(A, B, C), boxes(), AlignAxis.Horizontal, AlignEdge.Center)
 
-        // The selection spans 10..320, so its centre is 165: A's centre (30) moves by 135.
         assertEquals(135f to 0f, deltas[A])
         assertEquals(45f to 0f, deltas[B])
         assertEquals(-145f to 0f, deltas[C])

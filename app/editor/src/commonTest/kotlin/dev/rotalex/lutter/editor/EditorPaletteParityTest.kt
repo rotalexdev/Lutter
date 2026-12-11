@@ -36,8 +36,7 @@ class EditorPaletteParityTest {
     @Test
     fun `a target the palette never offers is refused with the planner's reason`() {
         val session = session()
-        // The leaf declares no slots, so no target names it as a parent — and inserting
-        // into that invented slot is refused for exactly that undeclared slot.
+
         val invented = DropTarget(parent = LEAF, slot = CHILDREN, index = 0)
         assertTrue(
             session.dropTargets(LABEL).none { it.parent == LEAF },

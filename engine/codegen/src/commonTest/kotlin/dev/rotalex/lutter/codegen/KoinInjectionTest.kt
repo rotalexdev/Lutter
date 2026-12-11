@@ -33,9 +33,9 @@ class KoinInjectionTest {
     }
 
     /**
-     * A remembered holder is refused rather than resolved: `koinInject()` would move the page's
-     * state out of the page's lifetime, which is a different policy and not a lookup change.
-     */
+ * A remembered holder is refused rather than resolved: `koinInject` would move the page's
+ * state out of the page's lifetime, which is a different policy and not a lookup change.
+ */
     @Test
     fun `koin refuses a holder the composition remembers`() {
         assertNull(Koin.refusal(ViewModelState))

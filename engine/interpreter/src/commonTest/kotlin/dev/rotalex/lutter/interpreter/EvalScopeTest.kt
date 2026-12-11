@@ -97,9 +97,9 @@ class EvalScopeTest {
     }
 
     /**
-     * The frame the runtime wraps: the variable its slot's iteration declared, bound over the
-     * scope everything else still reads through.
-     */
+ * The frame the runtime wraps: the variable its slot's iteration declared, bound over the
+ * scope everything else still reads through.
+ */
     @Test
     fun `the frame binds the item name and nothing else`() {
         val scope = ItemScope(MapEvalScope(MapStateStore(mapOf(stateId to Value.Int32(3)))), "item", Value.Str("a"))

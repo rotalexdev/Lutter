@@ -120,7 +120,6 @@ class DocumentStorageTest {
     }
 }
 
-// The contract without a filesystem: entries keyed by location, misses named like the file store.
 private class InMemoryDocumentStorage : DocumentStorage {
     private val entries = mutableMapOf<String, ByteArray>()
 

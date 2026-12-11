@@ -129,7 +129,6 @@ class LiteralPrinterTest {
             theme,
         )
 
-        // Sorted by key, so two runs over one document write the same text.
         assertEquals("TextStyle(color = Color(0xFF00695C), fontSize = 28.0.sp)", textOf(emitted))
     }
 

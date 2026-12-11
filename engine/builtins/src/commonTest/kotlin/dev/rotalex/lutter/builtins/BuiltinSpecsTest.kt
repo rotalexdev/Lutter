@@ -86,7 +86,7 @@ class BuiltinSpecsTest {
             listOf("Start", "Center", "End"),
             HorizontalArrangementSpec.entries.map { it.name },
         )
-        // Member-qualified, so codegen writes one import for the object behind both axes.
+
         assertEquals(
             listOf("Arrangement.Top", "Arrangement.Center", "Arrangement.Bottom"),
             VerticalArrangementSpec.entries.map { it.kotlin.name },
@@ -235,9 +235,7 @@ class BuiltinSpecsTest {
         val call = assertIs<CodegenBinding.ComposeCall>(TextFieldSpec.spec.codegen)
         assertEquals(KotlinSymbol("androidx.compose.material3", "TextField"), call.function)
         assertEquals("value", call.params.single().param)
-        // The edit is in the codegen scope: the generated function declares `value`, so its own
-        // handler can name it and the call binds `onValueChange = { value = it }`-shaped to the
-        // handler parameter.
+
         assertEquals(
             listOf(EventBinding(EventKey("onValueChange"), "onValueChange", listOf("value"))),
             call.events,
@@ -271,9 +269,9 @@ class BuiltinSpecsTest {
         assertEquals(emptySet(), DialogSpec.content.provides)
 
         val call = assertIs<CodegenBinding.ComposeCall>(DialogSpec.spec.codegen)
-        // `Dialog` is a `ui.window` API: material3 does not re-export it.
+
         assertEquals(KotlinSymbol("androidx.compose.ui.window", "Dialog"), call.function)
-        // A window has no modifier: the guard and the dismissal are all the call carries.
+
         assertEquals(emptyList(), call.params)
         assertEquals(PropertyKey("visible"), call.guard)
         assertEquals(null, call.requiresOptIn)
@@ -295,9 +293,7 @@ class BuiltinSpecsTest {
         assertEquals(KotlinSymbol("androidx.compose.material3", "ModalBottomSheet"), call.function)
         assertEquals(emptyList(), call.params)
         assertEquals(PropertyKey("visible"), call.guard)
-        // `ModalBottomSheet` is an experimental M3 API: the generated function composes it
-        // behind the marker, which under warnings-as-errors is the difference between
-        // compiling and refusing.
+
         assertEquals(
             KotlinSymbol("androidx.compose.material3", "ExperimentalMaterial3Api"),
             call.requiresOptIn,
@@ -309,7 +305,6 @@ class BuiltinSpecsTest {
     @Test
     fun `scaffold frames the screen with three slots and no property`() {
         assertEquals(ComponentType("m3.Scaffold"), ScaffoldSpec.spec.type)
-        // The document places, the theme dresses: colour and elevation are Material's, so the
 
         assertEquals(emptyList(), ScaffoldSpec.spec.properties.map { it.key })
 

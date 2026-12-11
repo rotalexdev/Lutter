@@ -84,8 +84,7 @@ class ComponentRuntimeTest {
                 texts(),
                 "two instances, two labels, two slots",
             )
-            // Nothing was reported, which is the other half of "it drew": the runtime reports
-            // rather than blanking, so a silent tree and a correct one look identical otherwise.
+
             assertEquals(emptyList<RuntimeDiagnostic>(), reported)
         }
 
@@ -99,8 +98,6 @@ class ComponentRuntimeTest {
         }
         waitForIdle()
 
-        // An outlet with no instance open has no children to draw. Reporting is what tells that
-        // apart from a component that drew an empty column, which reads on screen as a bug.
         assertEquals(1, reported.size)
         assertTrue(reported.single().message.contains("outside a component body"), reported.single().message)
         assertNotNull(reported.single().nodeId, "the finding must name the node it is about")
@@ -110,9 +107,7 @@ class ComponentRuntimeTest {
     fun `a component that instantiates itself reports instead of recursing forever`() =
         runComposeUiTest {
             val reported = mutableListOf<RuntimeDiagnostic>()
-            // Pass 1 walks nodes and the inner instance is not a descendant of the outer one, so
-            // analysis has nothing to say about it: a self-instantiating component resolves
-            // cleanly and is only caught when it is drawn. That is the whole of R1.
+
             val resolved = resolve(recursive())
 
             setContent {
@@ -120,15 +115,9 @@ class ComponentRuntimeTest {
             }
             waitForIdle()
 
-            // One finding and a composition that finished: the alternative is a stack overflow,
-            // which no assertion survives.
             assertEquals(1, reported.size)
             assertTrue(reported.single().message.contains("instantiates itself"), reported.single().message)
         }
-
-    // -------------------------------------------------------------------------------------
-    // Documents
-    // -------------------------------------------------------------------------------------
 
     /** An outlet in a page's own tree: there is no instance, so there is nothing to draw. */
     private fun outletOutsideBody(): UiDocument = buildDocument("OutletOutsideBody") {

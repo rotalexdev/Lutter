@@ -78,7 +78,7 @@ class ScaffoldCliTest {
         assertTrue(defaultedManifest.contains("com.example.sampleapp"), defaultedManifest)
     }
 
-    /** §32 P14's scope: only the two runners this engine can build. */
+    /** P14's scope: only the two runners this engine can build. */
     @Test
     fun `platforms decide which app modules exist`() {
         assertEquals(
@@ -114,11 +114,11 @@ class ScaffoldCliTest {
     }
 
     /**
-     * A refused document writes nothing at all.
-     *
-     * Half a project is worse than none: it looks like a project, and the first `gradle build`
-     * a user runs fails on code they did not write.
-     */
+ * A refused document writes nothing at all.
+ *
+ * Half a project is worse than none: it looks like a project, and the first `gradle build`
+ * a user runs fails on code they did not write.
+ */
     @Test
     fun `a rejected document leaves no tree behind`() {
         val document = write(UNKNOWN_COMPONENT, "unknown.json")
@@ -131,12 +131,12 @@ class ScaffoldCliTest {
     }
 
     /**
-     * A document that declares a string resource wires the project and defaults the package.
-     *
-     * The whole chain in one assertion set: the generated screen imports `Res` from the package
-     * the build generates it into, and the `values` file carries the entry the accessor reads.
-     * Each is checked because any one alone leaves a project that does not compile.
-     */
+ * A document that declares a string resource wires the project and defaults the package.
+ *
+ * The whole chain in one assertion set: the generated screen imports `Res` from the package
+ * the build generates it into, and the `values` file carries the entry the accessor reads.
+ * Each is checked because any one alone leaves a project that does not compile.
+ */
     @Test
     fun `a document's resources wire the project and default the package`() {
         val document = write(RESOURCE_DOCUMENT, "resource.json")

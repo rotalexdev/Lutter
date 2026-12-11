@@ -51,8 +51,6 @@ class FunctionSignatureTest {
 
     @Test
     fun `a nullable read feeding a fallback answers the fallback's type`() {
-        // The composition §10.2's `core.coalesce` exists for and §10.6's `list.get` produces.
-        // While the `Nullable` arm left the value's own nullable layer in place the first
 
         val result = analyze {
             node(BadgeType) {

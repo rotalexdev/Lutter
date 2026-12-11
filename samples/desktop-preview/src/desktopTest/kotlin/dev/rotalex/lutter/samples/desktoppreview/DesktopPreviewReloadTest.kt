@@ -244,8 +244,7 @@ class PreviewContentTest {
             val status = mutableStateOf<PreviewStatus>(PreviewStatus.Watching(LOCATION))
 
             setContent { PreviewContent(runtime, loaded, status) }
-            // No line above it either: a healthy preview is silent, and that is the assertion
-            // about the banner before there is ever anything wrong to report.
+
             assertEquals(
                 listOf("Welcome", "Continue"),
                 renderedTexts(),

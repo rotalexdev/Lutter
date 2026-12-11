@@ -198,9 +198,7 @@ class ReservedCodegenNamesTest {
 
     @Test
     fun `a model and a component sharing a name are refused`() {
-        // One declaration emitted twice: the component becomes a function called `User` and the
-        // model becomes a data class called `User`. Neither of them is a reserved literal, which
-        // is why the check has to remember what it has already claimed.
+
         val document: ResolvedDocument = document(
             components = listOf(ComponentDeclId("User")),
             dataModels = listOf(model("User")),

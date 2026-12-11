@@ -152,14 +152,14 @@ class ComponentCodegenTest {
     }
 
     /**
-     * The reason the instantiation site passes receivers: a component function's handlers name the
-     * same receivers a screen's do, and the call is what carries them down.
-     *
-     * Before this the generator drained a component's reads and threw them away, on the stated
-     * ground that nothing called a component function. Now something does, so they are declared on
-     * the component and passed by name at every call site — which is also what makes the screen
-     * declare them, since the argument resolves to a parameter of the caller.
-     */
+ * The reason the instantiation site passes receivers: a component function's handlers name the
+ * same receivers a screen's do, and the call is what carries them down.
+ *
+ * Before this the generator drained a component's reads and threw them away, on the stated
+ * ground that nothing called a component function. Now something does, so they are declared on
+ * the component and passed by name at every call site — which is also what makes the screen
+ * declare them, since the argument resolves to a parameter of the caller.
+ */
     @Test
     fun `a component's receiver is declared on it and passed by its caller`() {
         val result = generate(badge(defaultBody(withPress = true)))
@@ -185,11 +185,11 @@ class ComponentCodegenTest {
     }
 
     /**
-     * Kotlin binds a call's trailing lambda to the signature's last parameter, so a multi-slot
-     * component call spells the earlier slots by name and leaves the last slot's lambda trailing.
-     * The old rule trailed the first bound slot instead; beside a named last one that is the
-     * "Too many arguments" diagnostic the fuzz batch minted on every slot-heavy component.
-     */
+ * Kotlin binds a call's trailing lambda to the signature's last parameter, so a multi-slot
+ * component call spells the earlier slots by name and leaves the last slot's lambda trailing.
+ * The old rule trailed the first bound slot instead; beside a named last one that is the
+ * "Too many arguments" diagnostic the fuzz batch minted on every slot-heavy component.
+ */
     @Test
     fun `a multi slot call keeps the last slot's lambda trailing`() {
         val actionsSlot = SlotName("actions")
@@ -214,10 +214,10 @@ class ComponentCodegenTest {
     }
 
     /**
-     * A component that instantiates itself has no file order, and the runtime reports that at
-     * render time — so codegen reports it here rather than picking an order and emitting a call
-     * that passes a receiver its callee never got.
-     */
+ * A component that instantiates itself has no file order, and the runtime reports that at
+ * render time — so codegen reports it here rather than picking an order and emitting a call
+ * that passes a receiver its callee never got.
+ */
     @Test
     fun `an instantiation cycle is refused rather than ordered`() {
         val result = generate(
@@ -247,10 +247,10 @@ class ComponentCodegenTest {
     }
 
     /**
-     * `ParamDecl` carries no default value, so a declared parameter has nothing to be defaulted
-     * from and an instance that omits one is refused rather than emitting a call the generated
-     * function's signature cannot accept.
-     */
+ * `ParamDecl` carries no default value, so a declared parameter has nothing to be defaulted
+ * from and an instance that omits one is refused rather than emitting a call the generated
+ * function's signature cannot accept.
+ */
     @Test
     fun `an instance omitting a declared param is refused rather than half-written`() {
         val result = generate(
@@ -307,17 +307,13 @@ class ComponentCodegenTest {
         )
     }
 
-    // -----------------------------------------------------------------------------------------
-    // Documents
-    // -----------------------------------------------------------------------------------------
-
     /**
-     * One declaration, one page, one instance of the declaration.
-     *
-     * [body] is the declaration's root subtree; [instance] is the node on the page. The default
-     * body is the shape Phase 8 is about: a `Text` that reads the declaration's own parameter, and
-     * the outlet that draws the slot.
-     */
+ * One declaration, one page, one instance of the declaration.
+ *
+ * [body] is the declaration's root subtree; [instance] is the node on the page. The default
+ * body is the shape is about: a `Text` that reads the declaration's own parameter, and
+ * the outlet that draws the slot.
+ */
     private fun badge(
         body: ResolvedNode = defaultBody(withPress = false),
         instance: ResolvedNode = instance("Live"),
@@ -383,14 +379,14 @@ class ComponentCodegenTest {
     )
 
     /**
-     * A `Text` whose text is a **reference to a param**, not the string that names it.
-     *
-     * The constant version emitted `Text("label")` where the test expected `Text(label)`, and
-     * the generator was right: §9 gives an expression-backed property a typed expression and a
-     * constant-backed one a constant, and this was built as the second. A component body that
-     * printed its parameter's *name* rather than its value would have passed the test and been
-     * useless.
-     */
+ * A `Text` whose text is a **reference to a param**, not the string that names it.
+ *
+ * The constant version emitted `Text("label")` where the test expected `Text(label)`, and
+ * the generator was right: gives an expression-backed property a typed expression and a
+ * constant-backed one a constant, and this was built as the second. A component body that
+ * printed its parameter's *name* rather than its value would have passed the test and been
+ * useless.
+ */
     private fun textAs(id: String, key: PropertyKey): ResolvedNode = ResolvedNode(
         NodeId(id),
         textType,

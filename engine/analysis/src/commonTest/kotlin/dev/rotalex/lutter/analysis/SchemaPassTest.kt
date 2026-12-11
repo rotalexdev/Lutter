@@ -201,8 +201,7 @@ class SchemaPassTest {
 
     @Test
     fun `the schema vocabulary wins over the document's`() {
-        // `Sideways` is the only entry the document declares and the schema declares it as
-        // nobody: one owner per `TypeId`, and the schema's is the one that counts.
+
         val codes = enumCodesOf("Sideways", declared = listOf("Sideways"))
 
         assertTrue(codes.contains(DiagnosticCodes.PropEnumEntryInvalid.value), "got $codes")

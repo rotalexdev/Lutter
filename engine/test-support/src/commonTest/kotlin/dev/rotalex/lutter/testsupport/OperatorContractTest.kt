@@ -231,7 +231,7 @@ class OperatorContractTest {
     fun `a row that skips its right side still skips it through the view`() {
         val and = assertNotNull(OperatorRows.binary[BinaryOp.And], "'and' has no row")
         val or = assertNotNull(OperatorRows.binary[BinaryOp.Or], "'or' has no row")
-        // The right side is the one value no logical row accepts, so an eager view refuses here.
+
         val refused: () -> Value = { Value.Str("a") }
 
         assertEquals(Value.Bool(false), and(Value.Bool(false), refused))
@@ -240,11 +240,11 @@ class OperatorContractTest {
         assertNull(or(Value.Bool(false), refused))
     }
 
-    /** What the checker settles for a binary pair, or null when §10.4 refuses it. */
+    /** What the checker settles for a binary pair, or null when refuses it. */
     private fun checked(op: BinaryOp, left: Operand, right: Operand): ExprType? =
         OperatorRules.binary[op]?.answer(left.asType(), right.asType())
 
-    /** What the checker settles for a unary operand, or null when §10.4 refuses it. */
+    /** What the checker settles for a unary operand, or null when refuses it. */
     private fun checked(op: UnaryOp, operand: Operand): ExprType? =
         OperatorRules.unary[op]?.answer(operand.asType())
 
@@ -257,7 +257,7 @@ class OperatorContractTest {
 
     private fun ExprType.asTypeRef(): TypeRef? = (this as? ExprType.Of)?.type
 
-    /** The tag a §10.4 diagnostic prints, which is never a Kotlin class name. */
+    /** The tag a diagnostic prints, which is never a Kotlin class name. */
     private fun ExprType.tag(): String = asTypeRef()?.serialTag ?: "null"
 
     private companion object {

@@ -259,7 +259,6 @@ class EvaluatorTest {
 
     @Test
     fun `the value produced is the kind the checker's settled type names`() {
-        // The twin of `ExpressionPassTest`'s pairing. §23.3 keeps these two modules apart, so
 
         val cases = listOf(
             typed(

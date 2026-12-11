@@ -50,10 +50,10 @@ class InjectionStrategyTest {
     }
 
     /**
-     * `StateEmitter` asks the option rather than the strategy, so a strategy a caller supplied is
-     * what reaches the screen: a seam that only forwarded through the default would pass the test
-     * above and change nothing.
-     */
+ * `StateEmitter` asks the option rather than the strategy, so a strategy a caller supplied is
+ * what reaches the screen: a seam that only forwarded through the default would pass the test
+ * above and change nothing.
+ */
     @Test
     fun `the emitter takes the holder parameter from the selected strategy`() {
         val document = documentOf(page())

@@ -894,8 +894,7 @@ class CodegenTest {
 
     @Test
     fun `AppRoot declares a parameter for every receiver the screens used`() {
-        // All three at once, because a screen declares one parameter per handler receiver and this
-        // signature has to be exactly that set.
+
         val app = contentOf(hostAndNavigatorAndSnackbars(), "App.kt")
 
         assertTrue(
@@ -922,7 +921,6 @@ class CodegenTest {
 
     @Test
     fun `AppRoot renders the screen of the route the navigator is on`() {
-        // The whole file: the subject, both arms and each arm's forwarded arguments are one
 
         assertEquals(
             """
@@ -1216,12 +1214,12 @@ class CodegenTest {
             .generate(eventDocument(root, hostFunctions))
 
     /**
-     * A strategy that declares its navigator under another name, and nothing else.
-     *
-     * Every emission is the default's, because the question this answers is not what a second
-     * navigation strategy *does* — it is which strategy a screen's parameter type comes from.
-     * A strategy that reused the default's class name could not tell those apart.
-     */
+ * A strategy that declares its navigator under another name, and nothing else.
+ *
+ * Every emission is the default's, because the question this answers is not what a second
+ * navigation strategy *does* — it is which strategy a screen's parameter type comes from.
+ * A strategy that reused the default's class name could not tell those apart.
+ */
     private class RenamedNavigator(basePackage: String) : NavigationStrategy by SimpleBackStack(basePackage) {
         override val navigatorType: KotlinSymbol = KotlinSymbol("com.example.app", "RenamedNavigator")
     }
@@ -1704,13 +1702,10 @@ class CodegenTest {
 
     @Test
     fun `a pattern's doubled braces spell the lambda literally`() {
-        // fillPattern treats a lone `{key}` as a placeholder, so the bare trailing lambda a
-        // handler-less modifier needs is spelled `{{ }}`: the emitted text keeps one brace
-        // pair and the compile shape is `Modifier.clickable { }`.
+
         val result = scopedResult(rowType, ResolvedModifier(clickableType, emptyMap()))
 
         val screen = screenOf(result, "clickable tile")
-        // The join style is the printer's, so the pin is on the literal the escaping buys:
 
         assertTrue(screen.contains("clickable { }"), screen)
         assertTrue(!screen.contains("{{"), screen)
@@ -1774,8 +1769,6 @@ class CodegenTest {
     fun `a scope member's name is not written as an import`() {
         val content = screenOf(scopedResult(rowType, weightEntry()), "row weight")
 
-        // `RowScope.weight` has no importable FQN; the call resolves through the receiver the
-        // parent's content lambda opens, so an import would name something that does not exist.
         assertTrue(content.contains(".weight(weight = 1.0f)"), content)
         assertTrue(!content.contains("import androidx.compose.foundation.layout.weight"), content)
     }
