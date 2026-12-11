@@ -16,7 +16,7 @@ import dev.rotalex.lutter.schema.component.ComponentSpec
 /**
  * One page with its tree built: the unit runtime screens and codegen files consume.
  *
- * [state] is §12.1's page scope. It is a parameter with a default rather than a required one
+ * [state] is page scope. It is a parameter with a default rather than a required one
  * because the three lists a declaration can live in were added to a type every backend already
  * read, and a caller with no state to describe should not have to say so twice.
  */
@@ -37,10 +37,10 @@ public data class ResolvedPage(
  * The derived typed form both backends read. Ephemeral — never serialized, never stored.
  *
  * [nodes] indexes every tree node by id for callers that address nodes rather than walk.
- * [appState] and [componentState] are §12.1's other two scopes, attached beside the page one
+ * [appState] and [componentState] are other two scopes, attached beside the page one
  * rather than gathered into one map because each is reached through a different owner.
  *
- * [hostFunctions] is §11.6's declarations, carried rather than re-read from the document: §4.5's
+ * [hostFunctions] is declarations, carried rather than re-read from the document:
  * single lowering pipeline leaves codegen no route to `UiDocument`, and a generated `AppHost` is
  * a member per declaration while `host.call` must know whether each one suspends. A default keeps
  * every existing construction of this type compiling.
@@ -74,35 +74,35 @@ public data class ResolvedDocument(
     public val resources: Map<ResourceId, ResourceDecl> = emptyMap(),
 
     /**
-     * §5.4's document-declared object types, carried rather than re-read: §16.6 emits each one as
-     * a data class in `model/Models.kt`, and §4.5's single lowering pipeline leaves codegen no
-     * route to the [dev.rotalex.lutter.model.doc.UiDocument] that declares them. Carriage is what
-     * makes D27's reserved-name check possible at all — a name nobody can see is a name nobody
-     * can refuse.
-     *
-     * A default for the same reason as [hostFunctions]: every construction of this type that
-     * predates models keeps compiling, and a document that declares none says nothing.
-     */
+ * document-declared object types, carried rather than re-read: emits each one as
+ * a data class in `model/Models.kt`, and single lowering pipeline leaves codegen no
+ * route to the [dev.rotalex.lutter.model.doc.UiDocument] that declares them. Carriage is what
+ * makes D27's reserved-name check possible at all — a name nobody can see is a name nobody
+ * can refuse.
+ *
+ * A default for the same reason as [hostFunctions]: every construction of this type that
+ * predates models keeps compiling, and a document that declares none says nothing.
+ */
     public val dataModels: Map<DataModelId, DataModelDecl> = emptyMap(),
 
     /**
-     * §5.4's document-declared enums, in the same `TypeId` value space as a model's id. They share
-     * `model/Models.kt` with [dataModels], so they are carried beside them and checked by the same
-     * pass.
-     */
+ * document-declared enums, in the same `TypeId` value space as a model's id. They share
+ * `model/Models.kt` with [dataModels], so they are carried beside them and checked by the same
+ * pass.
+ */
     public val enums: Map<TypeId, EnumTypeDecl> = emptyMap(),
 
     /**
-     * The document's breakpoint rows, carried like [resources]: selection happens at
-     * render and generation time, so lowering only passes the set through.
-     */
+ * The document's breakpoint rows, carried like [resources]: selection happens at
+ * render and generation time, so lowering only passes the set through.
+ */
     public val breakpoints: BreakpointSet? = null,
 
     /**
-     * The schema context this lowering ran against, §29.1:2048's third cache component.
-     * [SchemaRevision.NONE] — the default, for hand-built documents — means the context is
-     * unknown, and the carry rule answers that the same way it answers any revision it does
-     * not recognize: recompute rather than trust.
-     */
+ * The schema context this lowering ran against, third cache component.
+ * [SchemaRevision.NONE] — the default, for hand-built documents — means the context is
+ * unknown, and the carry rule answers that the same way it answers any revision it does
+ * not recognize: recompute rather than trust.
+ */
     public val schemaRevision: SchemaRevision = SchemaRevision.NONE,
 )

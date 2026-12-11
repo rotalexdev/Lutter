@@ -27,9 +27,9 @@ import dev.rotalex.lutter.schema.registry.RegistryBuilder
 private const val DOCUMENT_PREFIX: String = "doc."
 
 /**
- * Synthesizes the spec for one document component (§5.5:465).
+ * Synthesizes the spec for one document component.
  *
- * Params become required-typed properties, slots become `Many` with no scope (§5.5:361),
+ * Params become required-typed properties, slots become `Many` with no scope,
  * codegen is intrinsic (the generator owns instances), and the version is the document's
  * recorded contract (D9), defaulting to the only version an unrecorded decl can have.
  */
@@ -42,8 +42,7 @@ public fun documentComponentSpec(
     return ComponentSpec(
         type = type,
         version = componentVersions[type] ?: 1,
-        // Display data only; validation and codegen never read it, so the default
-        // matters to the editor alone.
+
         metadata = ComponentMetadata(displayName = decl.name, category = category),
         properties = decl.params.map { param ->
             PropertySpec<Any?>(
@@ -85,7 +84,7 @@ public fun documentDeclIdOf(type: String): ComponentDeclId? {
 }
 
 /**
- * The static schema plus the document's components, as one view (§8.4).
+ * The static schema plus the document's components, as one view.
  *
  * Takes a `SchemaView` and returns one, so analysis, runtime and codegen treat document
  * components as first-class without the static schema ever naming them. Only components
@@ -114,9 +113,9 @@ public class SchemaOverlay<M : Any, A : Any, F : Any, T : Any>(
 
     private companion object {
         /**
-         * Static entries plus one synthesized spec per declaration, sorted by key.
-         * A static `doc.*` key fails: the namespace is the overlay's, not a shadow.
-         */
+ * Static entries plus one synthesized spec per declaration, sorted by key.
+ * A static `doc.*` key fails: the namespace is the overlay's, not a shadow.
+ */
         private fun merged(
             static: Registry<ComponentType, ComponentSpec>,
             document: UiDocument,

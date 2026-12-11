@@ -6,27 +6,27 @@ import dev.rotalex.lutter.model.ids.StateId
 import dev.rotalex.lutter.model.value.Value
 
 /**
- * §10.8's text view, read back: the exact inverse of [ExprPrinter].
+ * text view, read back: the exact inverse of [ExprPrinter].
  *
  * The contract is data-class equality — `parse(print(ast)) == ast` — and the grammar is the
  * printer's KDoc, so this file only records the reading rules the text form implies:
  *
  * - There is no precedence table. The printer wraps every compound operand in parens, so an
- *   operand in the text is always a primary or a parenthesized group, and a flat left-to-right
- *   fold over the operator symbols reads the tree back exactly.
+ * operand in the text is always a primary or a parenthesized group, and a flat left-to-right
+ * fold over the operator symbols reads the tree back exactly.
  * - A `-` followed by a digit is a negative literal; a `-` followed by anything else is
- *   negation. The printer keeps the two spellings apart the same way (`-(5)` vs `-5`), so the
- *   reading is total.
+ * negation. The printer keeps the two spellings apart the same way (`-(5)` vs `-5`), so the
+ * reading is total.
  * - A bare name at the start of an expression is a function call chain and must reach a `(`:
- *   `list.size(x)`. A reference always spells its binding kind (`state.`, `param.`,
- *   `event.`, `item.`), because which variant a name resolves to is a question about scope,
- *   and a view that guessed would not round-trip.
+ * `list.size(x)`. A reference always spells its binding kind (`state.`, `param.`,
+ * `event.`, `item.`), because which variant a name resolves to is a question about scope,
+ * and a view that guessed would not round-trip.
  * - A string with no `${…}` is a `Const`; a string with any is a `Template` whose literal
- *   parts become `Const` parts. The uniform `${…}`-every-part spelling is what keeps an
- *   all-literal template from collapsing into a single literal on the way back.
+ * parts become `Const` parts. The uniform `${…}`-every-part spelling is what keeps an
+ * all-literal template from collapsing into a single literal on the way back.
  * - The grammar reads what the printer writes and a little lenient more (a compound operand
- *   without its canonical parens, for a person typing by hand); it refuses anything else with
- *   the position named, and it refuses input the expression does not fully consume.
+ * without its canonical parens, for a person typing by hand); it refuses anything else with
+ * the position named, and it refuses input the expression does not fully consume.
  */
 public object ExprParser {
 
@@ -207,10 +207,10 @@ private class Parser(private val source: String) {
     }
 
     /**
-     * A name chain that must reach a `(`: the only bare names in the grammar are
-     * fully-qualified calls, and a name that stops short is a typo this parser names rather
-     * than guesses about.
-     */
+ * A name chain that must reach a `(`: the only bare names in the grammar are
+ * fully-qualified calls, and a name that stops short is a typo this parser names rather
+ * than guesses about.
+ */
     private fun parseCall(first: String): Expr {
         val segments = mutableListOf(first)
         while (peek() == '.') {
@@ -329,28 +329,24 @@ private class Parser(private val source: String) {
         expect(c)
     }
 
-    // ---------------------------------------------------------------------------------------
-    // Numbers
-    // ---------------------------------------------------------------------------------------
-
     /**
-     * A non-negative literal at [pos]: `42`, `42L`, `1.5`, `1.5f`, `16.0.dp`, `12.0.sp`. The
-     * digits and the unit decide the variant the same way the printer's suffixes do, and
-     * anything outside a variant's range is refused rather than silently widened.
-     */
+ * A non-negative literal at [pos]: `42`, `42L`, `1.5`, `1.5f`, `16.0.dp`, `12.0.sp`. The
+ * digits and the unit decide the variant the same way the printer's suffixes do, and
+ * anything outside a variant's range is refused rather than silently widened.
+ */
     private fun readNumber(): Value = readNumberText(positive = true)
 
     private fun readNegativeNumber(): Value = readNumberText(positive = false)
 
     /**
-     * The unit a number carries, if it carries one: `.dp` or `.sp`, with no space between the
-     * number and the dot.
-     *
-     * A unit has to be read before the fraction, because `16.dp`'s dot is not a decimal point,
-     * and again after it, because the printer spells a `Dp` as `16.0.dp`. A name that keeps
-     * going after the unit (`16.dpx`) is not a unit at all: the number stops at the dot and the
-     * rest is left for the caller to reject.
-     */
+ * The unit a number carries, if it carries one: `.dp` or `.sp`, with no space between the
+ * number and the dot.
+ *
+ * A unit has to be read before the fraction, because `16.dp`'s dot is not a decimal point,
+ * and again after it, because the printer spells a `Dp` as `16.0.dp`. A name that keeps
+ * going after the unit (`16.dpx`) is not a unit at all: the number stops at the dot and the
+ * rest is left for the caller to reject.
+ */
     private fun readUnitSuffix(): String? {
         if (peek() != '.') return null
         val unit = when {

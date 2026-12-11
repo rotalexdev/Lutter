@@ -6,7 +6,7 @@ import dev.rotalex.lutter.model.doc.UiDocument
  * The engine's whole observable position at one moment: the document, how many applied changes
  * produced it, and what the undo stack can currently do.
  *
- * PLAN §25.2 declares this with four fields and declares them here with those four. Its own
+ * declares this with four fields and declares them here with those four. Its own
  * comment on the property line lists a fifth — *"document, revision, canUndo, canRedo,
  * lastPatch"* — and the data class below it does not have one. **The class is the normative
  * half**, for two reasons that are not a preference: the comment describes what the property
@@ -27,7 +27,7 @@ import dev.rotalex.lutter.model.doc.UiDocument
  * controller applies to the document — forwards, backwards through [DocumentController.undo]
  * and [DocumentController.redo], and forwards again when the same edit is redone. It is not a
  * version string and it is not persisted: it describes this session's history of applied
- * patches and is meaningless in a document read from disk, which is exactly what §26.3's rule
+ * patches and is meaningless in a document read from disk, which is exactly what rule
  * that history is session state asks for.
  *
  * ### Why [canUndo] and [canRedo] are here and not read from a [History]
@@ -46,12 +46,12 @@ public data class DocumentState(
     public val document: UiDocument,
 
     /**
-     * How many patches have been applied to [document] this session.
-     *
-     * Zero for the document the controller was constructed with, and one more for every
-     * applied patch from there on. Undo and redo both advance it, because both change the
-     * document.
-     */
+ * How many patches have been applied to [document] this session.
+ *
+ * Zero for the document the controller was constructed with, and one more for every
+ * applied patch from there on. Undo and redo both advance it, because both change the
+ * document.
+ */
     public val revision: Long,
 
     /** Whether [DocumentController.undo] has anything to undo. */

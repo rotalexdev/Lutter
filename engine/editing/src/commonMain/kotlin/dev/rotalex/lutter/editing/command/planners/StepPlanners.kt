@@ -17,22 +17,6 @@ import dev.rotalex.lutter.schema.action.ActionSpec
 import dev.rotalex.lutter.schema.component.ComponentSpec
 import dev.rotalex.lutter.schema.modifier.ModifierSpec
 
-// The five step planners: insert, remove, move, wrap, argument.
-//
-// They are planners rather than a new mutation path because a step lives inside a `Node.events`
-// entry, and `PatchOp.SetHandler` is the one op that writes that field — it carries the handler
-// before and after, which is exactly what an undo of any step edit needs. So each planner computes
-// the new sequence with `StepPaths`' arithmetic and emits one `SetHandler`; **nothing here mutates
-// a document or produces a second kind of patch** (§25.3's rule, and the reason `History` needs no
-// knowledge of steps at all).
-//
-// The analyses that would reject a bad step — an unknown argument, a missing required branch —
-// stay in pass 6. What is refused here is what a *command* can know without analysing: an action
-// the schema does not declare, a path that names nothing, a wrap into a branch the action does not
-// have, and a move into the moved step's own subtree. Planning an edit that analysis is certain to
-// reject is what a command must not do; letting analysis judge a step a person just wrote is what
-// analysis is for.
-
 /** Inserts one step at one insertion point, creating the handler when it is the top level. */
 internal fun <A : Any, F : Any, T : Any> planInsertStep(
     command: Command.InsertStep,

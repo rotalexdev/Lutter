@@ -9,7 +9,7 @@ import kotlin.jvm.JvmInline
 /**
  * One named child area of a component: how many children, which ones, and what scopes exist.
  *
- * PLAN §7.1 field for field. A document slot (`SlotDecl`) carries only the name; the other
+ * field for field. A document slot (`SlotDecl`) carries only the name; the other
  * four are synthesis output when the S4 overlay turns a declaration into a spec.
  */
 public class SlotSpec(
@@ -35,7 +35,7 @@ public sealed interface ChildFilter {
 }
 
 /**
- * A layout scope such as `compose.RowScope`. A value class, not a model id: §7.3's scopes
+ * A layout scope such as `compose.RowScope`. A value class, not a model id: scopes
  * are codegen receivers, not document vocabulary, so they live with the specs that provide
  * and require them.
  */

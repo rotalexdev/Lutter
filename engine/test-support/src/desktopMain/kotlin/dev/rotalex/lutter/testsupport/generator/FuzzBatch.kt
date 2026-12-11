@@ -12,7 +12,7 @@ import kotlin.jvm.JvmName
 import kotlin.system.exitProcess
 
 /**
- * PLAN §28.5's nightly batch: seeded documents written out for a real Gradle compile.
+ * nightly batch: seeded documents written out for a real Gradle compile.
  *
  * Arguments are `<outDir> <documentCount> <basePackage> <resourcesPackage>` and the seed range is
  * `1..documentCount`, so the number a run asks for and the range it walks cannot disagree. The
@@ -26,7 +26,7 @@ import kotlin.system.exitProcess
  * every page `GenScreen$index`: without both, N documents share one set of relative paths and one
  * package, and N-1 of them are overwritten before the compiler is ever asked.
  *
- * A refusal fails the batch rather than being skipped. §16.7 empties a result carrying one
+ * A refusal fails the batch rather than being skipped. empties a result carrying one
  * error-severity diagnostic, so a batch that logged refusals and exited zero would compile
  * nothing and report green.
  *
@@ -35,10 +35,10 @@ import kotlin.system.exitProcess
  * the list names the documents, and the count catches a batch whose failures were recorded but
  * whose count was not.
  *
- * ### Why `BuiltinEngine.schema()` and not `generatorSchema()`
+ * ### Why `BuiltinEngine.schema` and not `generatorSchema`
  *
  * Only the first is a schema a user could have compiled a document against; the three `gen.*`
- * components `generatorSchema()` adds are registered by no engine module. What that costs is
+ * components `generatorSchema` adds are registered by no engine module. What that costs is
  * `gen.Probe`'s value shapes and `ChildFilter.Only`, `Except` and `Cardinality.ZeroOrOne`, which
  * therefore reach no compile here.
  *
@@ -59,8 +59,6 @@ internal fun main(args: Array<String>) {
     val resourcesPackage = args[RESOURCES_PACKAGE]
     check(count > 0) { "documentCount must be positive, not $count" }
 
-    // Whatever a previous run over a wider seed range wrote is still under this directory and
-    // would still be compiled, so the count below would not be counting the batch's sources.
     out.deleteRecursively()
     out.mkdirs()
 
@@ -83,10 +81,7 @@ internal fun main(args: Array<String>) {
             failures += "seed $seed: analysis reported no errors and resolved nothing"
             continue
         }
-        // One generator per document: a reused one carries per-run scratch that nothing about
-        // the next document would reset. The strategy is the compile's own wiring, spelled
-        // through the package the run passed rather than `None`'s refusal: a document the
-        // corpus generated with resource references has to reach the compiler.
+
         val result = KotlinGenerator(
             schema,
             CodegenOptions(

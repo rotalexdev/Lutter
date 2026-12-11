@@ -27,8 +27,6 @@ class AnalyzerTest {
 
     private val analyzer: Analyzer<String, String, String> = Analyzer(testSchema())
 
-    // Only the action rules need the actions slot bound: a handler on `testSchema()`'s stub is
-    // `action.unknown`, which would prove the gate without proving anything about a handler.
     private val actionAnalyzer: Analyzer<ActionSpec, String, String> = Analyzer(actionSchema())
     private val pageId: PageId = PageId("p_home")
 
@@ -53,9 +51,7 @@ class AnalyzerTest {
 
     @Test
     fun `resolved document carries the models and enums the document declares`() {
-        // §16.6 emits both as top-level declarations in `model/Models.kt`, and codegen reaches
-        // the document only through this type. A declaration the resolver drops is a declaration
-        // nobody can emit and nobody can refuse by name, which is the gap D27 recorded.
+
         val user: DataModelDecl = DataModelDecl(DataModelId("dm_user"), "User")
         val role: EnumTypeDecl = EnumTypeDecl(TypeId("t_role"), "Role")
         val document = validDocument().copy(
@@ -110,8 +106,7 @@ class AnalyzerTest {
 
     @Test
     fun `a handler error is reported alongside an earlier one`() {
-        // One node, two independent faults: `value` is required by `m3.Field`, and the step omits
-        // the `page` its spec requires. The pass 3 finding must not hide the pass 6 one.
+
         val result = actionAnalyzer.analyze(
             homeDocument {
                 node(FieldType) {
@@ -182,8 +177,6 @@ class AnalyzerTest {
             DiagnosticCodes.NavArgsMismatch,
         ).map { it.value }.toSet()
 
-        // Every row a live pass raises: passes 1, 3, 4, 5 and 6. The codegen rows are not here
-        // because no pass 8 exists to raise them, which is what `DiagnosticCodes`' own KDoc says.
         assertEquals(36, catalog.size, "catalog grew without a test: $catalog")
     }
 }

@@ -9,18 +9,18 @@ import kotlinx.serialization.Serializable
  * Each one is a `value class` wrapping a `String`, and each validates its own syntax in
  * `init`. That combination buys three things:
  *
- *  * **A wrong id cannot be constructed.** There is no `NodeId("")` and no
- *    `ComponentType("no dot")`, so the question "is this identifier well formed" is
- *    answered once, at construction, instead of at every use.
- *  * **The id is free at runtime.** A value class erases to its `String` on the JVM and to
- *    the underlying type everywhere else. A `Map<NodeId, Node>` has no allocation per key
- *    that a regular class would have.
+ * * **A wrong id cannot be constructed.** There is no `NodeId("")` and no
+ * `ComponentType("no dot")`, so the question "is this identifier well formed" is
+ * answered once, at construction, instead of at every use.
+ * * **The id is free at runtime.** A value class erases to its `String` on the JVM and to
+ * the underlying type everywhere else. A `Map<NodeId, Node>` has no allocation per key
+ * that a regular class would have.
  *
- *  * **An id reads as itself.** `toString()` returns the raw value, so a diagnostic says
- *    `n_1` and not `NodeId(value=n_1)`. That matters more than it sounds: ids are the
- *    vocabulary these diagnostics are written in.
+ * * **An id reads as itself.** `toString` returns the raw value, so a diagnostic says
+ * `n_1` and not `NodeId(value=n_1)`. That matters more than it sounds: ids are the
+ * vocabulary these diagnostics are written in.
  *
- * Every one is `@JvmInline value class`, exactly as PLAN §5.2 writes it. The annotation is
+ * Every one is `@JvmInline value class`, exactly as writes it. The annotation is
  * not optional decoration: the compiler requires it on the JVM target and rejects a bare
  * `value class` with *"Value classes without '@JvmInline' annotation are not yet
  * supported"*. It is declared in `kotlin-stdlib-common` as an `expect annotation class`
@@ -35,10 +35,6 @@ import kotlinx.serialization.Serializable
  *
  * @see IdSyntax for the two shapes and why there are two.
  */
-
-// ---------------------------------------------------------------------------------------
-// Simple ids — names something inside a document.
-// ---------------------------------------------------------------------------------------
 
 /** A node in the document tree. */
 @JvmInline
@@ -188,10 +184,6 @@ public value class BranchName(public val value: String) {
 
     override fun toString(): String = value
 }
-
-// ---------------------------------------------------------------------------------------
-// Namespaced ids — registry keys, resolved through a schema.
-// ---------------------------------------------------------------------------------------
 
 /**
  * A component type, such as `core.Column` or `m3.Text`.

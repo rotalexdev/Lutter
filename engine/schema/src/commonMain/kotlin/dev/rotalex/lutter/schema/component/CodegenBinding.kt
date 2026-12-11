@@ -1,9 +1,5 @@
 @file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 
-// The opt-in above is for exactly one thing: `@JsonClassDiscriminator`, still experimental,
-// which pins the wire key to `type` rather than leaving it to the library default. File scope,
-// because the annotation must precede the package declaration to compile at all.
-
 package dev.rotalex.lutter.schema.component
 
 import dev.rotalex.lutter.model.ids.EventKey
@@ -17,15 +13,15 @@ import kotlinx.serialization.json.JsonClassDiscriminator
 /**
  * How a component becomes Kotlin: a direct call, an escape hatch, or engine-owned.
  *
- * PLAN §7.2 record for record. Serializable, unlike the spec records: bindings travel with
+ * record for record. Serializable, unlike the spec records: bindings travel with
  * synthesized specs and fixtures, so their tags are contract. Every variant spells its own.
  */
 @Serializable
 @JsonClassDiscriminator("type")
 public sealed interface CodegenBinding {
     /**
-     * A call into `function`, wiring properties, events and slots to its parameters.
-     */
+ * A call into `function`, wiring properties, events and slots to its parameters.
+ */
     @Serializable
     @SerialName("composeCall")
     public data class ComposeCall(
@@ -40,22 +36,22 @@ public sealed interface CodegenBinding {
         /** Slot-to-lambda wiring. */
         public val slots: List<SlotBinding> = emptyList(),
         /**
-         * The truthy property the whole call renders behind: a declarative window (`m3.Dialog`,
-         * `m3.BottomSheet`) shows while its `visible` read holds. The slot position wraps the
-         * call in an `if`; a page root renders always — a document never makes one the page.
-         */
+ * The truthy property the whole call renders behind: a declarative window (`m3.Dialog`,
+ * `m3.BottomSheet`) shows while its `visible` read holds. The slot position wraps the
+ * call in an `if`; a page root renders always — a document never makes one the page.
+ */
         public val guard: PropertyKey? = null,
         /**
-         * The opt-in marker the generated function must carry: a callee marked
-         * `@RequiresOptIn` refuses under warnings-as-errors, and the function that composes it
-         * is where the opt-in is spelled. The marker itself is the annotation — applying a
-         * `@RequiresOptIn` annotation is the opt-in — so a bare symbol is all the file needs.
-         */
+ * The opt-in marker the generated function must carry: a callee marked
+ * `@RequiresOptIn` refuses under warnings-as-errors, and the function that composes it
+ * is where the opt-in is spelled. The marker itself is the annotation — applying a
+ * `@RequiresOptIn` annotation is the opt-in — so a bare symbol is all the file needs.
+ */
         public val requiresOptIn: KotlinSymbol? = null,
         /**
-         * The callee's modifier parameter takes no default (Compose's `Spacer`), so an empty
-         * chain still spells one.
-         */
+ * The callee's modifier parameter takes no default (Compose's `Spacer`), so an empty
+ * chain still spells one.
+ */
         public val modifierRequired: Boolean = false,
     ) : CodegenBinding
 
@@ -90,8 +86,8 @@ public data class ParamBinding(
 
 /**
  * How a parameter's value emits. Direct delegates to the value kind; cases pick a template
- * by which properties are present (§7.2's arrangement-vs-spacing shape, D7); icon resolves
- * the (set, name) pair through the schema's icon registry (§10:796), because `Icons.Filled.Home`
+ * by which properties are present; icon resolves
+ * the (set, name) pair through the schema's icon registry, because `Icons.Filled.Home`
  * is a case transformation no text pattern can spell; literal writes a constant, for a required
  * argument the spec has no property for (`Icon`'s `contentDescription` has no default).
  */
@@ -107,7 +103,7 @@ public sealed interface ValueEmit {
     @SerialName("cases")
     public data class Cases(public val cases: List<EmitCase>) : ValueEmit
 
-    /** The set names the icon set, the name key the icon inside it (§20:1599). */
+    /** The set names the icon set, the name key the icon inside it. */
     @Serializable
     @SerialName("icon")
     public data class Icon(
@@ -123,14 +119,14 @@ public sealed interface ValueEmit {
     public data class Literal(public val text: String) : ValueEmit
 
     /**
-     * A resource reference, spelled as a compose-resources `Res` lookup (§20:1598).
-     *
-     * The property's value is a `Value.Ref(kind=resource, id)`; the generator resolves the
-     * id through the document's declarations and emits the vocabulary the kind names —
-     * `painterResource(Res.drawable.<name>)` for an image, `stringResource(Res.string.<name>)`
-     * for a string. A font resource spells `FontFamily(Font(Res.font.<name>))`. File resources
-     * have no prop-position spelling: they are runtime-loaded data.
-     */
+ * A resource reference, spelled as a compose-resources `Res` lookup.
+ *
+ * The property's value is a `Value.Ref(kind=resource, id)`; the generator resolves the
+ * id through the document's declarations and emits the vocabulary the kind names —
+ * `painterResource(Res.drawable.<name>)` for an image, `stringResource(Res.string.<name>)`
+ * for a string. A font resource spells `FontFamily(Font(Res.font.<name>))`. File resources
+ * have no prop-position spelling: they are runtime-loaded data.
+ */
     @Serializable
     @SerialName("resource")
     public data object Resource : ValueEmit
@@ -205,7 +201,7 @@ public data class KotlinSymbol(
 )
 
 /**
- * Names a plugin-owned emitter. Declared here, not in `:engine:model`: §33.2 gives this file
+ * Names a plugin-owned emitter. Declared here, not in `:engine:model`: gives this file
  * the binding records, and no document carries an emitter id, so the model has no claim on it.
  */
 @JvmInline

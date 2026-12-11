@@ -12,11 +12,11 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 
 /**
- * §6.2:537's seam at the orchestrator: a dirty set narrows pass 7, and nothing else.
+ * seam at the orchestrator: a dirty set narrows pass 7, and nothing else.
  *
  * The patch behind every test here is a single property edit — `SetProp`'s shape — so the dirty
  * set is exactly what the bridge answers: the touched leaf closed over its ancestors, the
- * untouched sibling left out. The analysis module cannot see the patch itself (§23.2 gives this
+ * untouched sibling left out. The analysis module cannot see the patch itself (gives this
  * module `:engine:model` and `:engine:schema` and nothing else), so the tests hand the folded
  * ids over directly, which is the seam's own contract: the caller that *can* see the patch folds
  * `touchedNodes` into `DirtyNodes.of` and passes the result here.
@@ -56,8 +56,6 @@ class AnalyzerDirtySetTest {
         val patched = document("Changed")
         val after = assertNotNull(analyzer.analyze(patched, dirtyOf(patched), before).resolved)
 
-        // Both are ancestors of the touched leaf, and each embeds the leaf's resolved result in
-        // a slot list, so both have to be rebuilt for the edit to be visible in the output.
         assertNotSame(before.nodes[NodeId("n_body")], after.nodes[NodeId("n_body")])
         assertNotSame(before.nodes[NodeId("n_root")], after.nodes[NodeId("n_root")])
     }

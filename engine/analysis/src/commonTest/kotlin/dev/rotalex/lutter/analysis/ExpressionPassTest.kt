@@ -33,9 +33,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pass 5: §10.4's five rules, each with the case it accepts and the case it refuses.
+ * Pass 5: five rules, each with the case it accepts and the case it refuses.
  *
- * The refusals are the substance here. §10.4's rows are about what a document may not say, so
+ * The refusals are the substance here. rows are about what a document may not say, so
  * a suite holding only the accepted cases would prove the checker compiles.
  */
 class ExpressionPassTest {
@@ -105,10 +105,6 @@ class ExpressionPassTest {
 
     private fun userValue(): Expr = Expr.Const(Value.Obj(TypeId(USER), emptyMap()))
 
-    // ---------------------------------------------------------------------------------
-    // §10.4: bidirectional check against the declared type
-    // ---------------------------------------------------------------------------------
-
     @Test
     fun `an expression filling the declared type is accepted and attached`() {
         val expression = Expr.Binary(BinaryOp.Add, i32(1), i32(2))
@@ -140,10 +136,6 @@ class ExpressionPassTest {
 
         assertTrue(codes.contains(DiagnosticCodes.ExprTypeMismatch.value), "got $codes")
     }
-
-    // ---------------------------------------------------------------------------------
-    // §10.4: no implicit numeric conversion
-    // ---------------------------------------------------------------------------------
 
     @Test
     fun `two operands of one numeric type are accepted`() {
@@ -177,10 +169,6 @@ class ExpressionPassTest {
         assertTrue(message.contains("num.toDouble") == true, message)
         assertTrue(message.contains("i32") && message.contains("f64"), message)
     }
-
-    // ---------------------------------------------------------------------------------
-    // §10.4: nullability is tracked, and a nullable receiver requires safe access
-    // ---------------------------------------------------------------------------------
 
     @Test
     fun `a field read on a non-null receiver needs no safe access`() {
@@ -240,9 +228,7 @@ class ExpressionPassTest {
 
     @Test
     fun `a field the declared record does not carry is a type error`() {
-        // §32's "a field-access type error": the receiver is a declared record, so the only
-        // thing that can be wrong is the name, and the finding names the model rather than
-        // guessing that the field is a string.
+
         val result = nullableAnalyzer.analyze(
             withUser(
                 homeDocument {
@@ -290,10 +276,6 @@ class ExpressionPassTest {
         assertTrue(codes.contains(DiagnosticCodes.ExprNullableAccess.value), "got $codes")
     }
 
-    // ---------------------------------------------------------------------------------
-    // §10.4: template parts are Str, Int32, Int64 and Bool
-    // ---------------------------------------------------------------------------------
-
     @Test
     fun `the four permitted template parts are accepted`() {
         val result = analyzer.analyze(
@@ -338,10 +320,6 @@ class ExpressionPassTest {
         val message = finding.message
         assertTrue(message.contains("str, i32, i64 or bool") == true, message)
     }
-
-    // ---------------------------------------------------------------------------------
-    // §10.4: unknown functions and unresolved refs
-    // ---------------------------------------------------------------------------------
 
     @Test
     fun `a call with no spec reports unknown function`() {
@@ -443,8 +421,7 @@ class ExpressionPassTest {
 
     @Test
     fun `an event argument in a property position reports unresolved ref`() {
-        // §11.2 binds an event argument in pass 6's own scope, so neither it nor an item is in
-        // scope where a property can see it — §11.1 binds the item inside an iterating slot.
+
         val codes = codesOf {
             node(TextType) {
                 prop("text", Value.Str("Hi"))
@@ -457,8 +434,7 @@ class ExpressionPassTest {
 
     @Test
     fun `an item outside an iterating slot reports unresolved ref`() {
-        // §11.1 binds `item` inside a lazy slot's children only, so the walk supplies a binding
-        // from the node's position and a Text reads one from no position at all.
+
         val codes = codesOf {
             node(TextType) {
                 prop("text", Value.Str("Hi"))
@@ -471,9 +447,7 @@ class ExpressionPassTest {
 
     @Test
     fun `a lazy slot child reads its item as the element type`() {
-        // §11.1: the child sits in the iterating slot, so `item` resolves — and binding it to
-        // Int32 mismatches, which is what proves the element type the slot declared is the one
-        // the read answered with.
+
         val accepted = iterationCodesOf {
             node(LazyListType) {
                 val row = node(TextType) {
@@ -501,10 +475,6 @@ class ExpressionPassTest {
         )
     }
 
-    // ---------------------------------------------------------------------------------
-    // §10.4:856 — structured diagnostics carrying the node and the property
-    // ---------------------------------------------------------------------------------
-
     @Test
     fun `every expression diagnostic names the node and the property`() {
         val document = homeDocument {
@@ -526,10 +496,6 @@ class ExpressionPassTest {
             assertEquals("n_1", finding.args["node"], message)
         }
     }
-
-    // ---------------------------------------------------------------------------------
-    // The product: a checked expression on a computed property, and nothing on a constant
-    // ---------------------------------------------------------------------------------
 
     @Test
     fun `a computed property carries the checked expression and a constant carries none`() {
@@ -570,10 +536,6 @@ class ExpressionPassTest {
         assertEquals(PropOrigin.Default, spacing.origin)
         assertNull(spacing.typed, "a default is a constant the checker never saw")
     }
-
-    // ---------------------------------------------------------------------------------
-    // The operator rules the interpreter's tables have to agree with
-    // ---------------------------------------------------------------------------------
 
     @Test
     fun `if branches of one type are accepted and branches that disagree are not`() {
@@ -650,10 +612,6 @@ class ExpressionPassTest {
         assertTrue(codes.contains(DiagnosticCodes.ExprTypeMismatch.value), "got $codes")
     }
 
-    // ---------------------------------------------------------------------------------
-    // The two halves, checked from this side
-    // ---------------------------------------------------------------------------------
-
     @Test
     fun `the settled type is the kind the value the evaluator produces satisfies`() {
         val result = analyzer.analyze(
@@ -666,10 +624,7 @@ class ExpressionPassTest {
         )
 
         assertTrue(result.diagnostics.isEmpty(), "got ${result.diagnostics}")
-        // §23.3 forbids this module reaching the interpreter, so the pairing cannot be one
-        // test: `EvaluatorTest` asserts the same pairs from the value side. `ValueKinds` is
-        // the one table both halves read, which is what makes `accepts` a statement about
-        // the checker and the evaluator at once rather than two lists that agree today.
+
         val pairs = mapOf(
             "text" to Value.Str("Hi 1"),
             "maxLines" to Value.Int32(3),
