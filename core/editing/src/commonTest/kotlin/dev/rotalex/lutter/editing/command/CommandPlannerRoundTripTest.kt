@@ -8,13 +8,9 @@ import dev.rotalex.lutter.editing.patch.Record
 import dev.rotalex.lutter.editing.patch.RecordRef
 import dev.rotalex.lutter.editing.patch.RemovedSubtree
 import dev.rotalex.lutter.editing.template.NodeTemplate
-import dev.rotalex.lutter.model.action.ActionSequence
-import dev.rotalex.lutter.model.action.ActionStep
 import dev.rotalex.lutter.model.doc.ComponentDecl
 import dev.rotalex.lutter.model.doc.Node
 import dev.rotalex.lutter.model.doc.UiDocument
-import dev.rotalex.lutter.model.ids.ActionId
-import dev.rotalex.lutter.model.ids.BranchName
 import dev.rotalex.lutter.model.ids.ComponentDeclId
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.IdGenerator
@@ -89,7 +85,7 @@ class CommandPlannerRoundTripTest {
     @Test
     fun `the table names every command it claims to`() {
         assertEquals(CASES.map { it.command::class }.toSet(), PLANNED_COMMANDS)
-        assertEquals(17, PLANNED_COMMANDS.size, "the table plans ${PLANNED_COMMANDS.size} commands")
+        assertEquals(16, PLANNED_COMMANDS.size, "the table plans ${PLANNED_COMMANDS.size} commands")
     }
 
     /**
@@ -168,30 +164,6 @@ private fun treeOf(document: UiDocument): String = buildString {
 }
 
 private val PLAN_SCHEMA = plannerSchema()
-
-/** A `flow.if` holding only its `then` arm, and the same step with an empty `else` added. */
-private val THEN_ONLY: ActionSequence = ActionSequence(
-    listOf(
-        ActionStep(
-            action = ActionId("flow.if"),
-            branches = mapOf(
-                BranchName("then") to ActionSequence(listOf(ActionStep(ActionId("nav.back")))),
-            ),
-        ),
-    ),
-)
-
-private val THEN_AND_ELSE: ActionSequence = ActionSequence(
-    listOf(
-        ActionStep(
-            action = ActionId("flow.if"),
-            branches = mapOf(
-                BranchName("then") to ActionSequence(listOf(ActionStep(ActionId("nav.back")))),
-                BranchName("else") to ActionSequence(emptyList()),
-            ),
-        ),
-    ),
-)
 
 /** The base document, and the only place every row's "before" and "after" come from. */
 private val BASE: UiDocument = plannerDocument()
@@ -534,18 +506,6 @@ private val CASES: List<PlanCase> = listOf(
         ids = ::freshIds,
         ops = listOf(PatchOp.SetNodeName(ALPHA, "Alpha", "Renamed")),
         after = plannerDocument(rows = BASE_ROWS - alphaNode() + alphaNode(name = "Renamed")),
-    ),
-    PlanCase(
-        name = "add an empty branch to a step that holds only the other one",
-        before = plannerDocument(
-            rows = BASE_ROWS - alphaNode() + alphaNode(events = mapOf(ON_CLICK to THEN_ONLY)),
-        ),
-        command = Command.AddBranch(ALPHA, ON_CLICK, listOf("step0"), BranchName("else")),
-        ids = ::freshIds,
-        ops = listOf(PatchOp.SetHandler(ALPHA, ON_CLICK, THEN_ONLY, THEN_AND_ELSE)),
-        after = plannerDocument(
-            rows = BASE_ROWS - alphaNode() + alphaNode(events = mapOf(ON_CLICK to THEN_AND_ELSE)),
-        ),
     ),
     PlanCase(
 

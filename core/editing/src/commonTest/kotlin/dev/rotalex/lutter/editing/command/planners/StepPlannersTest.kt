@@ -12,6 +12,7 @@ import dev.rotalex.lutter.editing.command.baseRows
 import dev.rotalex.lutter.editing.command.freshIds
 import dev.rotalex.lutter.editing.command.plannerDocument
 import dev.rotalex.lutter.editing.command.plannerSchema
+import dev.rotalex.lutter.editing.patch.PatchApplier
 import dev.rotalex.lutter.editing.patch.PatchOp
 import dev.rotalex.lutter.model.action.ActionSequence
 import dev.rotalex.lutter.model.action.ActionStep
@@ -165,6 +166,15 @@ class StepPlannersTest {
         val updated = after.steps.single()
         assertEquals(tagsIn(branchOf(updated, "then")), listOf("first"))
         assertEquals(ActionSequence(emptyList()), branchOf(updated, "else"))
+
+        val patch = planned(Command.AddBranch(ALPHA, ON_CLICK, listOf("step0"), BranchName("else")), document)
+        val applied = PatchApplier.apply(dev.rotalex.lutter.editing.patch.Patch(listOf(patch)), document)
+        assertEquals(after, applied.nodes[ALPHA]!!.events[ON_CLICK])
+        val restored = PatchApplier.apply(
+            dev.rotalex.lutter.editing.patch.Patch(listOf(patch)).inverse(),
+            applied,
+        )
+        assertEquals(document, restored)
     }
 
     @Test
