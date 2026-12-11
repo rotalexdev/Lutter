@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
  *
  * The mapped half is asserted as an expression, because that is what a property stores; the
  * unmapped half is asserted by reason, because a refusal that names nothing is a refusal the
- * caller cannot act on. Nothing here throws: §16.7 makes an unmappable type a diagnostic, and
+ * caller cannot act on. Nothing here throws: makes an unmappable type a diagnostic, and
  * the type arrives from the user's document.
  */
 class KotlinTypesTest {
@@ -69,7 +69,7 @@ class KotlinTypesTest {
             KtExpr.TypeApplication(KtExpr.Name("List"), listOf(name("Int"))),
             spelling(TypeRef.ListOf(TypeRef.Int32)),
         )
-        // §9.1 fixes the key: `MapOf` carries the value type alone, so the mapper writes String.
+
         assertEquals(
             KtExpr.TypeApplication(
                 KtExpr.Name("Map"),

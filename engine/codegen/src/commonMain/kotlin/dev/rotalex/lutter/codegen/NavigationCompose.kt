@@ -7,7 +7,7 @@ import dev.rotalex.lutter.schema.component.KotlinSymbol
 /**
  * Navigation Compose: a `NavHost` and the controller it runs on, one destination per page.
  *
- * The second strategy, and the first that owns a library. §16:1071's rule is what keeps it this
+ * The second strategy, and the first that owns a library. rule is what keeps it this
  * small: components never learn navigation, so the whole of what changes is the type a screen
  * receives and the three declarations a handler, a route and the root read.
  *
@@ -26,12 +26,12 @@ import dev.rotalex.lutter.schema.component.KotlinSymbol
 public data class NavigationCompose(public val basePackage: String) : NavigationStrategy {
 
     /**
-     * `Route` and `AppRoot`, the two names this strategy emits whole.
-     *
-     * `AppNavigator` is absent on purpose: this strategy emits no such class, so a document that
-     * declares one is not colliding with anything. [SimpleBackStack] keeps it reserved, which is
-     * why a document meant for both stays away from it.
-     */
+ * `Route` and `AppRoot`, the two names this strategy emits whole.
+ *
+ * `AppNavigator` is absent on purpose: this strategy emits no such class, so a document that
+ * declares one is not colliding with anything. [SimpleBackStack] keeps it reserved, which is
+ * why a document meant for both stays away from it.
+ */
     override val reservedTopLevelNames: Set<String> =
         setOf(SimpleBackStack.RouteName, SimpleBackStack.RootName)
 
@@ -42,19 +42,19 @@ public data class NavigationCompose(public val basePackage: String) : Navigation
     override val navigatorType: KotlinSymbol = NavigateController
 
     /**
-     * `object Route { val Home: String = "home" … }`, one constant per page.
-     *
-     * Pages arrive in the plan's order, by id, so two runs over one document print the same file.
-     */
+ * `object Route { val Home: String = "home" … }`, one constant per page.
+ *
+ * Pages arrive in the plan's order, by id, so two runs over one document print the same file.
+ */
     override fun emitRoutes(pages: List<ResolvedPage>, ctx: FileContext): List<KtDeclaration> =
         listOf(routes(pages))
 
     /**
-     * `navigator.navigate(Route.Profile)`, which is the same statement [SimpleBackStack] emits.
-     *
-     * The controller's `navigate` takes the route string, and `Route.Profile` is that string: the
-     * call reads the same under both strategies because the route object is what a handler names.
-     */
+ * `navigator.navigate(Route.Profile)`, which is the same statement [SimpleBackStack] emits.
+ *
+ * The controller's `navigate` takes the route string, and `Route.Profile` is that string: the
+ * call reads the same under both strategies because the route object is what a handler names.
+ */
     override fun emitNavigateCall(target: ResolvedPage, args: List<KtExpr>): KtStmt = KtStmt.Expr(
         KtExpr.Call(
             KtExpr.Member(KtExpr.Name(ActionReceiver.Navigator.member), "navigate"),
@@ -63,14 +63,14 @@ public data class NavigationCompose(public val basePackage: String) : Navigation
     )
 
     /**
-     * `App.kt`: one `NavHost` whose graph declares every page as a destination.
-     *
-     * The graph is the root's body, so the composition that dispatches on the controller is the
-     * one `NavHost` starts: there is no separate `when` to fall out of step with it. Each
-     * destination calls its screen with the receivers that screen asked for — the controller
-     * among them when a handler used it — and no modifier, because the modifier already went on
-     * the `NavHost` and a screen inside the graph has nothing left to size.
-     */
+ * `App.kt`: one `NavHost` whose graph declares every page as a destination.
+ *
+ * The graph is the root's body, so the composition that dispatches on the controller is the
+ * one `NavHost` starts: there is no separate `when` to fall out of step with it. Each
+ * destination calls its screen with the receivers that screen asked for — the controller
+ * among them when a handler used it — and no modifier, because the modifier already went on
+ * the `NavHost` and a screen inside the graph has nothing left to size.
+ */
     override fun emitAppRoot(document: ResolvedDocument, ctx: FileContext): KtFile {
         val pages: List<ResolvedPage> = document.pages.entries.sortedBy { it.key.value }.map { it.value }
         val body: List<KtStmt> = if (pages.isEmpty()) {
@@ -126,11 +126,11 @@ public data class NavigationCompose(public val basePackage: String) : Navigation
     )
 
     /**
-     * One graph entry: `composable(Route.Home) { HomeScreen(navigator = navigator) }`.
-     *
-     * The content lambda is a composable with a `NavBackStackEntry` receiver; this emission takes
-     * neither, because a screen is handed what it declared and the entry is not one of those.
-     */
+ * One graph entry: `composable(Route.Home) { HomeScreen(navigator = navigator) }`.
+ *
+ * The content lambda is a composable with a `NavBackStackEntry` receiver; this emission takes
+ * neither, because a screen is handed what it declared and the entry is not one of those.
+ */
     private fun destination(page: ResolvedPage, ctx: FileContext): KtStmt = KtStmt.Expr(
         KtExpr.Call(
             KtExpr.Ref(KtSymbolRef(composableDestination)),

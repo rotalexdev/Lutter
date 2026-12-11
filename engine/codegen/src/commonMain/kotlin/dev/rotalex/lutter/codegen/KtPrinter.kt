@@ -18,11 +18,11 @@ public class KtPrinter(
     public fun print(file: KtFile): String = printTraced(file).first
 
     /**
-     * [file]'s text and the range each traced call occupies in it.
-     *
-     * One renderer, not two: the markers a traced call wraps itself in are stripped here, so the
-     * text this returns is byte-identical to [print]'s and a golden that pins one pins both.
-     */
+ * [file]'s text and the range each traced call occupies in it.
+ *
+ * One renderer, not two: the markers a traced call wraps itself in are stripped here, so the
+ * text this returns is byte-identical to [print]'s and a golden that pins one pins both.
+ */
     internal fun printTraced(file: KtFile): Pair<String, List<EmitSpan>> = extractSpans(render(file))
 
     private fun render(file: KtFile): String = buildString {
@@ -41,7 +41,6 @@ public class KtPrinter(
         }
     }
 
-    // Declared names win: any import sharing one aliases, so generated code still compiles.
     private fun renderImports(file: KtFile): ImportBlock {
         val declared: Set<String> = file.declarations.mapNotNull { declaredNameOf(it) }.toSet()
         val seen: MutableMap<String, MutableList<KotlinSymbol>> = LinkedHashMap()
@@ -76,11 +75,11 @@ public class KtPrinter(
     }
 
     /**
-     * The name this declaration introduces at file scope.
-     *
-     * File scope only: a class member cannot shadow a top-level import, so naming it a
-     * declared name would alias an import nothing collides with.
-     */
+ * The name this declaration introduces at file scope.
+ *
+ * File scope only: a class member cannot shadow a top-level import, so naming it a
+ * declared name would alias an import nothing collides with.
+ */
     private fun declaredNameOf(declaration: KtDeclaration): String? = when (declaration) {
         is KtDeclaration.Function -> declaration.name
         is KtDeclaration.Property -> declaration.name
@@ -90,7 +89,6 @@ public class KtPrinter(
         is KtDeclaration.Enum -> declaration.name
     }
 
-    // Alias from the owning package's last segment: `material.Text` becomes `MaterialText`.
     private fun aliasOf(symbol: KotlinSymbol, taken: MutableSet<String>): String {
         val stem: String = symbol.packageName.substringAfterLast('.')
             .replaceFirstChar { it.uppercaseChar() } + symbol.name
@@ -129,16 +127,13 @@ public class KtPrinter(
         indentOf(indent) + "@" + name + (if (annotation.args.isEmpty()) "" else "(" + args + ")") + "\n"
     }
 
-    // Explicit `public`: the generated module builds with explicitApi, and the IR carries no
-    // visibility to write. The property and class branches print it for the same reason.
     private fun renderFunction(
         function: KtDeclaration.Function,
         indent: Int,
         aliases: Map<String, String>,
         abstractMember: Boolean = false,
     ): String = buildString {
-        // The opt-in first, the way Kotlin convention writes it: the `::class` form keeps the
-        // requirement local to this function, which a bare marker annotation would not.
+
         if (function.optIns.isNotEmpty()) {
             val markers: String = function.optIns
                 .sortedWith(compareBy({ it.packageName }, { it.name }))
@@ -154,10 +149,7 @@ public class KtPrinter(
         val returned: String = function.type?.let { ": " + renderExpr(it, indent, aliases) } ?: ""
         append(returned)
         if (function.body.isEmpty()) {
-            // An interface member with no body is abstract, and `fun f(): String {}` is not
-            // Kotlin: braces would declare a body the tree does not hold and the missing
-            // return then fails at compile. Elsewhere the same tree is an empty fallback,
-            // which `{}` spells.
+
             if (!abstractMember) append(" {}")
         } else {
             append(" {")
@@ -168,17 +160,17 @@ public class KtPrinter(
     }
 
     /**
-     * `val`/`var`, an optional type, then `=`, `by` or `get()` — at file scope, as a class member,
-     * or in a primary constructor.
-     *
-     * The three sources of a value are separate fields because Kotlin spells them differently
-     * and accepts only one: a node carrying an initializer and a delegate is refused.
-     *
-     * `public` is written even in a constructor, where §16.6's example omits it: the generated
-     * module builds with explicitApi, and a primary-constructor property without a visibility is
-     * a compile error there. An explicit [KtDeclaration.Property.visibility] replaces it —
-     * `private val backStack` is the one this module emits.
-     */
+ * `val`/`var`, an optional type, then `=`, `by` or `get` — at file scope, as a class member,
+ * or in a primary constructor.
+ *
+ * The three sources of a value are separate fields because Kotlin spells them differently
+ * and accepts only one: a node carrying an initializer and a delegate is refused.
+ *
+ * `public` is written even in a constructor, where example omits it: the generated
+ * module builds with explicitApi, and a primary-constructor property without a visibility is
+ * a compile error there. An explicit [KtDeclaration.Property.visibility] replaces it —
+ * `private val backStack` is the one this module emits.
+ */
     private fun renderProperty(
         property: KtDeclaration.Property,
         indent: Int,
@@ -220,24 +212,21 @@ public class KtPrinter(
             append(" @" + refOf(KtSymbolRef(annotation), aliases) + " constructor")
         }
         append(renderConstructor(clazz, indent, aliases))
-        // The supertype follows the constructor, which is Kotlin's own order:
-        // `class X(private val y: Int) : Base()`. Its own parentheses are empty because the
-        // platform types a holder extends all have a no-argument constructor.
+
         clazz.supertype?.let { append(" : " + refOf(KtSymbolRef(it), aliases) + "()") }
-        // A data class with no members closes on its constructor: `data class User(val name: String)`
-        // is the whole declaration, and the braces §16.6's example omits would be noise.
+
         if (!(clazz.data && clazz.members.isEmpty())) {
             appendMembers(clazz.members, indent, aliases, this)
         }
     }
 
     /**
-     * `public enum class Role { Admin, User }` — one entry per line with a trailing comma, the
-     * shape §16.3 writes for a declaration list.
-     *
-     * An entry is a name and nothing else: §16.6 gives a document enum's entry its own name as
-     * the symbol, so there is no constructor call to render.
-     */
+ * `public enum class Role { Admin, User }` — one entry per line with a trailing comma, the
+ * shape writes for a declaration list.
+ *
+ * An entry is a name and nothing else: gives a document enum's entry its own name as
+ * the symbol, so there is no constructor call to render.
+ */
     private fun renderEnum(
         declaration: KtDeclaration.Enum,
         indent: Int,
@@ -255,10 +244,10 @@ public class KtPrinter(
     }
 
     /**
-     * `sealed interface Route`, spelled the same way a class is apart from the keyword, and it
-     * hands its members down marked abstract: a member whose body is empty is a declaration,
-     * not a definition, so it prints without braces.
-     */
+ * `sealed interface Route`, spelled the same way a class is apart from the keyword, and it
+ * hands its members down marked abstract: a member whose body is empty is a declaration,
+ * not a definition, so it prints without braces.
+ */
     private fun renderInterface(
         declaration: KtDeclaration.Interface,
         indent: Int,
@@ -274,7 +263,7 @@ public class KtPrinter(
         appendMembers(declaration.members, indent, aliases, this, abstractMembers = true)
     }
 
-    /** `data object Home : Route`: the keyword, the name, and the supertypes it closes over. */
+    /** `data object Home: Route`: the keyword, the name, and the supertypes it closes over. */
     private fun renderObject(
         declaration: KtDeclaration.Object,
         indent: Int,
@@ -287,8 +276,7 @@ public class KtPrinter(
         if (declaration.supertypes.isNotEmpty()) {
             append(" : " + declaration.supertypes.joinToString(", ") { renderExpr(it, indent, aliases) })
         }
-        // A marker keeps the bare header: `data object Home` needs no braces, and the routes a
-        // strategy declares without a body are the majority of them.
+
         if (declaration.members.isNotEmpty()) appendMembers(declaration.members, indent, aliases, this)
     }
 
@@ -312,19 +300,18 @@ public class KtPrinter(
     }
 
     /**
-     * `(private val backStack: MutableList<Route> = …)` in the head, not the body.
-     *
-     * Refuses what a head has nowhere to put: an annotation line and a getter both need a line
-     * of their own, and a constructor has no line of its own to give them.
-     */
+ * `(private val backStack: MutableList<Route> = …)` in the head, not the body.
+ *
+ * Refuses what a head has nowhere to put: an annotation line and a getter both need a line
+ * of their own, and a constructor has no line of its own to give them.
+ */
     private fun renderConstructor(
         clazz: KtDeclaration.Class,
         indent: Int,
         aliases: Map<String, String>,
     ): String {
         if (clazz.constructorProperties.isEmpty()) {
-            // `@Inject constructor()`: a constructor annotation has to be attached to a
-            // constructor, so the parentheses exist even when nothing is passed.
+
             return if (clazz.constructorAnnotation != null) "()" else ""
         }
         for (property in clazz.constructorProperties) {
@@ -358,9 +345,6 @@ public class KtPrinter(
                 (stmt.value?.let { "return " + renderExpr(it, indent, aliases) } ?: "return")
         }
 
-    // `when (subject) {` on the head, one arm per line, every arm braced: an arm holds a screen
-    // call that expands over lines, and a bare `Route.Home -> HomeScreen(` reads as one
-    // continued statement rather than an arm.
     private fun renderWhen(stmt: KtStmt.When, indent: Int, aliases: Map<String, String>): String = buildString {
         append("when (" + renderExpr(stmt.subject, indent, aliases) + ") {\n")
         for (branch in stmt.branches) {
@@ -377,8 +361,6 @@ public class KtPrinter(
         append(indentOf(indent) + "}")
     }
 
-    // The statement shape's missing else is legal in statement position: a guarded call that
-    // renders nothing is the same silence the runtime's `if` renders.
     private fun renderIf(stmt: KtStmt.If, indent: Int, aliases: Map<String, String>): String = buildString {
         append("if (" + renderExpr(stmt.cond, indent, aliases) + ") {\n")
         for (inner in stmt.then) append(renderStmt(inner, indent + 1, aliases) + "\n")
@@ -396,7 +378,6 @@ public class KtPrinter(
         }
     }
 
-    // No `public` here: a local is not a declaration, and explicitApi governs declarations.
     private fun renderLocalProperty(
         stmt: KtStmt.LocalProperty,
         indent: Int,
@@ -415,7 +396,6 @@ public class KtPrinter(
         return keyword + stmt.name + declared + assigned
     }
 
-    // First line unindented (the caller positions it); continuations carry absolute indent.
     private fun renderExpr(expr: KtExpr, indent: Int, aliases: Map<String, String>): String =
         when (expr) {
             is KtExpr.Literal -> expr.text
@@ -436,8 +416,7 @@ public class KtPrinter(
             is KtExpr.PatternCall -> renderPatternCall(expr, indent, aliases)
             is KtExpr.Delegate -> renderExpr(expr.holder, indent, aliases)
             is KtExpr.Chain -> renderChain(expr, indent, aliases)
-            // The right operand asks for one level more: every operator here is left-associative,
-            // so `a - (b - c)` and `(a - b) - c` are two trees and only one may lose the parens.
+
             is KtExpr.Binary -> operand(expr.left, indent, aliases, expr.op.precedence) +
                 " " + expr.op.symbol + " " +
                 operand(expr.right, indent, aliases, expr.op.precedence + 1)
@@ -445,8 +424,7 @@ public class KtPrinter(
             is KtExpr.IfElse -> "if (" + renderExpr(expr.cond, indent, aliases) + ") " +
                 renderExpr(expr.then, indent, aliases) + " else " + renderExpr(expr.otherwise, indent, aliases)
             is KtCall -> renderKtCall(expr, indent, aliases)
-            // The closing bracket follows the last argument with nothing between: the comma is
-            // what separates arguments, so `List<List<Int>>` must not grow a space before `>`.
+
             is KtExpr.TypeApplication -> renderExpr(expr.base, indent, aliases) + "<" +
                 expr.args.joinToString(", ") { renderExpr(it, indent, aliases) } + ">"
             is KtExpr.Nullable -> renderExpr(expr.inner, indent, aliases) + "?"
@@ -459,12 +437,12 @@ public class KtPrinter(
         }
 
     /**
-     * [expr] as an operand of something binding at [min], parenthesised when it binds looser.
-     *
-     * An equal level on the right parenthesises too, for the reason [renderExpr]'s binary branch
-     * gives. Every other position — a call argument, an `if` branch — is delimited by its own
-     * punctuation and passes [KtBinding.Conditional].
-     */
+ * [expr] as an operand of something binding at [min], parenthesised when it binds looser.
+ *
+ * An equal level on the right parenthesises too, for the reason [renderExpr]'s binary branch
+ * gives. Every other position — a call argument, an `if` branch — is delimited by its own
+ * punctuation and passes [KtBinding.Conditional].
+ */
     private fun operand(expr: KtExpr, indent: Int, aliases: Map<String, String>, min: Int): String {
         val rendered: String = renderExpr(expr, indent, aliases)
         if (levelOf(expr) >= min) return rendered
@@ -477,17 +455,17 @@ public class KtPrinter(
         is KtExpr.Unary -> KtBinding.Prefix
         is KtExpr.IfElse -> KtBinding.Conditional
         is KtExpr.PatternCall -> levelOf(expr.precedence)
-        // A delegate prints as its holder, so it binds as the holder does.
+
         is KtExpr.Delegate -> levelOf(expr.holder)
         else -> KtBinding.Atom
     }
 
     /**
-     * A template's declared level, resolved into the ladder [KtOp] uses.
-     *
-     * `Comparison` is the equality level, not the ordering one: `core.isNull`'s `{0} == null` is
-     * `==`, and a level looser than its own text is how `a == null == b == null` got emitted.
-     */
+ * A template's declared level, resolved into the ladder [KtOp] uses.
+ *
+ * `Comparison` is the equality level, not the ordering one: `core.isNull`'s `{0} == null` is
+ * `==`, and a level looser than its own text is how `a == null == b == null` got emitted.
+ */
     private fun levelOf(level: FunctionPrecedence): Int = when (level) {
         FunctionPrecedence.Atom -> KtBinding.Atom
         FunctionPrecedence.Call -> KtBinding.Postfix
@@ -518,12 +496,12 @@ public class KtPrinter(
     }
 
     /**
-     * A template with its `{0}` placeholders filled from [KtExpr.PatternCall.args].
-     *
-     * An argument binds at postfix level or looser: a `{0}` may be a receiver inside the pattern
-     * (`{0}.size`), and the pattern's own text is the only thing that knows which. Parentheses
-     * the pattern does not need are the price of not reading its text for a binding level.
-     */
+ * A template with its `{0}` placeholders filled from [KtExpr.PatternCall.args].
+ *
+ * An argument binds at postfix level or looser: a `{0}` may be a receiver inside the pattern
+ * (`{0}.size`), and the pattern's own text is the only thing that knows which. Parentheses
+ * the pattern does not need are the price of not reading its text for a binding level.
+ */
     private fun renderPatternCall(
         call: KtExpr.PatternCall,
         indent: Int,
@@ -549,8 +527,6 @@ public class KtPrinter(
         return filled.toString()
     }
 
-    // `${...}` for every part, and a part that spans lines is refused rather than emitted: a
-    // string literal cannot hold one, and §16.3 forbids reflowing a literal to make room.
     private fun renderTemplate(
         template: KtExpr.StringTemplate,
         indent: Int,
@@ -584,8 +560,7 @@ public class KtPrinter(
         } else {
             append("\n")
             for (arg in call.args) {
-                // Nested values render at the arg's own indent; only the first line is
-                // positioned here, continuations already carry absolute indent.
+
                 val head: String = if (arg.name == null) "" else arg.name + " = "
                 val lines: List<String> = (head + renderExpr(arg.value, indent + 1, aliases)).split('\n')
                 val out: MutableList<String> = mutableListOf(indentOf(indent + 1) + lines.first())
@@ -599,8 +574,6 @@ public class KtPrinter(
         if (trailing != null) append(renderLambda(trailing, indent, aliases))
     }
 
-    // The parameters between the brace and the arrow: a handler lambda declares the ones its
-    // component's parameter passes it, and an empty body with a parameter is `{ p -> }`.
     private fun renderLambda(
         lambda: KtExpr.Lambda,
         indent: Int,
@@ -609,9 +582,7 @@ public class KtPrinter(
         val head: String =
             if (lambda.params.isEmpty()) "" else " " + lambda.params.joinToString(", ") + " ->"
         if (lambda.body.isEmpty()) {
-            // No parameters means no head, and `{ }` inside `} else { }` reads as two tokens where
-            // one was written. A lambda that declares parameters and does nothing keeps its head:
-            // `{ pressed -> }` is the only way to name them at all.
+
             append(if (head.isEmpty()) " {}" else " {" + head + " }")
         } else {
             append(" {" + head + "\n")
@@ -620,8 +591,6 @@ public class KtPrinter(
         }
     }
 
-    // Receiver first, then one entry per line; a chain call wraps its own arguments, and a
-    // case-selected entry is spec text its pattern already parenthesised.
     private fun renderChain(chain: KtExpr.Chain, indent: Int, aliases: Map<String, String>): String =
         buildString {
             append(operand(chain.receiver, indent, aliases, KtBinding.Postfix))
@@ -630,7 +599,6 @@ public class KtPrinter(
             }
         }
 
-    // A chain call: its name, then its arguments inline or expanded, as a call expands.
     private fun renderKtCall(call: KtCall, indent: Int, aliases: Map<String, String>): String {
         val name: String = aliases[call.function.fqn()] ?: call.function.name
         val inline: String = call.args.joinToString(", ") { renderChainArg(it, indent, aliases) }
@@ -663,15 +631,13 @@ public class KtPrinter(
         repeat(indent * formatting.indentWidth) { append(' ') }
     }
 
-    // Members, not locals: exprs and stmt recurse into each other, and local
-    // functions cannot forward-reference. State travels in parameters.
     /**
-     * An annotation's own name and everything its arguments mention.
-     *
-     * The arguments are walked because `@ViewModelKey(HomeViewModel::class)` names a class the
-     * file has to import; recording only the annotation would compile to a name the file cannot
-     * resolve, which is the failure mode this whole collector exists to prevent.
-     */
+ * An annotation's own name and everything its arguments mention.
+ *
+ * The arguments are walked because `@ViewModelKey(HomeViewModel::class)` names a class the
+ * file has to import; recording only the annotation would compile to a name the file cannot
+ * resolve, which is the failure mode this whole collector exists to prevent.
+ */
     private fun recordAnnotations(
         annotations: List<KtAnnotation>,
         filePkg: String,
@@ -766,11 +732,9 @@ public class KtPrinter(
             collectExprSymbols(stmt.target, filePkg, seen)
             collectExprSymbols(stmt.value, filePkg, seen)
         }
-        // `?: Unit`: a nullable receiver makes `let` return `Unit?`, and this `when` is the
-        // return value of a `Unit` function.
+
         is KtStmt.Return -> stmt.value?.let { collectExprSymbols(it, filePkg, seen) } ?: Unit
-        // The subject and every arm value are expressions, and the arm bodies are statements
-        // rather than expressions: an arm holds screen calls.
+
         is KtStmt.When -> {
             collectExprSymbols(stmt.subject, filePkg, seen)
             for (branch in stmt.branches) {
@@ -802,8 +766,6 @@ public class KtPrinter(
         for (declaration in file.declarations) collectDeclarationSymbols(declaration, file.pkg, seen)
     }
 
-    // Every path that can hold a symbol, class members included: a type reference or an
-    // initial value missed here is an import the emitted file needs and never gets.
     private fun collectDeclarationSymbols(
         declaration: KtDeclaration,
         filePkg: String,
@@ -813,9 +775,7 @@ public class KtPrinter(
             is KtDeclaration.Function -> {
                 recordAnnotations(declaration.annotations, filePkg, seen)
                 declaration.optIns.forEach { recordSymbol(it, filePkg, seen) }
-                // The return type, through the same path as a parameter's: a function whose
-                // return names a foreign type is an import, and one nothing else in the file
-                // spells returns `Flow<String>` with no `Flow` to resolve.
+
                 collectOptional(declaration.type, filePkg, seen)
                 for (param in declaration.params) {
                     collectExprSymbols(param.type, filePkg, seen)
@@ -850,8 +810,7 @@ public class KtPrinter(
                 for (supertype in declaration.supertypes) collectExprSymbols(supertype, filePkg, seen)
                 for (member in declaration.members) collectDeclarationSymbols(member, filePkg, seen)
             }
-            // An enum's entries are names in this file's own package, so the only symbol an enum
-            // can carry is an annotation's.
+
             is KtDeclaration.Enum -> recordAnnotations(declaration.annotations, filePkg, seen)
         }
     }
@@ -860,21 +819,20 @@ public class KtPrinter(
 
     private companion object {
         /**
-         * `{0}` is an argument position in a `FunctionEmit` pattern.
-         *
-         * `fillPattern` reads `{key}` for a property instead, and the two are separate grammars:
-         * digits only, so a template may also write a block or a trailing lambda and have those
-         * braces left alone.
-         *
-         * **The closing brace is escaped on purpose.** A bare `}` is accepted by the JVM's
-         * `java.util.regex` but rejected by Android's ICU-backed one, which is a
-         * `PatternSyntaxException` inside a class initializer — the whole generator then fails
-         * to load and every screen that touches it dies. No JVM test can see the difference, so
-         * the escape is the only thing keeping the pattern portable.
-         */
+ * `{0}` is an argument position in a `FunctionEmit` pattern.
+ *
+ * `fillPattern` reads `{key}` for a property instead, and the two are separate grammars:
+ * digits only, so a template may also write a block or a trailing lambda and have those
+ * braces left alone.
+ *
+ * **The closing brace is escaped on purpose.** A bare `}` is accepted by the JVM's
+ * `java.util.regex` but rejected by Android's ICU-backed one, which is a
+ * `PatternSyntaxException` inside a class initializer — the whole generator then fails
+ * to load and every screen that touches it dies. No JVM test can see the difference, so
+ * the escape is the only thing keeping the pattern portable.
+ */
         val Placeholder: Regex = Regex("""\{(\d+)\}""")
     }
 
-    // Import lines plus the alias each conflicting reference renders with.
     private class ImportBlock(val lines: List<String>, val aliases: Map<String, String>)
 }
