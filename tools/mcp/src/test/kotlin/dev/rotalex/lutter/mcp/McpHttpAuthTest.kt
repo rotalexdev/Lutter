@@ -2,7 +2,7 @@ package dev.rotalex.lutter.mcp
 
 import io.ktor.server.application.call
 import io.ktor.server.application.Application
-import io.ktor.server.cio.CIO
+import io.ktor.server.netty.Netty
 import io.ktor.server.engine.EmbeddedServer
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.engine.resolvedConnectors
@@ -36,7 +36,7 @@ class McpHttpAuthTest {
     @Test
     fun `missing and wrong tokens are 401, the saved token is answered, rotation cuts the old one`() = runBlocking {
         var token = "first-token"
-        val server: EmbeddedServer<*, *> = embeddedServer(CIO, host = "127.0.0.1", port = 0) {
+        val server: EmbeddedServer<*, *> = embeddedServer(Netty, host = "127.0.0.1", port = 0) {
             installMcpBearerAuth { token }
             routing {
                 get("/probe") { call.respondText("ok") }
@@ -61,7 +61,7 @@ class McpHttpAuthTest {
 
     @Test
     fun `an empty expected token fails closed`() = runBlocking {
-        val server: EmbeddedServer<*, *> = embeddedServer(CIO, host = "127.0.0.1", port = 0) {
+        val server: EmbeddedServer<*, *> = embeddedServer(Netty, host = "127.0.0.1", port = 0) {
             installMcpBearerAuth { "" }
             routing {
                 get("/probe") { call.respondText("ok") }
