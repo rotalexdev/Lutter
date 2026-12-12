@@ -76,21 +76,29 @@ running before a single line is generated.
 
 ## Quick start
 
-You need JDK 21 and Git. Everything else is resolved by the build.
+You need JDK 21 and Git. The Gradle wrapper (9.5.0) is committed, so a fresh clone
+builds with nothing else installed; the Android app additionally needs an Android SDK
+(`ANDROID_HOME`, or `sdk.dir` in `local.properties`).
 
 ```bash
 git clone https://github.com/rotalexdev/Lutter.git
 cd Lutter
 
-# Run the desktop editor
+# Desktop editor — run it
 ./gradlew :apps:desktop:run
 
-# Build the Android app
+# Android app — build the debug APK (then install it with `adb install`, or open
+# the project in Android Studio). The APK lands in
+# apps/android/build/outputs/apk/debug/ after the build.
 ./gradlew :apps:android:assembleDebug
 
-# Run the full test suite
+# Full verification suite
 ./gradlew check
 ```
+
+The first build downloads the pinned Gradle distribution and every dependency;
+after that, the Gradle cache carries offline runs. See
+[Getting started](docs/getting-started.md) for the module map and the CLI tour.
 
 Open a project from the hub (or create one from a template), drag components
 onto the canvas, and watch the generated code update in the bottom panel.
