@@ -128,6 +128,27 @@ names a `ClassLoader`**. The reader lives in `:tools:plugin-container`, which de
 model, and the host that owns a JVM opens the classloader. A schema, a document and a generator
 stay plain data and plain functions.
 
+## Trust: installing a plugin is running its code
+
+Everything verified above is structural: the container's claims agree with its contents, and
+its API version is the one this engine implements. **None of it says who built the container.**
+There is no signature to check, no hash to pin, and no sandbox the payload runs inside.
+
+On a JVM host the consequence is direct: the CLI extracts the declared jar and loads its entry
+point through a `URLClassLoader` **in the CLI's own process**, with the permissions of the user
+who ran it. The entry point's static initializers run at load time and `install` runs as
+ordinary host code — there is no permission boundary between a plugin and the editor, the CLI,
+or the filesystem. Installing a `.lutterplugin` with `--plugin` is therefore equivalent to
+downloading and running an installer from whoever produced it.
+
+Treat a container the way you would treat any executable you did not build yourself: only
+install plugins from sources you trust, and review a container's provenance before its
+manifest. A malformed container is refused before any class loads; a well-formed malicious
+one is not — structural verification is not a safety boundary against a hostile author.
+
+Signing and sandboxing are future work, recorded under "Today's boundaries" below; until they
+exist, the trust decision is the person's, made before the flag is passed.
+
 ## Hosting it
 
 `lutter check` and `lutter generate` both accept `--plugin`, repeatable:
@@ -175,7 +196,7 @@ val schema = Engine.schema(listOf(loaded), command)       // builtins + install(
 classloader. An Android host will load the dex payload through `DexClassLoader` instead; the
 container already carries what that step needs, and no engine module changes to make room for it.
 
-## Today's two boundaries
+## Today's boundaries
 
 - **Dex is declared, verified, and not produced.** `android-only` and `full` manifest values exist,
   the reader enforces them, the CLI refuses them on the JVM, and no packager in this repository can
@@ -185,3 +206,7 @@ container already carries what that step needs, and no engine module changes to 
 - **Distribution is a file, not a coordinate.** Publishing containers to Maven waits on the T27
   decision (ADR-018). A plugin's *library* can be published however its author likes; the container
   is what a host installs today.
+- **Trust is the installer's decision, not the format's.** Containers carry no signature and run
+  unsandboxed in the host process (see "Trust" above). Signed containers, hash pinning, or a
+  locked-down loader are future work; until one of them lands, only install plugins from sources
+  you trust.
