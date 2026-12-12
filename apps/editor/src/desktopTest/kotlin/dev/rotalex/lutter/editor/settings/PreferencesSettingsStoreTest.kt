@@ -47,7 +47,7 @@ class PreferencesSettingsStoreTest {
     }
 
     @Test
-    fun `the mcp token survives the mapping and a restart`() = runBlocking {
+    fun `the mcp token survives the mapping and a restart`() = runBlocking<Unit> {
         val preferences = preferencesOf(PreferencesSettingsStoreKeys.MCP_TOKEN to "saved-token")
         assertEquals("saved-token", preferences.toSettings().mcpToken)
 
