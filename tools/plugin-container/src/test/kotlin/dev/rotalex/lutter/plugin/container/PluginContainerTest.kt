@@ -217,6 +217,57 @@ class PluginContainerTest {
         }
     }
 
+    @Test
+    fun `a container over the entry count limit is too large`() {
+        val file = container("many.lutterplugin")
+        val entries: List<Pair<String, ByteArray>> =
+            listOf(PluginContainerLayout.ManifestPath to manifestJson(desktop)) +
+                (1..50).map { "classes/jvm/e$it.jar" to byteArrayOf(1) }
+        zipOf(file, *entries.toTypedArray())
+
+        val refusal = assertFailsWith<PluginContainerException> {
+            PluginContainerReader.read(file, PluginContainerLimits(maxEntries = 10))
+        }
+
+        assertEquals(listOf(PluginContainerProblemCodes.TooLarge), refusal.codes)
+    }
+
+    @Test
+    fun `a container with an entry over the size limit is too large`() {
+        val file = container("huge.lutterplugin")
+        zipOf(
+            file,
+            PluginContainerLayout.ManifestPath to manifestJson(desktop),
+            PluginContainerLayout.JvmPayloadPrefix + "huge.jar" to ByteArray(2048),
+        )
+
+        val refusal = assertFailsWith<PluginContainerException> {
+            PluginContainerReader.read(file, PluginContainerLimits(maxEntryBytes = 1024))
+        }
+
+        assertEquals(listOf(PluginContainerProblemCodes.TooLarge), refusal.codes)
+    }
+
+    @Test
+    fun `a container over the total size limit is too large`() {
+        val file = container("wide.lutterplugin")
+        zipOf(
+            file,
+            PluginContainerLayout.ManifestPath to manifestJson(desktop),
+            PluginContainerLayout.JvmPayloadPrefix + "a.jar" to ByteArray(700),
+            PluginContainerLayout.JvmPayloadPrefix + "b.jar" to ByteArray(700),
+        )
+
+        val refusal = assertFailsWith<PluginContainerException> {
+            PluginContainerReader.read(
+                file,
+                PluginContainerLimits(maxEntryBytes = 1024, maxTotalBytes = 1024),
+            )
+        }
+
+        assertEquals(listOf(PluginContainerProblemCodes.TooLarge), refusal.codes)
+    }
+
     private fun manifestJson(manifest: PluginManifest): ByteArray =
         kotlinx.serialization.json.Json
             .encodeToString(PluginManifest.serializer(), manifest)
