@@ -27,6 +27,9 @@ public object PluginContainerProblemCodes {
 
     /** The manifest entry exists and is not a valid manifest. */
     public const val ManifestInvalid: String = "plugin.manifest_invalid"
+
+    /** The container exceeds a size or count limit ([PluginContainerLimits]). */
+    public const val TooLarge: String = "plugin.container_too_large"
 }
 
 /** One reason a container cannot be opened, with enough detail to fix it without a debugger. */
@@ -68,6 +71,9 @@ public class PluginContainerException(
 
         internal fun manifestInvalid(detail: String): PluginContainerException =
             of(PluginContainerProblem(PluginContainerProblemCodes.ManifestInvalid, detail))
+
+        internal fun tooLarge(detail: String): PluginContainerException =
+            of(PluginContainerProblem(PluginContainerProblemCodes.TooLarge, detail))
     }
 }
 
@@ -99,6 +105,33 @@ public class PluginContainer(
 }
 
 /**
+ * How much of a container the reader will believe before refusing it.
+ *
+ * The caps are checked against the ZIP's declared sizes before anything is decompressed, and
+ * the manifest — the only entry read into memory — is additionally capped while streaming, so
+ * a header that understates an entry cannot smuggle more past the reader than [maxEntryBytes].
+ */
+public class PluginContainerLimits(
+    /** The most entries (files, not directories) a container may carry. */
+    public val maxEntries: Int = DEFAULT_MAX_ENTRIES,
+
+    /** The most uncompressed bytes one entry may declare. */
+    public val maxEntryBytes: Long = DEFAULT_MAX_ENTRY_BYTES,
+
+    /** The most uncompressed bytes the entries together may declare. */
+    public val maxTotalBytes: Long = DEFAULT_MAX_TOTAL_BYTES,
+) {
+    public companion object {
+        /** The limits [PluginContainerReader.read] applies unless told otherwise. */
+        public val Default: PluginContainerLimits = PluginContainerLimits()
+
+        public const val DEFAULT_MAX_ENTRIES: Int = 1_000
+        public const val DEFAULT_MAX_ENTRY_BYTES: Long = 128L * 1024 * 1024
+        public const val DEFAULT_MAX_TOTAL_BYTES: Long = 256L * 1024 * 1024
+    }
+}
+
+/**
  * Reads a `.lutterplugin` (ADR-018).
  *
  * The order of the checks is the order of the consequences: an unreadable file, then a missing
@@ -116,34 +149,94 @@ public object PluginContainerReader {
     private val json: Json = Json { ignoreUnknownKeys = true }
 
     /** Opens [file] and returns its manifest and payloads, or throws [PluginContainerException]. */
-    public fun read(file: File): PluginContainer {
-        val entries: Map<String, ByteArray> = entriesOf(file)
-        val manifestBytes: ByteArray = entries[PluginContainerLayout.ManifestPath]
-            ?: throw PluginContainerException.manifestMissing(
-                "'${file.name}' has no ${PluginContainerLayout.ManifestPath}",
-            )
-        val manifest: PluginManifest = decode(manifestBytes, file)
-        return verify(manifest, entries.keys, file)
-    }
-
-    private fun entriesOf(file: File): Map<String, ByteArray> {
+    public fun read(file: File, limits: PluginContainerLimits = PluginContainerLimits.Default): PluginContainer {
         if (!file.isFile) {
             throw PluginContainerException.unreadable("'${file.path}' is not a file")
         }
-        val entries: MutableMap<String, ByteArray> = linkedMapOf()
         try {
-
             ZipFile(file).use { archive ->
-                for (entry in archive.entries()) {
-
-                    if (entry.isDirectory) continue
-                    entries[entry.name] = archive.getInputStream(entry).use { it.readBytes() }
-                }
+                val names: Set<String> = boundedNames(archive, file, limits)
+                val manifestEntry = archive.getEntry(PluginContainerLayout.ManifestPath)
+                    ?: throw PluginContainerException.manifestMissing(
+                        "'${file.name}' has no ${PluginContainerLayout.ManifestPath}",
+                    )
+                val manifestBytes: ByteArray = readCapped(
+                    archive.getInputStream(manifestEntry),
+                    file,
+                    limits,
+                )
+                val manifest: PluginManifest = decode(manifestBytes, file)
+                return verify(manifest, names, file)
             }
         } catch (error: IOException) {
             throw PluginContainerException.unreadable("'${file.name}' is not a readable ZIP: ${error.message}", error)
         }
-        return entries
+    }
+
+    /**
+     * The entry names [archive] holds, refusing the container first if it is over any limit.
+     *
+     * Sizes come from the ZIP's own directory, so nothing is decompressed to be counted; an
+     * entry with no declared size cannot be bounded that way and is refused as too large
+     * rather than trusted.
+     */
+    private fun boundedNames(
+        archive: ZipFile,
+        file: File,
+        limits: PluginContainerLimits,
+    ): Set<String> {
+        val names: MutableSet<String> = linkedSetOf()
+        var total: Long = 0
+        for (entry in archive.entries()) {
+            if (entry.isDirectory) continue
+            if (names.size >= limits.maxEntries) {
+                throw PluginContainerException.tooLarge(
+                    "'${file.name}' has more than ${limits.maxEntries} entries",
+                )
+            }
+            val size: Long = entry.size
+            if (size < 0) {
+                throw PluginContainerException.tooLarge(
+                    "'${file.name}' entry '${entry.name}' declares no size to bound it by",
+                )
+            }
+            if (size > limits.maxEntryBytes) {
+                throw PluginContainerException.tooLarge(
+                    "'${file.name}' entry '${entry.name}' is $size bytes, over the ${limits.maxEntryBytes} limit",
+                )
+            }
+            total += size
+            if (total > limits.maxTotalBytes) {
+                throw PluginContainerException.tooLarge(
+                    "'${file.name}' declares more than ${limits.maxTotalBytes} bytes across its entries",
+                )
+            }
+            names.add(entry.name)
+        }
+        return names
+    }
+
+    /** The manifest's bytes, refusing mid-stream the moment they pass the per-entry limit. */
+    private fun readCapped(
+        stream: java.io.InputStream,
+        file: File,
+        limits: PluginContainerLimits,
+    ): ByteArray = stream.use { input ->
+        val out = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        var total: Long = 0
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            total += read
+            if (total > limits.maxEntryBytes) {
+                throw PluginContainerException.tooLarge(
+                    "'${file.name}' manifest is over the ${limits.maxEntryBytes} byte entry limit",
+                )
+            }
+            out.write(buffer, 0, read)
+        }
+        out.toByteArray()
     }
 
     private fun decode(bytes: ByteArray, file: File): PluginManifest =
