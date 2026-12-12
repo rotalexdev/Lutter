@@ -18,6 +18,7 @@ dependencies {
     commonMainImplementation(rootLibs.jetbrains.compose.material3)
 
     desktopMainImplementation(compose.desktop.currentOs)
+    desktopMainImplementation(libs.filekit.dialogs)
 
     desktopMainImplementation(rootLibs.kotlinx.coroutines.core)
 

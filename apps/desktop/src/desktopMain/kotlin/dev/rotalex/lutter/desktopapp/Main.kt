@@ -7,6 +7,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -29,7 +30,9 @@ import dev.rotalex.lutter.editor.ui.CrashReportScreen
 import dev.rotalex.lutter.editor.ui.EditorShell
 import dev.rotalex.lutter.editor.ui.EditorShellSave
 import dev.rotalex.lutter.editor.ui.theme.LutterTheme
+import dev.rotalex.lutter.editor.EditorRecentsRecord
 import dev.rotalex.lutter.editor.EditorSessionRecord
+import dev.rotalex.lutter.editor.EditorSessionStore
 import dev.rotalex.lutter.editor.EditorWorkspace
 import dev.rotalex.lutter.editor.Opened
 import dev.rotalex.lutter.editor.WorkspaceSaver
@@ -42,6 +45,10 @@ import dev.rotalex.lutter.model.doc.Qualifier
 import dev.rotalex.lutter.serialization.JsonDocumentCodec
 import java.io.File
 import java.time.LocalTime
+import io.github.vinceglb.filekit.FileKit
+import io.github.vinceglb.filekit.dialogs.FileKitType
+import io.github.vinceglb.filekit.dialogs.openFilePicker
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlin.math.roundToInt
 
@@ -114,7 +121,9 @@ public fun readDocument(path: String): UiDocument {
  * write is synchronous: at that instant the process has nothing better to do than finish one
  * small file, and losing the work would be a worse use of the last ten milliseconds.
  */
-public fun main(args: Array<String>): Unit = application {
+public fun main(args: Array<String>): Unit {
+    FileKit.init(appId = "dev.rotalex.lutter.editor")
+    application {
 
     val namedLocations: List<String> = args.map { arg ->
         val file = File(arg)
@@ -131,6 +140,8 @@ public fun main(args: Array<String>): Unit = application {
     val runtime = BuiltinEngine.runtime(schema)
 
     val directory: File = workspaceDirectory()
+    val recentsStore = EditorSessionStore(FileDocumentStorage())
+    val recentsLocation: String = File(directory, RECENTS_FILE).path
 
     val locations: List<String> =
         namedLocations.ifEmpty { listOf(File(directory, WORKING_COPY).path) }
@@ -149,6 +160,8 @@ public fun main(args: Array<String>): Unit = application {
             seed = seed,
             storage = FileDocumentStorage(),
         )
+        val recents = recentsStore.loadRecents(recentsLocation) ?: EditorRecentsRecord()
+        recentsStore.saveRecents(recentsLocation, recents.withOpened(tabLocation))
         val tabSession: EditorSession = EditorSession.open(
             document = opened.document,
             schema = schema,
@@ -204,6 +217,7 @@ public fun main(args: Array<String>): Unit = application {
             }
         }
 
+        val hostScope = rememberCoroutineScope()
         val preferences: EditorSettings by Settings.settings.collectAsState()
         var crash: String? by remember { mutableStateOf(readCrashLog(crashLog)) }
         LutterTheme(theme = preferences.theme) {
@@ -229,6 +243,16 @@ public fun main(args: Array<String>): Unit = application {
                 Surface {
 
                     EditorShell(
+                        onOpenDocument = {
+                            hostScope.launch {
+                                val picked = FileKit.openFilePicker(type = FileKitType.File("json"))
+                                    ?: return@launch
+                                val path = picked.file.absolutePath
+                                val tab = openTab(path, primary = false)
+                                tabs.open(tab)
+                                tabs.activate(path)
+                            }
+                        },
                         session = session,
                         preview = preview,
                         runtime = runtime,
@@ -255,6 +279,8 @@ public fun main(args: Array<String>): Unit = application {
     }
 }
 
+}
+
 /**
  * The process's settings file, beside the working copy and the session record.
  *
@@ -277,6 +303,9 @@ private const val SETTINGS_FILE: String = "settings.preferences_pb"
 
 /** The trace of the last uncaught exception, read on the launch after it. */
 private const val CRASH_FILE: String = "crash.txt"
+
+/** Where the recent documents list lives, beside the working copy. */
+private const val RECENTS_FILE: String = "recents.json"
 
 /** The shortcut [text] spells (`"ctrl+s"`), or null when it names no single key. */
 private fun parseShortcut(text: String): KeyShortcut? {
