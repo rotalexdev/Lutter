@@ -24,6 +24,12 @@ internal class EditorCommandState(
  * tests supply [MemoryEditorClipboard], and both answer the same two questions.
  */
     val clipboard: EditorClipboard = MemoryEditorClipboard(),
+    /**
+     * Opens the find field. Injected by the shell for the same reason [clipboard] is: whether
+     * the field is showing is chrome state, and a command that read a composable could only be
+     * proven in a window.
+     */
+    val onFind: () -> Unit = {},
 ) {
 
     /** The document as the session holds it. */

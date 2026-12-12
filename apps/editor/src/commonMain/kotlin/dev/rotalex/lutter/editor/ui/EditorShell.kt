@@ -45,6 +45,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -80,6 +81,12 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.material.icons.filled.FindInPage
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -213,9 +220,16 @@ public fun EditorShell(
     val density: Float = LocalDensity.current.density
 
     val clipboard: EditorClipboard = rememberEditorClipboard()
+    var findOpen: Boolean by remember { mutableStateOf(false) }
     val commandState: EditorCommandState =
         remember(session, measured, density, clipboard) {
-            EditorCommandState(session, measured, pxToDp = 1f / density, clipboard = clipboard)
+            EditorCommandState(
+                session,
+                measured,
+                pxToDp = 1f / density,
+                clipboard = clipboard,
+                onFind = { findOpen = true },
+            )
         }
 
     var commandsOpen: Boolean by remember { mutableStateOf(false) }
@@ -347,6 +361,9 @@ public fun EditorShell(
                                 column =
                                     if (column == RightColumn.Diagnostics) RightColumn.Inspector else RightColumn.Diagnostics
                             },
+                            findOpen = findOpen,
+                            onToggleFind = { findOpen = !findOpen },
+                            onFindSubmit = { query -> session.findNext(query) },
                             compact = compact,
                             windowClass = pinnedWindowClass,
                             onWindowClass = { pinnedWindowClass = it },
@@ -754,6 +771,9 @@ private fun EditorTopBar(
     compact: Boolean,
     windowClass: EditorWindowClass?,
     onWindowClass: (EditorWindowClass?) -> Unit,
+    findOpen: Boolean = false,
+    onToggleFind: () -> Unit = {},
+    onFindSubmit: (String) -> Unit = {},
 ) {
     TopAppBar(
         windowInsets = WindowInsets(0, 0, 0, 0),
@@ -798,6 +818,27 @@ private fun EditorTopBar(
                 }
             }
 
+            if (findOpen) {
+                var findText by remember { mutableStateOf("") }
+                val focus = remember { FocusRequester() }
+                LaunchedEffect(findOpen) { runCatching { focus.requestFocus() } }
+                OutlinedTextField(
+                    value = findText,
+                    onValueChange = { findText = it },
+                    singleLine = true,
+                    placeholder = { Text("Find") },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { onFindSubmit(findText) }),
+                    modifier = Modifier.width(180.dp).focusRequester(focus).testTag("find-field"),
+                )
+                IconButton(onClick = onToggleFind, modifier = Modifier.testTag("find-close")) {
+                    Icon(Icons.Filled.Close, contentDescription = "Close find")
+                }
+            } else if (!compact) {
+                IconButton(onClick = onToggleFind, modifier = Modifier.testTag("find-open")) {
+                    Icon(Icons.Filled.FindInPage, contentDescription = "Find in document")
+                }
+            }
             IconButton(onClick = onCommands, modifier = Modifier.testTag("commands-open")) {
                 Icon(Icons.Filled.Search, contentDescription = "Commands")
             }
