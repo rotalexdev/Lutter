@@ -48,6 +48,7 @@ import java.time.LocalTime
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.openFilePicker
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlin.math.roundToInt
@@ -141,6 +142,11 @@ public fun main(args: Array<String>): Unit {
 
     val directory: File = workspaceDirectory()
     val recentsStore = EditorSessionStore(FileDocumentStorage())
+    val recentsState = MutableStateFlow(
+        runBlocking {
+            (recentsStore.loadRecents(File(directory, RECENTS_FILE).path) ?: EditorRecentsRecord()).locations
+        },
+    )
     val recentsLocation: String = File(directory, RECENTS_FILE).path
 
     val locations: List<String> =
@@ -161,7 +167,9 @@ public fun main(args: Array<String>): Unit {
             storage = FileDocumentStorage(),
         )
         val recents = recentsStore.loadRecents(recentsLocation) ?: EditorRecentsRecord()
-        recentsStore.saveRecents(recentsLocation, recents.withOpened(tabLocation))
+        val updated = recents.withOpened(tabLocation)
+        recentsStore.saveRecents(recentsLocation, updated)
+        recentsState.value = updated.locations
         val tabSession: EditorSession = EditorSession.open(
             document = opened.document,
             schema = schema,
@@ -242,17 +250,23 @@ public fun main(args: Array<String>): Unit {
                 val documentDir: File = File(location).absoluteFile.parentFile
                 Surface {
 
+                    val openLocation: (String) -> Unit = { path ->
+                        hostScope.launch {
+                            val tab = openTab(path, primary = false)
+                            tabs.open(tab)
+                            tabs.activate(path)
+                        }
+                    }
                     EditorShell(
                         onOpenDocument = {
                             hostScope.launch {
                                 val picked = FileKit.openFilePicker(type = FileKitType.File("json"))
                                     ?: return@launch
-                                val path = picked.file.absolutePath
-                                val tab = openTab(path, primary = false)
-                                tabs.open(tab)
-                                tabs.activate(path)
+                                openLocation(picked.file.absolutePath)
                             }
                         },
+                        documentRecents = recentsState.collectAsState().value,
+                        onOpenLocation = openLocation,
                         session = session,
                         preview = preview,
                         runtime = runtime,

@@ -193,6 +193,8 @@ public fun EditorShell(
     locale: String = "en",
     tabs: EditorTabs? = null,
     onOpenDocument: (() -> Unit)? = null,
+    documentRecents: List<String> = emptyList(),
+    onOpenLocation: ((String) -> Unit)? = null,
 ) {
 
     val activeTab: EditorTab? = tabs?.active?.collectAsState()?.value
@@ -364,6 +366,8 @@ public fun EditorShell(
                                     if (column == RightColumn.Diagnostics) RightColumn.Inspector else RightColumn.Diagnostics
                             },
                             onOpenDocument = onOpenDocument,
+                            documentRecents = documentRecents,
+                            onOpenLocation = onOpenLocation,
                             findOpen = findOpen,
                             onToggleFind = { findOpen = !findOpen },
                             onFindSubmit = { query -> session.findNext(query) },
@@ -775,6 +779,8 @@ private fun EditorTopBar(
     windowClass: EditorWindowClass?,
     onWindowClass: (EditorWindowClass?) -> Unit,
     onOpenDocument: (() -> Unit)? = null,
+    documentRecents: List<String> = emptyList(),
+    onOpenLocation: ((String) -> Unit)? = null,
     findOpen: Boolean = false,
     onToggleFind: () -> Unit = {},
     onFindSubmit: (String) -> Unit = {},
@@ -843,10 +849,12 @@ private fun EditorTopBar(
                     Icon(Icons.Filled.FindInPage, contentDescription = "Find in document")
                 }
             }
-            if (onOpenDocument != null) {
-                IconButton(onClick = onOpenDocument, modifier = Modifier.testTag("open-document")) {
-                    Icon(Icons.Filled.FolderOpen, contentDescription = "Open document")
-                }
+            if (onOpenDocument != null && onOpenLocation != null) {
+                OpenDocumentMenu(
+                    recents = documentRecents,
+                    onOpenPicker = onOpenDocument,
+                    onOpenLocation = onOpenLocation,
+                )
             }
             IconButton(onClick = onCommands, modifier = Modifier.testTag("commands-open")) {
                 Icon(Icons.Filled.Search, contentDescription = "Commands")

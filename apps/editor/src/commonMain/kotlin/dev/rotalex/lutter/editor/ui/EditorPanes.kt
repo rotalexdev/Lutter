@@ -1,5 +1,11 @@
 package dev.rotalex.lutter.editor.ui
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -1319,6 +1325,49 @@ private fun addPageFromBar(session: EditorSession) {
         route = "/page-$n"
     }
     session.addPage("Page $n", route)
+}
+
+/**
+ * The open-document button and its menu: pick a new file, or reopen a recent one.
+ *
+ * The host owns both halves — [onOpenPicker] shows the platform picker, [onOpenLocation]
+ * opens a recorded path — because where a document lives is the host's answer, and this menu
+ * only remembers the order. A location's label is its file name: the path is the host's
+ * spelling and the person thinks in documents.
+ */
+@Composable
+public fun OpenDocumentMenu(
+    recents: List<String>,
+    onOpenPicker: () -> Unit,
+    onOpenLocation: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var open: Boolean by remember { mutableStateOf(false) }
+    Box(modifier) {
+        IconButton(onClick = { open = true }, modifier = Modifier.testTag("open-document")) {
+            Icon(Icons.Filled.FolderOpen, contentDescription = "Open document")
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text("Open…") },
+                onClick = {
+                    open = false
+                    onOpenPicker()
+                },
+                modifier = Modifier.testTag("open-document-item"),
+            )
+            recents.forEach { location ->
+                DropdownMenuItem(
+                    text = { Text(location.substringAfterLast('/').substringAfterLast('\\')) },
+                    onClick = {
+                        open = false
+                        onOpenLocation(location)
+                    },
+                    modifier = Modifier.testTag("recent:$location"),
+                )
+            }
+        }
+    }
 }
 
 /** Below this speed, in pixels per second, a release is a stop rather than a fling. */
