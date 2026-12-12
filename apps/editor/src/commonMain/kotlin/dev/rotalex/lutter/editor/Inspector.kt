@@ -1,12 +1,17 @@
 package dev.rotalex.lutter.editor
 
+import dev.rotalex.lutter.model.doc.ResourceDecl
+import dev.rotalex.lutter.model.doc.ResourceKind
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.ModifierType
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.PropertyKey
+import dev.rotalex.lutter.model.ids.ResourceId
+import dev.rotalex.lutter.model.type.RefKind
 import dev.rotalex.lutter.model.type.TypeRef
+import dev.rotalex.lutter.model.value.Value
 import dev.rotalex.lutter.schema.SchemaView
 import dev.rotalex.lutter.schema.component.ComponentSpec
 import dev.rotalex.lutter.schema.component.EditorHints
@@ -49,6 +54,25 @@ public class PropertyRow(
 
     /** The spec's editor affordance. One variant today; column grows with the editor. */
     public val editor: EditorHints,
+
+    /** The resource kind a reference value must name, or `null` for an ordinary property. */
+    public val resourceKind: ResourceKind? = null,
+
+    /** The declared resources a reference can point at, in declaration order. */
+    public val resourceOptions: List<ResourceOption> = emptyList(),
+
+    /** The id the current value references, or `null` when it is not a resource reference. */
+    public val selectedResourceId: String? = null,
+)
+
+/** One resource a reference property can point at: its id and its label. */
+public class ResourceOption(
+
+    /** The id references use. */
+    public val id: ResourceId,
+
+    /** A label, so a person can tell two resources apart in a list. */
+    public val name: String,
 )
 
 /** One modifier on the node, and the rows its arguments edit through. */
@@ -113,7 +137,9 @@ public object Inspector {
             type = spec.type,
             displayName = spec.metadata.displayName.ifBlank { spec.type.value },
             description = spec.metadata.description,
-            properties = spec.properties.map { property -> propertyRow(property, row.props[property.key]) },
+            properties = spec.properties.map { property ->
+                propertyRow(property, row.props[property.key], document.resources.values)
+            },
             modifiers = row.modifiers.map { entry ->
                 val modifierSpec: ModifierSpec? = schema.modifiers[entry.type]
                 ModifierRow(
@@ -121,7 +147,7 @@ public object Inspector {
                     displayName = modifierSpec?.metadata?.displayName?.ifBlank { entry.type.value }
                         ?: entry.type.value,
                     args = modifierSpec?.params.orEmpty().map { param ->
-                        propertyRow(param, entry.args[param.key])
+                        propertyRow(param, entry.args[param.key], document.resources.values)
                     },
                 )
             },
@@ -131,6 +157,7 @@ public object Inspector {
     private fun propertyRow(
         spec: PropertySpec<*>,
         current: PropertyValue?,
+        resources: Collection<ResourceDecl>,
     ): PropertyRow = PropertyRow(
         key = spec.key,
         type = spec.type,
@@ -139,6 +166,13 @@ public object Inspector {
         text = spell(current ?: spec.default?.let { PropertyValue.Const(it) }),
         isExpression = current is PropertyValue.Computed,
         editor = spec.editor,
+        resourceKind = spec.resourceKind,
+        resourceOptions = spec.resourceKind?.let { kind ->
+            resources.filter { it.kind == kind }.map { ResourceOption(it.id, it.name) }
+        }.orEmpty(),
+        selectedResourceId = ((current as? PropertyValue.Const)?.value as? Value.Ref)
+            ?.takeIf { it.kind == RefKind.Resource }
+            ?.id,
     )
 
     /**
