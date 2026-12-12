@@ -18,7 +18,12 @@ import dev.rotalex.lutter.model.type.TypeRef
 import dev.rotalex.lutter.model.value.Value
 import dev.rotalex.lutter.schema.Schema
 import dev.rotalex.lutter.schema.SchemaView
+import dev.rotalex.lutter.model.ids.ActionId
+import dev.rotalex.lutter.model.ids.BranchName
+import dev.rotalex.lutter.schema.action.ActionEmit
+import dev.rotalex.lutter.schema.action.ActionMetadata
 import dev.rotalex.lutter.schema.action.ActionSpec
+import dev.rotalex.lutter.schema.action.BranchSpec
 import dev.rotalex.lutter.schema.component.Cardinality
 import dev.rotalex.lutter.schema.component.Category
 import dev.rotalex.lutter.schema.component.ComponentSpec
@@ -89,6 +94,7 @@ internal fun editorDocument(
 internal fun editorSchema(
     withPadding: Boolean = false,
     withImage: Boolean = false,
+    withFlowIf: Boolean = false,
 ): Schema<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> =
     Schema.build<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> {
         component(
@@ -122,6 +128,22 @@ internal fun editorSchema(
                     )
                     intrinsic()
                 },
+            )
+        }
+
+        if (withFlowIf) {
+            action(
+                ActionId("flow.if"),
+                ActionSpec(
+                    id = ActionId("flow.if"),
+                    metadata = ActionMetadata("If"),
+                    params = listOf(prop<Nothing>("cond", TypeRef.Bool, required = true)),
+                    branches = listOf(
+                        BranchSpec(BranchName("then"), required = true),
+                        BranchSpec(BranchName("else")),
+                    ),
+                    emit = ActionEmit.Intrinsic,
+                ),
             )
         }
 
