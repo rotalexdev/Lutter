@@ -43,7 +43,7 @@ class McpHttpAuthTest {
             }
         }.start(wait = false)
         try {
-            val port: Int = server.resolvedConnectors().first().port
+            val port: Int = server.engine.resolvedConnectors().first().port
 
             assertEquals(401, probe(port, null))
             assertEquals(401, probe(port, "Bearer wrong-token"))
@@ -68,7 +68,7 @@ class McpHttpAuthTest {
             }
         }.start(wait = false)
         try {
-            val port: Int = server.resolvedConnectors().first().port
+            val port: Int = server.engine.resolvedConnectors().first().port
 
             assertEquals(401, probe(port, "Bearer anything"))
         } finally {
