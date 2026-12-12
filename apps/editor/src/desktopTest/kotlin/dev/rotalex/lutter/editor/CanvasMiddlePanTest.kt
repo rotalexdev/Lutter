@@ -73,9 +73,9 @@ class CanvasMiddlePanTest {
         val before = onNodeWithText("Hello").fetchSemanticsNode().boundsInRoot.center
         onNodeWithTag("canvas-surface").performMouseInput {
             moveTo(Offset(120f, 120f))
-            buttonDown(MouseButton.Middle)
+            press(MouseButton.Tertiary)
             moveTo(Offset(180f, 120f))
-            buttonUp(MouseButton.Middle)
+            release(MouseButton.Tertiary)
         }
         val after = onNodeWithText("Hello").fetchSemanticsNode().boundsInRoot.center
 
