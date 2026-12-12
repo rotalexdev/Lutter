@@ -8,6 +8,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 /**
  * text view: `parse(print(ast)) == ast` and the canonical spellings are pinned.
@@ -19,6 +20,31 @@ import kotlin.test.assertFailsWith
  * property across the nine variants.
  */
 class ExprTextRoundTripTest {
+
+    @Test
+    fun `nesting past the limit is refused by name instead of overflowing the stack`() {
+        val deep = "(".repeat(300) + "1" + ")".repeat(300)
+
+        val failure = assertFailsWith<IllegalArgumentException> { ExprParser.parse(deep) }
+
+        assertTrue("too deeply" in failure.message.orEmpty())
+    }
+
+    @Test
+    fun `a long unary chain past the limit is refused the same way`() {
+        val deep = "!".repeat(300) + "true"
+
+        val failure = assertFailsWith<IllegalArgumentException> { ExprParser.parse(deep) }
+
+        assertTrue("too deeply" in failure.message.orEmpty())
+    }
+
+    @Test
+    fun `nesting under the limit still parses`() {
+        val text = "(".repeat(100) + "1" + ")".repeat(100)
+
+        assertEquals(Expr.Const(Value.Int32(1)), ExprParser.parse(text))
+    }
 
     @Test
     fun `refs spell with their binding kind`() {
