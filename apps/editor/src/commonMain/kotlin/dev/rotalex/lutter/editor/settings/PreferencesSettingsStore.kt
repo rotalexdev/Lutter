@@ -32,6 +32,7 @@ internal object PreferencesSettingsStoreKeys {
     val CODE_SCALE: Preferences.Key<Float> = floatPreferencesKey("code_text_scale")
     val AUTOSAVE: Preferences.Key<Boolean> = booleanPreferencesKey("autosave")
     val MCP_HTTP: Preferences.Key<Boolean> = booleanPreferencesKey("mcp_http")
+    val MCP_TOKEN: Preferences.Key<String> = stringPreferencesKey("mcp_token")
 }
 
 /**
@@ -97,6 +98,7 @@ public class PreferencesSettingsStore(
             preferences[PreferencesSettingsStoreKeys.CODE_SCALE] = next.codeTextScale
             preferences[PreferencesSettingsStoreKeys.AUTOSAVE] = next.autosave
             preferences[PreferencesSettingsStoreKeys.MCP_HTTP] = next.mcpHttp
+            preferences[PreferencesSettingsStoreKeys.MCP_TOKEN] = next.mcpToken
         }
     }
 }
@@ -115,4 +117,5 @@ internal fun Preferences.toSettings(): EditorSettings = EditorSettings(
     codeTextScale = this[PreferencesSettingsStoreKeys.CODE_SCALE] ?: 1f,
     autosave = this[PreferencesSettingsStoreKeys.AUTOSAVE] ?: true,
     mcpHttp = this[PreferencesSettingsStoreKeys.MCP_HTTP] ?: false,
+    mcpToken = this[PreferencesSettingsStoreKeys.MCP_TOKEN] ?: "",
 ).normalised()

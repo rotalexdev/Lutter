@@ -14,6 +14,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.DisposableEffect
 import dev.rotalex.lutter.mcp.LutterMcp
+import dev.rotalex.lutter.mcp.installMcpBearerAuth
 import io.modelcontextprotocol.kotlin.sdk.server.mcpStreamableHttp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -243,11 +244,17 @@ private fun EditorHost(
 
     val hostPreferences: EditorSettings by settings.settings.collectAsState()
     val hostScope = rememberCoroutineScope()
-    DisposableEffect(hostPreferences.mcpHttp, schema) {
-
-        val engine = if (hostPreferences.mcpHttp) {
+    LaunchedEffect(hostPreferences.mcpHttp, hostPreferences.mcpToken) {
+        if (hostPreferences.mcpHttp && hostPreferences.mcpToken.isBlank()) {
+            settings.update { it.withFreshMcpToken() }
+        }
+    }
+    DisposableEffect(hostPreferences.mcpHttp, hostPreferences.mcpToken, schema) {
+        val token: String = hostPreferences.mcpToken
+        val engine = if (hostPreferences.mcpHttp && token.isNotBlank()) {
             hostScope.async(Dispatchers.IO) {
                 io.ktor.server.engine.embeddedServer(io.ktor.server.cio.CIO, host = "127.0.0.1", port = MCP_HTTP_PORT) {
+                    installMcpBearerAuth { token }
                     mcpStreamableHttp {
                         LutterMcp.createServer(schema)
                     }

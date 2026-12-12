@@ -1639,7 +1639,7 @@ public sealed interface Qualifier {
 
 ### 21.3 `expect/actual` policy
 
-Allowed only for: back-press handling, default font resolution, `nonWebMain` filesystem shim, benchmark clocks. Any other `expect/actual` in the domain layer requires an ADR.
+Allowed only for: back-press handling, default font resolution, `nonWebMain` filesystem shim, benchmark clocks, secure-random token minting (the editor settings' MCP bearer token). Any other `expect/actual` in the domain layer requires an ADR.
 
 ### 21.4 Compose rules
 

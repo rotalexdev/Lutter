@@ -7,3 +7,7 @@ public final class dev/rotalex/lutter/mcp/MainKt {
 	public static final fun main ([Ljava/lang/String;)V
 }
 
+public final class dev/rotalex/lutter/mcp/McpHttpAuthKt {
+	public static final fun installMcpBearerAuth (Lio/ktor/server/application/Application;Lkotlin/jvm/functions/Function0;)V
+}
+
