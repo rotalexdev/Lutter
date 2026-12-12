@@ -24,7 +24,7 @@ class EditorSessionTest {
         val hero = ResourceDecl(ResourceId("r_hero"), "Hero", ResourceKind.Image, emptyList())
         val document = editorDocument(leaf = Node(id = LEAF, type = IMAGE))
             .copy(resources = mapOf(hero.id to hero))
-        val session = session(document = document)
+        val session = session(document = document, schema = editorSchema(withImage = true))
 
         val write = session.setResourceProperty(LEAF, SOURCE, hero.id)
 

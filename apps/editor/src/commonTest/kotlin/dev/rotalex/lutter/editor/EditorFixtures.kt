@@ -88,6 +88,7 @@ internal fun editorDocument(
 /** The schema the palette and the inspector read. */
 internal fun editorSchema(
     withPadding: Boolean = false,
+    withImage: Boolean = false,
 ): Schema<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> =
     Schema.build<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> {
         component(
@@ -107,20 +108,22 @@ internal fun editorSchema(
             },
         )
 
-        component(
-            componentSpec(IMAGE, 1) {
-                metadata("Image", Category.Basic)
-                property(
-                    prop<String>(
-                        SOURCE.value,
-                        TypeRef.Str,
-                        required = true,
-                        resourceKind = ResourceKind.Image,
-                    ),
-                )
-                intrinsic()
-            },
-        )
+        if (withImage) {
+            component(
+                componentSpec(IMAGE, 1) {
+                    metadata("Image", Category.Basic)
+                    property(
+                        prop<String>(
+                            SOURCE.value,
+                            TypeRef.Str,
+                            required = true,
+                            resourceKind = ResourceKind.Image,
+                        ),
+                    )
+                    intrinsic()
+                },
+            )
+        }
 
         if (withPadding) {
             modifier(

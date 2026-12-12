@@ -33,7 +33,7 @@ class InspectorTest {
             resources = mapOf(hero.id to hero, logo.id to logo),
         )
 
-        val row = Inspector.of(document, editorSchema(), LEAF)!!
+        val row = Inspector.of(document, editorSchema(withImage = true), LEAF)!!
             .properties.single { it.key == SOURCE }
 
         assertEquals(ResourceKind.Image, row.resourceKind)
