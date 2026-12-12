@@ -1201,6 +1201,71 @@ private fun EditableField(row: PropertyRow, testTag: String, commitWrite: (Strin
     }
 }
 
+/**
+ * The document's pages as chips: tap one to select it, tap the add chip for a new page.
+ *
+ * Selection is the whole of what a chip does today — the canvas still starts at the
+ * document's start page — but the bar is what makes the pages a document holds visible,
+ * and the add chip is the only way to grow that list without leaving the editor.
+ */
+@Composable
+public fun PageBar(session: EditorSession, modifier: Modifier = Modifier) {
+    val document = session.document
+    val selected: EditorSelection by session.selection.collectAsState()
+    Row(
+        modifier = modifier.fillMaxWidth().testTag("page-bar")
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        for (page in document.pages.values) {
+            val isSelected = (selected as? EditorSelection.Page)?.id == page.id
+            Surface(
+                onClick = { session.select(EditorSelection.Page(page.id)) },
+                shape = RoundedCornerShape(8.dp),
+                color = if (isSelected) {
+                    MaterialTheme.colorScheme.secondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceVariant
+                },
+                modifier = Modifier.testTag("page:${page.id.value}"),
+            ) {
+                Text(
+                    text = page.name,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                )
+            }
+        }
+        Surface(
+            onClick = { addPageFromBar(session) },
+            shape = RoundedCornerShape(8.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier.testTag("page-add"),
+        ) {
+            Text(
+                text = "+ Page",
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/** Adds the next numbered page whose route no page holds yet. */
+private fun addPageFromBar(session: EditorSession) {
+    val routes = session.document.pages.values.map { it.route }.toSet()
+    var n = session.document.pages.size + 1
+    var route = "/page-$n"
+    while (route in routes) {
+        n += 1
+        route = "/page-$n"
+    }
+    session.addPage("Page $n", route)
+}
+
 /** Below this speed, in pixels per second, a release is a stop rather than a fling. */
 private const val FlingThreshold: Float = 240f
 

@@ -402,6 +402,9 @@ public fun EditorShell(
                 if (tabs != null) {
                     DocumentTabBar(tabs = tabs)
                 }
+                if (onEditor) {
+                    PageBar(session = session)
+                }
                 NavDisplay(
                     backStack = backStack,
 
