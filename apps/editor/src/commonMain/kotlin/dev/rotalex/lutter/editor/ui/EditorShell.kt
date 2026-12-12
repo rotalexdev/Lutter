@@ -277,6 +277,10 @@ public fun EditorShell(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     )
+    val diagnosticsSheet = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
 
     LaunchedEffect(selected) {
         if (selected != null) {
@@ -584,6 +588,21 @@ public fun EditorShell(
             }
         }
 
+        if (column == RightColumn.Diagnostics && compact) {
+            val previewState by preview.state.collectAsState()
+            ModalBottomSheet(
+                onDismissRequest = { dismiss(diagnosticsSheet, scope) { column = RightColumn.Inspector } },
+                sheetState = diagnosticsSheet,
+                dragHandle = null,
+            ) {
+                DiagnosticsPane(
+                    diagnostics = previewState.findings(),
+                    onSelect = onDiagnosticSelect,
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 460.dp).testTag("diagnostics-pane"),
+                )
+            }
+        }
+
         if (column == RightColumn.Code && compact) {
             ModalBottomSheet(
                 onDismissRequest = { dismiss(codeSheet, scope) { column = RightColumn.Inspector } },
@@ -868,6 +887,7 @@ private fun EditorTopBar(
                 onSettings = onSettings,
                 windowClass = windowClass,
                 onWindowClass = onWindowClass,
+                onDiagnostics = if (compact) onDiagnostics else null,
             )
         },
     )
@@ -927,6 +947,7 @@ private fun MoreOptions(
     windowClass: EditorWindowClass? = null,
     onWindowClass: (EditorWindowClass?) -> Unit = {},
     showWindowClass: Boolean = true,
+    onDiagnostics: (() -> Unit)? = null,
 ) {
     var open: Boolean by remember { mutableStateOf(false) }
     Box {
@@ -952,6 +973,17 @@ private fun MoreOptions(
                     ) { open = false; onWindowClass(candidate) }
                 }
                 HorizontalDivider()
+            }
+            if (onDiagnostics != null) {
+                DropdownMenuItem(
+                    text = { Text("Diagnostics") },
+                    leadingIcon = { Icon(Icons.Filled.Warning, contentDescription = null) },
+                    onClick = {
+                        open = false
+                        onDiagnostics()
+                    },
+                    modifier = Modifier.testTag("diagnostics-menu-item"),
+                )
             }
             DropdownMenuItem(
                 text = { Text("Settings") },
