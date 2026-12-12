@@ -9,21 +9,20 @@ running preview app.
 
 | Requirement | Version | Notes |
 |---|---|---|
-| JDK | 17 or newer | The build targets JVM 17; continuous integration runs on JDK 21. |
-| Gradle | 9.5.0 | This repository ships no wrapper — see below. |
+| JDK | 21 | Continuous integration runs on JDK 21; the build targets JVM 17. |
+| Gradle | 9.5.0 | Pinned by the committed wrapper (`gradlew`); nothing to install. |
 | Network access | first build only | Dependency and version-catalog resolution happens online once, then stays in your Gradle cache. |
 
-**Why there is no `gradlew`:** the project deliberately depends on a Gradle installation of
-the required version rather than a wrapper jar, so the build never bypasses the version gate.
-Install Gradle 9.5.0 your usual way (SDKMAN!, Homebrew, or a manual unpack), verify with
-`gradle --version`, and every command below works as written.
+The wrapper pins Gradle 9.5.0 for every clone, so `./gradlew` is the entry point
+below — a system Gradle of a different version is never silently used. CI provisions
+the same version itself and runs the identical build.
 
 ## Building
 
 From the repository root:
 
 ```
-gradle build
+./gradlew build
 ```
 
 That compiles every module and runs the full verification suite, including architecture
@@ -31,24 +30,24 @@ tests that fail the build on forbidden module edges. For a faster inner loop, sc
 build to a module:
 
 ```
-gradle :core:schema:test
+./gradlew :core:schema:test
 ```
 
 ## The modules
 
 | Module | What it is |
 |---|---|
-| `engine:model` | Ids, tokens, and value types shared by everything else. |
-| `engine:schema` | The component/modifier/action/function/type registry and its DSL. |
-| `engine:serialization` | JSON encode/decode of documents and schema specs. |
-| `engine:interpreter` | Resolves parsed documents into renderable trees. |
-| `engine:analysis` | Diagnostics: unknown components, bad values, wrong slot usage. |
-| `engine:editing` | Structural edits over resolved trees. |
-| `engine:codegen` | Emits Kotlin source from a schema. |
-| `engine:runtime` | Renders documents live; renderer and modifier-applier registries. |
-| `engine:builtins` | The built-in schema pack (specs, modifiers, enums, functions, actions). |
-| `engine:builtins-compose` | The built-in Compose renderers and modifier appliers. |
-| `engine:test-support` | Test utilities, including the benchmark harness. |
+| `core:model` | Ids, tokens, and value types shared by everything else. |
+| `core:schema` | The component/modifier/action/function/type registry and its DSL. |
+| `core:serialization` | JSON encode/decode of documents and schema specs. |
+| `core:interpreter` | Resolves parsed documents into renderable trees. |
+| `core:analysis` | Diagnostics: unknown components, bad values, wrong slot usage. |
+| `core:editing` | Structural edits over resolved trees. |
+| `core:codegen` | Emits Kotlin source from a schema. |
+| `core:runtime` | Renders documents live; renderer and modifier-applier registries. |
+| `core:builtins` | The built-in schema pack (specs, modifiers, enums, functions, actions). |
+| `core:builtins-compose` | The built-in Compose renderers and modifier appliers. |
+| `core:test-support` | Test utilities, including the benchmark harness. |
 | `tools:cli` | The `lutter` command-line tool. |
 | `tools:architecture-tests` | Module-graph and architecture enforcement. |
 | `integration:generated-compile` | Compiles generated golden code as part of the suite. |
@@ -59,7 +58,7 @@ gradle :core:schema:test
 Build the launcher:
 
 ```
-gradle :tools:cli:installDist
+./gradlew :tools:cli:installDist
 ```
 
 Then check a document — every fixture in `integration/generated-compile/fixtures-navigating/`
@@ -85,7 +84,7 @@ generated artifact and says where it wrote them. The full command and exit-code 
 The Compose Desktop app renders any document and hot-reloads it while you edit:
 
 ```
-gradle :samples:desktop-preview:run --args='integration/generated-compile/fixtures-navigating/button_navigate.json'
+./gradlew :samples:desktop-preview:run --args='integration/generated-compile/fixtures-navigating/button_navigate.json'
 ```
 
 With no argument it loads a fixture that exercises navigation, so `gradle
@@ -103,7 +102,7 @@ With no argument it loads a fixture that exercises navigation, so `gradle
 
 ## Troubleshooting
 
-- `unsupported Gradle version` — the build pins 9.5.0; check `gradle --version`.
+- `unsupported Gradle version` — the build pins 9.5.0; check `./gradlew --version`.
 - Resolution failures on the first build — dependency and catalog resolution needs network
   access; retry once online and the Gradle cache covers later offline runs.
 - `unknown command '…'` from the CLI — the tool currently ships exactly two commands,
