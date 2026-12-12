@@ -3,6 +3,11 @@ package dev.rotalex.lutter.editor
 import dev.rotalex.lutter.editing.command.Command
 import dev.rotalex.lutter.editing.command.CommandResult
 import dev.rotalex.lutter.model.doc.HostFunctionDecl
+import dev.rotalex.lutter.model.doc.Node
+import dev.rotalex.lutter.model.doc.ResourceDecl
+import dev.rotalex.lutter.model.doc.ResourceKind
+import dev.rotalex.lutter.model.ids.ResourceId
+import dev.rotalex.lutter.model.type.RefKind
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.value.Value
 import kotlin.test.Test
@@ -13,6 +18,33 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class EditorSessionTest {
+
+    @Test
+    fun `setResourceProperty writes the reference the picker chose`() {
+        val hero = ResourceDecl(ResourceId("r_hero"), "Hero", ResourceKind.Image, emptyList())
+        val document = editorDocument(leaf = Node(id = LEAF, type = IMAGE))
+            .copy(resources = mapOf(hero.id to hero))
+        val session = session(document = document)
+
+        val write = session.setResourceProperty(LEAF, SOURCE, hero.id)
+
+        assertIs<PropertyWrite.Applied>(write)
+        assertEquals(
+            PropertyValue.Const(Value.Ref(RefKind.Resource, "r_hero")),
+            session.document.nodes.require(LEAF).props[SOURCE],
+        )
+    }
+
+    @Test
+    fun `setResourceProperty refuses an id no declaration holds`() {
+        val session = session()
+        val before = session.document
+
+        val write = session.setResourceProperty(LEAF, SOURCE, ResourceId("r_ghost"))
+
+        assertIs<PropertyWrite.Refused>(write)
+        assertEquals(before, session.document)
+    }
 
     @Test
     fun `setModifierArg writes one argument and keeps the sibling arguments`() {

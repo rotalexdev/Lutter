@@ -5,6 +5,7 @@ import dev.rotalex.lutter.model.doc.DocumentMeta
 import dev.rotalex.lutter.model.doc.Node
 import dev.rotalex.lutter.model.doc.NodeTable
 import dev.rotalex.lutter.model.doc.Page
+import dev.rotalex.lutter.model.doc.ResourceKind
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.ComponentType
@@ -41,6 +42,9 @@ internal val LABEL: ComponentType = ComponentType("test.Label")
 
 /** Declared by no schema, so the inspector's "cannot describe this node" is reachable. */
 internal val MYSTERY: ComponentType = ComponentType("test.Mystery")
+
+internal val IMAGE: ComponentType = ComponentType("test.Image")
+internal val SOURCE: PropertyKey = PropertyKey("source")
 
 internal val PADDING: ModifierType = ModifierType("layout.padding")
 internal val ALL: PropertyKey = PropertyKey("all")
@@ -99,6 +103,21 @@ internal fun editorSchema(
                 metadata("Label", Category.Basic, keywords = listOf("text", "caption"))
                 property(prop<String>(TEXT.value, TypeRef.Str, required = true, doc = "The line of text."))
                 property(prop<Int>(WEIGHT.value, TypeRef.Int32))
+                intrinsic()
+            },
+        )
+
+        component(
+            componentSpec(IMAGE, 1) {
+                metadata("Image", Category.Basic)
+                property(
+                    prop<String>(
+                        SOURCE.value,
+                        TypeRef.Str,
+                        required = true,
+                        resourceKind = ResourceKind.Image,
+                    ),
+                )
                 intrinsic()
             },
         )
