@@ -549,7 +549,7 @@ private fun EditorCanvas(
                         var last: Offset? = null
                         val tracker = VelocityTracker()
                         while (true) {
-                            val event = awaitPointerEvent(Pass.Initial)
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
                             val change = event.changes.firstOrNull() ?: continue
                             if (!panning) {
                                 if (event.type == PointerEventType.Press && event.buttons.isTertiaryPressed) {
