@@ -14,6 +14,12 @@ and responsiveness resolved by an analyzer, not by hand.
 
 </div>
 
+Kotlin Multiplatform, two targets today: the editor and the generated code target
+**Android** and **JVM desktop**. iOS and web (JS/Wasm) are not shipped — no iOS,
+wasmJs or JS target is compiled or tested in this repository — and no date is
+promised for them. The shared code is written target-first, but a target that is
+not built here is not a target Lutter supports yet.
+
 ## Why Lutter
 
 Most visual UI tools produce code you would never ship: generated soup that

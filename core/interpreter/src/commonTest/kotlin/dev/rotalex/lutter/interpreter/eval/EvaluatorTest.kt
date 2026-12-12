@@ -31,6 +31,33 @@ import kotlin.test.assertTrue
  */
 class EvaluatorTest {
 
+    private fun negated(times: Int): Expr {
+        var expr: Expr = Expr.Const(Value.Bool(true))
+        repeat(times) { expr = Expr.Unary(UnaryOp.Not, expr) }
+        return expr
+    }
+
+    @Test
+    fun `an expression nested past the limit throws instead of overflowing`() {
+        val deep = negated(300)
+
+        val unchecked = assertFailsWith<IllegalStateException> {
+            evaluator.evalUnchecked(deep, scope)
+        }
+        assertTrue("too deeply" in unchecked.message.orEmpty())
+
+        val compiled = assertFailsWith<IllegalStateException> {
+            eval(deep, TypeRef.Bool)
+        }
+        assertTrue("too deeply" in compiled.message.orEmpty())
+    }
+
+    @Test
+    fun `nesting under the limit evaluates as before`() {
+        assertEquals(Value.Bool(true), evaluator.evalUnchecked(negated(100), scope))
+        assertEquals(Value.Bool(true), eval(negated(100), TypeRef.Bool))
+    }
+
     private val count: StateId = StateId("s_count")
 
     /** seed set arrives with `:core:builtins`; this is the smallest one. */
