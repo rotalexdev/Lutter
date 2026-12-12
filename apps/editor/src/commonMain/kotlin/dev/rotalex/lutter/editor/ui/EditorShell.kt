@@ -834,7 +834,7 @@ private fun EditorTopBar(
                 IconButton(onClick = onToggleFind, modifier = Modifier.testTag("find-close")) {
                     Icon(Icons.Filled.Close, contentDescription = "Close find")
                 }
-            } else {
+            } else if (!compact) {
                 IconButton(onClick = onToggleFind, modifier = Modifier.testTag("find-open")) {
                     Icon(Icons.Filled.FindInPage, contentDescription = "Find in document")
                 }
