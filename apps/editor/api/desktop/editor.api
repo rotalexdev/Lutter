@@ -22,6 +22,40 @@ public final class dev/rotalex/lutter/editor/EditorPreview {
 	public static synthetic fun watch-exY8QGI$default (Ldev/rotalex/lutter/editor/EditorPreview;Ldev/rotalex/lutter/serialization/storage/DocumentStorage;Ljava/lang/String;JLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
+public final class dev/rotalex/lutter/editor/EditorRecentsRecord {
+	public static final field $stable I
+	public static final field Companion Ldev/rotalex/lutter/editor/EditorRecentsRecord$Companion;
+	public static final field MAX_RECENTS I
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Ldev/rotalex/lutter/editor/EditorRecentsRecord;
+	public static synthetic fun copy$default (Ldev/rotalex/lutter/editor/EditorRecentsRecord;Ljava/util/List;ILjava/lang/Object;)Ldev/rotalex/lutter/editor/EditorRecentsRecord;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLocations ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public final fun withOpened (Ljava/lang/String;I)Ldev/rotalex/lutter/editor/EditorRecentsRecord;
+	public static synthetic fun withOpened$default (Ldev/rotalex/lutter/editor/EditorRecentsRecord;Ljava/lang/String;IILjava/lang/Object;)Ldev/rotalex/lutter/editor/EditorRecentsRecord;
+}
+
+public final synthetic class dev/rotalex/lutter/editor/EditorRecentsRecord$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/rotalex/lutter/editor/EditorRecentsRecord$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/rotalex/lutter/editor/EditorRecentsRecord;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/rotalex/lutter/editor/EditorRecentsRecord;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/rotalex/lutter/editor/EditorRecentsRecord$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public abstract interface class dev/rotalex/lutter/editor/EditorSelection {
 }
 
@@ -270,7 +304,9 @@ public final class dev/rotalex/lutter/editor/EditorSessionStore {
 	public fun <init> (Ldev/rotalex/lutter/serialization/storage/DocumentStorage;Lkotlinx/serialization/json/Json;)V
 	public synthetic fun <init> (Ldev/rotalex/lutter/serialization/storage/DocumentStorage;Lkotlinx/serialization/json/Json;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun load (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun loadRecents (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun save (Ljava/lang/String;Ldev/rotalex/lutter/editor/EditorSessionRecord;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun saveRecents (Ljava/lang/String;Ldev/rotalex/lutter/editor/EditorRecentsRecord;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class dev/rotalex/lutter/editor/EditorSessionStoreKt {
