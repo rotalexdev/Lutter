@@ -9,7 +9,7 @@ import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
 import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URI
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.runBlocking
@@ -23,7 +23,7 @@ import kotlinx.coroutines.runBlocking
 class McpHttpAuthTest {
 
     private fun probe(port: Int, authorization: String?): Int {
-        val connection = URL("http://127.0.0.1:$port/probe").openConnection() as HttpURLConnection
+        val connection = URI.create("http://127.0.0.1:$port/probe").toURL().openConnection() as HttpURLConnection
         if (authorization != null) connection.setRequestProperty("Authorization", authorization)
         return try {
             connection.responseCode
