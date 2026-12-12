@@ -38,6 +38,20 @@ dependencies {
     kover(project(":core:test-support"))
 }
 
+kover {
+    reports {
+        verify {
+            // Measured at adoption: 88.0% of lines (12,553 of 14,259) across the twelve
+            // core modules. The bound sits below that number on purpose — a flaky test
+            // task still records partial execution data — and it is raised by editing
+            // this one number when coverage genuinely grows.
+            rule("core line coverage") {
+                minBound(85)
+            }
+        }
+    }
+}
+
 spotless {
     ratchetFrom("origin/dev")
     kotlin {
