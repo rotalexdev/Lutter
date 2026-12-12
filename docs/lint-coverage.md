@@ -75,5 +75,9 @@ at which point the whole file must be clean. To reformat the whole tree in one g
 temporarily remove the `ratchetFrom` line, run `spotlessApply`, review the diff like
 any other change, and restore the line before committing.
 
-Kover's threshold is set from the measured aggregate after the first CI report, not
-from an aspirational number; `koverVerify` fails below it.
+Kover's threshold was set from the measured aggregate of the first CI report
+(88.0% of lines, 12,553 of 14,259 across the twelve core modules): the gate binds
+at 85%, a soft floor that absorbs one flaky test task's partial execution data
+without letting coverage walk away. Raise the number in the root build script when
+coverage genuinely grows; lowering it to make a red run pass is the one edit this
+gate exists to refuse.

@@ -81,7 +81,7 @@ jobs:
 
       - name: Measure coverage
         if: success()
-        run: gradle koverLog koverHtmlReport
+        run: gradle koverLog koverHtmlReport koverVerify
 
       - name: Upload the coverage report
         if: success()
