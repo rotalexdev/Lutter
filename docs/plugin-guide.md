@@ -266,3 +266,7 @@ build. A refused cell names its fix in the diagnostic instead of failing in a co
   nothing scans a directory for containers, so a host still names each `--plugin`.
 - **Configurable registration stays with your library.** The extension function is what a
   host calls; if your plugin needs parameters, your extension function takes them.
+- **Installing a plugin is running its code.** A container carries no signature and runs
+  unsandboxed in the host process, so `--plugin` is a trust decision about whoever built the
+  file, not a data load. Only install plugins from sources you trust; the full statement is in
+  [Packaging and shipping a plugin](plugin-publishing.md#trust-installing-a-plugin-is-running-its-code).
