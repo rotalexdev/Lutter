@@ -21,6 +21,8 @@ kotlin-sdk = "0.16.0"
 # Dokka (JetBrains' API doc generator), absent from rootLibs 1.2.7. 2.3.1 is the current
 # stable line; the docs workflow consumes it through this gap-filler like the SDK above.
 dokka = "2.3.1"
+# FileKit (native open/save dialogs for Kotlin Multiplatform), absent from rootLibs 1.2.7.
+filekit = "0.17.1"
 ktor = "3.5.2"
 # Test-only, absent from rootLibs 1.2.7, and covered by the upstream pull request that
 # will retire this file.
@@ -93,6 +95,7 @@ androidx-window-core = { module = "androidx.window:window-core", version.ref = "
 navigation3-ui = { module = "org.jetbrains.androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
 lifecycle-viewmodel-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycleViewmodelCompose" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+filekit-dialogs = { module = "io.github.vinceglb:filekit-dialogs", version.ref = "filekit" }
 koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
 koin-compose-viewmodel = { module = "io.insert-koin:koin-compose-viewmodel", version.ref = "koin" }
 # Metro 1.4.5 (Maven Central, 2026-11-20): one version line for the runtime, the plugin and the

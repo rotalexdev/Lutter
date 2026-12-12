@@ -82,6 +82,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.material.icons.filled.FindInPage
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
@@ -191,6 +192,7 @@ public fun EditorShell(
     platform: PlatformHost = PlatformHost.None,
     locale: String = "en",
     tabs: EditorTabs? = null,
+    onOpenDocument: (() -> Unit)? = null,
 ) {
 
     val activeTab: EditorTab? = tabs?.active?.collectAsState()?.value
@@ -361,6 +363,7 @@ public fun EditorShell(
                                 column =
                                     if (column == RightColumn.Diagnostics) RightColumn.Inspector else RightColumn.Diagnostics
                             },
+                            onOpenDocument = onOpenDocument,
                             findOpen = findOpen,
                             onToggleFind = { findOpen = !findOpen },
                             onFindSubmit = { query -> session.findNext(query) },
@@ -771,6 +774,7 @@ private fun EditorTopBar(
     compact: Boolean,
     windowClass: EditorWindowClass?,
     onWindowClass: (EditorWindowClass?) -> Unit,
+    onOpenDocument: (() -> Unit)? = null,
     findOpen: Boolean = false,
     onToggleFind: () -> Unit = {},
     onFindSubmit: (String) -> Unit = {},
@@ -837,6 +841,11 @@ private fun EditorTopBar(
             } else if (!compact) {
                 IconButton(onClick = onToggleFind, modifier = Modifier.testTag("find-open")) {
                     Icon(Icons.Filled.FindInPage, contentDescription = "Find in document")
+                }
+            }
+            if (onOpenDocument != null) {
+                IconButton(onClick = onOpenDocument, modifier = Modifier.testTag("open-document")) {
+                    Icon(Icons.Filled.FolderOpen, contentDescription = "Open document")
                 }
             }
             IconButton(onClick = onCommands, modifier = Modifier.testTag("commands-open")) {
