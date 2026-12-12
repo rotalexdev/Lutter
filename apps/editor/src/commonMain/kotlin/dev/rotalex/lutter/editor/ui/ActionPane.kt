@@ -283,6 +283,32 @@ private fun ArgumentSection(
         color = theme.onSurfaceVariant,
         modifier = Modifier.padding(top = 8.dp),
     )
+    val missingBranches = spec.branches.filter { it.name !in step.branches }
+    if (missingBranches.isNotEmpty()) {
+        Text(
+            text = "Branches",
+            style = MaterialTheme.typography.labelLarge,
+            color = theme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            missingBranches.forEach { branch ->
+                FilterChip(
+                    selected = false,
+                    onClick = {
+                        dispatch(
+                            session,
+                            Command.AddBranch(node.id, event, step.path, branch.name),
+                            "Add ${branch.name.value} branch",
+                        ) { onFailure(it) }
+                    },
+                    label = { Text("+ ${branch.name.value}") },
+                    modifier = Modifier.testTag("action-add-branch:${step.address}:${branch.name.value}"),
+                )
+            }
+        }
+    }
+
     if (fields.isEmpty()) {
         Text(
             text = "${spec.metadata.displayName} takes no arguments.",
