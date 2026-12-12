@@ -81,6 +81,31 @@ public fun EditorSessionRecord.SelectionRecord.toSelection(): EditorSelection =
     }
 
 /**
+ * The documents a person opened most recently, newest first.
+ *
+ * Stored separately from [EditorSessionRecord] because a session record describes one
+ * document's reopening, while this list is the host's memory across documents — where it
+ * lives is the host's answer, passed to [EditorSessionStore.loadRecents] as a location like
+ * any other.
+ */
+@Serializable
+public data class EditorRecentsRecord(
+    /** Where the documents live, in [DocumentStorage]'s spelling, newest first. */
+    public val locations: List<String> = emptyList(),
+) {
+
+    /** This list with [location] moved to the front, duplicates and overflow beyond [cap] dropped. */
+    public fun withOpened(location: String, cap: Int = MAX_RECENTS): EditorRecentsRecord =
+        EditorRecentsRecord((listOf(location) + locations.filter { it != location }).take(cap))
+
+    public companion object {
+
+        /** How many recent documents the list remembers. */
+        public const val MAX_RECENTS: Int = 10
+    }
+}
+
+/**
  * Reads and writes [EditorSessionRecord]s through [DocumentStorage].
  *
  * A store and not a session field: where a session record lives is a host's answer — one file
@@ -103,6 +128,30 @@ public class EditorSessionStore(
     public suspend fun save(location: String, record: EditorSessionRecord): Unit {
         val text: String = json.encodeToString(EditorSessionRecord.serializer(), record)
         storage.write(location, text.encodeToByteArray())
+    }
+
+    /** Writes [record] at [location], replacing whatever was there. */
+    public suspend fun saveRecents(location: String, record: EditorRecentsRecord): Unit {
+        val text: String = json.encodeToString(EditorRecentsRecord.serializer(), record)
+        storage.write(location, text.encodeToByteArray())
+    }
+
+    /** The recents at [location], or null when nothing is stored there or it does not parse. */
+    public suspend fun loadRecents(location: String): EditorRecentsRecord? {
+        val bytes: ByteArray = try {
+            storage.read(location)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (missing: Exception) {
+            return null
+        }
+        return try {
+            json.decodeFromString(EditorRecentsRecord.serializer(), bytes.decodeToString())
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (corrupt: Exception) {
+            null
+        }
     }
 
     /** The record at [location], or null when nothing is stored there or it does not parse. */
