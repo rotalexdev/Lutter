@@ -26,10 +26,12 @@ import dev.rotalex.lutter.model.ids.ModifierType
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.PropertyKey
+import dev.rotalex.lutter.model.ids.ResourceId
 import dev.rotalex.lutter.model.ids.SequentialIdGenerator
 import dev.rotalex.lutter.model.ids.StateId
 import dev.rotalex.lutter.model.index.DocumentIndex
 import dev.rotalex.lutter.model.index.ParentRef
+import dev.rotalex.lutter.model.type.RefKind
 import dev.rotalex.lutter.model.value.Value
 import dev.rotalex.lutter.schema.SchemaView
 import dev.rotalex.lutter.schema.action.ActionSpec
@@ -664,6 +666,26 @@ public class EditorSession(
     /** The modifier of [type] taken off [node]'s chain. */
     public fun removeModifier(node: NodeId, type: ModifierType): PropertyWrite =
         setModifierArgs(node, type, null)
+
+    /**
+     * A resource reference written into [key], by the declaration it names.
+     *
+     * The picker half of a resource property: the options are the document's own declarations
+     * of the spec's kind (see the inspector row), and an id no declaration holds is refused
+     * here rather than planned, because a reference to nothing analyzes clean and then fails
+     * in the generator.
+     */
+    public fun setResourceProperty(node: NodeId, key: PropertyKey, resourceId: ResourceId): PropertyWrite {
+        val decl = document.resources[resourceId] ?: return PropertyWrite.Refused(emptyList())
+        return when (
+            val result = dispatch(
+                Command.SetProperty(node, key, PropertyValue.Const(Value.Ref(RefKind.Resource, decl.id.value))),
+            )
+        ) {
+            is CommandResult.Ok -> PropertyWrite.Applied(result.patch)
+            is CommandResult.Rejected -> PropertyWrite.Refused(result.reasons)
+        }
+    }
 
     public fun setProperty(node: NodeId, key: PropertyKey, text: String): PropertyWrite {
         val parsed = PropertyText.apply(text)

@@ -111,6 +111,7 @@ public final class dev/rotalex/lutter/editor/EditorSession {
 	public final fun setModifierArg-37UnonU (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/rotalex/lutter/editor/PropertyWrite;
 	public final fun setModifierArgs-qTPGMBo (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)Ldev/rotalex/lutter/editor/PropertyWrite;
 	public final fun setProperty-P1mFJUc (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/rotalex/lutter/editor/PropertyWrite;
+	public final fun setResourceProperty--O6NApM (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/rotalex/lutter/editor/PropertyWrite;
 	public final fun setStepArg-8nc_w5Q (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)Ldev/rotalex/lutter/editor/PropertyWrite;
 	public final fun undo ()Z
 }
@@ -480,11 +481,15 @@ public final class dev/rotalex/lutter/editor/PropertyEdit$Value : dev/rotalex/lu
 
 public final class dev/rotalex/lutter/editor/PropertyRow {
 	public static final field $stable I
-	public synthetic fun <init> (Ljava/lang/String;Ldev/rotalex/lutter/model/type/TypeRef;ZLjava/lang/String;Ljava/lang/String;ZLdev/rotalex/lutter/schema/component/EditorHints;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/rotalex/lutter/model/type/TypeRef;ZLjava/lang/String;Ljava/lang/String;ZLdev/rotalex/lutter/schema/component/EditorHints;Ldev/rotalex/lutter/model/doc/ResourceKind;Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/rotalex/lutter/model/type/TypeRef;ZLjava/lang/String;Ljava/lang/String;ZLdev/rotalex/lutter/schema/component/EditorHints;Ldev/rotalex/lutter/model/doc/ResourceKind;Ljava/util/List;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getDoc ()Ljava/lang/String;
 	public final fun getEditor ()Ldev/rotalex/lutter/schema/component/EditorHints;
 	public final fun getKey-ciGozWU ()Ljava/lang/String;
 	public final fun getRequired ()Z
+	public final fun getResourceKind ()Ldev/rotalex/lutter/model/doc/ResourceKind;
+	public final fun getResourceOptions ()Ljava/util/List;
+	public final fun getSelectedResourceId ()Ljava/lang/String;
 	public final fun getText ()Ljava/lang/String;
 	public final fun getType ()Ldev/rotalex/lutter/model/type/TypeRef;
 	public final fun isExpression ()Z
@@ -534,6 +539,13 @@ public final class dev/rotalex/lutter/editor/PropertyWrite$Unparseable : dev/rot
 	public final fun getMessage ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/rotalex/lutter/editor/ResourceOption {
+	public static final field $stable I
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getId-XjdEN7s ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
 }
 
 public abstract interface class dev/rotalex/lutter/editor/SaveState {
@@ -668,6 +680,12 @@ public final class dev/rotalex/lutter/editor/ui/ComposableSingletons$CrashReport
 	public final fun getLambda$-1271994340$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function3;
 }
 
+public final class dev/rotalex/lutter/editor/ui/ComposableSingletons$EditorPanesKt {
+	public static final field INSTANCE Ldev/rotalex/lutter/editor/ui/ComposableSingletons$EditorPanesKt;
+	public fun <init> ()V
+	public final fun getLambda$-2082974678$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
+}
+
 public final class dev/rotalex/lutter/editor/ui/ComposableSingletons$EditorShellKt {
 	public static final field INSTANCE Ldev/rotalex/lutter/editor/ui/ComposableSingletons$EditorShellKt;
 	public fun <init> ()V
@@ -696,6 +714,8 @@ public final class dev/rotalex/lutter/editor/ui/ComposableSingletons$StatePaneKt
 	public final fun getLambda$-1718145505$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-176238040$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-941902965$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$1212236482$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$1874225952$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
 }
 
 public final class dev/rotalex/lutter/editor/ui/CrashReportKt {
@@ -710,6 +730,7 @@ public final class dev/rotalex/lutter/editor/ui/EditorPanesKt {
 	public static final fun CanvasPane (Ldev/rotalex/lutter/editor/EditorSession;Ldev/rotalex/lutter/runtime/UiRuntime;Ldev/rotalex/lutter/editor/PreviewState;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun FollowPreview (Ldev/rotalex/lutter/editor/EditorPreview;Landroidx/compose/runtime/Composer;I)V
 	public static final fun InspectorPane (Ldev/rotalex/lutter/editor/EditorSession;Ldev/rotalex/lutter/editor/EditorSelection;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun PageBar (Ldev/rotalex/lutter/editor/EditorSession;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun PalettePane (Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 

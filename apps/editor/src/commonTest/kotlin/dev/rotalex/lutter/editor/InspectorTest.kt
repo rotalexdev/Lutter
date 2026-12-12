@@ -2,6 +2,10 @@ package dev.rotalex.lutter.editor
 
 import dev.rotalex.lutter.model.doc.ModifierEntry
 import dev.rotalex.lutter.model.doc.Node
+import dev.rotalex.lutter.model.doc.ResourceDecl
+import dev.rotalex.lutter.model.doc.ResourceKind
+import dev.rotalex.lutter.model.ids.ResourceId
+import dev.rotalex.lutter.model.type.RefKind
 import dev.rotalex.lutter.model.expr.BinaryOp
 import dev.rotalex.lutter.model.expr.Expr
 import dev.rotalex.lutter.model.expr.PropertyValue
@@ -13,6 +17,29 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class InspectorTest {
+
+    @Test
+    fun `a resource property lists the declared resources of its kind and the referenced one`() {
+        val hero = ResourceDecl(ResourceId("r_hero"), "Hero", ResourceKind.Image, emptyList())
+        val logo = ResourceDecl(ResourceId("r_logo"), "Logo", ResourceKind.Image, emptyList())
+        val node = Node(
+            id = LEAF,
+            type = IMAGE,
+            props = mapOf(
+                SOURCE to PropertyValue.Const(Value.Ref(RefKind.Resource, "r_hero")),
+            ),
+        )
+        val document = editorDocument(leaf = node).copy(
+            resources = mapOf(hero.id to hero, logo.id to logo),
+        )
+
+        val row = Inspector.of(document, editorSchema(withImage = true), LEAF)!!
+            .properties.single { it.key == SOURCE }
+
+        assertEquals(ResourceKind.Image, row.resourceKind)
+        assertEquals(listOf("r_hero", "r_logo"), row.resourceOptions.map { it.id.value })
+        assertEquals("r_hero", row.selectedResourceId)
+    }
 
     @Test
     fun `modifiers follow the chain and carry their arguments as rows`() {
