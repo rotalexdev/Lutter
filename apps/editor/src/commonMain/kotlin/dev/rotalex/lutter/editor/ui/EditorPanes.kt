@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedTextField
@@ -1123,7 +1124,21 @@ public fun InspectorPane(
 /** One property's field: a local draft, and the two ways it stops being local. */
 @Composable
 private fun PropertyField(session: EditorSession, node: NodeId, row: PropertyRow) {
-    EditableField(row, "inspector:${row.key.value}") { text -> session.setProperty(node, row.key, text) }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        EditableField(row, "inspector:${row.key.value}") { text -> session.setProperty(node, row.key, text) }
+        if (row.resourceOptions.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                row.resourceOptions.forEach { option ->
+                    FilterChip(
+                        selected = option.id.value == row.selectedResourceId,
+                        onClick = { session.setResourceProperty(node, row.key, option.id) },
+                        label = { Text(option.name) },
+                        modifier = Modifier.testTag("resource-option:${row.key.value}:${option.id.value}"),
+                    )
+                }
+            }
+        }
+    }
 }
 
 /** One modifier argument's field: the same draft discipline as a property, a different write. */
