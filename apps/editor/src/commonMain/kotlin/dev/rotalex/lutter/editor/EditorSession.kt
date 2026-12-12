@@ -433,7 +433,7 @@ public class EditorSession(
                     ((value as? PropertyValue.Const)?.value as? Value.Str)
                         ?.v?.lowercase()?.contains(wanted) == true
                 }
-        }
+        }.toList()
     }
 
     /**
