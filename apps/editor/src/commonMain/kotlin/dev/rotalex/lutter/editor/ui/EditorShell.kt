@@ -841,8 +841,10 @@ private fun EditorTopBar(
                 Icon(Icons.Filled.DataObject, contentDescription = "State")
             }
 
-            IconButton(onClick = onDiagnostics, modifier = Modifier.testTag("diagnostics-toggle")) {
-                Icon(Icons.Filled.Warning, contentDescription = "Diagnostics")
+            if (!compact) {
+                IconButton(onClick = onDiagnostics, modifier = Modifier.testTag("diagnostics-toggle")) {
+                    Icon(Icons.Filled.Warning, contentDescription = "Diagnostics")
+                }
             }
 
             if (findOpen) {
@@ -885,6 +887,7 @@ private fun EditorTopBar(
                 onSettings = onSettings,
                 windowClass = windowClass,
                 onWindowClass = onWindowClass,
+                onDiagnostics = if (compact) onDiagnostics else null,
             )
         },
     )
@@ -944,6 +947,7 @@ private fun MoreOptions(
     windowClass: EditorWindowClass? = null,
     onWindowClass: (EditorWindowClass?) -> Unit = {},
     showWindowClass: Boolean = true,
+    onDiagnostics: (() -> Unit)? = null,
 ) {
     var open: Boolean by remember { mutableStateOf(false) }
     Box {
@@ -969,6 +973,17 @@ private fun MoreOptions(
                     ) { open = false; onWindowClass(candidate) }
                 }
                 HorizontalDivider()
+            }
+            if (onDiagnostics != null) {
+                DropdownMenuItem(
+                    text = { Text("Diagnostics") },
+                    leadingIcon = { Icon(Icons.Filled.Warning, contentDescription = null) },
+                    onClick = {
+                        open = false
+                        onDiagnostics()
+                    },
+                    modifier = Modifier.testTag("diagnostics-menu-item"),
+                )
             }
             DropdownMenuItem(
                 text = { Text("Settings") },

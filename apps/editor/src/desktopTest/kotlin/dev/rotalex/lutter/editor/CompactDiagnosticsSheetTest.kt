@@ -7,6 +7,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -73,7 +74,8 @@ class CompactDiagnosticsSheetTest {
             }
         }
 
-        onNodeWithTag("diagnostics-toggle").performClick()
+        onNodeWithContentDescription("More options").performClick()
+        onNodeWithTag("diagnostics-menu-item").performClick()
         onNodeWithText("No diagnostics — this document analyzes clean.").assertExists()
     }
 }
