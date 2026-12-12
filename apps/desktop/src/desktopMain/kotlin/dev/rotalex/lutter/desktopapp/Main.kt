@@ -47,6 +47,7 @@ import java.io.File
 import java.time.LocalTime
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.dialogs.FileKitType
+import io.github.vinceglb.filekit.dialogs.openFilePicker
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlin.math.roundToInt
@@ -120,7 +121,9 @@ public fun readDocument(path: String): UiDocument {
  * write is synchronous: at that instant the process has nothing better to do than finish one
  * small file, and losing the work would be a worse use of the last ten milliseconds.
  */
-public fun main(args: Array<String>): Unit = application {
+public fun main(args: Array<String>): Unit {
+    FileKit.init(appId = "dev.rotalex.lutter.editor")
+    application {
 
     val namedLocations: List<String> = args.map { arg ->
         val file = File(arg)
@@ -274,6 +277,8 @@ public fun main(args: Array<String>): Unit = application {
             }
         }
     }
+}
+
 }
 
 /**
