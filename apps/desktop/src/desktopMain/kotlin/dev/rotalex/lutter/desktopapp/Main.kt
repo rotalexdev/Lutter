@@ -247,7 +247,7 @@ public fun main(args: Array<String>): Unit {
                             hostScope.launch {
                                 val picked = FileKit.openFilePicker(type = FileKitType.File("json"))
                                     ?: return@launch
-                                val path = picked.path ?: return@launch
+                                val path = picked.file.absolutePath
                                 val tab = openTab(path, primary = false)
                                 tabs.open(tab)
                                 tabs.activate(path)
