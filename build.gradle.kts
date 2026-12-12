@@ -11,6 +11,7 @@ plugins {
 
     alias(libs.plugins.dokka) apply false
     alias(libs.plugins.spotless)
+    alias(libs.plugins.kover)
 
     base
 
@@ -20,6 +21,21 @@ plugins {
 allprojects {
     group = "dev.rotalex.lutter"
     version = "0.1.0-SNAPSHOT"
+}
+
+dependencies {
+    kover(project(":core:model"))
+    kover(project(":core:schema"))
+    kover(project(":core:serialization"))
+    kover(project(":core:interpreter"))
+    kover(project(":core:analysis"))
+    kover(project(":core:editing"))
+    kover(project(":core:codegen"))
+    kover(project(":core:runtime"))
+    kover(project(":core:builtins"))
+    kover(project(":core:builtins-compose"))
+    kover(project(":core:scaffold"))
+    kover(project(":core:test-support"))
 }
 
 spotless {
