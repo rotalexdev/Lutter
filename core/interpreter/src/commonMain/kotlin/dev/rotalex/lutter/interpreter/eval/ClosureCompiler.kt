@@ -2,6 +2,7 @@ package dev.rotalex.lutter.interpreter.eval
 
 import dev.rotalex.lutter.interpreter.EvalScope
 import dev.rotalex.lutter.model.expr.Expr
+import dev.rotalex.lutter.model.expr.ExprLimits
 import dev.rotalex.lutter.model.value.Value
 
 /**
@@ -32,7 +33,16 @@ import dev.rotalex.lutter.model.value.Value
 internal class ClosureCompiler(private val evaluator: Evaluator) {
 
     /** The nine variants, one closure each, in the same order the walk reads them. */
-    internal fun compile(expr: Expr): (EvalScope) -> Value = when (expr) {
+    internal fun compile(expr: Expr, depth: Int = 0): (EvalScope) -> Value {
+        if (depth > ExprLimits.MAX_DEPTH) {
+            throw IllegalStateException(
+                "expression nested too deeply (over the limit of ${ExprLimits.MAX_DEPTH})",
+            )
+        }
+        return compileAt(expr, depth)
+    }
+
+    private fun compileAt(expr: Expr, depth: Int): (EvalScope) -> Value = when (expr) {
         is Expr.Const -> {
             val value = expr.value
             val constant: (EvalScope) -> Value = { _ -> value }
@@ -46,7 +56,7 @@ internal class ClosureCompiler(private val evaluator: Evaluator) {
         }
 
         is Expr.Member -> {
-            val receiver = compile(expr.receiver)
+            val receiver = compile(expr.receiver, depth + 1)
             val name = expr.name
             val safe = expr.safe
             val read: (EvalScope) -> Value = { scope -> evaluator.fieldRead(receiver(scope), name, safe) }
@@ -55,43 +65,43 @@ internal class ClosureCompiler(private val evaluator: Evaluator) {
 
         is Expr.Call -> {
             val function = expr.function
-            val argClosures = expr.args.map { compile(it) }
+            val argClosures = expr.args.map { compile(it, depth + 1) }
             val invoke: (EvalScope) -> Value = { scope -> evaluator.call(function, argClosures.map { it(scope) }) }
             invoke
         }
 
         is Expr.Unary -> {
             val row = UnaryOperators.table.getValue(expr.op)
-            val operand = compile(expr.operand)
+            val operand = compile(expr.operand, depth + 1)
             val negate: (EvalScope) -> Value = { scope -> row.apply(operand(scope)) }
             negate
         }
 
         is Expr.Binary -> {
             val row = BinaryOperators.table.getValue(expr.op)
-            val left = compile(expr.left)
-            val right = compile(expr.right)
+            val left = compile(expr.left, depth + 1)
+            val right = compile(expr.right, depth + 1)
             val combine: (EvalScope) -> Value = { scope -> row.apply(left(scope)) { right(scope) } }
             combine
         }
 
         is Expr.If -> {
-            val cond = compile(expr.cond)
-            val thenBranch = compile(expr.then)
-            val otherwiseBranch = compile(expr.otherwise)
+            val cond = compile(expr.cond, depth + 1)
+            val thenBranch = compile(expr.then, depth + 1)
+            val otherwiseBranch = compile(expr.otherwise, depth + 1)
             val choose: (EvalScope) -> Value =
                 { scope -> evaluator.branch(cond(scope), { thenBranch(scope) }, { otherwiseBranch(scope) }) }
             choose
         }
 
         is Expr.ListLiteral -> {
-            val itemClosures = expr.items.map { compile(it) }
+            val itemClosures = expr.items.map { compile(it, depth + 1) }
             val collect: (EvalScope) -> Value = { scope -> Value.ListOf(itemClosures.map { it(scope) }) }
             collect
         }
 
         is Expr.Template -> {
-            val partClosures = expr.parts.map { compile(it) }
+            val partClosures = expr.parts.map { compile(it, depth + 1) }
             val render: (EvalScope) -> Value =
                 { scope -> Value.Str(partClosures.joinToString("") { it(scope).toDisplayString() }) }
             render

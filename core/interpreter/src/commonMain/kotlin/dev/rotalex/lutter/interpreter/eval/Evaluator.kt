@@ -3,6 +3,7 @@ package dev.rotalex.lutter.interpreter.eval
 
 import dev.rotalex.lutter.interpreter.EvalScope
 import dev.rotalex.lutter.model.expr.Expr
+import dev.rotalex.lutter.model.expr.ExprLimits
 import dev.rotalex.lutter.model.expr.TypedExpr
 import dev.rotalex.lutter.model.ids.FunctionId
 import dev.rotalex.lutter.model.value.Value
@@ -93,22 +94,32 @@ public class Evaluator(
  * `TypedExpr` to compile. The checked entry runs closures compiled out of the same helpers
  * this walk calls, so the two shapes are one vocabulary and not two evaluators.
  */
-    private fun evaluate(expr: Expr, scope: EvalScope): Value = when (expr) {
-        is Expr.Const -> expr.value
-        is Expr.Ref -> scope.read(expr.target)
-        is Expr.Member -> fieldRead(evaluate(expr.receiver, scope), expr.name, expr.safe)
-        is Expr.Call -> call(expr.function, expr.args.map { evaluate(it, scope) })
-        is Expr.Unary -> UnaryOperators.table.getValue(expr.op).apply(evaluate(expr.operand, scope))
-        is Expr.Binary -> BinaryOperators.table.getValue(expr.op).apply(evaluate(expr.left, scope)) {
-            evaluate(expr.right, scope)
+    private fun evaluate(expr: Expr, scope: EvalScope, depth: Int = 0): Value {
+        if (depth > ExprLimits.MAX_DEPTH) {
+            throw IllegalStateException(
+                "expression nested too deeply (over the limit of ${ExprLimits.MAX_DEPTH})",
+            )
         }
-        is Expr.If -> branch(
-            evaluate(expr.cond, scope),
-            { evaluate(expr.then, scope) },
-            { evaluate(expr.otherwise, scope) },
-        )
-        is Expr.ListLiteral -> Value.ListOf(expr.items.map { evaluate(it, scope) })
-        is Expr.Template -> Value.Str(expr.parts.joinToString("") { evaluate(it, scope).toDisplayString() })
+        return when (expr) {
+            is Expr.Const -> expr.value
+            is Expr.Ref -> scope.read(expr.target)
+            is Expr.Member -> fieldRead(evaluate(expr.receiver, scope, depth + 1), expr.name, expr.safe)
+            is Expr.Call -> call(expr.function, expr.args.map { evaluate(it, scope, depth + 1) })
+            is Expr.Unary ->
+                UnaryOperators.table.getValue(expr.op).apply(evaluate(expr.operand, scope, depth + 1))
+            is Expr.Binary -> BinaryOperators.table.getValue(expr.op)
+                .apply(evaluate(expr.left, scope, depth + 1)) {
+                    evaluate(expr.right, scope, depth + 1)
+                }
+            is Expr.If -> branch(
+                evaluate(expr.cond, scope, depth + 1),
+                { evaluate(expr.then, scope, depth + 1) },
+                { evaluate(expr.otherwise, scope, depth + 1) },
+            )
+            is Expr.ListLiteral -> Value.ListOf(expr.items.map { evaluate(it, scope, depth + 1) })
+            is Expr.Template ->
+                Value.Str(expr.parts.joinToString("") { evaluate(it, scope, depth + 1).toDisplayString() })
+        }
     }
 
     /**
