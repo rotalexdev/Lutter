@@ -277,6 +277,10 @@ public fun EditorShell(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     )
+    val diagnosticsSheet = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
 
     LaunchedEffect(selected) {
         if (selected != null) {
@@ -584,6 +588,21 @@ public fun EditorShell(
             }
         }
 
+        if (column == RightColumn.Diagnostics && compact) {
+            val previewState by preview.state.collectAsState()
+            ModalBottomSheet(
+                onDismissRequest = { dismiss(diagnosticsSheet, scope) { column = RightColumn.Inspector } },
+                sheetState = diagnosticsSheet,
+                dragHandle = null,
+            ) {
+                DiagnosticsPane(
+                    diagnostics = previewState.findings(),
+                    onSelect = onDiagnosticSelect,
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 460.dp).testTag("diagnostics-pane"),
+                )
+            }
+        }
+
         if (column == RightColumn.Code && compact) {
             ModalBottomSheet(
                 onDismissRequest = { dismiss(codeSheet, scope) { column = RightColumn.Inspector } },
@@ -822,10 +841,8 @@ private fun EditorTopBar(
                 Icon(Icons.Filled.DataObject, contentDescription = "State")
             }
 
-            if (!compact) {
-                IconButton(onClick = onDiagnostics, modifier = Modifier.testTag("diagnostics-toggle")) {
-                    Icon(Icons.Filled.Warning, contentDescription = "Diagnostics")
-                }
+            IconButton(onClick = onDiagnostics, modifier = Modifier.testTag("diagnostics-toggle")) {
+                Icon(Icons.Filled.Warning, contentDescription = "Diagnostics")
             }
 
             if (findOpen) {
