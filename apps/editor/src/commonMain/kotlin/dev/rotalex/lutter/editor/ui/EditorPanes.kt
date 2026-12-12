@@ -62,6 +62,9 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isTertiaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.boundsInRoot
@@ -540,6 +543,43 @@ private fun EditorCanvas(
             modifier = Modifier
                 .matchParentSize()
                 .testTag("canvas-surface")
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        var panning = false
+                        var last: Offset? = null
+                        val tracker = VelocityTracker()
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val change = event.changes.firstOrNull() ?: continue
+                            if (!panning) {
+                                if (event.type == PointerEventType.Press && event.buttons.isTertiaryPressed) {
+                                    panning = true
+                                    last = change.position
+                                    tracker.resetTracking()
+                                    tracker.addPosition(change.uptimeMillis, change.position)
+                                    change.consume()
+                                }
+                                continue
+                            }
+                            change.consume()
+                            val previous = last
+                            if (previous != null) {
+                                val delta = change.position - previous
+                                if (delta != Offset.Zero) {
+                                    viewport = viewport.panned(delta.x, delta.y)
+                                    tracker.addPosition(change.uptimeMillis, change.position)
+                                }
+                                last = change.position
+                            }
+                            if (event.type == PointerEventType.Release || !change.pressed) {
+                                panning = false
+                                last = null
+                                val velocity = tracker.calculateVelocity()
+                                fling(Offset(velocity.x, velocity.y))
+                            }
+                        }
+                    }
+                }
                 .pointerInput(Unit) {
 
                     awaitPointerEventScope {
