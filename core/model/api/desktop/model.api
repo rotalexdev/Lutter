@@ -1838,6 +1838,11 @@ public final class dev/rotalex/lutter/model/expr/Expr$Unary$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class dev/rotalex/lutter/model/expr/ExprLimits {
+	public static final field INSTANCE Ldev/rotalex/lutter/model/expr/ExprLimits;
+	public static final field MAX_DEPTH I
+}
+
 public final class dev/rotalex/lutter/model/expr/ExprParser {
 	public static final field INSTANCE Ldev/rotalex/lutter/model/expr/ExprParser;
 	public final fun parse (Ljava/lang/String;)Ldev/rotalex/lutter/model/expr/Expr;
