@@ -71,10 +71,9 @@ runner, so a second ktlint plugin would enforce the same ruleset twice.
 
 The ratchet compares against `origin/dev` by default; there is no baseline file to
 regenerate — formatting debt outside a change is left alone until the file is touched,
-at which point the whole file must be clean. To reformat everything at once, run
-`spotlessApply` with the ratchet disabled for that invocation
-(`-PspotlessRatchetFrom=` is not a supported switch; use
-`git stash` discipline instead: apply, review the diff, commit deliberately).
+at which point the whole file must be clean. To reformat the whole tree in one go,
+temporarily remove the `ratchetFrom` line, run `spotlessApply`, review the diff like
+any other change, and restore the line before committing.
 
 Kover's threshold is set from the measured aggregate after the first CI report, not
 from an aspirational number; `koverVerify` fails below it.
