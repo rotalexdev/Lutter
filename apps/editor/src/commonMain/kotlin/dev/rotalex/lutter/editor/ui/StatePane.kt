@@ -32,6 +32,7 @@ import dev.rotalex.lutter.editor.InitialEdit
 import dev.rotalex.lutter.editor.PropertyWrite
 import dev.rotalex.lutter.editor.StateEditor
 import dev.rotalex.lutter.editor.initialEdit
+import dev.rotalex.lutter.model.doc.HostFunctionDecl
 import dev.rotalex.lutter.model.doc.Page
 import dev.rotalex.lutter.model.doc.StateDecl
 import dev.rotalex.lutter.model.doc.UiDocument
@@ -90,6 +91,7 @@ internal fun StatePane(
     val rows = StateEditor.rows(page.state)
     val fromSelection: Boolean = StateEditor.ownsSelection(document, selected, page)
     var name by remember(page.id) { mutableStateOf("") }
+    var hostName by remember { mutableStateOf("") }
     var initial by remember(page.id) { mutableStateOf("") }
     var type by remember(page.id) { mutableStateOf<TypeRef>(TypeRef.Int32) }
     var failure by remember(page.id) { mutableStateOf<String?>(null) }
@@ -217,5 +219,66 @@ internal fun StatePane(
         TextButton(onClick = { add() }, modifier = Modifier.testTag("state-add")) {
             Text("Add")
         }
+
+        Text("Host functions", style = MaterialTheme.typography.titleMedium)
+        if (document.hostFunctions.isEmpty()) {
+            Text(
+                text = "No host functions declared.",
+                color = theme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        document.hostFunctions.forEach { decl ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = decl.name,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.testTag("hostfunction-row:${decl.name}"),
+                    )
+                    Text(
+                        text = signatureOf(decl),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = theme.onSurfaceVariant,
+                    )
+                }
+                IconButton(
+                    onClick = { report(session.removeHostFunction(decl.name)) },
+                    modifier = Modifier.testTag("hostfunction-remove:${decl.name}"),
+                ) {
+                    Icon(Icons.Filled.Close, contentDescription = "Remove ${decl.name}")
+                }
+            }
+        }
+        Text("New host function", style = MaterialTheme.typography.labelMedium)
+        OutlinedTextField(
+            value = hostName,
+            onValueChange = { hostName = it },
+            label = { Text("name") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag("hostfunction-new-name"),
+        )
+        TextButton(
+            onClick = {
+                val trimmed = hostName.trim()
+                if (trimmed.isEmpty()) {
+                    failure = "a host function needs a name"
+                    return@TextButton
+                }
+                report(session.declareHostFunction(HostFunctionDecl(trimmed, emptyList(), null)))
+                hostName = ""
+            },
+            modifier = Modifier.testTag("hostfunction-add"),
+        ) {
+            Text("Add")
+        }
     }
+}
+
+/** How a declaration reads as one line: its name, its parameters and what it returns. */
+private fun signatureOf(decl: HostFunctionDecl): String {
+    val params = decl.params.joinToString(", ") { "${it.name.value}: ${it.type.serialTag}" }
+    val returns = decl.returns?.let { ": ${it.serialTag}" } ?: ""
+    val suspend = if (decl.suspend) " (suspend)" else ""
+    return "${decl.name}($params)$returns$suspend"
 }
