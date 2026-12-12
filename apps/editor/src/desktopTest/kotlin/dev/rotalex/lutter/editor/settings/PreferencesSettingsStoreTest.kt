@@ -47,6 +47,29 @@ class PreferencesSettingsStoreTest {
     }
 
     @Test
+    fun `the mcp token survives the mapping and a restart`() = runBlocking {
+        val preferences = preferencesOf(PreferencesSettingsStoreKeys.MCP_TOKEN to "saved-token")
+        assertEquals("saved-token", preferences.toSettings().mcpToken)
+
+        val file: File = File.createTempFile("lutter-token", ".preferences_pb").apply { delete() }
+        file.parentFile?.mkdirs()
+
+        val firstScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+        PreferencesSettingsStore(file.path, firstScope).update { it.copy(mcpToken = "saved-token") }
+        firstScope.coroutineContext.job.cancelAndJoin()
+
+        val secondScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+        val reopened = PreferencesSettingsStore(file.path, secondScope)
+        val stored = withTimeout(10_000) {
+            reopened.settings.first { it.mcpToken == "saved-token" }
+        }
+        secondScope.coroutineContext.job.cancelAndJoin()
+
+        assertEquals("saved-token", stored.mcpToken)
+        file.delete()
+    }
+
+    @Test
     fun `a theme this build does not know falls back without losing the rest`() {
         val preferences = preferencesOf(
             PreferencesSettingsStoreKeys.THEME to "Solarized",
