@@ -2,6 +2,7 @@ package dev.rotalex.lutter.mcp
 
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
+import io.ktor.server.application.call
 import io.ktor.server.application.ApplicationCallPipeline
 import io.ktor.server.request.header
 import io.ktor.server.response.respond

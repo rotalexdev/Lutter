@@ -238,6 +238,7 @@ internal fun codeScaleLabel(scale: Float): String {
 
 
 /** The MCP bearer token: shown so it can be copied, regenerated only behind a confirmation. */
+@Suppress("DEPRECATION")
 @Composable
 private fun McpTokenSection(token: String, onGenerate: () -> Unit) {
     val clipboard = LocalClipboardManager.current
