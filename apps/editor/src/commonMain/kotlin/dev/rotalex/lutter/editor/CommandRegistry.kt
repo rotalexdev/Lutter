@@ -67,6 +67,16 @@ internal object CommandRegistry {
         return 100 + title.length
     }
 
+    private val findInDocument: EditorCommand = EditorCommand(
+        id = "edit.find",
+        title = "Find in document",
+        shortcuts = listOf(Shortcut(Key.F, ctrl = true), Shortcut(Key.F, meta = true)),
+        run = { state ->
+            state.onFind()
+            true
+        },
+    )
+
     private val undo: EditorCommand = EditorCommand(
         id = "edit.undo",
         title = "Undo",
@@ -328,6 +338,7 @@ internal object CommandRegistry {
         selectFirstChild,
         nextSibling,
         previousSibling,
+        findInDocument,
     )
 }
 

@@ -417,6 +417,46 @@ public class EditorSession(
     }
 
     /**
+     * Every node [query] names, in document order: by type, by label, or by a string it carries.
+     *
+     * A blank query finds nothing rather than everything, because the find field submits on
+     * every keystroke pause and an empty field selecting the root would read as a bug.
+     */
+    public fun findNodes(query: String): List<NodeId> {
+        val wanted: String = query.trim().lowercase()
+        if (wanted.isEmpty()) return emptyList()
+        return document.nodes.ids().filter { id ->
+            val node = document.nodes.require(id)
+            node.type.value.lowercase().contains(wanted) ||
+                node.name?.lowercase()?.contains(wanted) == true ||
+                node.props.values.any { value ->
+                    ((value as? PropertyValue.Const)?.value as? Value.Str)
+                        ?.v?.lowercase()?.contains(wanted) == true
+                }
+        }.toList()
+    }
+
+    /**
+     * Selects the match after the current selection, wrapping at the end; `null` when none match.
+     *
+     * With nothing selected — or a selection the matches do not contain — the first match is
+     * the answer, which is what the first Enter in the find field should do.
+     */
+    public fun findNext(query: String): NodeId? {
+        val matches: List<NodeId> = findNodes(query)
+        if (matches.isEmpty()) return null
+        val current: NodeId? = when (val selection = selection.value) {
+            is EditorSelection.Node -> selection.id
+            is EditorSelection.Nodes -> selection.primary
+            else -> null
+        }
+        val at: Int = matches.indexOf(current)
+        val next: NodeId = if (at < 0) matches.first() else matches[(at + 1) % matches.size]
+        select(EditorSelection.Node(next))
+        return next
+    }
+
+    /**
      * A new page with one empty root, selected.
      *
      * The page id is minted from [name] and stepped until unused, so two pages called
