@@ -10,6 +10,7 @@ plugins {
     alias(rootLibs.plugins.android.application) apply false
 
     alias(libs.plugins.dokka) apply false
+    alias(libs.plugins.spotless)
 
     base
 
@@ -19,6 +20,14 @@ plugins {
 allprojects {
     group = "dev.rotalex.lutter"
     version = "0.1.0-SNAPSHOT"
+}
+
+spotless {
+    ratchetFrom("origin/dev")
+    kotlin {
+        target("**/src/**/*.kt")
+        ktlint()
+    }
 }
 
 tasks.register("dokkaHtml") {
