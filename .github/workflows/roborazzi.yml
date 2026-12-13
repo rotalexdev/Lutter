@@ -1,0 +1,47 @@
+name: Roborazzi goldens pilot
+
+# Golden recording for the Roborazzi desktop pilot (odd/tasks/test-stack-modernization.md, T9).
+# Pull-request only for now: this job records the golden and uploads it as an
+# artifact; the recorded PNG is reviewed and committed on the branch, after
+# which the module's check verifies against it. Never a required check.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    name: Record the Roborazzi golden
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Apply the CI-only Gradle properties
+        run: mkdir -p ~/.gradle && cp .github/ci-gradle.properties ~/.gradle/gradle.properties
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.5.0'
+
+      - name: Record the golden
+        run: gradle :apps:editor:recordRoborazziDesktop
+
+      - name: Upload the recorded golden and test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: roborazzi-goldens
+          path: |
+            apps/editor/src/desktopTest/snapshots
+            apps/editor/build/test-results
+            apps/editor/build/reports/tests
+          if-no-files-found: ignore
+          retention-days: 7
