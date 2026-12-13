@@ -11,9 +11,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
-import app.cash.turbine.test
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 
 /**
  * The settings file, and the mapping from its keys to the editor's own values.
@@ -59,11 +60,12 @@ class PreferencesSettingsStoreTest {
 
         val secondScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
         val reopened = PreferencesSettingsStore(file.path, secondScope)
-        reopened.settings.test {
-            assertEquals("saved-token", expectMostRecentItem().mcpToken)
-            cancelAndIgnoreRemainingEvents()
+        val stored = withTimeout(10_000) {
+            reopened.settings.first { it.mcpToken == "saved-token" }
         }
         secondScope.coroutineContext.job.cancelAndJoin()
+
+        assertEquals("saved-token", stored.mcpToken)
         file.delete()
     }
 
@@ -111,14 +113,13 @@ class PreferencesSettingsStoreTest {
 
         val secondScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
         val reopened = PreferencesSettingsStore(file.path, secondScope)
-        reopened.settings.test {
-            val stored = expectMostRecentItem()
-            assertEquals(ThemeChoice.Dark, stored.theme)
-            assertEquals(1.2f, stored.codeTextScale)
-            assertEquals(false, stored.autosave)
-            cancelAndIgnoreRemainingEvents()
+        val stored = withTimeout(10_000) {
+            reopened.settings.first { it.theme == ThemeChoice.Dark }
         }
         secondScope.coroutineContext.job.cancelAndJoin()
+
+        assertEquals(1.2f, stored.codeTextScale)
+        assertEquals(false, stored.autosave)
         file.delete()
     }
 }
