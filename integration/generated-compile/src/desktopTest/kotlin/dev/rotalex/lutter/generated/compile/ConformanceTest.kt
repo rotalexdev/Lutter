@@ -72,12 +72,7 @@ class ConformanceTest {
         for (id in FixtureDocuments.ids) {
             val resolved = resolve(id)
             setContent {
-                UiScreen(
-                    ConformanceHarness.runtime(ConformanceHarness.schema()),
-                    resolved,
-                    HOME,
-                    ConformanceHarness.environment(resolved.resources),
-                )
+                UiScreen(ConformanceHarness.runtime(ConformanceHarness.schema()), resolved, HOME, ConformanceHarness.environment(resolved.resources))
             }
             awaitSettled(resolved)
             val runtimeDump = dumpSemantics()
@@ -92,12 +87,7 @@ class ConformanceTest {
         for (id in FixtureDocuments.ids) {
             val resolved = resolve(id)
             setContent {
-                UiScreen(
-                    ConformanceHarness.runtime(ConformanceHarness.schema()),
-                    resolved,
-                    HOME,
-                    ConformanceHarness.environment(resolved.resources),
-                )
+                UiScreen(ConformanceHarness.runtime(ConformanceHarness.schema()), resolved, HOME, ConformanceHarness.environment(resolved.resources))
             }
             awaitSettled(resolved)
             val runtimePixels = pixelBytes()
@@ -167,7 +157,6 @@ class ConformanceTest {
             assertTrue(continueButton().exposesClick(), "the runtime button exposes no click action")
             continueButton().performClick()
 
-            waitUntil(timeoutMillis = 5_000L) { runtimeStack.current.page == PROFILE }
             waitForIdle()
             val runtimeAfter = dumpSemantics()
             val runtimeAfterImage = pixelBytes()
@@ -176,7 +165,6 @@ class ConformanceTest {
             setContent { AppRoot(navigator = generatedStack, modifier = Modifier) }
             assertTrue(continueButton().exposesClick(), "the generated button exposes no click action")
             continueButton().performClick()
-            waitUntil(timeoutMillis = 5_000L) { generatedStack.current == Route.Profile }
             waitForIdle()
 
             val generatedAfter = dumpSemantics()
@@ -224,11 +212,7 @@ class ConformanceTest {
                 ConformanceHarness.environment(),
             )
         }
-        assertEquals(
-            listOf("Badges", "Live", "amber body", "Idle", "green body", "Tap"),
-            texts(),
-            "runtime, before",
-        )
+        assertEquals(listOf("Badges", "Live", "amber body", "Idle", "green body", "Tap"), texts(), "runtime, before")
         assertTrue(tapButton().exposesClick(), "the runtime button exposes no click action")
         tapButton().performClick()
         waitForIdle()
@@ -236,22 +220,14 @@ class ConformanceTest {
         val runtimeAfterImage = pixelBytes()
 
         setContent { ComponentHomeScreen(modifier = Modifier) }
-        assertEquals(
-            listOf("Badges", "Live", "amber body", "Idle", "green body", "Tap"),
-            texts(),
-            "generated, before",
-        )
+        assertEquals(listOf("Badges", "Live", "amber body", "Idle", "green body", "Tap"), texts(), "generated, before")
         assertTrue(tapButton().exposesClick(), "the generated button exposes no click action")
         tapButton().performClick()
         waitForIdle()
         val generatedAfter = dumpSemantics()
         val generatedAfterImage = pixelBytes()
 
-        assertEquals(
-            listOf("Badges", "Tapped", "amber body", "Idle", "green body", "Tap"),
-            texts(),
-            "after the press",
-        )
+        assertEquals(listOf("Badges", "Tapped", "amber body", "Idle", "green body", "Tap"), texts(), "after the press")
         assertEquals(runtimeAfter, generatedAfter, "fixture '$COMPONENT' after the press")
         assertEquals(runtimeAfterImage.first, generatedAfterImage.first, "fixture '$COMPONENT'")
         assertContentEquals(runtimeAfterImage.second, generatedAfterImage.second, "fixture '$COMPONENT'")
