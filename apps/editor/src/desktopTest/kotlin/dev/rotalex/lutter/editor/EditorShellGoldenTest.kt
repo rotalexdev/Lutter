@@ -65,17 +65,17 @@ class EditorShellGoldenTest {
             val schema = editorSchema()
             val session = session()
             val preview = EditorPreview(session, analyze = { Analyzer(schema).analyze(it) })
-            val runtime = UiRuntime(
-                RendererRegistryBuilder()
-                    .apply {
-                        register(PANEL, PanelRenderer)
-                        register(LABEL, LabelRenderer)
-                    }
-                    .build(),
-                ModifierApplierRegistryBuilder().build(),
-                Implementations.None,
-                schema,
-            )
+            val runtime =
+                UiRuntime(
+                    RendererRegistryBuilder()
+                        .apply {
+                            register(PANEL, PanelRenderer)
+                            register(LABEL, LabelRenderer)
+                        }.build(),
+                    ModifierApplierRegistryBuilder().build(),
+                    Implementations.None,
+                    schema,
+                )
 
             setContent {
                 LutterTheme {
@@ -88,9 +88,10 @@ class EditorShellGoldenTest {
             }
             onRoot().captureRoboImage(
                 "src/desktopTest/snapshots/editor-shell-expanded.png",
-                roborazziOptions = RoborazziOptions(
-                    compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.01F),
-                ),
+                roborazziOptions =
+                    RoborazziOptions(
+                        compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.01F),
+                    ),
             )
         }
 
