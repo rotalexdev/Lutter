@@ -2,7 +2,9 @@ name: PIT mutation pilot
 
 # Mutation testing (odd/tasks/test-stack-modernization.md, T5/T6): PIT over
 # :core:model and :core:editing only, against the floor measured in the pilot
-# (model 90.0% and editing 91.1% mutation coverage; floor 85 in both modules).
+# (model 90.0% and editing 91.1% mutation coverage over covered mutants; the
+# threshold denominator includes uncovered mutants, so the floors are the
+# raw equivalents: 65 model, 70 editing, against baselines 72 and 78).
 # Schedule/dispatch only, from the default branch: a red run here annotates a
 # score regression and never gates a pull request.
 

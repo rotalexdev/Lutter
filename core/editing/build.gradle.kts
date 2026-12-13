@@ -28,7 +28,7 @@ pitest {
     outputFormats.set(setOf("XML", "HTML"))
     timestampedReports.set(false)
     failWhenNoMutations.set(false)
-    mutationThreshold.set(85)
+    mutationThreshold.set(70)
 }
 
 tasks.register("test") {
