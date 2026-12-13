@@ -733,7 +733,7 @@ private fun DocumentTabBar(tabs: EditorTabs) {
                                 end = if (all.size > 1) 2.dp else 10.dp,
                                 top = 6.dp,
                                 bottom = 6.dp,
-                            ),,
+                            ),
                         style = MaterialTheme.typography.labelLarge,
                         maxLines = 1,
                     )
@@ -1129,7 +1129,7 @@ private fun ExpandedEditor(
                     .weight(1f)
                     .fillMaxHeight()
                     .onGloballyPositioned { canvasOrigin = it.positionInRoot() }
-                    .testTag("canvas"),,
+                    .testTag("canvas"),
             onMeasured = onMeasured,
         )
         VerticalDivider()
