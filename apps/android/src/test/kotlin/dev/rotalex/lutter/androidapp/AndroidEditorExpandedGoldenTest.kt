@@ -33,7 +33,7 @@ class AndroidEditorExpandedGoldenTest {
     fun `the shell renders the bundled navigation document`() {
         val session = session()
         paparazzi.snapshot {
-            val navOwner = rememberNavigationEventDispatcherOwner()
+            val navOwner = rememberNavigationEventDispatcherOwner(parent = null)
             CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides navOwner) {
                 LutterTheme {
                     EditorShell(session, preview(session), BuiltinEngine.runtime(schema), save = null)
