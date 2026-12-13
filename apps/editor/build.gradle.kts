@@ -39,6 +39,7 @@ dependencies {
     desktopTestImplementation(compose.desktop.uiTestJUnit4)
     desktopTestImplementation(libs.turbine)
     desktopTestImplementation(libs.roborazzi.compose.desktop)
+    desktopTestImplementation(libs.roborazzi.core)
 
     commonMainImplementation(project(":core:codegen"))
 }
