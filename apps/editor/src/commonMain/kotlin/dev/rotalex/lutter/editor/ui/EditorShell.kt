@@ -681,7 +681,6 @@ private fun dismiss(sheet: SheetState, scope: CoroutineScope, onHidden: () -> Un
 internal fun removesHostAfter(cause: Throwable?, visible: Boolean): Boolean =
     cause == null && !visible
 
-/** The leading-edge navigation a window with a desk under it shows. */
 /**
  * The open documents, one chip each, above the panes.
  *
@@ -729,6 +728,7 @@ private fun DocumentTabBar(tabs: EditorTabs) {
     }
 }
 
+/** The leading-edge navigation a window with a desk under it shows. */
 @Composable
 private fun PrimaryRail(current: NavKey, onSelect: (NavKey) -> Unit) {
     NavigationRail(modifier = Modifier.fillMaxHeight()) {
