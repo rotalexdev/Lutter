@@ -367,7 +367,11 @@ public fun EditorShell(
                             },
                             onDiagnostics = {
                                 column =
-                                    if (column == RightColumn.Diagnostics) RightColumn.Inspector else RightColumn.Diagnostics
+                                    if (column == RightColumn.Diagnostics) {
+                                        RightColumn.Inspector
+                                    } else {
+                                        RightColumn.Diagnostics
+                                    }
                             },
                             onOpenDocument = onOpenDocument,
                             documentRecents = documentRecents,
