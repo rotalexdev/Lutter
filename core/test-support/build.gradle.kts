@@ -6,14 +6,14 @@ plugins {
 dependencies {
     commonMainApi(project(":core:model"))
     commonMainApi(project(":core:schema"))
-    commonMainApi(project(":core:serialization"))
-    commonMainApi(project(":core:interpreter"))
-    commonMainApi(project(":core:analysis"))
-    commonMainApi(project(":core:editing"))
-    commonMainApi(project(":core:codegen"))
-    commonMainApi(project(":core:runtime"))
-    commonMainApi(project(":core:builtins"))
-    commonMainApi(project(":core:builtins-compose"))
+    commonMainImplementation(project(":core:serialization"))
+    commonMainImplementation(project(":core:interpreter"))
+    commonMainImplementation(project(":core:analysis"))
+    commonMainImplementation(project(":core:editing"))
+    commonMainImplementation(project(":core:codegen"))
+    commonMainImplementation(project(":core:runtime"))
+    commonMainImplementation(project(":core:builtins"))
+    commonMainImplementation(project(":core:builtins-compose"))
 }
 
 val lutterBenchmark = providers.gradleProperty("lutter.benchmark").orNull
