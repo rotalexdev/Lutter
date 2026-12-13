@@ -50,7 +50,7 @@ jobs:
         with:
           name: pitest-reports
           path: |
-            core/model/build/reports/pitest
-            core/editing/build/reports/pitest
+            core/model/build/reports/pitest/**
+            core/editing/build/reports/pitest/**
           if-no-files-found: ignore
           retention-days: 14
