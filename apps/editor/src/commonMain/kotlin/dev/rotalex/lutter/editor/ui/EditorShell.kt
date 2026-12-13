@@ -361,7 +361,8 @@ public fun EditorShell(
                             onSettings = { backStack.push(SettingsRoute) },
                             onCommands = { commandsOpen = true },
                             onCode = {
-                                column = if (column == RightColumn.Code) RightColumn.Inspector else RightColumn.Code
+                                column =
+                                    if (column == RightColumn.Code) RightColumn.Inspector else RightColumn.Code
                             },
                             onActions = {
                                 column =
@@ -570,7 +571,8 @@ public fun EditorShell(
                         session = session,
                         selection = selection,
 
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 400.dp).testTag("inspector"),
+                        modifier =
+                            Modifier.fillMaxWidth().heightIn(max = 400.dp).testTag("inspector"),,
                     )
                 }
             }
@@ -578,7 +580,8 @@ public fun EditorShell(
 
         if (column == RightColumn.Actions && compact) {
             ModalBottomSheet(
-                onDismissRequest = { dismiss(actionsSheet, scope) { column = RightColumn.Inspector } },
+                onDismissRequest =
+                    { dismiss(actionsSheet, scope) { column = RightColumn.Inspector } },,
                 sheetState = actionsSheet,
                 dragHandle = null,
             ) {
@@ -586,21 +589,24 @@ public fun EditorShell(
                     session = session,
                     preview = preview,
                     selected = selected?.node,
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 460.dp).testTag("actions-pane"),
+                    modifier =
+                        Modifier.fillMaxWidth().heightIn(max = 460.dp).testTag("actions-pane"),,
                 )
             }
         }
 
         if (column == RightColumn.States && compact) {
             ModalBottomSheet(
-                onDismissRequest = { dismiss(statesSheet, scope) { column = RightColumn.Inspector } },
+                onDismissRequest =
+                    { dismiss(statesSheet, scope) { column = RightColumn.Inspector } },,
                 sheetState = statesSheet,
                 dragHandle = null,
             ) {
                 StatePane(
                     session = session,
                     selected = selected?.node,
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 460.dp).testTag("states-pane"),
+                    modifier =
+                        Modifier.fillMaxWidth().heightIn(max = 460.dp).testTag("states-pane"),,
                 )
             }
         }
@@ -608,14 +614,16 @@ public fun EditorShell(
         if (column == RightColumn.Diagnostics && compact) {
             val previewState by preview.state.collectAsState()
             ModalBottomSheet(
-                onDismissRequest = { dismiss(diagnosticsSheet, scope) { column = RightColumn.Inspector } },
+                onDismissRequest =
+                    { dismiss(diagnosticsSheet, scope) { column = RightColumn.Inspector } },,
                 sheetState = diagnosticsSheet,
                 dragHandle = null,
             ) {
                 DiagnosticsPane(
                     diagnostics = previewState.findings(),
                     onSelect = onDiagnosticSelect,
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 460.dp).testTag("diagnostics-pane"),
+                    modifier =
+                        Modifier.fillMaxWidth().heightIn(max = 460.dp).testTag("diagnostics-pane"),,
                 )
             }
         }
@@ -700,7 +708,8 @@ private fun DocumentTabBar(tabs: EditorTabs) {
     val all: List<EditorTab> by tabs.tabs.collectAsState()
     val active: EditorTab by tabs.active.collectAsState()
     Row(
-        modifier = Modifier.fillMaxWidth().testTag("editor-tabs").padding(horizontal = 8.dp, vertical = 4.dp),
+        modifier =
+            Modifier.fillMaxWidth().testTag("editor-tabs").padding(horizontal = 8.dp, vertical = 4.dp),,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         for (tab in all) {
@@ -718,13 +727,23 @@ private fun DocumentTabBar(tabs: EditorTabs) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = documentLabel(tab.location),
-                        modifier = Modifier.padding(start = 10.dp, end = if (all.size > 1) 2.dp else 10.dp, top = 6.dp, bottom = 6.dp),
+                        modifier =
+                            Modifier.padding(
+                                start = 10.dp,
+                                end = if (all.size > 1) 2.dp else 10.dp,
+                                top = 6.dp,
+                                bottom = 6.dp,
+                            ),,
                         style = MaterialTheme.typography.labelLarge,
                         maxLines = 1,
                     )
                     if (all.size > 1) {
                         IconButton(onClick = { tabs.close(tab.location) }, modifier = Modifier.size(28.dp)) {
-                            Icon(Icons.Filled.Close, contentDescription = "Close ${documentLabel(tab.location)}", modifier = Modifier.size(16.dp))
+                            Icon(
+                                Icons.Filled.Close,
+                                contentDescription = "Close ${documentLabel(tab.location)}",
+                                modifier = Modifier.size(16.dp),
+                            )
                         }
                     }
                 }
@@ -1105,7 +1124,12 @@ private fun ExpandedEditor(
             locale = locale,
             pinnedWindowClass = pinnedWindowClass,
             resources = resources,
-            modifier = Modifier.weight(1f).fillMaxHeight().onGloballyPositioned { canvasOrigin = it.positionInRoot() }.testTag("canvas"),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .onGloballyPositioned { canvasOrigin = it.positionInRoot() }
+                    .testTag("canvas"),,
             onMeasured = onMeasured,
         )
         VerticalDivider()
