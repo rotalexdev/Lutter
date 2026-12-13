@@ -39,6 +39,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: paparazzi-goldens
-          path: apps/android/src/test/snapshots
+          path: |
+            apps/android/src/test/snapshots
+            apps/android/build/test-results
+            apps/android/build/reports/tests
           if-no-files-found: ignore
           retention-days: 7
