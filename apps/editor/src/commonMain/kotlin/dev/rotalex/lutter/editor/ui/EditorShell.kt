@@ -831,14 +831,16 @@ private fun EditorTopBar(
                 Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = "Redo")
             }
 
-            IconButton(onClick = onCode, modifier = Modifier.testTag("code-toggle")) {
-                Icon(Icons.Filled.Code, contentDescription = "Code")
-            }
-            IconButton(onClick = onActions, modifier = Modifier.testTag("actions-toggle")) {
-                Icon(Icons.Filled.Edit, contentDescription = "Actions")
-            }
-            IconButton(onClick = onStates, modifier = Modifier.testTag("states-toggle")) {
-                Icon(Icons.Filled.DataObject, contentDescription = "State")
+            if (!compact) {
+                IconButton(onClick = onCode, modifier = Modifier.testTag("code-toggle")) {
+                    Icon(Icons.Filled.Code, contentDescription = "Code")
+                }
+                IconButton(onClick = onActions, modifier = Modifier.testTag("actions-toggle")) {
+                    Icon(Icons.Filled.Edit, contentDescription = "Actions")
+                }
+                IconButton(onClick = onStates, modifier = Modifier.testTag("states-toggle")) {
+                    Icon(Icons.Filled.DataObject, contentDescription = "State")
+                }
             }
 
             if (!compact) {
@@ -888,6 +890,9 @@ private fun EditorTopBar(
                 windowClass = windowClass,
                 onWindowClass = onWindowClass,
                 onDiagnostics = if (compact) onDiagnostics else null,
+                onCode = if (compact) onCode else null,
+                onActions = if (compact) onActions else null,
+                onStates = if (compact) onStates else null,
             )
         },
     )
@@ -948,6 +953,9 @@ private fun MoreOptions(
     onWindowClass: (EditorWindowClass?) -> Unit = {},
     showWindowClass: Boolean = true,
     onDiagnostics: (() -> Unit)? = null,
+    onCode: (() -> Unit)? = null,
+    onActions: (() -> Unit)? = null,
+    onStates: (() -> Unit)? = null,
 ) {
     var open: Boolean by remember { mutableStateOf(false) }
     Box {
@@ -958,6 +966,39 @@ private fun MoreOptions(
             Icon(Icons.Filled.MoreVert, contentDescription = "More options")
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (onCode != null) {
+                DropdownMenuItem(
+                    text = { Text("Code") },
+                    leadingIcon = { Icon(Icons.Filled.Code, contentDescription = null) },
+                    onClick = {
+                        open = false
+                        onCode()
+                    },
+                    modifier = Modifier.testTag("code-menu-item"),
+                )
+            }
+            if (onActions != null) {
+                DropdownMenuItem(
+                    text = { Text("Actions") },
+                    leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
+                    onClick = {
+                        open = false
+                        onActions()
+                    },
+                    modifier = Modifier.testTag("actions-menu-item"),
+                )
+            }
+            if (onStates != null) {
+                DropdownMenuItem(
+                    text = { Text("State") },
+                    leadingIcon = { Icon(Icons.Filled.DataObject, contentDescription = null) },
+                    onClick = {
+                        open = false
+                        onStates()
+                    },
+                    modifier = Modifier.testTag("state-menu-item"),
+                )
+            }
             if (showWindowClass) {
 
                 WindowClassItem(
