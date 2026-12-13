@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.testing.Test
+
 plugins {
     id("lutter.kmp.library")
 
@@ -8,4 +10,10 @@ plugins {
 dependencies {
     commonMainApi(project(":core:model"))
     commonMainApi(rootLibs.kotlinx.serialization.json)
+
+    desktopTestImplementation(libs.kotest.runner.junit5)
+}
+
+tasks.named<Test>("desktopTest") {
+    useJUnitPlatform()
 }
