@@ -12,6 +12,7 @@ plugins {
     alias(libs.plugins.dokka) apply false
     alias(libs.plugins.spotless)
     alias(libs.plugins.kover)
+    alias(libs.plugins.roborazzi) apply false
 
     base
 

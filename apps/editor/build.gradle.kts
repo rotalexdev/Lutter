@@ -2,6 +2,8 @@ plugins {
 
     id("lutter.kmp.compose")
 
+    alias(libs.plugins.roborazzi)
+
     alias(rootLibs.plugins.kotlin.serialization)
 }
 
@@ -36,6 +38,11 @@ dependencies {
     desktopTestImplementation(compose.desktop.currentOs)
     desktopTestImplementation(compose.desktop.uiTestJUnit4)
     desktopTestImplementation(libs.turbine)
+    desktopTestImplementation(libs.roborazzi.compose.desktop)
 
     commonMainImplementation(project(":core:codegen"))
+}
+
+tasks.named("check") {
+    dependsOn("verifyRoborazziDesktop")
 }
