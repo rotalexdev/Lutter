@@ -148,7 +148,7 @@ class RuntimeSemanticsTest {
         }
         assertTrue(continueButton().exposesClick(), "the runtime button exposes no click action")
         continueButton().performClick()
-        rule.waitForIdle()
+        rule.waitUntil(timeoutMillis = 5_000L) { runtimeStack.current.page == PROFILE }
 
         assertEquals(PROFILE, runtimeStack.current.page, "the runtime press did not navigate")
         assertTrue(texts().isNotEmpty(), "the Profile page rendered nothing")

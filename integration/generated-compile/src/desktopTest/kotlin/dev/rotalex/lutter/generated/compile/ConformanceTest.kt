@@ -157,6 +157,7 @@ class ConformanceTest {
             assertTrue(continueButton().exposesClick(), "the runtime button exposes no click action")
             continueButton().performClick()
 
+            waitUntil(timeoutMillis = 5_000L) { runtimeStack.current.page == PROFILE }
             waitForIdle()
             val runtimeAfter = dumpSemantics()
             val runtimeAfterImage = pixelBytes()
@@ -165,6 +166,7 @@ class ConformanceTest {
             setContent { AppRoot(navigator = generatedStack, modifier = Modifier) }
             assertTrue(continueButton().exposesClick(), "the generated button exposes no click action")
             continueButton().performClick()
+            waitUntil(timeoutMillis = 5_000L) { generatedStack.current == Route.Profile }
             waitForIdle()
 
             val generatedAfter = dumpSemantics()
