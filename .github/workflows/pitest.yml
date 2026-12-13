@@ -1,0 +1,53 @@
+name: PIT mutation pilot
+
+# Mutation testing (odd/tasks/test-stack-modernization.md, T5/T6): PIT over
+# :core:model and :core:editing only, against the floor measured in the pilot
+# (model 90.0% and editing 91.1% mutation coverage; floor 85 in both modules).
+# Schedule/dispatch only, from the default branch: a red run here annotates a
+# score regression and never gates a pull request.
+
+on:
+  schedule:
+    - cron: '15 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pitest-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  pitest:
+    name: PIT on model and editing
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Apply the CI-only Gradle properties
+        run: mkdir -p ~/.gradle && cp .github/ci-gradle.properties ~/.gradle/gradle.properties
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.5.0'
+
+      - name: Run PIT on the pilot modules
+        run: gradle --continue :core:model:pitest :core:editing:pitest
+
+      - name: Upload the PIT reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pitest-reports
+          path: |
+            core/model/build/reports/pitest/**
+            core/editing/build/reports/pitest/**
+          if-no-files-found: ignore
+          retention-days: 14

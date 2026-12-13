@@ -26,6 +26,7 @@ kover = "0.9.11"
 turbine = "1.2.1"
 mockk = "1.14.13"
 kotest = "6.2.7"
+pitest-android = "0.3.0"
 # FileKit (native open/save dialogs for Kotlin Multiplatform), absent from rootLibs 1.2.7.
 filekit = "0.17.1"
 ktor = "3.5.2"
@@ -139,5 +140,6 @@ kotlinx-immutable = { module = "org.jetbrains.kotlinx:kotlinx-collections-immuta
 dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
+pitest = { id = "pl.droidsonroids.pitest", version.ref = "pitest-android" }
 # Metro's compiler plugin: the graph `--injection metro` emits is an interface this implements.
 metro = { id = "dev.zacsweers.metro", version.ref = "metro" }
