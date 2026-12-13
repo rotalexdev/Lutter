@@ -183,6 +183,7 @@ class RuntimeSemanticsTest {
     /** Every text in the composed tree, in tree order. */
     private fun texts(): List<String> {
         val found = mutableListOf<String>()
+
         fun walk(node: SemanticsNode) {
             node.config.valueOrNull(SemanticsProperties.Text)?.forEach { found += it.text }
             for (child in node.children) walk(child)
