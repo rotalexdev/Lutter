@@ -1,0 +1,10 @@
+appId: dev.rotalex.lutter
+tags:
+  - smoke
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Code"
+    timeout: 60000
+- tapOn: "Code"
+- assertVisible: "Code"
