@@ -12,6 +12,32 @@ import kotlinx.coroutines.runBlocking
 
 class EditorSessionStoreTest {
 
+    @Test
+    fun `recents round-trip through the storage seam`() = runBlocking {
+        val storage = MapStorage()
+        val store = EditorSessionStore(storage)
+        val recents = EditorRecentsRecord(listOf("/docs/a.json", "/docs/b.json"))
+
+        store.saveRecents("recents.json", recents)
+
+        assertEquals(recents, store.loadRecents("recents.json"))
+        assertNull(store.loadRecents("absent.json"))
+    }
+
+    @Test
+    fun `withOpened moves the location to the front without duplicating it`() {
+        val recents = EditorRecentsRecord(listOf("a.json", "b.json", "c.json"))
+
+        assertEquals(
+            listOf("b.json", "a.json", "c.json"),
+            recents.withOpened("b.json").locations,
+        )
+        assertEquals(
+            listOf("d.json", "a.json", "b.json"),
+            recents.withOpened("d.json", cap = 3).locations,
+        )
+    }
+
     private val record = EditorSessionRecord(
         documentLocation = "sessions/editor.json",
         selection = EditorSessionRecord.SelectionRecord.Node(LEAF.value),

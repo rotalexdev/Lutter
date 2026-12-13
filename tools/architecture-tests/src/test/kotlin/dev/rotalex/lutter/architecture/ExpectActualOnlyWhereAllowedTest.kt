@@ -82,6 +82,9 @@ class ExpectActualOnlyWhereAllowedTest {
             "core/builtins-compose/src/commonMain/kotlin/dev/rotalex/lutter/builtins/compose/Hashing.kt" to HASHING,
             "core/builtins-compose/src/androidMain/kotlin/dev/rotalex/lutter/builtins/compose/Hashing.android.kt" to HASHING,
             "core/builtins-compose/src/desktopMain/kotlin/dev/rotalex/lutter/builtins/compose/Hashing.desktop.kt" to HASHING,
+            "apps/editor/src/commonMain/kotlin/dev/rotalex/lutter/editor/settings/SecureToken.kt" to SECURE_RANDOM,
+            "apps/editor/src/androidMain/kotlin/dev/rotalex/lutter/editor/settings/SecureToken.android.kt" to SECURE_RANDOM,
+            "apps/editor/src/desktopMain/kotlin/dev/rotalex/lutter/editor/settings/SecureToken.desktop.kt" to SECURE_RANDOM,
         )
 
         const val FONT_DECODING: String =
@@ -89,6 +92,9 @@ class ExpectActualOnlyWhereAllowedTest {
 
         const val HASHING: String =
             "§21.3 ADR D44 — SHA-256 for embedded payloads, in builtins-compose (D44)"
+
+        const val SECURE_RANDOM: String =
+            "§21.3 secure token minting — SecureRandom bytes for the MCP bearer token, in the editor settings"
 
         const val FILESYSTEM_SHIM: String =
             "§21.3 nonWebMain filesystem shim — a classpath read, in the test harness"

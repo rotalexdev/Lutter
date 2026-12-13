@@ -6,10 +6,10 @@ plugins {
 dependencies {
     commonMainApi(project(":core:model"))
     commonMainApi(project(":core:schema"))
-    commonMainApi(project(":core:interpreter"))
+    commonMainImplementation(project(":core:interpreter"))
     commonMainApi(project(":core:analysis"))
     commonMainApi(project(":core:runtime"))
-    commonMainApi(project(":core:builtins"))
+    commonMainImplementation(project(":core:builtins"))
 
     commonMainImplementation(rootLibs.jetbrains.compose.ui)
     commonMainImplementation(rootLibs.jetbrains.compose.foundation)

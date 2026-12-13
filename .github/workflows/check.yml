@@ -43,6 +43,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Apply the CI-only Gradle properties
         run: mkdir -p ~/.gradle && cp .github/ci-gradle.properties ~/.gradle/gradle.properties
@@ -60,9 +62,9 @@ jobs:
           # there is only ever one number.
           java-version: '21'
 
-      # No wrapper JAR is committed (see README.md), so this is the action's documented
-      # "project doesn't use Gradle wrapper" path: an explicit, quoted version, and the
-      # `gradle` command below rather than a wrapper script.
+      # The wrapper is committed and pins the same 9.5.0 this step provisions, so the
+      # run does not depend on a distribution download; an explicit, quoted version, and
+      # the `gradle` command below rather than a wrapper script.
       - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '9.5.0'
@@ -76,6 +78,18 @@ jobs:
       - name: Build, test, verify the module graph and the ABI
         id: verify
         run: gradle check verifyModuleGraph checkKotlinAbi
+
+      - name: Measure coverage
+        if: success()
+        run: gradle koverLog koverHtmlReport koverVerify
+
+      - name: Upload the coverage report
+        if: success()
+        uses: actions/upload-artifact@v7
+        with:
+          name: kover-report
+          path: build/reports/kover/html
+          if-no-files-found: warn
 
       # ABI validation compares against reference dumps under `*/api/`. A module with no
       # committed dump fails with "Expected file with ABI declarations ... does not exist" —

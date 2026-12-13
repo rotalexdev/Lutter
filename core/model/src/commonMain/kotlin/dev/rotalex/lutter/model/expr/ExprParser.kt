@@ -75,11 +75,24 @@ private class Parser(private val source: String) {
         pos += word.length
     }
 
+    private var depth: Int = 0
+
+    private fun enter() {
+        if (++depth > ExprLimits.MAX_DEPTH) {
+            fail("expression nested too deeply (over the limit of ${ExprLimits.MAX_DEPTH})")
+        }
+    }
+
     fun parseExpression(): Expr {
-        skipWhitespace()
-        if (peekWordIs("if")) return parseIf()
-        val left = parseOperand()
-        return parseBinaryTail(left)
+        enter()
+        try {
+            skipWhitespace()
+            if (peekWordIs("if")) return parseIf()
+            val left = parseOperand()
+            return parseBinaryTail(left)
+        } finally {
+            depth--
+        }
     }
 
     private fun parseIf(): Expr {
@@ -127,6 +140,15 @@ private class Parser(private val source: String) {
     }
 
     private fun parseOperand(): Expr {
+        enter()
+        try {
+            return parseOperandBody()
+        } finally {
+            depth--
+        }
+    }
+
+    private fun parseOperandBody(): Expr {
         skipWhitespace()
         val c = peek() ?: fail("unexpected end of expression")
         val primary = when {

@@ -20,6 +20,35 @@ import kotlin.test.assertTrue
 class EditorSessionTest {
 
     @Test
+    fun `findNodes matches by carried text and by type`() {
+        val session = session()
+
+        assertEquals(listOf(LEAF), session.findNodes("hell"))
+        assertEquals(listOf(LEAF), session.findNodes("LABEL"))
+        assertEquals(emptyList(), session.findNodes("   "))
+        assertEquals(emptyList(), session.findNodes("absent"))
+    }
+
+    @Test
+    fun `findNext walks the matches in id order and wraps`() {
+        val session = session()
+
+        assertEquals(LEAF, session.findNext("test."))
+        assertEquals(ROOT, session.findNext("test."))
+        assertEquals(LEAF, session.findNext("test."))
+        assertEquals(EditorSelection.Node(LEAF), session.selection.value)
+    }
+
+    @Test
+    fun `findNext with no match selects nothing`() {
+        val session = session()
+        session.select(EditorSelection.Node(LEAF))
+
+        assertNull(session.findNext("absent"))
+        assertEquals(EditorSelection.Node(LEAF), session.selection.value)
+    }
+
+    @Test
     fun `setResourceProperty writes the reference the picker chose`() {
         val hero = ResourceDecl(ResourceId("r_hero"), "Hero", ResourceKind.Image, emptyList())
         val document = editorDocument(leaf = Node(id = LEAF, type = IMAGE))

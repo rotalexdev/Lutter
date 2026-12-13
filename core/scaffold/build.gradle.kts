@@ -16,8 +16,8 @@ plugins {
 }
 
 dependencies {
-    commonMainApi(project(":core:model"))
-    commonMainApi(project(":core:schema"))
+    commonMainImplementation(project(":core:model"))
+    commonMainImplementation(project(":core:schema"))
     commonMainApi(project(":core:codegen"))
 
     commonTestImplementation(project(":core:test-support"))

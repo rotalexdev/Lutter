@@ -45,6 +45,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -80,6 +81,13 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.material.icons.filled.FindInPage
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -184,6 +192,9 @@ public fun EditorShell(
     platform: PlatformHost = PlatformHost.None,
     locale: String = "en",
     tabs: EditorTabs? = null,
+    onOpenDocument: (() -> Unit)? = null,
+    documentRecents: List<String> = emptyList(),
+    onOpenLocation: ((String) -> Unit)? = null,
 ) {
 
     val activeTab: EditorTab? = tabs?.active?.collectAsState()?.value
@@ -213,9 +224,16 @@ public fun EditorShell(
     val density: Float = LocalDensity.current.density
 
     val clipboard: EditorClipboard = rememberEditorClipboard()
+    var findOpen: Boolean by remember { mutableStateOf(false) }
     val commandState: EditorCommandState =
         remember(session, measured, density, clipboard) {
-            EditorCommandState(session, measured, pxToDp = 1f / density, clipboard = clipboard)
+            EditorCommandState(
+                session,
+                measured,
+                pxToDp = 1f / density,
+                clipboard = clipboard,
+                onFind = { findOpen = true },
+            )
         }
 
     var commandsOpen: Boolean by remember { mutableStateOf(false) }
@@ -256,6 +274,10 @@ public fun EditorShell(
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     )
     val statesSheet = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
+    val diagnosticsSheet = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     )
@@ -347,6 +369,12 @@ public fun EditorShell(
                                 column =
                                     if (column == RightColumn.Diagnostics) RightColumn.Inspector else RightColumn.Diagnostics
                             },
+                            onOpenDocument = onOpenDocument,
+                            documentRecents = documentRecents,
+                            onOpenLocation = onOpenLocation,
+                            findOpen = findOpen,
+                            onToggleFind = { findOpen = !findOpen },
+                            onFindSubmit = { query -> session.findNext(query) },
                             compact = compact,
                             windowClass = pinnedWindowClass,
                             onWindowClass = { pinnedWindowClass = it },
@@ -560,6 +588,21 @@ public fun EditorShell(
             }
         }
 
+        if (column == RightColumn.Diagnostics && compact) {
+            val previewState by preview.state.collectAsState()
+            ModalBottomSheet(
+                onDismissRequest = { dismiss(diagnosticsSheet, scope) { column = RightColumn.Inspector } },
+                sheetState = diagnosticsSheet,
+                dragHandle = null,
+            ) {
+                DiagnosticsPane(
+                    diagnostics = previewState.findings(),
+                    onSelect = onDiagnosticSelect,
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 460.dp).testTag("diagnostics-pane"),
+                )
+            }
+        }
+
         if (column == RightColumn.Code && compact) {
             ModalBottomSheet(
                 onDismissRequest = { dismiss(codeSheet, scope) { column = RightColumn.Inspector } },
@@ -754,6 +797,12 @@ private fun EditorTopBar(
     compact: Boolean,
     windowClass: EditorWindowClass?,
     onWindowClass: (EditorWindowClass?) -> Unit,
+    onOpenDocument: (() -> Unit)? = null,
+    documentRecents: List<String> = emptyList(),
+    onOpenLocation: ((String) -> Unit)? = null,
+    findOpen: Boolean = false,
+    onToggleFind: () -> Unit = {},
+    onFindSubmit: (String) -> Unit = {},
 ) {
     TopAppBar(
         windowInsets = WindowInsets(0, 0, 0, 0),
@@ -798,6 +847,34 @@ private fun EditorTopBar(
                 }
             }
 
+            if (findOpen) {
+                var findText by remember { mutableStateOf("") }
+                val focus = remember { FocusRequester() }
+                LaunchedEffect(findOpen) { runCatching { focus.requestFocus() } }
+                OutlinedTextField(
+                    value = findText,
+                    onValueChange = { findText = it },
+                    singleLine = true,
+                    placeholder = { Text("Find") },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { onFindSubmit(findText) }),
+                    modifier = Modifier.width(180.dp).focusRequester(focus).testTag("find-field"),
+                )
+                IconButton(onClick = onToggleFind, modifier = Modifier.testTag("find-close")) {
+                    Icon(Icons.Filled.Close, contentDescription = "Close find")
+                }
+            } else if (!compact) {
+                IconButton(onClick = onToggleFind, modifier = Modifier.testTag("find-open")) {
+                    Icon(Icons.Filled.FindInPage, contentDescription = "Find in document")
+                }
+            }
+            if (onOpenDocument != null && onOpenLocation != null) {
+                OpenDocumentMenu(
+                    recents = documentRecents,
+                    onOpenPicker = onOpenDocument,
+                    onOpenLocation = onOpenLocation,
+                )
+            }
             IconButton(onClick = onCommands, modifier = Modifier.testTag("commands-open")) {
                 Icon(Icons.Filled.Search, contentDescription = "Commands")
             }
@@ -810,6 +887,7 @@ private fun EditorTopBar(
                 onSettings = onSettings,
                 windowClass = windowClass,
                 onWindowClass = onWindowClass,
+                onDiagnostics = if (compact) onDiagnostics else null,
             )
         },
     )
@@ -869,6 +947,7 @@ private fun MoreOptions(
     windowClass: EditorWindowClass? = null,
     onWindowClass: (EditorWindowClass?) -> Unit = {},
     showWindowClass: Boolean = true,
+    onDiagnostics: (() -> Unit)? = null,
 ) {
     var open: Boolean by remember { mutableStateOf(false) }
     Box {
@@ -894,6 +973,17 @@ private fun MoreOptions(
                     ) { open = false; onWindowClass(candidate) }
                 }
                 HorizontalDivider()
+            }
+            if (onDiagnostics != null) {
+                DropdownMenuItem(
+                    text = { Text("Diagnostics") },
+                    leadingIcon = { Icon(Icons.Filled.Warning, contentDescription = null) },
+                    onClick = {
+                        open = false
+                        onDiagnostics()
+                    },
+                    modifier = Modifier.testTag("diagnostics-menu-item"),
+                )
             }
             DropdownMenuItem(
                 text = { Text("Settings") },

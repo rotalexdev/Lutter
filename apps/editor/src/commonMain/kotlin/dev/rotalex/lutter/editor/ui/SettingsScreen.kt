@@ -11,17 +11,25 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.AnnotatedString
 import dev.rotalex.lutter.editor.settings.EditorSettings
 import dev.rotalex.lutter.editor.settings.ThemeChoice
 import dev.rotalex.lutter.editor.ui.theme.LutterSpacing
@@ -110,7 +118,7 @@ public fun SettingsScreen(
         SettingToggle(
             label = "MCP over HTTP",
             detail = if (settings.mcpHttp) {
-                "This editor answers MCP requests on the local network port."
+                "This editor answers MCP requests on the local network port. Requests need the token below."
             } else {
                 "No agent surface is listening. Turn on to serve the document tools over HTTP."
             },
@@ -118,6 +126,12 @@ public fun SettingsScreen(
             tag = "settings:mcp-http",
             onToggle = { on -> onChange(settings.copy(mcpHttp = on)) },
         )
+        if (settings.mcpHttp) {
+            McpTokenSection(
+                token = settings.mcpToken,
+                onGenerate = { onChange(settings.withFreshMcpToken()) },
+            )
+        }
     }
 }
 
@@ -220,4 +234,78 @@ private val ThemeChoice.detail: String
 internal fun codeScaleLabel(scale: Float): String {
     val tenths: Int = (scale * 10f).toInt()
     return "×${tenths / 10}.${tenths % 10}"
+}
+
+
+/** The MCP bearer token: shown so it can be copied, regenerated only behind a confirmation. */
+@Suppress("DEPRECATION")
+@Composable
+private fun McpTokenSection(token: String, onGenerate: () -> Unit) {
+    val clipboard = LocalClipboardManager.current
+    var confirmRegenerate: Boolean by remember { mutableStateOf(false) }
+
+    if (token.isBlank()) {
+        Text(
+            text = "No token yet. Generate one to let clients connect.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = LutterSpacing.xs),
+        )
+        TextButton(
+            onClick = onGenerate,
+            modifier = Modifier.testTag("settings:mcp-token-generate"),
+        ) {
+            Text("Generate token")
+        }
+        return
+    }
+
+    Text(
+        text = token,
+        style = MaterialTheme.typography.bodySmall,
+        modifier = Modifier.padding(top = LutterSpacing.xs).testTag("settings:mcp-token"),
+    )
+    Row {
+        TextButton(
+            onClick = { clipboard.setText(AnnotatedString(token)) },
+            modifier = Modifier.testTag("settings:mcp-token-copy"),
+        ) {
+            Text("Copy token")
+        }
+        TextButton(
+            onClick = { confirmRegenerate = true },
+            modifier = Modifier.testTag("settings:mcp-token-regenerate"),
+        ) {
+            Text("Regenerate token")
+        }
+    }
+
+    if (confirmRegenerate) {
+        AlertDialog(
+            onDismissRequest = { confirmRegenerate = false },
+            title = { Text("Regenerate the MCP token?") },
+            text = {
+                Text("The current token stops working immediately, on every connected client.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmRegenerate = false
+                        onGenerate()
+                    },
+                    modifier = Modifier.testTag("settings:mcp-token-confirm"),
+                ) {
+                    Text("Regenerate")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { confirmRegenerate = false },
+                    modifier = Modifier.testTag("settings:mcp-token-cancel"),
+                ) {
+                    Text("Cancel")
+                }
+            },
+        )
+    }
 }

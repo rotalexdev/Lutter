@@ -42,7 +42,17 @@ public data class EditorSettings(
  * stdio mode needs no toggle at all because spawning the process is the opt-in.
  */
     val mcpHttp: Boolean = false,
+    /**
+     * The bearer token the MCP HTTP server requires, or empty when none has been minted yet.
+     *
+     * Persisted so it survives restarts of the app and the server; regenerated only when the
+     * person asks, because regenerating invalidates the previous token immediately.
+     */
+    val mcpToken: String = "",
 ) {
+
+    /** This settings value with a freshly minted MCP token. */
+    public fun withFreshMcpToken(): EditorSettings = copy(mcpToken = newMcpToken())
 
     /** [codeTextScale] brought inside the range the screen offers, whatever the file said. */
     public fun normalised(): EditorSettings = if (codeTextScale in CODE_SCALE_RANGE) {
