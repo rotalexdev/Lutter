@@ -71,5 +71,4 @@ class RegistryKotestTest :
             registry.all() shouldBe emptyList()
             ("a" in registry) shouldBe false
         }
-
     })
