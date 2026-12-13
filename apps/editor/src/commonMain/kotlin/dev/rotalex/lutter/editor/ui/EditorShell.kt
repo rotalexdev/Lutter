@@ -125,7 +125,6 @@ import dev.rotalex.lutter.runtime.UiRuntime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-
 /**
  * What the shell needs to keep the working copy on disk.
  *
@@ -200,9 +199,10 @@ public fun EditorShell(
     val activeTab: EditorTab? = tabs?.active?.collectAsState()?.value
     val session: EditorSession = activeTab?.session ?: session
     val preview: EditorPreview = activeTab?.preview ?: preview
-    val save: EditorShellSave? = activeTab?.let { tab ->
-        EditorShellSave(saver = tab.saver, location = tab.location, notice = tab.notice)
-    } ?: save
+    val save: EditorShellSave? =
+        activeTab?.let { tab ->
+            EditorShellSave(saver = tab.saver, location = tab.location, notice = tab.notice)
+        } ?: save
     val preferences: EditorSettings by settings.settings.collectAsState()
 
     if (tabs != null) {
