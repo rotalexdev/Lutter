@@ -8,10 +8,10 @@ plugins {
 
 dependencies {
 
-    commonMainApi(project(":apps:editor"))
-    commonMainApi(project(":core:builtins-compose"))
-    commonMainApi(project(":core:runtime"))
-    commonMainApi(project(":core:serialization"))
+    commonMainImplementation(project(":apps:editor"))
+    commonMainImplementation(project(":core:builtins-compose"))
+    commonMainImplementation(project(":core:runtime"))
+    commonMainImplementation(project(":core:serialization"))
 
     commonMainImplementation(rootLibs.jetbrains.compose.ui)
     commonMainImplementation(rootLibs.jetbrains.compose.foundation)
