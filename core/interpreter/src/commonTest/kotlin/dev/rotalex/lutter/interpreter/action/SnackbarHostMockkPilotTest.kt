@@ -42,11 +42,12 @@ class SnackbarHostMockkPilotTest {
         val shown = mutableListOf<String>()
         val host = mockk<SnackbarHost> { every { show(capture(shown)) } returns Unit }
         val store = MapStateStore()
-        val env = FakeActionEnv(
-            state = store,
-            scope = EventArgScope(MapEvalScope(store), mapOf("value" to Value.Str("typed"))),
-            snackbars = host,
-        )
+        val env =
+            FakeActionEnv(
+                state = store,
+                scope = EventArgScope(MapEvalScope(store), mapOf("value" to Value.Str("typed"))),
+                snackbars = host,
+            )
 
         outcomeOf(snackbaring(PropertyValue.Computed(Expr.Ref(RefTarget.EventArg("value")))), env)
 
@@ -68,8 +69,10 @@ class SnackbarHostMockkPilotTest {
         assertEquals(listOf("saved", "again"), shown)
     }
 
-    private fun outcomeOf(step: ActionStep, env: ActionEnv): ActionOutcome =
-        drive { ActionExecutor(handlers).run(sequenceOfSteps(step), env) }.single()
+    private fun outcomeOf(
+        step: ActionStep,
+        env: ActionEnv,
+    ): ActionOutcome = drive { ActionExecutor(handlers).run(sequenceOfSteps(step), env) }.single()
 
     private fun snackbaring(message: PropertyValue = PropertyValue.Const(Value.Str("saved"))): ActionStep =
         step("ui.showSnackbar").copy(args = mapOf(PropertyKey("message") to message))
