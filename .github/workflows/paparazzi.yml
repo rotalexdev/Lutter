@@ -1,15 +1,24 @@
-name: Paparazzi goldens pilot
+name: Paparazzi goldens
 
-# Golden recording for the Paparazzi pilot (odd/tasks/test-stack-modernization.md, T8).
-# Pull-request only for now: this job records the goldens and uploads them as an
-# artifact; the recorded PNGs are reviewed and committed on the branch, after
-# which the normal unit tests verify against them. Never a required check.
+# Deliberate re-recording of the editor-shell goldens (odd/tasks/test-stack-modernization.md, T8).
+# Mirrors golden-regen.yml: the workflow file is dispatched from the default
+# branch, the `ref` input selects the branch whose goldens rotate, and the
+# auto-commit lands the new PNGs there for review. Verification lives in the
+# normal unit tests (testDebugUnitTest compares against these files); nothing
+# here ever runs on a pull request.
+#
+# Dispatch: `gh workflow run paparazzi.yml --ref main -f ref=<branch>`.
 
 on:
-  pull_request:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: The branch to record the goldens on
+        required: true
+        type: string
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   record:
@@ -18,6 +27,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: Apply the CI-only Gradle properties
         run: mkdir -p ~/.gradle && cp .github/ci-gradle.properties ~/.gradle/gradle.properties
@@ -34,14 +45,8 @@ jobs:
       - name: Record the goldens
         run: gradle :apps:android:recordPaparazziDebug
 
-      - name: Upload the recorded goldens
-        if: always()
-        uses: actions/upload-artifact@v7
+      - name: Commit the recorded goldens
+        uses: stefanzweifel/git-auto-commit-action@v6
         with:
-          name: paparazzi-goldens
-          path: |
-            apps/android/src/test/snapshots
-            apps/android/build/test-results
-            apps/android/build/reports/tests
-          if-no-files-found: ignore
-          retention-days: 7
+          file_pattern: apps/android/src/test/snapshots/**
+          commit_message: "chore(test): record the paparazzi editor goldens"
