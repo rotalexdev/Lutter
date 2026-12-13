@@ -1,15 +1,23 @@
-name: Roborazzi goldens pilot
+name: Roborazzi goldens
 
-# Golden recording for the Roborazzi desktop pilot (odd/tasks/test-stack-modernization.md, T9).
-# Pull-request only for now: this job records the golden and uploads it as an
-# artifact; the recorded PNG is reviewed and committed on the branch, after
-# which the module's check verifies against it. Never a required check.
+# Deliberate re-recording of the desktop editor-shell golden (odd/tasks/test-stack-modernization.md, T9).
+# Mirrors paparazzi.yml: the workflow file is dispatched from the default
+# branch, the `ref` input selects the branch whose golden rotates, and the
+# auto-commit lands the new PNG there for review. Verification lives in the
+# module's `check` (verifyRoborazziDesktop); nothing here runs on a pull request.
+#
+# Dispatch: `gh workflow run roborazzi.yml --ref main -f ref=<branch>`.
 
 on:
-  pull_request:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: The branch to record the golden on
+        required: true
+        type: string
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   record:
@@ -18,6 +26,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: Apply the CI-only Gradle properties
         run: mkdir -p ~/.gradle && cp .github/ci-gradle.properties ~/.gradle/gradle.properties
@@ -34,14 +44,8 @@ jobs:
       - name: Record the golden
         run: gradle :apps:editor:recordRoborazziDesktop
 
-      - name: Upload the recorded golden and test results
-        if: always()
-        uses: actions/upload-artifact@v7
+      - name: Commit the recorded golden
+        uses: stefanzweifel/git-auto-commit-action@v6
         with:
-          name: roborazzi-goldens
-          path: |
-            apps/editor/src/desktopTest/snapshots
-            apps/editor/build/test-results
-            apps/editor/build/reports/tests
-          if-no-files-found: ignore
-          retention-days: 7
+          file_pattern: apps/editor/src/desktopTest/snapshots/**
+          commit_message: "chore(test): record the desktop editor shell golden"
