@@ -2,7 +2,7 @@ package dev.rotalex.lutter.androidapp
 
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
-import app.cash.paparazzi.ScreenOrientation
+import app.cash.paparazzi.DeviceConfig.ScreenOrientation
 import dev.rotalex.lutter.builtins.compose.BuiltinEngine
 import dev.rotalex.lutter.editor.EditorPreview
 import dev.rotalex.lutter.editor.EditorSession
