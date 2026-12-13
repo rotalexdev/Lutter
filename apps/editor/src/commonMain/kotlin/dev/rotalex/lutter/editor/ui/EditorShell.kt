@@ -218,7 +218,8 @@ public fun EditorShell(
     val selection: EditorSelection by session.selection.collectAsState()
     val history by session.controller.state.collectAsState()
 
-    val selected: InspectorModel? = remember(selection, history.document) { session.inspector() }
+    val selected: InspectorModel? =
+        remember(selection, history.document) { session.inspector() }
 
     var measured: Map<NodeId, CanvasBox> by remember(session) { mutableStateOf(emptyMap()) }
     val density: Float = LocalDensity.current.density
@@ -257,30 +258,36 @@ public fun EditorShell(
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
 
-    val paletteSheet = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-    )
-    val inspectorSheet = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-    )
-    val codeSheet = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-    )
-    val actionsSheet = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-    )
-    val statesSheet = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-    )
-    val diagnosticsSheet = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-    )
+    val paletteSheet =
+        rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        )
+    val inspectorSheet =
+        rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        )
+    val codeSheet =
+        rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        )
+    val actionsSheet =
+        rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        )
+    val statesSheet =
+        rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        )
+    val diagnosticsSheet =
+        rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        )
 
     LaunchedEffect(selected) {
         if (selected != null) {
@@ -298,7 +305,8 @@ public fun EditorShell(
             .safeDrawingPadding()
 
             .onPreviewKeyEvent { event ->
-                val opens = event.key == Key.K && (event.isCtrlPressed || event.isMetaPressed)
+                val opens =
+                    event.key == Key.K && (event.isCtrlPressed || event.isMetaPressed)
                 if (event.type == KeyEventType.KeyDown && opens) {
                     commandsOpen = true
                     true
@@ -536,7 +544,8 @@ public fun EditorShell(
                         sections = session.palette(),
                         onInsert = { entry ->
 
-                            val target = session.dropTargets(entry.type).firstOrNull()
+                            val target =
+                                session.dropTargets(entry.type).firstOrNull()
                             if (target != null) session.insert(entry.type, target)
                             scope.launch { paletteSheet.hide() }
                                 .invokeOnCompletion { paletteOpen = false }
@@ -1081,7 +1090,8 @@ private fun ExpandedEditor(
                     .filter { (_, box) -> local.x in box.left..box.right && local.y in box.top..box.bottom }
                     .minByOrNull { (_, box) -> box.width * box.height }?.key
                 val targets: List<DropTarget> = session.dropTargets(entry.type)
-                val target: DropTarget? = targets.firstOrNull { it.parent == hit } ?: targets.firstOrNull()
+                val target: DropTarget? =
+                    targets.firstOrNull { it.parent == hit } ?: targets.firstOrNull()
                 if (target != null) session.insert(entry.type, target)
             },
             modifier = Modifier.width(paletteWidth).fillMaxHeight().testTag("palette"),
