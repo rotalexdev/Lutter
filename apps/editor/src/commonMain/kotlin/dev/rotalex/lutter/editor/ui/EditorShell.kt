@@ -1,16 +1,10 @@
 package dev.rotalex.lutter.editor.ui
 
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.geometry.Offset
-import dev.rotalex.lutter.editing.policy.DropTarget
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -20,18 +14,24 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.DataObject
 import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.DataObject
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.FindInPage
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Search
@@ -45,12 +45,12 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
@@ -70,6 +70,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -78,16 +81,12 @@ import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
-import androidx.compose.material.icons.filled.FindInPage
-import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -95,35 +94,37 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import dev.rotalex.lutter.editing.policy.DropTarget
 import dev.rotalex.lutter.editor.Autosave
-import dev.rotalex.lutter.editor.EditorClipboard
-import dev.rotalex.lutter.editor.findings
-import dev.rotalex.lutter.model.diagnostic.Diagnostic
-import dev.rotalex.lutter.editor.documentLabel
-import dev.rotalex.lutter.editor.EditorTab
-import dev.rotalex.lutter.editor.EditorTabs
 import dev.rotalex.lutter.editor.CanvasBox
 import dev.rotalex.lutter.editor.CommandRegistry
+import dev.rotalex.lutter.editor.EditorClipboard
 import dev.rotalex.lutter.editor.EditorCommandState
 import dev.rotalex.lutter.editor.EditorPreview
 import dev.rotalex.lutter.editor.EditorSelection
-import dev.rotalex.lutter.editor.EditorWindowClass
 import dev.rotalex.lutter.editor.EditorSession
+import dev.rotalex.lutter.editor.EditorTab
+import dev.rotalex.lutter.editor.EditorTabs
+import dev.rotalex.lutter.editor.EditorWindowClass
 import dev.rotalex.lutter.editor.InspectorModel
 import dev.rotalex.lutter.editor.PreviewState
 import dev.rotalex.lutter.editor.SaveStatusBar
 import dev.rotalex.lutter.editor.WorkspaceSaver
+import dev.rotalex.lutter.editor.documentLabel
+import dev.rotalex.lutter.editor.findings
 import dev.rotalex.lutter.editor.settings.EditorSettings
 import dev.rotalex.lutter.editor.settings.InMemorySettingsStore
 import dev.rotalex.lutter.editor.settings.SettingsStore
 import dev.rotalex.lutter.editor.ui.theme.LutterSpacing
-import dev.rotalex.lutter.model.ids.NodeId
-import dev.rotalex.lutter.runtime.UiRuntime
-import dev.rotalex.lutter.runtime.ResourceProvider
-import dev.rotalex.lutter.runtime.PlatformHost
+import dev.rotalex.lutter.model.diagnostic.Diagnostic
 import dev.rotalex.lutter.model.doc.UiDocument
+import dev.rotalex.lutter.model.ids.NodeId
+import dev.rotalex.lutter.runtime.PlatformHost
+import dev.rotalex.lutter.runtime.ResourceProvider
+import dev.rotalex.lutter.runtime.UiRuntime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+
 
 /**
  * What the shell needs to keep the working copy on disk.
@@ -196,7 +197,6 @@ public fun EditorShell(
     documentRecents: List<String> = emptyList(),
     onOpenLocation: ((String) -> Unit)? = null,
 ) {
-
     val activeTab: EditorTab? = tabs?.active?.collectAsState()?.value
     val session: EditorSession = activeTab?.session ?: session
     val preview: EditorPreview = activeTab?.preview ?: preview
@@ -286,7 +286,6 @@ public fun EditorShell(
         if (selected != null) {
             sheetModel = selected
         } else if (inspectorOpen) {
-
             focus.clearFocus()
             inspectorSheet.hide()
             inspectorOpen = false
@@ -338,7 +337,6 @@ public fun EditorShell(
 
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 topBar = {
-
                     when (current) {
                         EditorRoute -> EditorTopBar(
                             title = session.document.meta.name,
@@ -402,7 +400,6 @@ public fun EditorShell(
                 },
                 bottomBar = {
                     Column {
-
                         if (compact && onEditor && selected != null) {
                             SelectionActions(
                                 onProperties = {
@@ -427,7 +424,6 @@ public fun EditorShell(
                     }
                 },
                 floatingActionButton = {
-
                     if (windowClass != EditorWindowClass.Expanded && onEditor) {
                         FloatingActionButton(
                             onClick = { paletteOpen = true },
@@ -1012,7 +1008,6 @@ private fun MoreOptions(
                 )
             }
             if (showWindowClass) {
-
                 WindowClassItem(
                     label = "Window class: automatic",
                     selected = windowClass == null,
@@ -1071,7 +1066,6 @@ private fun ExpandedEditor(
     onDiagnosticSelect: (Diagnostic) -> Unit,
     measuredBoxes: Map<NodeId, CanvasBox>,
 ) {
-
     var canvasOrigin: Offset by remember { mutableStateOf(Offset.Zero) }
     Row(Modifier.fillMaxSize()) {
         PalettePane(
