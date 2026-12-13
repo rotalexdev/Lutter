@@ -572,7 +572,7 @@ public fun EditorShell(
                         selection = selection,
 
                         modifier =
-                            Modifier.fillMaxWidth().heightIn(max = 400.dp).testTag("inspector"),,
+                            Modifier.fillMaxWidth().heightIn(max = 400.dp).testTag("inspector"),
                     )
                 }
             }
@@ -581,7 +581,7 @@ public fun EditorShell(
         if (column == RightColumn.Actions && compact) {
             ModalBottomSheet(
                 onDismissRequest =
-                    { dismiss(actionsSheet, scope) { column = RightColumn.Inspector } },,
+                    { dismiss(actionsSheet, scope) { column = RightColumn.Inspector } },
                 sheetState = actionsSheet,
                 dragHandle = null,
             ) {
@@ -590,7 +590,7 @@ public fun EditorShell(
                     preview = preview,
                     selected = selected?.node,
                     modifier =
-                        Modifier.fillMaxWidth().heightIn(max = 460.dp).testTag("actions-pane"),,
+                        Modifier.fillMaxWidth().heightIn(max = 460.dp).testTag("actions-pane"),
                 )
             }
         }
@@ -598,7 +598,7 @@ public fun EditorShell(
         if (column == RightColumn.States && compact) {
             ModalBottomSheet(
                 onDismissRequest =
-                    { dismiss(statesSheet, scope) { column = RightColumn.Inspector } },,
+                    { dismiss(statesSheet, scope) { column = RightColumn.Inspector } },
                 sheetState = statesSheet,
                 dragHandle = null,
             ) {
@@ -606,7 +606,7 @@ public fun EditorShell(
                     session = session,
                     selected = selected?.node,
                     modifier =
-                        Modifier.fillMaxWidth().heightIn(max = 460.dp).testTag("states-pane"),,
+                        Modifier.fillMaxWidth().heightIn(max = 460.dp).testTag("states-pane"),
                 )
             }
         }
@@ -615,7 +615,7 @@ public fun EditorShell(
             val previewState by preview.state.collectAsState()
             ModalBottomSheet(
                 onDismissRequest =
-                    { dismiss(diagnosticsSheet, scope) { column = RightColumn.Inspector } },,
+                    { dismiss(diagnosticsSheet, scope) { column = RightColumn.Inspector } },
                 sheetState = diagnosticsSheet,
                 dragHandle = null,
             ) {
@@ -623,7 +623,7 @@ public fun EditorShell(
                     diagnostics = previewState.findings(),
                     onSelect = onDiagnosticSelect,
                     modifier =
-                        Modifier.fillMaxWidth().heightIn(max = 460.dp).testTag("diagnostics-pane"),,
+                        Modifier.fillMaxWidth().heightIn(max = 460.dp).testTag("diagnostics-pane"),
                 )
             }
         }
@@ -709,7 +709,7 @@ private fun DocumentTabBar(tabs: EditorTabs) {
     val active: EditorTab by tabs.active.collectAsState()
     Row(
         modifier =
-            Modifier.fillMaxWidth().testTag("editor-tabs").padding(horizontal = 8.dp, vertical = 4.dp),,
+            Modifier.fillMaxWidth().testTag("editor-tabs").padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         for (tab in all) {
