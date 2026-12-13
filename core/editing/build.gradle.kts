@@ -10,6 +10,7 @@ plugins {
 
 dependencies {
     pitestTestCompile("junit:junit:4.13.2")
+    pitestTestCompile("org.jetbrains.kotlin:kotlin-test-junit:${rootLibs.versions.kotlin.get()}")
     pitestTestCompile(rootLibs.kotlinx.serialization.json)
     pitestTestCompile(libs.kotlinx.immutable)
     pitestTestCompile(rootLibs.kotlinx.coroutines.core)
@@ -27,7 +28,6 @@ pitest {
     outputFormats.set(setOf("XML", "HTML"))
     timestampedReports.set(false)
     failWhenNoMutations.set(false)
-    verbose.set(true)
 }
 
 tasks.register("test") {
