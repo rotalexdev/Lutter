@@ -14,7 +14,6 @@ import dev.rotalex.lutter.serialization.JsonDocumentCodec
 import org.junit.Rule
 import org.junit.Test
 
-
 /**
  * The editor shell expanded across a tablet width, as a golden image.
  *
