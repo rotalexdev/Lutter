@@ -23,6 +23,8 @@ import dev.rotalex.lutter.model.type.RefKind
 import dev.rotalex.lutter.model.value.Value
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import io.mockk.every
+import io.mockk.mockk
 import kotlin.test.assertTrue
 
 /**
@@ -137,16 +139,18 @@ class IntrinsicHandlersTest {
 
     @Test
     fun `a snackbar reaches the host with the message the step named`() {
-        val host = RecordingSnackbars()
+        val shown = mutableListOf<String>()
+        val host = mockk<SnackbarHost> { every { show(capture(shown)) } returns Unit }
 
         outcomeOf(snackbaring(), envShowing(host))
 
-        assertEquals(listOf("saved"), host.shown)
+        assertEquals(listOf("saved"), shown)
     }
 
     @Test
     fun `a snackbar message read from an event arg reaches the host`() {
-        val host = RecordingSnackbars()
+        val shown = mutableListOf<String>()
+        val host = mockk<SnackbarHost> { every { show(capture(shown)) } returns Unit }
         val store = MapStateStore()
         val env = FakeActionEnv(
             state = store,
@@ -156,7 +160,7 @@ class IntrinsicHandlersTest {
 
         outcomeOf(snackbaring(computed(Expr.Ref(RefTarget.EventArg("value")))), env)
 
-        assertEquals(listOf("typed"), host.shown)
+        assertEquals(listOf("typed"), shown)
     }
 
     @Test
@@ -166,7 +170,8 @@ class IntrinsicHandlersTest {
 
     @Test
     fun `two snackbars in one sequence both reach the host`() {
-        val host = RecordingSnackbars()
+        val shown = mutableListOf<String>()
+        val host = mockk<SnackbarHost> { every { show(capture(shown)) } returns Unit }
 
         drive {
             ActionExecutor(handlers).run(
@@ -175,7 +180,7 @@ class IntrinsicHandlersTest {
             )
         }
 
-        assertEquals(listOf("saved", "again"), host.shown)
+        assertEquals(listOf("saved", "again"), shown)
     }
 
     @Test
