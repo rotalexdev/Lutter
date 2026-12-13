@@ -27,6 +27,7 @@ pitest {
     outputFormats.set(setOf("XML", "HTML"))
     timestampedReports.set(false)
     failWhenNoMutations.set(false)
+    verbose.set(true)
 }
 
 tasks.register("test") {
