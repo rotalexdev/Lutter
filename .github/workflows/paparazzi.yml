@@ -1,0 +1,44 @@
+name: Paparazzi goldens pilot
+
+# Golden recording for the Paparazzi pilot (odd/tasks/test-stack-modernization.md, T8).
+# Pull-request only for now: this job records the goldens and uploads them as an
+# artifact; the recorded PNGs are reviewed and committed on the branch, after
+# which the normal unit tests verify against them. Never a required check.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    name: Record the Paparazzi goldens
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Apply the CI-only Gradle properties
+        run: mkdir -p ~/.gradle && cp .github/ci-gradle.properties ~/.gradle/gradle.properties
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.5.0'
+
+      - name: Record the goldens
+        run: gradle :apps:android:recordPaparazziDebug
+
+      - name: Upload the recorded goldens
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: paparazzi-goldens
+          path: apps/android/src/test/snapshots
+          if-no-files-found: ignore
+          retention-days: 7
