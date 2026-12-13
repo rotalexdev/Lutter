@@ -1,0 +1,51 @@
+name: Roborazzi goldens
+
+# Deliberate re-recording of the desktop editor-shell golden (odd/tasks/test-stack-modernization.md, T9).
+# Mirrors paparazzi.yml: the workflow file is dispatched from the default
+# branch, the `ref` input selects the branch whose golden rotates, and the
+# auto-commit lands the new PNG there for review. Verification lives in the
+# module's `check` (verifyRoborazziDesktop); nothing here runs on a pull request.
+#
+# Dispatch: `gh workflow run roborazzi.yml --ref main -f ref=<branch>`.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: The branch to record the golden on
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  record:
+    name: Record the Roborazzi golden
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Apply the CI-only Gradle properties
+        run: mkdir -p ~/.gradle && cp .github/ci-gradle.properties ~/.gradle/gradle.properties
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.5.0'
+
+      - name: Record the golden
+        run: gradle :apps:editor:recordRoborazziDesktop
+
+      - name: Commit the recorded golden
+        uses: stefanzweifel/git-auto-commit-action@v6
+        with:
+          file_pattern: apps/editor/src/desktopTest/snapshots/**
+          commit_message: "chore(test): record the desktop editor shell golden"

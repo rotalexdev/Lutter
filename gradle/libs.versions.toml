@@ -28,6 +28,7 @@ mockk = "1.14.13"
 kotest = "6.2.7"
 pitest-android = "0.3.0"
 paparazzi = "2.0.0-alpha05.1"
+roborazzi = "1.81.0"
 # FileKit (native open/save dialogs for Kotlin Multiplatform), absent from rootLibs 1.2.7.
 filekit = "0.17.1"
 ktor = "3.5.2"
@@ -104,6 +105,8 @@ lifecycle-viewmodel-compose = { module = "org.jetbrains.androidx.lifecycle:lifec
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kover-gradle-plugin = { module = "org.jetbrains.kotlinx:kover-gradle-plugin", version.ref = "kover" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
+roborazzi-compose-desktop = { module = "io.github.takahirom.roborazzi:roborazzi-compose-desktop", version.ref = "roborazzi" }
+roborazzi-core = { module = "io.github.takahirom.roborazzi:roborazzi-core", version.ref = "roborazzi" }
 mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
 kotest-runner-junit5 = { module = "io.kotest:kotest-runner-junit5", version.ref = "kotest" }
 filekit-dialogs = { module = "io.github.vinceglb:filekit-dialogs", version.ref = "filekit" }
@@ -143,5 +146,6 @@ spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 pitest = { id = "pl.droidsonroids.pitest", version.ref = "pitest-android" }
 paparazzi = { id = "app.cash.paparazzi", version.ref = "paparazzi" }
+roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }
 # Metro's compiler plugin: the graph `--injection metro` emits is an interface this implements.
 metro = { id = "dev.zacsweers.metro", version.ref = "metro" }
