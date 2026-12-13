@@ -29,3 +29,9 @@ pitest {
     timestampedReports.set(false)
     failWhenNoMutations.set(false)
 }
+
+tasks.register("test") {
+    group = "verification"
+    description = "Runs the Android host tests the PIT task builds on."
+    dependsOn("testAndroidHostTest")
+}
