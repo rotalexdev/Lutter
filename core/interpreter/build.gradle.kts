@@ -8,4 +8,6 @@ dependencies {
     commonMainApi(project(":core:schema"))
 
     commonMainApi(rootLibs.kotlinx.coroutines.core)
+
+    commonTestImplementation(libs.mockk)
 }

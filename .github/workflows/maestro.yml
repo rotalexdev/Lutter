@@ -1,0 +1,77 @@
+name: Maestro smoke
+
+# The installed-app end-to-end smoke (odd/tasks/test-stack-modernization.md, T7).
+# Nightly/manual only on purpose: an emulator boot is minutes long and flaky
+# enough that it must earn PR-gating with two consecutive stable nights first.
+# Nothing here runs on pull requests yet.
+
+on:
+  schedule:
+    - cron: '30 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MAESTRO_VERSION: '2.13.0'
+
+jobs:
+  smoke:
+    name: Android smoke (emulator)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Apply the CI-only Gradle properties
+        run: mkdir -p ~/.gradle && cp .github/ci-gradle.properties ~/.gradle/gradle.properties
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.5.0'
+
+      - name: Assemble the debug APK
+        run: gradle :apps:android:assembleDebug
+
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install the pinned Maestro CLI
+        run: |
+          export MAESTRO_VERSION="$MAESTRO_VERSION"
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          "$HOME/.maestro/bin/maestro" --version
+
+      - name: Check the flow syntax
+        run: maestro check-syntax .maestro/smoke.yaml
+
+      - name: Run the smoke flow on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install -r "$(find apps/android/build/outputs/apk/debug -name '*.apk' | head -1)"
+            maestro test .maestro/smoke.yaml
+
+      - name: Upload Maestro artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: maestro-artifacts
+          path: ~/.maestro/tests
+          if-no-files-found: ignore
+          retention-days: 7

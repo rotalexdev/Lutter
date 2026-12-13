@@ -35,6 +35,7 @@ dependencies {
 
     desktopTestImplementation(compose.desktop.currentOs)
     desktopTestImplementation(compose.desktop.uiTestJUnit4)
+    desktopTestImplementation(libs.turbine)
 
     commonMainImplementation(project(":core:codegen"))
 }
