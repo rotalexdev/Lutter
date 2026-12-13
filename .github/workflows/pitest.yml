@@ -1,15 +1,12 @@
 name: PIT mutation pilot
 
-# Mutation testing pilot (odd/tasks/test-stack-modernization.md, T5): PIT over
-# :core:model and :core:editing only, to measure a baseline score before any
-# threshold exists. The pull_request trigger is part of the pilot only, so the
-# configuration can be proven on the branch; T6 trims this to schedule/dispatch
-# on the default branch and adds the floor. Never a required check.
+# Mutation testing (odd/tasks/test-stack-modernization.md, T5/T6): PIT over
+# :core:model and :core:editing only, against the floor measured in the pilot
+# (model 90.0% and editing 91.1% mutation coverage; floor 85 in both modules).
+# Schedule/dispatch only, from the default branch: a red run here annotates a
+# score regression and never gates a pull request.
 
 on:
-  pull_request:
-  push:
-    branches: [dev]
   schedule:
     - cron: '15 3 * * *'
   workflow_dispatch:
