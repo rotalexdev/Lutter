@@ -7,4 +7,4 @@ tags:
     visible: "Code"
     timeout: 60000
 - tapOn: "Code"
-- assertVisible: "Code"
+- assertVisible: "Generated Kotlin"

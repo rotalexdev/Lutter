@@ -14,7 +14,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import org.robolectric.annotation.GraphicsMode
 import dev.rotalex.lutter.analysis.resolved.ResolvedDocument
 import dev.rotalex.lutter.model.diagnostic.Severity
 import dev.rotalex.lutter.model.ids.PageId
@@ -22,12 +21,13 @@ import dev.rotalex.lutter.runtime.BackStackNavigator
 import dev.rotalex.lutter.runtime.RuntimeEnvironment
 import dev.rotalex.lutter.runtime.UiApp
 import dev.rotalex.lutter.runtime.UiScreen
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * bullet 7's Android half: the runtime renders with Compose on the Android unit
@@ -53,10 +53,8 @@ import org.robolectric.annotation.Config
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36])
-
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class RuntimeSemanticsTest {
-
     @get:Rule
     val rule = createComposeRule()
 
@@ -68,21 +66,21 @@ class RuntimeSemanticsTest {
     }
 
     /**
- * Every shared fixture renders under the runtime: the analyzer resolves it, the renderer
- * composes it, and the resulting tree carries text, so nothing along that path stopped at
- * a stub only the desktop runner would have furnished.
- *
- * One composition serves the whole loop rather than one `setContent` per fixture: this
- * runner allows a single `setContent` per activity (the second one fails with "has already
- * set content"), so the fixtures drive a recomposition instead — the same move the desktop
- * side expresses by re-running `setContent` inside `runComposeUiTest`. `key` makes each
- * fixture a fresh subtree, which matters for more than tidiness: the stateful fixture's
- * holders are seeded inside its own subtree, and a recomposition that reuses the previous
- * stateless fixture's would leave `text_field_state` reading a store that holds nothing.
- * Resolution runs once before the composition, and holding the runtime in one instance for
- * the loop is the same assembly `ConformanceHarness` documents: construction is what runs
- * the coverage check, not each draw.
- */
+     * Every shared fixture renders under the runtime: the analyzer resolves it, the renderer
+     * composes it, and the resulting tree carries text, so nothing along that path stopped at
+     * a stub only the desktop runner would have furnished.
+     *
+     * One composition serves the whole loop rather than one `setContent` per fixture: this
+     * runner allows a single `setContent` per activity (the second one fails with "has already
+     * set content"), so the fixtures drive a recomposition instead — the same move the desktop
+     * side expresses by re-running `setContent` inside `runComposeUiTest`. `key` makes each
+     * fixture a fresh subtree, which matters for more than tidiness: the stateful fixture's
+     * holders are seeded inside its own subtree, and a recomposition that reuses the previous
+     * stateless fixture's would leave `text_field_state` reading a store that holds nothing.
+     * Resolution runs once before the composition, and holding the runtime in one instance for
+     * the loop is the same assembly `ConformanceHarness` documents: construction is what runs
+     * the coverage check, not each draw.
+     */
     @Test
     fun `the runtime renders every fixture under the Android runner`() {
         val runtime = ConformanceHarness.runtime(ConformanceHarness.schema())
@@ -129,13 +127,13 @@ class RuntimeSemanticsTest {
     }
 
     /**
- * example, driven rather than only drawn. The press travels through the seam the
- * runtime's `ButtonRenderer` hands out — the node's own `onClick`, run against the screen's
- * scope — so a click event produced by the real Android input stack must land in the
- * runtime's `BackStackNavigator` and push it onto Profile. The desktop click row in
- * `ConformanceTest` makes the same journey; this one makes it through an actual framework
- * dispatch.
- */
+     * example, driven rather than only drawn. The press travels through the seam the
+     * runtime's `ButtonRenderer` hands out — the node's own `onClick`, run against the screen's
+     * scope — so a click event produced by the real Android input stack must land in the
+     * runtime's `BackStackNavigator` and push it onto Profile. The desktop click row in
+     * `ConformanceTest` makes the same journey; this one makes it through an actual framework
+     * dispatch.
+     */
     @Test
     fun `a click on Continue moves the runtime stack onto Profile under the Android runner`() {
         val runtimeStack = BackStackNavigator(HOME)
@@ -148,7 +146,7 @@ class RuntimeSemanticsTest {
         }
         assertTrue(continueButton().exposesClick(), "the runtime button exposes no click action")
         continueButton().performClick()
-        rule.waitForIdle()
+        rule.waitUntil(timeoutMillis = 5_000L) { runtimeStack.current.page == PROFILE }
 
         assertEquals(PROFILE, runtimeStack.current.page, "the runtime press did not navigate")
         assertTrue(texts().isNotEmpty(), "the Profile page rendered nothing")
@@ -185,6 +183,7 @@ class RuntimeSemanticsTest {
     /** Every text in the composed tree, in tree order. */
     private fun texts(): List<String> {
         val found = mutableListOf<String>()
+
         fun walk(node: SemanticsNode) {
             node.config.valueOrNull(SemanticsProperties.Text)?.forEach { found += it.text }
             for (child in node.children) walk(child)
