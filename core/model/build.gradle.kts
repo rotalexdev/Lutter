@@ -10,6 +10,7 @@ plugins {
 }
 
 dependencies {
+    pitestTestCompile("junit:junit:4.13.2")
 
     commonMainApi(rootLibs.kotlinx.serialization.json)
 

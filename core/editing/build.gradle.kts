@@ -9,6 +9,7 @@ plugins {
 }
 
 dependencies {
+    pitestTestCompile("junit:junit:4.13.2")
     commonMainApi(project(":core:model"))
     commonMainApi(project(":core:schema"))
 
