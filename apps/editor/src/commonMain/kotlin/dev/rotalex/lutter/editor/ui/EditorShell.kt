@@ -359,11 +359,19 @@ public fun EditorShell(
                             },
                             onActions = {
                                 column =
-                                    if (column == RightColumn.Actions) RightColumn.Inspector else RightColumn.Actions
+                                    if (column == RightColumn.Actions) {
+                                        RightColumn.Inspector
+                                    } else {
+                                        RightColumn.Actions
+                                    }
                             },
                             onStates = {
                                 column =
-                                    if (column == RightColumn.States) RightColumn.Inspector else RightColumn.States
+                                    if (column == RightColumn.States) {
+                                        RightColumn.Inspector
+                                    } else {
+                                        RightColumn.States
+                                    }
                             },
                             onDiagnostics = {
                                 column =
