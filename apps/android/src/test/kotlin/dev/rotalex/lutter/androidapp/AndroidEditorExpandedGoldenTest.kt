@@ -2,7 +2,6 @@ package dev.rotalex.lutter.androidapp
 
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
-import app.cash.paparazzi.DeviceConfig.ScreenOrientation
 import dev.rotalex.lutter.builtins.compose.BuiltinEngine
 import dev.rotalex.lutter.editor.EditorPreview
 import dev.rotalex.lutter.editor.EditorSession
@@ -22,7 +21,7 @@ import org.junit.Test
  */
 class AndroidEditorExpandedGoldenTest {
     @get:Rule
-    val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_TABLET.copy(orientation = ScreenOrientation.LANDSCAPE))
+    val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_TABLET)
 
     private val schema = BuiltinEngine.schema()
 
