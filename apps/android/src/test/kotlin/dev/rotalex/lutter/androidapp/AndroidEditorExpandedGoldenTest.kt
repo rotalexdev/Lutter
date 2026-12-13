@@ -1,6 +1,9 @@
 package dev.rotalex.lutter.androidapp
 
 import app.cash.paparazzi.DeviceConfig
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
 import app.cash.paparazzi.Paparazzi
 import dev.rotalex.lutter.builtins.compose.BuiltinEngine
 import dev.rotalex.lutter.editor.EditorPreview
@@ -29,8 +32,11 @@ class AndroidEditorExpandedGoldenTest {
     fun `the shell renders the bundled navigation document`() {
         val session = session()
         paparazzi.snapshot {
-            LutterTheme {
-                EditorShell(session, preview(session), BuiltinEngine.runtime(schema), save = null)
+            val navOwner = rememberNavigationEventDispatcherOwner()
+            CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides navOwner) {
+                LutterTheme {
+                    EditorShell(session, preview(session), BuiltinEngine.runtime(schema), save = null)
+                }
             }
         }
     }
