@@ -95,6 +95,43 @@ class EditorShellGoldenTest {
             )
         }
 
+    @Test
+    @OptIn(ExperimentalTestApi::class)
+    fun `the shell renders compact as a golden`() =
+        runDesktopComposeUiTest {
+            val schema = editorSchema()
+            val session = session()
+            val preview = EditorPreview(session, analyze = { Analyzer(schema).analyze(it) })
+            val runtime =
+                UiRuntime(
+                    RendererRegistryBuilder()
+                        .apply {
+                            register(PANEL, PanelRenderer)
+                            register(LABEL, LabelRenderer)
+                        }.build(),
+                    ModifierApplierRegistryBuilder().build(),
+                    Implementations.None,
+                    schema,
+                )
+
+            setContent {
+                LutterTheme {
+                    Box(Modifier.size(400.dp, 800.dp)) {
+                        Surface {
+                            EditorShell(session, preview, runtime, save = null)
+                        }
+                    }
+                }
+            }
+            onRoot().captureRoboImage(
+                "src/desktopTest/snapshots/editor-shell-compact.png",
+                roborazziOptions =
+                    RoborazziOptions(
+                        compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.01F),
+                    ),
+            )
+        }
+
     private companion object {
         val TextProp = prop<String>(TEXT.value, TypeRef.Str, required = true, doc = "The line.")
     }
