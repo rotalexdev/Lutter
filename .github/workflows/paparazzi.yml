@@ -1,0 +1,52 @@
+name: Paparazzi goldens
+
+# Deliberate re-recording of the editor-shell goldens (odd/tasks/test-stack-modernization.md, T8).
+# Mirrors golden-regen.yml: the workflow file is dispatched from the default
+# branch, the `ref` input selects the branch whose goldens rotate, and the
+# auto-commit lands the new PNGs there for review. Verification lives in the
+# normal unit tests (testDebugUnitTest compares against these files); nothing
+# here ever runs on a pull request.
+#
+# Dispatch: `gh workflow run paparazzi.yml --ref main -f ref=<branch>`.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: The branch to record the goldens on
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  record:
+    name: Record the Paparazzi goldens
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Apply the CI-only Gradle properties
+        run: mkdir -p ~/.gradle && cp .github/ci-gradle.properties ~/.gradle/gradle.properties
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.5.0'
+
+      - name: Record the goldens
+        run: gradle :apps:android:recordPaparazziDebug
+
+      - name: Commit the recorded goldens
+        uses: stefanzweifel/git-auto-commit-action@v6
+        with:
+          file_pattern: apps/android/src/test/snapshots/**
+          commit_message: "chore(test): record the paparazzi editor goldens"
