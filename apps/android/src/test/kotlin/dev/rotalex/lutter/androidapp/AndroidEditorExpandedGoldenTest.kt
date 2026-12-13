@@ -1,9 +1,9 @@
 package dev.rotalex.lutter.androidapp
 
-import app.cash.paparazzi.DeviceConfig
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
+import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import dev.rotalex.lutter.builtins.compose.BuiltinEngine
 import dev.rotalex.lutter.editor.EditorPreview
@@ -13,6 +13,7 @@ import dev.rotalex.lutter.editor.ui.theme.LutterTheme
 import dev.rotalex.lutter.serialization.JsonDocumentCodec
 import org.junit.Rule
 import org.junit.Test
+
 
 /**
  * The editor shell expanded across a tablet width, as a golden image.
