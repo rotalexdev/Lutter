@@ -11,6 +11,9 @@ plugins {
 
 dependencies {
     pitestTestCompile("junit:junit:4.13.2")
+    pitestTestCompile(rootLibs.kotlinx.serialization.json)
+    pitestTestCompile(libs.kotlinx.immutable)
+    pitestTestCompile(rootLibs.kotlinx.coroutines.core)
 
     commonMainApi(rootLibs.kotlinx.serialization.json)
 
