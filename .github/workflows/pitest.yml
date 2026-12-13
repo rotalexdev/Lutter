@@ -1,0 +1,56 @@
+name: PIT mutation pilot
+
+# Mutation testing pilot (odd/tasks/test-stack-modernization.md, T5): PIT over
+# :core:model and :core:editing only, to measure a baseline score before any
+# threshold exists. The pull_request trigger is part of the pilot only, so the
+# configuration can be proven on the branch; T6 trims this to schedule/dispatch
+# on the default branch and adds the floor. Never a required check.
+
+on:
+  pull_request:
+  push:
+    branches: [dev]
+  schedule:
+    - cron: '15 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pitest-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  pitest:
+    name: PIT on model and editing
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Apply the CI-only Gradle properties
+        run: mkdir -p ~/.gradle && cp .github/ci-gradle.properties ~/.gradle/gradle.properties
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.5.0'
+
+      - name: Run PIT on the pilot modules
+        run: gradle --continue :core:model:pitest :core:editing:pitest
+
+      - name: Upload the PIT reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pitest-reports
+          path: |
+            core/model/build/reports/pitest/**
+            core/editing/build/reports/pitest/**
+          if-no-files-found: ignore
+          retention-days: 14
