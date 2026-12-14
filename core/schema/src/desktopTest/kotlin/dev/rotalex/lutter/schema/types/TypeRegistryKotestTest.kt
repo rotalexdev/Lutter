@@ -49,14 +49,16 @@ class TypeRegistryKotestTest :
             IconSet(
                 name = "core",
                 icons =
-                    mapOf("Home" to KotlinSymbol("androidx.compose.material.icons", "Icons.Filled.Home"))
+                    mapOf("Home" to KotlinSymbol("androidx.compose.material.icons", "Icons.Filled.Home")),
             )
 
-        fun registry(): TypeRegistry = TypeRegistryBuilder().apply {
-            register(alignSpec)
-            register(userSpec)
-            iconSet(icons)
-        }.build()
+        fun registry(): TypeRegistry =
+            TypeRegistryBuilder()
+                .apply {
+                    register(alignSpec)
+                    register(userSpec)
+                    iconSet(icons)
+                }.build()
 
         test("typed getters return each kind under its own id") {
             val types =
