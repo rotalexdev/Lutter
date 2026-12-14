@@ -261,7 +261,7 @@ class AndroidEditorScreenTest {
         }
         compose.waitForIdle()
 
-        compose.onNodeWithTag("code-toggle").performClick()
+        openOverflowItem("code-menu-item")
         compose.waitForIdle()
         compose.onNodeWithTag("code-pane").assertExists()
 
@@ -281,7 +281,7 @@ class AndroidEditorScreenTest {
         }
         compose.waitForIdle()
 
-        compose.onNodeWithTag("actions-toggle").performClick()
+        openOverflowItem("actions-menu-item")
         compose.waitForIdle()
         compose.onNodeWithTag("actions-pane").assertExists()
         compose.onNodeWithTag("action-slot:step0").performClick()
@@ -312,7 +312,7 @@ class AndroidEditorScreenTest {
         }
         compose.waitForIdle()
 
-        compose.onNodeWithTag("actions-toggle").performClick()
+        openOverflowItem("actions-menu-item")
         compose.waitForIdle()
         compose.onNodeWithTag("action-step-select:step0").performClick()
         compose.waitForIdle()
@@ -340,7 +340,7 @@ class AndroidEditorScreenTest {
         }
         compose.waitForIdle()
 
-        compose.onNodeWithTag("states-toggle").performClick()
+        openOverflowItem("state-menu-item")
         compose.waitForIdle()
 
         compose.onNodeWithTag("states-pane").performScrollToNode(hasTestTag("state-row:s_count"))
@@ -367,7 +367,7 @@ class AndroidEditorScreenTest {
         }
         compose.waitForIdle()
 
-        compose.onNodeWithTag("actions-toggle").performClick()
+        openOverflowItem("actions-menu-item")
         compose.waitForIdle()
         compose.onNodeWithTag("action-slot:step0").performClick()
         compose.waitForIdle()
@@ -392,7 +392,7 @@ class AndroidEditorScreenTest {
             wrapper.branches.getValue(BranchName("then")).steps.map { it.action.value },
         )
 
-        compose.onNodeWithTag("code-toggle").performClick()
+        openOverflowItem("code-menu-item")
         compose.waitForIdle()
         compose.onNodeWithTag("code-pane").assertExists()
         compose.onNode(
@@ -490,6 +490,19 @@ class AndroidEditorScreenTest {
                 slot("children", texts)
             }
         }
+    }
+
+    /**
+ * Opens one compact-only destination through the overflow menu.
+ *
+ * On a phone the code, actions and state destinations no longer have top-bar
+ * buttons; they are menu items. The click still goes through the real menu so
+ * the suite proves the route a person takes, not a hidden test hook.
+ */
+    private fun openOverflowItem(tag: String) {
+        compose.onNodeWithTag("more-options").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(tag).performClick()
     }
 
     private fun session(): EditorSession {
