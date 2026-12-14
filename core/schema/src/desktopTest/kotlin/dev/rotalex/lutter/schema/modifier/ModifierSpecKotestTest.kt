@@ -39,11 +39,12 @@ class ModifierSpecKotestTest :
                 emit =
                     ModifierEmit(
                         function = KotlinSymbol("androidx.compose.foundation.layout", "padding"),
-                        cases = listOf(
-                            EmitCase(setOf(PropertyKey("all")), "padding({all})"),
-                            EmitCase(
-                                setOf(PropertyKey("horizontal"), PropertyKey("vertical")),
-                                "padding(horizontal = {horizontal}, vertical = {vertical})",
+                        cases =
+                            listOf(
+                                EmitCase(setOf(PropertyKey("all")), "padding({all})"),
+                                EmitCase(
+                                    setOf(PropertyKey("horizontal"), PropertyKey("vertical")),
+                                    "padding(horizontal = {horizontal}, vertical = {vertical})",
                             ),
                         ),
                     ),
