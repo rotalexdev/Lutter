@@ -39,95 +39,102 @@ import io.kotest.matchers.types.shouldBeSameInstanceAs
  * until this spec has proven parity on the desktop target, then it is
  * deleted in its own commit.
  */
-class SchemaOverlayKotestTest : FunSpec({
+class SchemaOverlayKotestTest :
+    FunSpec({
 
-    val columnSpec: ComponentSpec =
-        componentSpec(ComponentType("core.Column"), version = 1) {
-            metadata(displayName = "Column", category = Category.Layout)
-            intrinsic()
-        }
-
-    val cardDecl: ComponentDecl = ComponentDecl(
-        id = ComponentDeclId("card"),
-        name = "Card",
-        params = listOf(ParamDecl(ParamName("title"), TypeRef.Str)),
-        slots = listOf(SlotDecl(SlotName("content"))),
-        root = NodeId("n1"),
-    )
-
-    fun document(
-        decl: ComponentDecl = cardDecl,
-        versions: Map<ComponentType, Int> = emptyMap(),
-    ): UiDocument = UiDocument(
-        meta = DocumentMeta(name = "test", componentVersions = versions),
-        app = AppSpec(packageName = "com.example", startPage = PageId("home")),
-        pages = emptyMap(),
-        components = mapOf(decl.id to decl),
-        nodes = NodeTable.EMPTY,
-    )
-
-    fun overlay(document: UiDocument = document()): SchemaOverlay<String, String, String, String> {
-        val schema: Schema<ComponentSpec, String, String, String, String> =
-            Schema.build<ComponentSpec, String, String, String, String> {
-                component(columnSpec)
-                modifier(ModifierType("layout.padding"), "padding")
-            }
-        return SchemaOverlay(schema, document)
-    }
-
-    test("a declaration synthesizes beside the static schema") {
-        val view = overlay()
-
-        view.components.require(ComponentType("core.Column")) shouldBeSameInstanceAs columnSpec
-        val card = view.components.require(ComponentType("doc.card"))
-        card.properties.map { it.key } shouldBe listOf(PropertyKey("title"))
-        card.properties.single().required shouldBe true
-        card.slots.single().cardinality shouldBe Cardinality.Many
-        card.slots.single().provides shouldBe emptySet()
-        card.codegen.shouldBeInstanceOf<CodegenBinding.Intrinsic>()
-        card.origin shouldBe SpecOrigin.Document(ComponentDeclId("card"))
-        card.version shouldBe 1
-    }
-
-    test("the recorded contract version wins over the default") {
-        val view = overlay(document(versions = mapOf(ComponentType("doc.card") to 3)))
-
-        view.components.require(ComponentType("doc.card")).version shouldBe 3
-    }
-
-    test("the other four registries delegate untouched") {
-        val view = overlay()
-
-        view.modifiers.require(ModifierType("layout.padding")) shouldBe "padding"
-        view.actions.all() shouldBe emptyList()
-        view.functions.all() shouldBe emptyList()
-        view.types.all() shouldBe emptyList()
-    }
-
-    test("a static doc key fails naming the reservation") {
-        val shadow: ComponentSpec =
-            componentSpec(ComponentType("doc.card"), version = 1) {
-                metadata(displayName = "Shadow", category = Category.Basic)
+        val columnSpec: ComponentSpec =
+            componentSpec(ComponentType("core.Column"), version = 1) {
+                metadata(displayName = "Column", category = Category.Layout)
                 intrinsic()
             }
-        val schema: Schema<ComponentSpec, String, String, String, String> =
-            Schema.build<ComponentSpec, String, String, String, String> {
-                component(shadow)
-            }
 
-        val failure =
-            shouldThrow<IllegalStateException> {
-                SchemaOverlay(schema, document())
-            }
+        val cardDecl: ComponentDecl =
+            ComponentDecl(
+                id = ComponentDeclId("card"),
+                name = "Card",
+                params = listOf(ParamDecl(ParamName("title"), TypeRef.Str)),
+                slots = listOf(SlotDecl(SlotName("content"))),
+                root = NodeId("n1"),
+            )
 
-        ("doc.card" in failure.message.orEmpty()) shouldBe true
-    }
+        fun document(
+            decl: ComponentDecl = cardDecl,
+            versions: Map<ComponentType, Int> = emptyMap(),
+        ): UiDocument = UiDocument(
+            meta = DocumentMeta(name = "test", componentVersions = versions),
+            app = AppSpec(packageName = "com.example", startPage = PageId("home")),
+            pages = emptyMap(),
+            components = mapOf(decl.id to decl),
+            nodes = NodeTable.EMPTY,
+        )
 
-    test("an unknown component fails at read time") {
-        val view = overlay()
-
-        shouldThrow<NoSuchElementException> {
-            view.components.require(ComponentType("doc.missing"))
+        fun overlay(document: UiDocument = document()): SchemaOverlay<String, String, String, String> {
+            val schema: Schema<ComponentSpec, String, String, String, String> =
+                Schema.build<ComponentSpec, String, String, String, String> {
+                    component(columnSpec)
+                    modifier(ModifierType("layout.padding"), "padding")
+                }
+            return SchemaOverlay(schema, document)
         }
-    }
-})
+
+        test("a declaration synthesizes beside the static schema") {
+            val view =
+                overlay()
+
+            view.components.require(ComponentType("core.Column")) shouldBeSameInstanceAs columnSpec
+            val card =
+                view.components.require(ComponentType("doc.card"))
+            card.properties.map { it.key } shouldBe listOf(PropertyKey("title"))
+            card.properties.single().required shouldBe true
+            card.slots.single().cardinality shouldBe Cardinality.Many
+            card.slots.single().provides shouldBe emptySet()
+            card.codegen.shouldBeInstanceOf<CodegenBinding.Intrinsic>()
+            card.origin shouldBe SpecOrigin.Document(ComponentDeclId("card"))
+            card.version shouldBe 1
+        }
+
+        test("the recorded contract version wins over the default") {
+            val view =
+                overlay(document(versions = mapOf(ComponentType("doc.card") to 3)))
+
+            view.components.require(ComponentType("doc.card")).version shouldBe 3
+        }
+
+        test("the other four registries delegate untouched") {
+            val view =
+                overlay()
+
+            view.modifiers.require(ModifierType("layout.padding")) shouldBe "padding"
+            view.actions.all() shouldBe emptyList()
+            view.functions.all() shouldBe emptyList()
+            view.types.all() shouldBe emptyList()
+        }
+
+        test("a static doc key fails naming the reservation") {
+            val shadow: ComponentSpec =
+                componentSpec(ComponentType("doc.card"), version = 1) {
+                    metadata(displayName = "Shadow", category = Category.Basic)
+                    intrinsic()
+                }
+            val schema: Schema<ComponentSpec, String, String, String, String> =
+                Schema.build<ComponentSpec, String, String, String, String> {
+                    component(shadow)
+                }
+
+            val failure =
+                shouldThrow<IllegalStateException> {
+                    SchemaOverlay(schema, document())
+                }
+
+            ("doc.card" in failure.message.orEmpty()) shouldBe true
+        }
+
+        test("an unknown component fails at read time") {
+            val view =
+                overlay()
+
+            shouldThrow<NoSuchElementException> {
+                view.components.require(ComponentType("doc.missing"))
+            }
+        }
+    })
