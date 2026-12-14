@@ -1,0 +1,54 @@
+name: Spotless format
+
+# Deliberate formatting rotation for files that carry pre-ktlint debt.
+#
+# The check workflow only ever compares; this workflow is the manual, reviewable
+# round trip that writes the formatted bytes. It mirrors golden-regen.yml: the
+# workflow file is dispatched from the default branch, the `ref` input selects
+# the branch to format, and the auto-commit lands the result there for review.
+# The pull request's own checks are the verification.
+#
+# Dispatch: `gh workflow run spotless-format.yml --ref main -f ref=<branch>`.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: The branch to format
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    name: Format with Spotless
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+
+      - name: Apply the CI-only Gradle properties
+        run: mkdir -p ~/.gradle && cp .github/ci-gradle.properties ~/.gradle/gradle.properties
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.5.0'
+
+      - name: Apply Spotless formatting
+        run: gradle spotlessApply
+
+      - name: Commit the formatted files
+        uses: stefanzweifel/git-auto-commit-action@v6
+        with:
+          file_pattern: "**/src/**/*.kt"
+          commit_message: "style: apply spotless formatting"
