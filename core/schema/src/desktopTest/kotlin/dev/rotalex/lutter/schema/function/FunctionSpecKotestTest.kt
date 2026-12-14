@@ -73,7 +73,8 @@ class FunctionSpecKotestTest :
             getSpec.pure shouldBe true
             getSpec.kotlin.precedence shouldBe FunctionPrecedence.Call
             getSpec.kotlin.imports shouldBe emptyList()
-            getSpec.returns.shouldBeInstanceOf<TypeSig.Nullable>()
+            getSpec.returns
+                .shouldBeInstanceOf<TypeSig.Nullable>()
                 .inner shouldBe TypeSig.Element("T")
         }
 
@@ -125,7 +126,7 @@ class FunctionSpecKotestTest :
                     metadata = ModifierMetadata("Padding"),
                     params = emptyList(),
                     emit =
-                        ModifierEmit(KotlinSymbol("androidx.compose.foundation.layout", "padding"))
+                        ModifierEmit(KotlinSymbol("androidx.compose.foundation.layout", "padding")),
                 )
             val navigateSpec: ActionSpec =
                 ActionSpec(
