@@ -81,12 +81,13 @@ class SchemaContributionKotestTest :
         }
 
         test("installing twice fails naming the key and the registry") {
-            val failure = shouldThrow<SchemaBuildException> {
-                Schema.build<ComponentSpec, String, String, String, String> {
-                    contribution.contribute(this)
-                    contribution.contribute(this)
+            val failure =
+                shouldThrow<SchemaBuildException> {
+                    Schema.build<ComponentSpec, String, String, String, String> {
+                        contribution.contribute(this)
+                        contribution.contribute(this)
+                    }
                 }
-            }
 
             ("m3.Text" in failure.message.orEmpty()) shouldBe true
             ("components" in failure.message.orEmpty()) shouldBe true
