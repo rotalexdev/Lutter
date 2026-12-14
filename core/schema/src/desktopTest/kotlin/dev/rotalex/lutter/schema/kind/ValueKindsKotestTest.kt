@@ -156,7 +156,8 @@ class ValueKindsKotestTest :
         }
 
         test("enum entries keep the model kind") {
-            ValueKinds.kindFor(TypeRef.Enum(TypeId("Align")))
+            ValueKinds
+                .kindFor(TypeRef.Enum(TypeId("Align")))
                 .shouldBeInstanceOf<EnumEntryValueKind>()
         }
     })
