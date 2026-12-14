@@ -38,9 +38,11 @@ class SchemaContributionKotestTest : FunSpec({
         apiVersion = 1,
     )
 
+    val contributionDescriptor: PluginDescriptor = descriptor
+
     val contribution: SchemaContribution<ComponentSpec, String, String, String, String> =
         object : SchemaContribution<ComponentSpec, String, String, String, String> {
-            override val descriptor: PluginDescriptor = this@SchemaContributionKotestTest.descriptor
+            override val descriptor: PluginDescriptor = contributionDescriptor
 
             override fun contribute(
                 builder: SchemaBuilder<ComponentSpec, String, String, String, String>,
