@@ -46,7 +46,7 @@ jobs:
         run: gradle :apps:android:recordPaparazziDebug
 
       - name: Commit the recorded goldens
-        uses: stefanzweifel/git-auto-commit-action@v6
+        uses: stefanzweifel/git-auto-commit-action@v7
         with:
           file_pattern: apps/android/src/test/snapshots/**
           commit_message: "chore(test): record the paparazzi editor goldens"
