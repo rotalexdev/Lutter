@@ -412,7 +412,12 @@ class AndroidEditorScreenTest {
             route = "home",
             id = PageId("p_home"),
             state = listOf(
-                StateDecl(id = StateId("s_count"), name = "count", type = TypeRef.Int32, initial = Value.Int32(0)),
+                StateDecl(
+                    id = StateId("s_count"),
+                    name = "count",
+                    type = TypeRef.Int32,
+                    initial = Value.Int32(0),
+                ),
             ),
         ) {
             node("core.Column", id = NodeId("n_root")) {
@@ -437,7 +442,12 @@ class AndroidEditorScreenTest {
             route = "home",
             id = PageId("p_home"),
             state = listOf(
-                StateDecl(id = StateId("s_count"), name = "count", type = TypeRef.Int32, initial = Value.Int32(0)),
+                StateDecl(
+                    id = StateId("s_count"),
+                    name = "count",
+                    type = TypeRef.Int32,
+                    initial = Value.Int32(0),
+                ),
             ),
         ) {
             node("core.Column", id = NodeId("n_root")) {
