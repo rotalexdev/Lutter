@@ -303,7 +303,6 @@ public fun EditorShell(
         modifier
             .fillMaxSize()
             .safeDrawingPadding()
-
             .onPreviewKeyEvent { event ->
                 val opens =
                     event.key == Key.K && (event.isCtrlPressed || event.isMetaPressed)
@@ -315,8 +314,9 @@ public fun EditorShell(
                 }
             },
     ) {
-        val windowClass: EditorWindowClass = pinnedWindowClass
-            ?: EditorWindowClass.of(maxWidth.value.toInt())
+        val windowClass: EditorWindowClass =
+            pinnedWindowClass
+                ?: EditorWindowClass.of(maxWidth.value.toInt())
         val compact: Boolean = windowClass == EditorWindowClass.Compact
 
         val paletteWidth: Dp = minOf(240.dp, maxWidth * 0.3f)
@@ -342,69 +342,75 @@ public fun EditorShell(
             }
             Scaffold(
                 modifier = Modifier.weight(1f).fillMaxHeight(),
-
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 topBar = {
                     when (current) {
-                        EditorRoute -> EditorTopBar(
-                            title = session.document.meta.name,
-                            subtitle = selectionCaption(selected),
-                            canUndo = CommandRegistry.enabled(UNDO, commandState),
-                            canRedo = CommandRegistry.enabled(REDO, commandState),
-                            onUndo = { CommandRegistry.run(UNDO, commandState) },
-                            onRedo = { CommandRegistry.run(REDO, commandState) },
-                            onSave = if (save != null && !preferences.autosave) {
-                                saveNowAction(session = session, saver = save.saver, scope = scope)
-                            } else {
-                                null
-                            },
-                            onSettings = { backStack.push(SettingsRoute) },
-                            onCommands = { commandsOpen = true },
-                            onCode = {
-                                column =
-                                    if (column == RightColumn.Code) RightColumn.Inspector else RightColumn.Code
-                            },
-                            onActions = {
-                                column =
-                                    if (column == RightColumn.Actions) {
-                                        RightColumn.Inspector
+                        EditorRoute -> {
+                            EditorTopBar(
+                                title = session.document.meta.name,
+                                subtitle = selectionCaption(selected),
+                                canUndo = CommandRegistry.enabled(UNDO, commandState),
+                                canRedo = CommandRegistry.enabled(REDO, commandState),
+                                onUndo = { CommandRegistry.run(UNDO, commandState) },
+                                onRedo = { CommandRegistry.run(REDO, commandState) },
+                                onSave =
+                                    if (save != null && !preferences.autosave) {
+                                        saveNowAction(session = session, saver = save.saver, scope = scope)
                                     } else {
-                                        RightColumn.Actions
-                                    }
-                            },
-                            onStates = {
-                                column =
-                                    if (column == RightColumn.States) {
-                                        RightColumn.Inspector
-                                    } else {
-                                        RightColumn.States
-                                    }
-                            },
-                            onDiagnostics = {
-                                column =
-                                    if (column == RightColumn.Diagnostics) {
-                                        RightColumn.Inspector
-                                    } else {
-                                        RightColumn.Diagnostics
-                                    }
-                            },
-                            onOpenDocument = onOpenDocument,
-                            documentRecents = documentRecents,
-                            onOpenLocation = onOpenLocation,
-                            findOpen = findOpen,
-                            onToggleFind = { findOpen = !findOpen },
-                            onFindSubmit = { query -> session.findNext(query) },
-                            compact = compact,
-                            windowClass = pinnedWindowClass,
-                            onWindowClass = { pinnedWindowClass = it },
-                        )
+                                        null
+                                    },
+                                onSettings = { backStack.push(SettingsRoute) },
+                                onCommands = { commandsOpen = true },
+                                onCode = {
+                                    column =
+                                        if (column == RightColumn.Code) RightColumn.Inspector else RightColumn.Code
+                                },
+                                onActions = {
+                                    column =
+                                        if (column == RightColumn.Actions) {
+                                            RightColumn.Inspector
+                                        } else {
+                                            RightColumn.Actions
+                                        }
+                                },
+                                onStates = {
+                                    column =
+                                        if (column == RightColumn.States) {
+                                            RightColumn.Inspector
+                                        } else {
+                                            RightColumn.States
+                                        }
+                                },
+                                onDiagnostics = {
+                                    column =
+                                        if (column == RightColumn.Diagnostics) {
+                                            RightColumn.Inspector
+                                        } else {
+                                            RightColumn.Diagnostics
+                                        }
+                                },
+                                onOpenDocument = onOpenDocument,
+                                documentRecents = documentRecents,
+                                onOpenLocation = onOpenLocation,
+                                findOpen = findOpen,
+                                onToggleFind = { findOpen = !findOpen },
+                                onFindSubmit = { query -> session.findNext(query) },
+                                compact = compact,
+                                windowClass = pinnedWindowClass,
+                                onWindowClass = { pinnedWindowClass = it },
+                            )
+                        }
 
-                        CodeRoute -> CodeTopBar(
-                            documentName = session.document.meta.name,
-                            onSettings = { backStack.push(SettingsRoute) },
-                        )
+                        CodeRoute -> {
+                            CodeTopBar(
+                                documentName = session.document.meta.name,
+                                onSettings = { backStack.push(SettingsRoute) },
+                            )
+                        }
 
-                        else -> SettingsTopBar(onBack = { backStack.pop() })
+                        else -> {
+                            SettingsTopBar(onBack = { backStack.pop() })
+                        }
                     }
                 },
                 bottomBar = {
@@ -444,88 +450,94 @@ public fun EditorShell(
                 },
             ) { padding ->
                 Column(Modifier.fillMaxSize().padding(padding)) {
-                if (tabs != null) {
-                    DocumentTabBar(tabs = tabs)
-                }
-                if (onEditor) {
-                    PageBar(session = session)
-                }
-                NavDisplay(
-                    backStack = backStack,
+                    if (tabs != null) {
+                        DocumentTabBar(tabs = tabs)
+                    }
+                    if (onEditor) {
+                        PageBar(session = session)
+                    }
+                    NavDisplay(
+                        backStack = backStack,
+                        onBack = { backStack.pop() },
+                        modifier = Modifier.weight(1f),
+                        entryProvider =
+                            entryProvider {
+                                entry<EditorRoute> {
+                                    when (windowClass) {
+                                        EditorWindowClass.Compact -> {
+                                            CanvasArea(
+                                                session = session,
+                                                preview = preview,
+                                                runtime = runtime,
+                                                platform = platform,
+                                                locale = locale,
+                                                pinnedWindowClass = pinnedWindowClass,
+                                                resources = resources,
+                                                modifier = Modifier.fillMaxSize().testTag("canvas"),
+                                                onMeasured = { measured = it },
+                                            )
+                                        }
 
-                    onBack = { backStack.pop() },
-                    modifier = Modifier.weight(1f),
-                    entryProvider = entryProvider {
-                        entry<EditorRoute> {
-                            when (windowClass) {
-                                EditorWindowClass.Compact -> CanvasArea(
-                                    session = session,
-                                    preview = preview,
-                                    runtime = runtime,
-                                    platform = platform,
-                                    locale = locale,
-                                    pinnedWindowClass = pinnedWindowClass,
-                                    resources = resources,
-                                    modifier = Modifier.fillMaxSize().testTag("canvas"),
-                                    onMeasured = { measured = it },
-                                )
+                                        EditorWindowClass.Medium -> {
+                                            MediumEditor(
+                                                session = session,
+                                                preview = preview,
+                                                runtime = runtime,
+                                                platform = platform,
+                                                locale = locale,
+                                                pinnedWindowClass = pinnedWindowClass,
+                                                resources = resources,
+                                                selection = selection,
+                                                selected = selected?.node,
+                                                inspectorWidth = inspectorWidth,
+                                                onMeasured = { measured = it },
+                                                column = column,
+                                                textScale = preferences.codeTextScale,
+                                                onDiagnosticSelect = onDiagnosticSelect,
+                                            )
+                                        }
 
-                                EditorWindowClass.Medium -> MediumEditor(
-                                    session = session,
-                                    preview = preview,
-                                    runtime = runtime,
-                                    platform = platform,
-                                    locale = locale,
-                                    pinnedWindowClass = pinnedWindowClass,
-                                    resources = resources,
-                                    selection = selection,
-                                    selected = selected?.node,
-                                    inspectorWidth = inspectorWidth,
-                                    onMeasured = { measured = it },
-                                    column = column,
-                                    textScale = preferences.codeTextScale,
-                                    onDiagnosticSelect = onDiagnosticSelect,
-                                )
+                                        EditorWindowClass.Expanded -> {
+                                            ExpandedEditor(
+                                                session = session,
+                                                preview = preview,
+                                                runtime = runtime,
+                                                platform = platform,
+                                                locale = locale,
+                                                pinnedWindowClass = pinnedWindowClass,
+                                                resources = resources,
+                                                selection = selection,
+                                                selected = selected?.node,
+                                                paletteWidth = paletteWidth,
+                                                inspectorWidth = inspectorWidth,
+                                                onMeasured = { measured = it },
+                                                column = column,
+                                                textScale = preferences.codeTextScale,
+                                                onDiagnosticSelect = onDiagnosticSelect,
+                                                measuredBoxes = measured,
+                                            )
+                                        }
+                                    }
+                                }
 
-                                EditorWindowClass.Expanded -> ExpandedEditor(
-                                    session = session,
-                                    preview = preview,
-                                    runtime = runtime,
-                                    platform = platform,
-                                    locale = locale,
-                                    pinnedWindowClass = pinnedWindowClass,
-                                    resources = resources,
-                                    selection = selection,
-                                    selected = selected?.node,
-                                    paletteWidth = paletteWidth,
-                                    inspectorWidth = inspectorWidth,
-                                    onMeasured = { measured = it },
-                                    column = column,
-                                    textScale = preferences.codeTextScale,
-                                    onDiagnosticSelect = onDiagnosticSelect,
-                                    measuredBoxes = measured,
-                                )
-                            }
-                        }
+                                entry<CodeRoute> {
+                                    CodeScreen(
+                                        session = session,
+                                        preview = preview,
+                                        textScale = preferences.codeTextScale,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
 
-                        entry<CodeRoute> {
-                            CodeScreen(
-                                session = session,
-                                preview = preview,
-                                textScale = preferences.codeTextScale,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
-
-                        entry<SettingsRoute> {
-                            SettingsScreen(
-                                settings = preferences,
-                                onChange = { next -> scope.launch { settings.update { next } } },
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
-                    },
-                )
+                                entry<SettingsRoute> {
+                                    SettingsScreen(
+                                        settings = preferences,
+                                        onChange = { next -> scope.launch { settings.update { next } } },
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
+                            },
+                    )
                 }
             }
         }
@@ -548,10 +560,10 @@ public fun EditorShell(
                             val target =
                                 session.dropTargets(entry.type).firstOrNull()
                             if (target != null) session.insert(entry.type, target)
-                            scope.launch { paletteSheet.hide() }
+                            scope
+                                .launch { paletteSheet.hide() }
                                 .invokeOnCompletion { paletteOpen = false }
                         },
-
                         modifier = Modifier.fillMaxWidth().height(360.dp).testTag("palette"),
                     )
                 }
@@ -570,7 +582,6 @@ public fun EditorShell(
                     InspectorPane(
                         session = session,
                         selection = selection,
-
                         modifier =
                             Modifier.fillMaxWidth().heightIn(max = 400.dp).testTag("inspector"),
                     )
@@ -639,7 +650,6 @@ public fun EditorShell(
                     preview = preview,
                     selected = selected?.node,
                     textScale = preferences.codeTextScale,
-
                     modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
                 )
             }
@@ -651,8 +661,9 @@ public fun EditorShell(
                 recents = recents,
                 onRun = { command ->
                     if (command.run(commandState)) {
-                        recents = (listOf(command.id) + recents.filterNot { it == command.id })
-                            .take(5)
+                        recents =
+                            (listOf(command.id) + recents.filterNot { it == command.id })
+                                .take(5)
                     }
                     commandsOpen = false
                 },
@@ -678,7 +689,11 @@ public fun EditorShell(
  * take a sheet that is still on screen out of the composition.
  */
 @OptIn(ExperimentalMaterial3Api::class)
-private fun dismiss(sheet: SheetState, scope: CoroutineScope, onHidden: () -> Unit) {
+private fun dismiss(
+    sheet: SheetState,
+    scope: CoroutineScope,
+    onHidden: () -> Unit,
+) {
     scope.launch { sheet.hide() }.invokeOnCompletion { cause ->
         if (removesHostAfter(cause, sheet.isVisible)) onHidden()
     }
@@ -691,8 +706,10 @@ private fun dismiss(sheet: SheetState, scope: CoroutineScope, onHidden: () -> Un
  * not a dismissal) and the sheet is no longer visible. Either alone would remove a
  * `ModalBottomSheet` that is still on screen, which is the teardown this rule exists to prevent.
  */
-internal fun removesHostAfter(cause: Throwable?, visible: Boolean): Boolean =
-    cause == null && !visible
+internal fun removesHostAfter(
+    cause: Throwable?,
+    visible: Boolean,
+): Boolean = cause == null && !visible
 
 /**
  * The open documents, one chip each, above the panes.
@@ -717,11 +734,12 @@ private fun DocumentTabBar(tabs: EditorTabs) {
             Surface(
                 onClick = { tabs.activate(tab.location) },
                 shape = RoundedCornerShape(8.dp),
-                color = if (selected) {
-                    MaterialTheme.colorScheme.secondaryContainer
-                } else {
-                    MaterialTheme.colorScheme.surfaceVariant
-                },
+                color =
+                    if (selected) {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant
+                    },
                 modifier = Modifier.testTag("tab:${tab.location}"),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -754,7 +772,10 @@ private fun DocumentTabBar(tabs: EditorTabs) {
 
 /** The leading-edge navigation a window with a desk under it shows. */
 @Composable
-private fun PrimaryRail(current: NavKey, onSelect: (NavKey) -> Unit) {
+private fun PrimaryRail(
+    current: NavKey,
+    onSelect: (NavKey) -> Unit,
+) {
     NavigationRail(modifier = Modifier.fillMaxHeight()) {
         Spacer(Modifier.height(LutterSpacing.sm))
         PrimaryRoutes.forEach { route ->
@@ -771,7 +792,10 @@ private fun PrimaryRail(current: NavKey, onSelect: (NavKey) -> Unit) {
 
 /** The bottom-edge navigation a phone shows. */
 @Composable
-private fun PrimaryBar(current: NavKey, onSelect: (NavKey) -> Unit) {
+private fun PrimaryBar(
+    current: NavKey,
+    onSelect: (NavKey) -> Unit,
+) {
     NavigationBar {
         PrimaryRoutes.forEach { route ->
             NavigationBarItem(
@@ -789,10 +813,11 @@ private fun PrimaryBar(current: NavKey, onSelect: (NavKey) -> Unit) {
 private fun navigationTag(route: NavKey): String = "nav:${labelOf(route).lowercase()}"
 
 /** The glyph a destination is listed with. */
-private fun iconOf(route: NavKey): ImageVector = when (route) {
-    CodeRoute -> Icons.Filled.Code
-    else -> Icons.Filled.Dashboard
-}
+private fun iconOf(route: NavKey): ImageVector =
+    when (route) {
+        CodeRoute -> Icons.Filled.Code
+        else -> Icons.Filled.Dashboard
+    }
 
 /**
  * The deferred write, as the action the bar offers when autosave is off.
@@ -804,11 +829,12 @@ private fun saveNowAction(
     session: EditorSession,
     saver: WorkspaceSaver,
     scope: CoroutineScope,
-): () -> Unit = {
-    val document = session.document
-    val where = session.selection.value
-    scope.launch { saver.save(document, where) }
-}
+): () -> Unit =
+    {
+        val document = session.document
+        val where = session.selection.value
+        scope.launch { saver.save(document, where) }
+    }
 
 /** Which pane owns the right edge: the properties, the Kotlin, the actions, or the state. */
 private enum class RightColumn { Inspector, Code, Actions, States, Diagnostics }
@@ -937,7 +963,10 @@ private fun EditorTopBar(
 /** The code screen's bar: the same menu, without an editor's actions to act on. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CodeTopBar(documentName: String, onSettings: () -> Unit) {
+private fun CodeTopBar(
+    documentName: String,
+    onSettings: () -> Unit,
+) {
     TopAppBar(
         windowInsets = WindowInsets(0, 0, 0, 0),
         title = {
@@ -1040,13 +1069,19 @@ private fun MoreOptions(
                     label = "Window class: automatic",
                     selected = windowClass == null,
                     tag = "window-class-auto",
-                ) { open = false; onWindowClass(null) }
+                ) {
+                    open = false
+                    onWindowClass(null)
+                }
                 EditorWindowClass.entries.forEach { candidate ->
                     WindowClassItem(
                         label = "Window class: ${candidate.name.lowercase()}",
                         selected = windowClass == candidate,
                         tag = "window-class-${candidate.name.lowercase()}",
-                    ) { open = false; onWindowClass(candidate) }
+                    ) {
+                        open = false
+                        onWindowClass(candidate)
+                    }
                 }
                 HorizontalDivider()
             }
@@ -1105,9 +1140,11 @@ private fun ExpandedEditor(
             onDrop = { entry, point ->
 
                 val local: Offset = point - canvasOrigin
-                val hit: NodeId? = measuredBoxes.entries
-                    .filter { (_, box) -> local.x in box.left..box.right && local.y in box.top..box.bottom }
-                    .minByOrNull { (_, box) -> box.width * box.height }?.key
+                val hit: NodeId? =
+                    measuredBoxes.entries
+                        .filter { (_, box) -> local.x in box.left..box.right && local.y in box.top..box.bottom }
+                        .minByOrNull { (_, box) -> box.width * box.height }
+                        ?.key
                 val targets: List<DropTarget> = session.dropTargets(entry.type)
                 val target: DropTarget? =
                     targets.firstOrNull { it.parent == hit } ?: targets.firstOrNull()
@@ -1160,26 +1197,32 @@ private fun RightPane(
     modifier: Modifier = Modifier,
 ) {
     when (column) {
-        RightColumn.Code -> CodePane(
-            session = session,
-            preview = preview,
-            selected = selected,
-            textScale = textScale,
-            modifier = modifier.testTag("code-pane-column"),
-        )
+        RightColumn.Code -> {
+            CodePane(
+                session = session,
+                preview = preview,
+                selected = selected,
+                textScale = textScale,
+                modifier = modifier.testTag("code-pane-column"),
+            )
+        }
 
-        RightColumn.Actions -> ActionPane(
-            session = session,
-            preview = preview,
-            selected = selected,
-            modifier = modifier.testTag("actions-pane-column"),
-        )
+        RightColumn.Actions -> {
+            ActionPane(
+                session = session,
+                preview = preview,
+                selected = selected,
+                modifier = modifier.testTag("actions-pane-column"),
+            )
+        }
 
-        RightColumn.States -> StatePane(
-            session = session,
-            selected = selected,
-            modifier = modifier.testTag("states-pane-column"),
-        )
+        RightColumn.States -> {
+            StatePane(
+                session = session,
+                selected = selected,
+                modifier = modifier.testTag("states-pane-column"),
+            )
+        }
 
         RightColumn.Diagnostics -> {
             val previewState: PreviewState by preview.state.collectAsState()
@@ -1190,11 +1233,13 @@ private fun RightPane(
             )
         }
 
-        RightColumn.Inspector -> InspectorPane(
-            session = session,
-            selection = selection,
-            modifier = modifier.testTag("inspector"),
-        )
+        RightColumn.Inspector -> {
+            InspectorPane(
+                session = session,
+                selection = selection,
+                modifier = modifier.testTag("inspector"),
+            )
+        }
     }
 }
 
@@ -1295,10 +1340,11 @@ private fun SelectionActions(
 ) {
     Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = LutterSpacing.sm)
-                .testTag("selection-actions"),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = LutterSpacing.sm)
+                    .testTag("selection-actions"),
             horizontalArrangement = Arrangement.spacedBy(LutterSpacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -1313,7 +1359,10 @@ private fun SelectionActions(
 
 /** A sheet's heading: what this sheet is, and the one line that says what to do in it. */
 @Composable
-private fun SheetTitle(title: String, hint: String) {
+private fun SheetTitle(
+    title: String,
+    hint: String,
+) {
     Column(Modifier.fillMaxWidth().padding(LutterSpacing.lg)) {
         Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(
