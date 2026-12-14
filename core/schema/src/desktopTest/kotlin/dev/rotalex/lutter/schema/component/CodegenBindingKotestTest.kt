@@ -36,15 +36,16 @@ class CodegenBindingKotestTest :
                         ParamBinding(
                             param = "verticalArrangement",
                             from = listOf(PropertyKey("spacing"), PropertyKey("verticalArrangement")),
-                            emit = ValueEmit.Cases(
-                                listOf(
-                                    EmitCase(
-                                        setOf(PropertyKey("spacing")),
-                                        "Arrangement.spacedBy({spacing})",
-                                        listOf(KotlinSymbol("androidx.compose.foundation.layout", "Arrangement")),
+                            emit =
+                                ValueEmit.Cases(
+                                    listOf(
+                                        EmitCase(
+                                            setOf(PropertyKey("spacing")),
+                                            "Arrangement.spacedBy({spacing})",
+                                            listOf(KotlinSymbol("androidx.compose.foundation.layout", "Arrangement")),
+                                        ),
                                     ),
                                 ),
-                            ),
                         ),
                     ),
                 events =
@@ -60,7 +61,11 @@ class CodegenBindingKotestTest :
             )
 
         fun tagOf(text: String): String =
-            Json.parseToJsonElement(text).jsonObject.getValue("type").jsonPrimitive.content
+            Json
+                .parseToJsonElement(text)
+                .jsonObject
+                .getValue("type")
+                .jsonPrimitive.content
 
         test("the three variants carry their tags through the base type") {
             val cases: List<Pair<CodegenBinding, String>> =
