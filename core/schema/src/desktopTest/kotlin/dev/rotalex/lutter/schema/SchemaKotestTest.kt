@@ -19,87 +19,87 @@ import io.kotest.matchers.types.shouldBeInstanceOf
  * until this spec has proven parity on the desktop target, then it is
  * deleted in its own commit.
  */
-class SchemaKotestTest : FunSpec({
+class SchemaKotestTest :
+    FunSpec({
 
-    fun buildStubs(
-        block: SchemaBuilder<String, String, String, String, String>.() -> Unit,
-    ): Schema<String, String, String, String, String> = Schema.build(block)
+        fun buildStubs(
+            block: SchemaBuilder<String, String, String, String, String>.() -> Unit,
+        ): Schema<String, String, String, String, String> = Schema.build(block)
 
-    fun componentCount(schema: Schema<String, String, String, String, String>): Int =
-        schema.components.all().size
+        fun componentCount(schema: Schema<String, String, String, String, String>): Int = schema.components.all().size
 
-    test("duplicate component fails naming the key and the registry") {
-        val failure =
-            shouldThrow<SchemaBuildException> {
-                buildStubs {
-                    component(ComponentType("core.Column"), "first")
-                    component(ComponentType("core.Column"), "second")
+        test("duplicate component fails naming the key and the registry") {
+            val failure =
+                shouldThrow<SchemaBuildException> {
+                    buildStubs {
+                        component(ComponentType("core.Column"), "first")
+                        component(ComponentType("core.Column"), "second")
+                    }
                 }
-            }
 
-        ("core.Column" in failure.message.orEmpty()) shouldBe true
-        ("components" in failure.message.orEmpty()) shouldBe true
-    }
-
-    test("each registry names itself in duplicate failures") {
-        val failure =
-            shouldThrow<SchemaBuildException> {
-                buildStubs {
-                    modifier(ModifierType("layout.padding"), "first")
-                    modifier(ModifierType("layout.padding"), "second")
-                }
-            }
-
-        ("layout.padding" in failure.message.orEmpty()) shouldBe true
-        ("modifiers" in failure.message.orEmpty()) shouldBe true
-    }
-
-    test("duplicate cause stays a duplicate key failure") {
-        val failure =
-            shouldThrow<SchemaBuildException> {
-                buildStubs {
-                    action(ActionId("nav.navigate"), "first")
-                    action(ActionId("nav.navigate"), "second")
-                }
-            }
-
-        failure.cause.shouldBeInstanceOf<DuplicateKeyException>()
-    }
-
-    test("built schema exposes all five registries read-only") {
-        val schema = buildStubs {
-            component(ComponentType("core.Column"), "column")
-            modifier(ModifierType("layout.padding"), "padding")
-            action(ActionId("nav.navigate"), "navigate")
-            function(FunctionId("list.isNotEmpty"), "isNotEmpty")
-            type(TypeId("Align"), "align")
+            ("core.Column" in failure.message.orEmpty()) shouldBe true
+            ("components" in failure.message.orEmpty()) shouldBe true
         }
 
-        componentCount(schema) shouldBe 1
-        schema.components.require(ComponentType("core.Column")) shouldBe "column"
-        schema.modifiers.require(ModifierType("layout.padding")) shouldBe "padding"
-        schema.actions.require(ActionId("nav.navigate")) shouldBe "navigate"
-        schema.functions.require(FunctionId("list.isNotEmpty")) shouldBe "isNotEmpty"
-        schema.types.require(TypeId("Align")) shouldBe "align"
-        schema.components.all() shouldBe listOf("column")
-    }
+        test("each registry names itself in duplicate failures") {
+            val failure =
+                shouldThrow<SchemaBuildException> {
+                    buildStubs {
+                        modifier(ModifierType("layout.padding"), "first")
+                        modifier(ModifierType("layout.padding"), "second")
+                    }
+                }
 
-    test("schema sees only what was registered before build") {
-        val builder = SchemaBuilder<String, String, String, String, String>()
-        builder.component(ComponentType("core.Column"), "column")
-        val schema: Schema<String, String, String, String, String> = builder.build()
-        builder.component(ComponentType("core.Row"), "row")
+            ("layout.padding" in failure.message.orEmpty()) shouldBe true
+            ("modifiers" in failure.message.orEmpty()) shouldBe true
+        }
 
-        schema.components.all() shouldBe listOf("column")
-    }
+        test("duplicate cause stays a duplicate key failure") {
+            val failure =
+                shouldThrow<SchemaBuildException> {
+                    buildStubs {
+                        action(ActionId("nav.navigate"), "first")
+                        action(ActionId("nav.navigate"), "second")
+                    }
+                }
 
-    test("empty schema has five empty registries") {
-        val schema = buildStubs { }
+            failure.cause.shouldBeInstanceOf<DuplicateKeyException>()
+        }
 
-        schema.components.all() shouldBe emptyList()
-        schema.modifiers.all() shouldBe emptyList()
-        schema.actions.all() shouldBe emptyList()
-        schema.functions.all() shouldBe emptyList()
-        schema.types.all() shouldBe emptyList()
-    }
-})
+        test("built schema exposes all five registries read-only") {
+            val schema = buildStubs {
+                component(ComponentType("core.Column"), "column")
+                modifier(ModifierType("layout.padding"), "padding")
+                action(ActionId("nav.navigate"), "navigate")
+                function(FunctionId("list.isNotEmpty"), "isNotEmpty")
+                type(TypeId("Align"), "align")
+            }
+
+            componentCount(schema) shouldBe 1
+            schema.components.require(ComponentType("core.Column")) shouldBe "column"
+            schema.modifiers.require(ModifierType("layout.padding")) shouldBe "padding"
+            schema.actions.require(ActionId("nav.navigate")) shouldBe "navigate"
+            schema.functions.require(FunctionId("list.isNotEmpty")) shouldBe "isNotEmpty"
+            schema.types.require(TypeId("Align")) shouldBe "align"
+            schema.components.all() shouldBe listOf("column")
+        }
+
+        test("schema sees only what was registered before build") {
+            val builder = SchemaBuilder<String, String, String, String, String>()
+            builder.component(ComponentType("core.Column"), "column")
+            val schema: Schema<String, String, String, String, String> = builder.build()
+            builder.component(ComponentType("core.Row"), "row")
+
+            schema.components.all() shouldBe listOf("column")
+        }
+
+        test("empty schema has five empty registries") {
+            val schema = buildStubs { }
+
+            schema.components.all() shouldBe emptyList()
+            schema.modifiers.all() shouldBe emptyList()
+            schema.actions.all() shouldBe emptyList()
+            schema.functions.all() shouldBe emptyList()
+            schema.types.all() shouldBe emptyList()
+        }
+    })
