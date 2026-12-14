@@ -60,13 +60,14 @@ class SchemaOverlayKotestTest :
         fun document(
             decl: ComponentDecl = cardDecl,
             versions: Map<ComponentType, Int> = emptyMap(),
-        ): UiDocument = UiDocument(
-            meta = DocumentMeta(name = "test", componentVersions = versions),
-            app = AppSpec(packageName = "com.example", startPage = PageId("home")),
-            pages = emptyMap(),
-            components = mapOf(decl.id to decl),
-            nodes = NodeTable.EMPTY,
-        )
+        ): UiDocument =
+            UiDocument(
+                meta = DocumentMeta(name = "test", componentVersions = versions),
+                app = AppSpec(packageName = "com.example", startPage = PageId("home")),
+                pages = emptyMap(),
+                components = mapOf(decl.id to decl),
+                nodes = NodeTable.EMPTY,
+            )
 
         fun overlay(document: UiDocument = document()): SchemaOverlay<String, String, String, String> {
             val schema: Schema<ComponentSpec, String, String, String, String> =
