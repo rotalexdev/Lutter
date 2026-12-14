@@ -33,11 +33,12 @@ class SchemaContributionKotestTest :
                 intrinsic()
             }
 
-        val descriptor: PluginDescriptor = PluginDescriptor(
-            id = PluginId("lutter.material3"),
-            version = "1.0",
-            apiVersion = 1,
-        )
+        val descriptor: PluginDescriptor =
+            PluginDescriptor(
+                id = PluginId("lutter.material3"),
+                version = "1.0",
+                apiVersion = 1,
+            )
 
         val contributionDescriptor: PluginDescriptor = descriptor
 
@@ -45,9 +46,7 @@ class SchemaContributionKotestTest :
             object : SchemaContribution<ComponentSpec, String, String, String, String> {
                 override val descriptor: PluginDescriptor = contributionDescriptor
 
-                override fun contribute(
-                    builder: SchemaBuilder<ComponentSpec, String, String, String, String>,
-                ): Unit {
+                override fun contribute(builder: SchemaBuilder<ComponentSpec, String, String, String, String>) {
                     builder.component(textSpec)
                 }
             }
@@ -60,12 +59,13 @@ class SchemaContributionKotestTest :
         }
 
         test("a descriptor carries its dependencies") {
-            val plugin = PluginDescriptor(
-                id = PluginId("lutter.extended"),
-                version = "2.0",
-                apiVersion = 1,
-                dependsOn = listOf(PluginRequirement(PluginId("lutter.material3"), "1.0")),
-            )
+            val plugin =
+                PluginDescriptor(
+                    id = PluginId("lutter.extended"),
+                    version = "2.0",
+                    apiVersion = 1,
+                    dependsOn = listOf(PluginRequirement(PluginId("lutter.material3"), "1.0")),
+                )
 
             plugin.dependsOn shouldBe
                 listOf(PluginRequirement(PluginId("lutter.material3"), "1.0"))
