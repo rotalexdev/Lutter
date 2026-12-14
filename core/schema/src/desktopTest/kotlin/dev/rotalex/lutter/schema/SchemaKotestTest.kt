@@ -67,13 +67,14 @@ class SchemaKotestTest :
         }
 
         test("built schema exposes all five registries read-only") {
-            val schema = buildStubs {
-                component(ComponentType("core.Column"), "column")
-                modifier(ModifierType("layout.padding"), "padding")
-                action(ActionId("nav.navigate"), "navigate")
-                function(FunctionId("list.isNotEmpty"), "isNotEmpty")
-                type(TypeId("Align"), "align")
-            }
+            val schema =
+                buildStubs {
+                    component(ComponentType("core.Column"), "column")
+                    modifier(ModifierType("layout.padding"), "padding")
+                    action(ActionId("nav.navigate"), "navigate")
+                    function(FunctionId("list.isNotEmpty"), "isNotEmpty")
+                    type(TypeId("Align"), "align")
+                }
 
             componentCount(schema) shouldBe 1
             schema.components.require(ComponentType("core.Column")) shouldBe "column"
