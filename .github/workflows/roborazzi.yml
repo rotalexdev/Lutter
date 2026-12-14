@@ -42,7 +42,7 @@ jobs:
           gradle-version: '9.5.0'
 
       - name: Record the golden
-        run: gradle :apps:editor:recordRoborazziDesktop
+        run: gradle :apps:editor:recordRoborazziDesktop --rerun-tasks
 
       - name: Commit the recorded golden
         uses: stefanzweifel/git-auto-commit-action@v6
