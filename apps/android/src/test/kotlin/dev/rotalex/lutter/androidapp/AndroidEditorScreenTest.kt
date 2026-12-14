@@ -405,12 +405,6 @@ class AndroidEditorScreenTest {
         ).assertExists()
     }
 
-    /**
- * A button whose `onClick` writes one page state, with the state it writes.
- *
- * `state.set` because its two arguments are rules rather than parameters: a sheet that only
- * read `params` would show nothing for it, and this test would pass over an empty pane.
- */
     /** A page declaring one held `Int32`, which is the row the sheet has to show. */
     private fun stateDocument(): UiDocument = buildDocument("State") {
         page(
@@ -430,6 +424,12 @@ class AndroidEditorScreenTest {
         }
     }
 
+    /**
+     * A button whose `onClick` writes one page state, with the state it writes.
+     *
+     * `state.set` because its two arguments are rules rather than parameters: a sheet that
+     * only read `params` would show nothing for it, and this test would pass over an empty pane.
+     */
     private fun argumentDocument(): UiDocument = buildDocument("Arguments") {
         page(
             name = "Home",
