@@ -45,8 +45,8 @@ class ModifierSpecKotestTest :
                                 EmitCase(
                                     setOf(PropertyKey("horizontal"), PropertyKey("vertical")),
                                     "padding(horizontal = {horizontal}, vertical = {vertical})",
+                                ),
                             ),
-                        ),
                     ),
             )
 
@@ -70,7 +70,9 @@ class ModifierSpecKotestTest :
         }
 
         test("a fresh spec requires no scope and documents nothing") {
-            paddingSpec.emit.cases.first().imports shouldBe emptyList()
+            paddingSpec.emit.cases
+                .first()
+                .imports shouldBe emptyList()
             paddingSpec.requiresScope shouldBe emptySet()
             paddingSpec.metadata.description shouldBe ""
             paddingSpec.metadata.since shouldBe 1
