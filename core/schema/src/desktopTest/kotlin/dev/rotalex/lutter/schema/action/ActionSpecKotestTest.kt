@@ -37,10 +37,11 @@ class ActionSpecKotestTest :
                 id = ActionId("flow.if"),
                 metadata = ActionMetadata("Branch", description = "Runs then or else"),
                 params = listOf(prop<Boolean>("condition", TypeRef.Bool, required = true)),
-                branches = listOf(
-                    BranchSpec(BranchName("then"), required = true),
-                    BranchSpec(BranchName("else")),
-                ),
+                branches =
+                    listOf(
+                        BranchSpec(BranchName("then"), required = true),
+                        BranchSpec(BranchName("else")),
+                    ),
                 emit = ActionEmit.Intrinsic,
             )
 
@@ -49,10 +50,11 @@ class ActionSpecKotestTest :
                 id = ActionId("analytics.log"),
                 metadata = ActionMetadata("Log event"),
                 params = listOf(prop<String>("name", TypeRef.Str, required = true)),
-                emit = ActionEmit.Template(
-                    pattern = "analytics.log({name})",
-                    imports = listOf(KotlinSymbol("com.example.analytics", "Analytics")),
-                ),
+                emit =
+                    ActionEmit.Template(
+                        pattern = "analytics.log({name})",
+                        imports = listOf(KotlinSymbol("com.example.analytics", "Analytics")),
+                    ),
             )
 
         test("navigate is intrinsic with one required param") {
