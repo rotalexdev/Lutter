@@ -12,30 +12,32 @@ import io.kotest.matchers.shouldBe
  * until this spec has proven parity on the desktop target, then it is
  * deleted in its own commit.
  */
-class ScaffoldVersionsKotestTest : FunSpec({
+class ScaffoldVersionsKotestTest :
+    FunSpec({
 
-    val pluginVersions: Map<String, String> = mapOf(
-        "KOTLIN" to ScaffoldVersions.KOTLIN,
-        "AGP" to ScaffoldVersions.AGP,
-        "COMPOSE" to ScaffoldVersions.COMPOSE,
-    )
+        val pluginVersions: Map<String, String> =
+            mapOf(
+                "KOTLIN" to ScaffoldVersions.KOTLIN,
+                "AGP" to ScaffoldVersions.AGP,
+                "COMPOSE" to ScaffoldVersions.COMPOSE,
+            )
 
-    test("every emitted plugin version is a dotted version") {
-        pluginVersions.forEach { (name, value) ->
-            Regex("""^\d+\.\d+(\.\d+)?(-[A-Za-z0-9.\-]+)?$""").matches(value) shouldBe true
+        test("every emitted plugin version is a dotted version") {
+            pluginVersions.forEach { (name, value) ->
+                Regex("""^\d+\.\d+(\.\d+)?(-[A-Za-z0-9.\-]+)?$""").matches(value) shouldBe true
+            }
         }
-    }
 
-    test("the compose compiler is the one of this kotlin") {
-        ScaffoldVersions.COMPOSE_COMPILER shouldBe ScaffoldVersions.KOTLIN
-    }
+        test("the compose compiler is the one of this kotlin") {
+            ScaffoldVersions.COMPOSE_COMPILER shouldBe ScaffoldVersions.KOTLIN
+        }
 
-    test("the sdk levels are integers in a range a device has") {
-        (ScaffoldVersions.ANDROID_MIN_SDK.toInt() in
-            21..ScaffoldVersions.ANDROID_COMPILE_SDK.toInt()) shouldBe true
-    }
+        test("the sdk levels are integers in a range a device has") {
+            (ScaffoldVersions.ANDROID_MIN_SDK.toInt() in
+                21..ScaffoldVersions.ANDROID_COMPILE_SDK.toInt()) shouldBe true
+        }
 
-    test("the jvm target is a version a desktop app can run") {
-        (ScaffoldVersions.JVM_TARGET.toIntOrNull() in setOf(11, 17, 21)) shouldBe true
-    }
-})
+        test("the jvm target is a version a desktop app can run") {
+            (ScaffoldVersions.JVM_TARGET.toIntOrNull() in setOf(11, 17, 21)) shouldBe true
+        }
+    })
