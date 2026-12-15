@@ -214,7 +214,11 @@ class ScaffoldResourcesKotestTest :
         test("a string whose unqualified variant is not text is refused") {
             val resources =
                 mapOf(
-                    decl("r_greeting", "greeting", variants = listOf(variant(ResourceSource.Bundled("hello.txt")))),
+                    decl(
+                        "r_greeting",
+                        "greeting",
+                        variants = listOf(variant(ResourceSource.Bundled("hello.txt"))),
+                    ),
                 )
 
             val refusal =
