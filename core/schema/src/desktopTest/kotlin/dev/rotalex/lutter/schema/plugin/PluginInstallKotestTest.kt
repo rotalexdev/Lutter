@@ -58,10 +58,11 @@ class PluginInstallKotestTest :
         }
 
         test("contributors keep installation order") {
-            val schema = buildStubs {
-                install(contribution("lutter.second"))
-                install(contribution("lutter.first"))
-            }
+            val schema =
+                buildStubs {
+                    install(contribution("lutter.second"))
+                    install(contribution("lutter.first"))
+                }
 
             schema.contributors.map { it.id } shouldBe
                 listOf(PluginId("lutter.second"), PluginId("lutter.first"))
@@ -113,7 +114,7 @@ class PluginInstallKotestTest :
                             contribution(
                                 "lutter.badge",
                                 dependsOn =
-                                    listOf(PluginRequirement(PluginId("lutter.core"), "1.0.0"))
+                                    listOf(PluginRequirement(PluginId("lutter.core"), "1.0.0")),
                             ),
                         )
                     }
