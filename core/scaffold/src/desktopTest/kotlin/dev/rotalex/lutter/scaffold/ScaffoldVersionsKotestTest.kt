@@ -33,8 +33,10 @@ class ScaffoldVersionsKotestTest :
         }
 
         test("the sdk levels are integers in a range a device has") {
-            (ScaffoldVersions.ANDROID_MIN_SDK.toInt() in
-                21..ScaffoldVersions.ANDROID_COMPILE_SDK.toInt()) shouldBe true
+            (
+                ScaffoldVersions.ANDROID_MIN_SDK.toInt() in
+                    21..ScaffoldVersions.ANDROID_COMPILE_SDK.toInt()
+            ) shouldBe true
         }
 
         test("the jvm target is a version a desktop app can run") {
