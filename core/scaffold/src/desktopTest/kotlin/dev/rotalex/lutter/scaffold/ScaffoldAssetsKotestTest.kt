@@ -49,7 +49,7 @@ class ScaffoldAssetsKotestTest : FunSpec({
             resources = mapOf(ResourceId("r_hero") to decl(bundled("hero.png"))),
             assets =
                 listOf(
-                    ScaffoldAsset(ResourceId("r_hero"), emptySet(), "png", bytes,
+                    ScaffoldAsset(ResourceId("r_hero"), emptySet(), "png", bytes),
                 ),
         )
 
@@ -93,7 +93,7 @@ class ScaffoldAssetsKotestTest : FunSpec({
                     resources = mapOf(ResourceId("r_hero") to decl(bundled("hero.svg"))),
                     assets =
                         listOf(
-                            ScaffoldAsset(ResourceId("r_hero"), emptySet(), "svg", byteArrayOf(1,
+                            ScaffoldAsset(ResourceId("r_hero"), emptySet(), "svg", byteArrayOf(1))
                         ),
                 )
             }
@@ -119,7 +119,7 @@ class ScaffoldAssetsKotestTest : FunSpec({
             resources = mapOf(ResourceId("r_body") to font),
             assets =
                 listOf(
-                    ScaffoldAsset(ResourceId("r_body"), emptySet(), "ttf", bytes,
+                    ScaffoldAsset(ResourceId("r_body"), emptySet(), "ttf", bytes)
                 ),
         )
 
@@ -175,7 +175,7 @@ class ScaffoldAssetsKotestTest : FunSpec({
             resources = mapOf(ResourceId("r_hero") to decl),
             assets =
                 listOf(
-                    ScaffoldAsset(ResourceId("r_hero"), emptySet(), "", png,
+                    ScaffoldAsset(ResourceId("r_hero"), emptySet(), "", png)
                 ),
         )
 
@@ -202,7 +202,7 @@ class ScaffoldAssetsKotestTest : FunSpec({
                     resources = mapOf(ResourceId("r_hero") to decl),
                     assets =
                         listOf(
-                            ScaffoldAsset(ResourceId("r_hero"), emptySet(), "", byteArrayOf(1, 2, 3,
+                            ScaffoldAsset(ResourceId("r_hero"), emptySet(), "", byteArrayOf(1, 2, 3))
                         ),
                 )
             }
