@@ -26,7 +26,10 @@ class SpecMigrationKotestTest :
         val textType: ComponentType =
             ComponentType("m3.Text")
 
-        fun renameLabel(from: Int = 1, to: Int = from + 1): SpecMigration =
+        fun renameLabel(
+            from: Int = 1,
+            to: Int = from + 1,
+        ): SpecMigration =
             SpecMigration(textType, from = from, to = to) { node ->
                 val label =
                     node.props[PropertyKey("label")] ?: return@SpecMigration node
@@ -35,11 +38,12 @@ class SpecMigrationKotestTest :
                 )
             }
 
-        fun node(type: ComponentType = textType): Node = Node(
-            id = NodeId("n1"),
-            type = type,
-            props = mapOf(PropertyKey("label") to PropertyValue.Const(Value.Str("hi"))),
-        )
+        fun node(type: ComponentType = textType): Node =
+            Node(
+                id = NodeId("n1"),
+                type = type,
+                props = mapOf(PropertyKey("label") to PropertyValue.Const(Value.Str("hi"))),
+            )
 
         test("one step renames the property and keeps the value") {
             val registry =
