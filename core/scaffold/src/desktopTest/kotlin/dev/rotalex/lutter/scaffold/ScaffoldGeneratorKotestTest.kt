@@ -36,10 +36,12 @@ class ScaffoldGeneratorKotestTest : FunSpec({
         ),
     )
 
-    fun generated(spec: ProjectSpec = this.spec): List<String> =
+    val defaultSpec: ProjectSpec = spec
+
+    fun generated(spec: ProjectSpec = defaultSpec): List<String> =
         ScaffoldGenerator.generate(spec, codegen).files.map { it.path }
 
-    fun content(path: String, spec: ProjectSpec = this.spec): String =
+    fun content(path: String, spec: ProjectSpec = defaultSpec): String =
         ScaffoldGenerator.generate(spec, codegen).files.single { it.path == path }.content
 
     fun render(files: GeneratedFiles): String = buildString {
