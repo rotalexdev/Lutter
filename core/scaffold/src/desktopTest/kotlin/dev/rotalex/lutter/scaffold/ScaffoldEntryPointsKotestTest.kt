@@ -36,9 +36,12 @@ class ScaffoldEntryPointsKotestTest : FunSpec({
         ),
     )
 
+    val defaultSpec: ProjectSpec = spec
+    val defaultCodegen: GeneratedFiles = codegen
+
     fun generate(
-        spec: ProjectSpec = this.spec,
-        codegen: GeneratedFiles = this.codegen,
+        spec: ProjectSpec = defaultSpec,
+        codegen: GeneratedFiles = defaultCodegen,
         documentJson: String? = DOCUMENT_JSON,
     ): GeneratedFiles = ScaffoldGenerator.generate(spec, codegen, emptyMap(), documentJson)
 
