@@ -27,14 +27,14 @@ class ScaffoldEntryPointsKotestTest :
             GeneratedFiles(
                 listOf(
                     GeneratedFile(
-                    "App.kt",
-                """
-                package com.example.sample.generated
+                        "App.kt",
+                        """
+                        package com.example.sample.generated
 
-                @Composable
-                public fun AppRoot(navigator: AppNavigator, modifier: Modifier = Modifier) {
-                }
-                    """.trimIndent(),
+                        @Composable
+                        public fun AppRoot(navigator: AppNavigator, modifier: Modifier = Modifier) {
+                        }
+                        """.trimIndent(),
                     ),
                 ),
             )
@@ -48,8 +48,10 @@ class ScaffoldEntryPointsKotestTest :
             documentJson: String? = DOCUMENT_JSON,
         ): GeneratedFiles = ScaffoldGenerator.generate(spec, codegen, emptyMap(), documentJson)
 
-        fun content(path: String, files: GeneratedFiles): String =
-            files.files.single { it.path == path }.content
+        fun content(
+            path: String,
+            files: GeneratedFiles,
+        ): String = files.files.single { it.path == path }.content
 
         test("a hosted project writes the document and the shared host") {
             val files =
