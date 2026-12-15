@@ -44,10 +44,12 @@ class ComponentSpecDslKotestTest : FunSpec({
         }
     }
 
+    val typeAlign: TypeId = TypeId("Align")
+
     val columnSpec: ComponentSpec = componentSpec(ComponentType("core.Column"), version = 1) {
         metadata(displayName = "Column", category = Category.Layout)
         property(prop<Float>("spacing", TypeRef.Nullable(TypeRef.Dp)))
-        property(prop<String>("verticalArrangement", TypeRef.Nullable(TypeRef.Enum(TYPE_ALIGN))))
+        property(prop<String>("verticalArrangement", TypeRef.Nullable(TypeRef.Enum(typeAlign))))
         rule(PropertyRule.MutuallyExclusive(setOf(PropertyKey("spacing"), PropertyKey("verticalArrangement"))))
         slot("content", Cardinality.Many, provides = setOf(ScopeId("compose.ColumnScope")))
         event("onClick")
@@ -193,7 +195,4 @@ class ComponentSpecDslKotestTest : FunSpec({
         }
     }
 
-    companion object {
-        private val TYPE_ALIGN = TypeId("Align")
-    }
 })
