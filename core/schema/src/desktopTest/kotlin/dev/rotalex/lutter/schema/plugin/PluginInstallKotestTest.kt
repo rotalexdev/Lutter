@@ -126,15 +126,16 @@ class PluginInstallKotestTest :
         }
 
         test("a dependency installed first satisfies the requirement") {
-            val schema = buildStubs {
-                install(contribution("lutter.core"))
-                install(
-                    contribution(
-                        "lutter.badge",
-                        dependsOn = listOf(PluginRequirement(PluginId("lutter.core"), "1.0.0")),
-                    ),
-                )
-            }
+            val schema =
+                buildStubs {
+                    install(contribution("lutter.core"))
+                    install(
+                        contribution(
+                            "lutter.badge",
+                            dependsOn = listOf(PluginRequirement(PluginId("lutter.core"), "1.0.0")),
+                        ),
+                    )
+                }
 
             schema.contributors.map { it.id } shouldBe
                 listOf(PluginId("lutter.core"), PluginId("lutter.badge"))
@@ -149,7 +150,7 @@ class PluginInstallKotestTest :
                             contribution(
                                 "lutter.badge",
                                 dependsOn =
-                                    listOf(PluginRequirement(PluginId("lutter.core"), "2.0.0"))
+                                    listOf(PluginRequirement(PluginId("lutter.core"), "2.0.0")),
                             ),
                         )
                     }
