@@ -133,8 +133,10 @@ class ScaffoldGeneratorKotestTest :
 
             ("[libraries]" in catalog) shouldBe true
             ("navigation3 = \"${ScaffoldVersions.NAVIGATION3}\"" in catalog) shouldBe true
-            ("navigation3-ui = { module = \"org.jetbrains.androidx.navigation3:navigation3-ui\", " +
-                "version.ref = \"navigation3\" }" in catalog) shouldBe true
+            (
+                "navigation3-ui = { module = \"org.jetbrains.androidx.navigation3:navigation3-ui\", " +
+                    "version.ref = \"navigation3\" }" in catalog
+            ) shouldBe true
             ("implementation(libs.navigation3.ui)" in shared) shouldBe true
             ("libs.lifecycle" in shared) shouldBe false
         }
@@ -149,8 +151,10 @@ class ScaffoldGeneratorKotestTest :
 
             ("koin = \"${ScaffoldVersions.KOIN}\"" in catalog) shouldBe true
             ("koin-core = { module = \"io.insert-koin:koin-core\", version.ref = \"koin\" }" in catalog) shouldBe true
-            ("koin-compose-viewmodel = { module = \"io.insert-koin:koin-compose-viewmodel\", " +
-                "version.ref = \"koin\" }" in catalog) shouldBe true
+            (
+                "koin-compose-viewmodel = { module = \"io.insert-koin:koin-compose-viewmodel\", " +
+                    "version.ref = \"koin\" }" in catalog
+            ) shouldBe true
             ("implementation(libs.koin.core)" in shared) shouldBe true
             ("implementation(libs.koin.compose.viewmodel)" in shared) shouldBe true
         }
