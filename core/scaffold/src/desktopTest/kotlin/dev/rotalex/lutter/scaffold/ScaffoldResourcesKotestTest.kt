@@ -53,8 +53,7 @@ class ScaffoldResourcesKotestTest :
             name: String,
             kind: ResourceKind = ResourceKind.String,
             variants: List<ResourceVariant>,
-        ): Pair<ResourceId, ResourceDecl> =
-            ResourceId(id) to ResourceDecl(ResourceId(id), name, kind, variants)
+        ): Pair<ResourceId, ResourceDecl> = ResourceId(id) to ResourceDecl(ResourceId(id), name, kind, variants)
 
         fun variant(
             source: ResourceSource,
@@ -65,7 +64,8 @@ class ScaffoldResourcesKotestTest :
             resources: Map<ResourceId, ResourceDecl>,
             assets: List<ScaffoldAsset> = emptyList(),
         ): String =
-            generate(resources = resources, assets = assets).files
+            generate(resources = resources, assets = assets)
+                .files
                 .single { it.path == STRINGS_XML }
                 .content
 
@@ -157,13 +157,15 @@ class ScaffoldResourcesKotestTest :
 
             val spanish: String =
                 generate(resources = resources)
-                    .files
-                .single { it.path.endsWith("values-es/strings.xml") }.content
+            .files
+                .single { it.path.endsWith("values-es/strings.xml") }
+                .content
             (">Hola</string>" in spanish) shouldBe true
             val mexican: String =
                 generate(resources = resources)
-                    .files
-                .single { it.path.endsWith("values-es-rMX/strings.xml") }.content
+            .files
+                .single { it.path.endsWith("values-es-rMX/strings.xml") }
+                .content
             (">Hola MX</string>" in mexican) shouldBe true
         }
 
@@ -203,8 +205,9 @@ class ScaffoldResourcesKotestTest :
             ("<item quantity=\"other\">%1\$d items</item>" in base) shouldBe true
             val arabic: String =
                 generate(resources = resources)
-                    .files
-                .single { it.path.endsWith("values-ar/strings.xml") }.content
+            .files
+                .single { it.path.endsWith("values-ar/strings.xml") }
+                .content
             ("<item quantity=\"zero\">ar-zero</item>" in arabic) shouldBe true
         }
 
