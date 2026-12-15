@@ -26,15 +26,15 @@ class ScaffoldAssetsKotestTest :
         val spec: ProjectSpec =
             ProjectSpec(appName = "Sample App", basePackage = "com.example.sample")
 
-        fun decl(vararg variants: ResourceVariant): ResourceDecl = ResourceDecl(
-            id = ResourceId("r_hero"),
-            name = "hero",
-            kind = ResourceKind.Image,
-            variants = variants.toList(),
-        )
+        fun decl(vararg variants: ResourceVariant): ResourceDecl =
+            ResourceDecl(
+                id = ResourceId("r_hero"),
+                name = "hero",
+                kind = ResourceKind.Image,
+                variants = variants.toList(),
+            )
 
-        fun bundled(path: String): ResourceVariant =
-            ResourceVariant(emptySet(), ResourceSource.Bundled(path))
+        fun bundled(path: String): ResourceVariant = ResourceVariant(emptySet(), ResourceSource.Bundled(path))
 
         fun generate(
             resources: Map<ResourceId, ResourceDecl>,
@@ -100,7 +100,7 @@ class ScaffoldAssetsKotestTest :
                         resources = mapOf(ResourceId("r_hero") to decl(bundled("hero.svg"))),
                         assets =
                             listOf(
-                                ScaffoldAsset(ResourceId("r_hero"), emptySet(), "svg", byteArrayOf(1))
+                                ScaffoldAsset(ResourceId("r_hero"), emptySet(), "svg", byteArrayOf(1)),
                             ),
                     )
                 }
@@ -130,7 +130,7 @@ class ScaffoldAssetsKotestTest :
                     resources = mapOf(ResourceId("r_body") to font),
                     assets =
                         listOf(
-                            ScaffoldAsset(ResourceId("r_body"), emptySet(), "ttf", bytes)
+                            ScaffoldAsset(ResourceId("r_body"), emptySet(), "ttf", bytes),
                         ),
                 )
 
@@ -193,7 +193,7 @@ class ScaffoldAssetsKotestTest :
                     resources = mapOf(ResourceId("r_hero") to decl),
                     assets =
                         listOf(
-                            ScaffoldAsset(ResourceId("r_hero"), emptySet(), "", png)
+                            ScaffoldAsset(ResourceId("r_hero"), emptySet(), "", png),
                         ),
                 )
 
