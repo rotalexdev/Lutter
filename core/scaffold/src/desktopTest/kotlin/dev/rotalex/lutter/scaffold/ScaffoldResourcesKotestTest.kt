@@ -37,7 +37,8 @@ class ScaffoldResourcesKotestTest :
             spec: ProjectSpec = wired,
             resources: Map<ResourceId, ResourceDecl> = emptyMap(),
             assets: List<ScaffoldAsset> = emptyList(),
-        ): GeneratedFiles = ScaffoldGenerator.generate(spec, GeneratedFiles(emptyList()), resources, null, assets)
+        ): GeneratedFiles =
+            ScaffoldGenerator.generate(spec, GeneratedFiles(emptyList()), resources, null, assets)
 
         fun paths(spec: ProjectSpec = wired): List<String> =
             generate(spec).files.map { it.path }
@@ -107,7 +108,13 @@ class ScaffoldResourcesKotestTest :
         test("xml metacharacters are escaped and android's extra escapes are not") {
             val xml =
                 stringsXml(
-                    mapOf(decl("r_label", "label", variants = listOf(variant(text("Tom & Jerry <3 @home ?why"))))),
+                    mapOf(
+                        decl(
+                            "r_label",
+                            "label",
+                            variants = listOf(variant(text("Tom & Jerry <3 @home ?why"))),
+                        ),
+                    ),
                 )
 
             ("Tom &amp; Jerry &lt;3 @home ?why" in xml) shouldBe true
@@ -201,7 +208,11 @@ class ScaffoldResourcesKotestTest :
         test("a string with no unqualified variant is refused") {
             val resources =
                 mapOf(
-                    decl("r_greeting", "greeting", variants = listOf(variant(text("Hola"), Qualifier.Locale("es")))),
+                    decl(
+                        "r_greeting",
+                        "greeting",
+                        variants = listOf(variant(text("Hola"), Qualifier.Locale("es"))),
+                    ),
                 )
 
             val refusal =
@@ -244,7 +255,12 @@ class ScaffoldResourcesKotestTest :
         test("a non-string resource is not written to the string file") {
             val resources =
                 mapOf(
-                    decl("r_hero", "hero", kind = ResourceKind.Image, variants = listOf(variant(ResourceSource.Bundled("hero.png")))),
+                    decl(
+                        "r_hero",
+                        "hero",
+                        kind = ResourceKind.Image,
+                        variants = listOf(variant(ResourceSource.Bundled("hero.png"))),
+                    ),
                 )
 
             val xml =
