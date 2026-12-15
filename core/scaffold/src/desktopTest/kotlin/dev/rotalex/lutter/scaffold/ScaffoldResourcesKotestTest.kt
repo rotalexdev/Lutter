@@ -37,14 +37,14 @@ class ScaffoldResourcesKotestTest :
             spec: ProjectSpec = wired,
             resources: Map<ResourceId, ResourceDecl> = emptyMap(),
             assets: List<ScaffoldAsset> = emptyList(),
-        ): GeneratedFiles =
-            ScaffoldGenerator.generate(spec, GeneratedFiles(emptyList()), resources, null, assets)
+        ): GeneratedFiles = ScaffoldGenerator.generate(spec, GeneratedFiles(emptyList()), resources, null, assets)
 
-        fun paths(spec: ProjectSpec = wired): List<String> =
-            generate(spec).files.map { it.path }
+        fun paths(spec: ProjectSpec = wired): List<String> = generate(spec).files.map { it.path }
 
-        fun content(path: String, spec: ProjectSpec = wired): String =
-            generate(spec).files.single { it.path == path }.content
+        fun content(
+            path: String,
+            spec: ProjectSpec = wired,
+        ): String = generate(spec).files.single { it.path == path }.content
 
         fun text(value: String): ResourceSource = ResourceSource.Text(value)
 
