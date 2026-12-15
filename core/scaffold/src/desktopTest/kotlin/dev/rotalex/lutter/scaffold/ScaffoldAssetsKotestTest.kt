@@ -222,7 +222,7 @@ class ScaffoldAssetsKotestTest :
                         resources = mapOf(ResourceId("r_hero") to decl),
                         assets =
                             listOf(
-                                ScaffoldAsset(ResourceId("r_hero"), emptySet(), "", byteArrayOf(1, 2, 3))
+                                ScaffoldAsset(ResourceId("r_hero"), emptySet(), "", byteArrayOf(1, 2, 3)),
                             ),
                     )
                 }
