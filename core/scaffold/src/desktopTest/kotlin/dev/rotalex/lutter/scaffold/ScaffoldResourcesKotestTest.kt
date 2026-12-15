@@ -181,18 +181,20 @@ class ScaffoldResourcesKotestTest :
                                 ResourceVariant(
                                     emptySet(),
                                     text(""),
-                                    plurals = mapOf(
-                                        PluralCategory.One to "1 item",
-                                        PluralCategory.Other to "%1\$d items",
-                                    ),
+                                    plurals =
+                                        mapOf(
+                                            PluralCategory.One to "1 item",
+                                            PluralCategory.Other to "%1\$d items",
+                                        ),
                                 ),
                                 ResourceVariant(
                                     setOf(Qualifier.Locale("ar")),
                                     text(""),
-                                    plurals = mapOf(
-                                        PluralCategory.Zero to "ar-zero",
-                                        PluralCategory.Other to "ar-other",
-                                    ),
+                                    plurals =
+                                        mapOf(
+                                            PluralCategory.Zero to "ar-zero",
+                                            PluralCategory.Other to "ar-other",
+                                        ),
                                 ),
                             ),
                     ),
