@@ -275,7 +275,7 @@ class ScaffoldResourcesKotestTest :
                 stringsXml(
                     resources,
                     assets =
-                        listOf(ScaffoldAsset(ResourceId("r_hero"), emptySet(), "png", byteArrayOf(1)))
+                        listOf(ScaffoldAsset(ResourceId("r_hero"), emptySet(), "png", byteArrayOf(1))),
                 )
 
             ("<string" in xml) shouldBe false
