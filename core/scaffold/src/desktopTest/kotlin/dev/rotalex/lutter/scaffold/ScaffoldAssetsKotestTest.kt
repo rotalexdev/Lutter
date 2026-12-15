@@ -47,7 +47,10 @@ class ScaffoldAssetsKotestTest : FunSpec({
         val bytes = byteArrayOf(1, 2, 3)
         val files = generate(
             resources = mapOf(ResourceId("r_hero") to decl(bundled("hero.png"))),
-            assets = listOf(ScaffoldAsset(ResourceId("r_hero"), emptySet(), "png", bytes)),
+            assets =
+                listOf(
+                    ScaffoldAsset(ResourceId("r_hero"), emptySet(), "png", bytes,
+                ),
         )
 
         val file = files.files.single { it.path == DRAWABLE }
@@ -56,11 +59,18 @@ class ScaffoldAssetsKotestTest : FunSpec({
     }
 
     test("a density variant lands in its bucket directory") {
-        val variants = listOf(ResourceVariant(setOf(Qualifier.Density(320)), ResourceSource.Bundled("hero.png")))
+        val variants = listOf(
+            ResourceVariant(setOf(Qualifier.Density(320)), ResourceSource.Bundled("hero.png")),
+        )
         val files = generate(
             resources = mapOf(ResourceId("r_hero") to decl(*variants.toTypedArray())),
             assets = listOf(
-                ScaffoldAsset(ResourceId("r_hero"), setOf(Qualifier.Density(320)), "png", byteArrayOf(9)),
+                ScaffoldAsset(
+                    ResourceId("r_hero"),
+                    setOf(Qualifier.Density(320)),
+                    "png",
+                    byteArrayOf(9),
+                ),
             ),
         )
 
@@ -81,7 +91,10 @@ class ScaffoldAssetsKotestTest : FunSpec({
             shouldThrow<IllegalArgumentException> {
                 generate(
                     resources = mapOf(ResourceId("r_hero") to decl(bundled("hero.svg"))),
-                    assets = listOf(ScaffoldAsset(ResourceId("r_hero"), emptySet(), "svg", byteArrayOf(1))),
+                    assets =
+                        listOf(
+                            ScaffoldAsset(ResourceId("r_hero"), emptySet(), "svg", byteArrayOf(1,
+                        ),
                 )
             }
 
@@ -104,7 +117,10 @@ class ScaffoldAssetsKotestTest : FunSpec({
         val bytes = byteArrayOf(7, 7, 7)
         val files = generate(
             resources = mapOf(ResourceId("r_body") to font),
-            assets = listOf(ScaffoldAsset(ResourceId("r_body"), emptySet(), "ttf", bytes)),
+            assets =
+                listOf(
+                    ScaffoldAsset(ResourceId("r_body"), emptySet(), "ttf", bytes,
+                ),
         )
 
         val file = files.files.single { it.path == FONT }
@@ -117,7 +133,10 @@ class ScaffoldAssetsKotestTest : FunSpec({
             name = "body",
             kind = ResourceKind.Font,
             variants = listOf(
-                ResourceVariant(setOf(Qualifier.Locale("es")), ResourceSource.Bundled("font/body.ttf")),
+                ResourceVariant(
+                    setOf(Qualifier.Locale("es")),
+                    ResourceSource.Bundled("font/body.ttf"),
+                ),
             ),
         )
 
@@ -126,7 +145,12 @@ class ScaffoldAssetsKotestTest : FunSpec({
                 generate(
                     resources = mapOf(ResourceId("r_body") to font),
                     assets = listOf(
-                        ScaffoldAsset(ResourceId("r_body"), setOf(Qualifier.Locale("es")), "ttf", byteArrayOf(1)),
+                        ScaffoldAsset(
+                            ResourceId("r_body"),
+                            setOf(Qualifier.Locale("es")),
+                            "ttf",
+                            byteArrayOf(1),
+                        ),
                     ),
                 )
             }
@@ -140,13 +164,19 @@ class ScaffoldAssetsKotestTest : FunSpec({
             name = "hero",
             kind = ResourceKind.Image,
             variants = listOf(
-                ResourceVariant(emptySet(), ResourceSource.Embedded("0".repeat(64), "AAAA")),
+                ResourceVariant(
+                    emptySet(),
+                    ResourceSource.Embedded("0".repeat(64), "AAAA"),
+                ),
             ),
         )
         val png = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 1, 2, 3)
         val files = generate(
             resources = mapOf(ResourceId("r_hero") to decl),
-            assets = listOf(ScaffoldAsset(ResourceId("r_hero"), emptySet(), "", png)),
+            assets =
+                listOf(
+                    ScaffoldAsset(ResourceId("r_hero"), emptySet(), "", png,
+                ),
         )
 
         val file = files.files.single { it.path == DRAWABLE }
@@ -159,7 +189,10 @@ class ScaffoldAssetsKotestTest : FunSpec({
             name = "hero",
             kind = ResourceKind.Image,
             variants = listOf(
-                ResourceVariant(emptySet(), ResourceSource.Embedded("0".repeat(64), "AAAA")),
+                ResourceVariant(
+                    emptySet(),
+                    ResourceSource.Embedded("0".repeat(64), "AAAA"),
+                ),
             ),
         )
 
@@ -167,7 +200,10 @@ class ScaffoldAssetsKotestTest : FunSpec({
             shouldThrow<IllegalArgumentException> {
                 generate(
                     resources = mapOf(ResourceId("r_hero") to decl),
-                    assets = listOf(ScaffoldAsset(ResourceId("r_hero"), emptySet(), "", byteArrayOf(1, 2, 3))),
+                    assets =
+                        listOf(
+                            ScaffoldAsset(ResourceId("r_hero"), emptySet(), "", byteArrayOf(1, 2, 3,
+                        ),
                 )
             }
 
