@@ -137,9 +137,11 @@ class ScaffoldGeneratorKotestTest : FunSpec({
         val shared = content("shared/build.gradle.kts", metro)
 
         ("metro = \"${ScaffoldVersions.METRO}\"" in catalog) shouldBe true
-        ("metro-runtime = { module = \"dev.zacsweers.metro:runtime\", version.ref = \"metro\" }" in catalog) shouldBe true
+        ("metro-runtime = { module = \"dev.zacsweers.metro:runtime\", version.ref = \"metro\" }" in
+            catalog) shouldBe true
         ("metrox-viewmodel-compose = " +
-            "{ module = \"dev.zacsweers.metro:metrox-viewmodel-compose\", version.ref = \"metro\" }" in catalog) shouldBe true
+            "{ module = \"dev.zacsweers.metro:metrox-viewmodel-compose\", version.ref = \"metro\" }" in
+            catalog) shouldBe true
         ("metro = { id = \"dev.zacsweers.metro\", version.ref = \"metro\" }" in catalog) shouldBe true
         ("alias(libs.plugins.metro) apply false" in root) shouldBe true
         ("alias(libs.plugins.metro)" in shared) shouldBe true
