@@ -44,16 +44,24 @@ class ScaffoldGeneratorKotestTest :
         fun generated(spec: ProjectSpec = defaultSpec): List<String> =
             ScaffoldGenerator.generate(spec, codegen).files.map { it.path }
 
-        fun content(path: String, spec: ProjectSpec = defaultSpec): String =
-            ScaffoldGenerator.generate(spec, codegen).files.single { it.path == path }.content
+        fun content(
+            path: String,
+            spec: ProjectSpec = defaultSpec,
+        ): String =
+            ScaffoldGenerator
+                .generate(spec, codegen)
+                .files
+                .single { it.path == path }
+                .content
 
-        fun render(files: GeneratedFiles): String = buildString {
-            files.files.forEach { file ->
-                appendLine(MARKER + file.path)
-                appendLine(file.content.trimEnd('\n'))
-                appendLine()
+        fun render(files: GeneratedFiles): String =
+            buildString {
+                files.files.forEach { file ->
+                    appendLine(MARKER + file.path)
+                    appendLine(file.content.trimEnd('\n'))
+                    appendLine()
+                }
             }
-        }
 
         test("the project has the shape D28 decided") {
             val paths =
@@ -79,8 +87,10 @@ class ScaffoldGeneratorKotestTest :
 
             paths.any { it.startsWith("apps/android/") } shouldBe false
             ("apps/desktop/build.gradle.kts" in paths) shouldBe true
-            (content("gradle/libs.versions.toml", spec.copy(targetPlatforms = setOf(PlatformTag.Desktop)))
-                .contains("com.android.application")) shouldBe false
+            (
+                content("gradle/libs.versions.toml", spec.copy(targetPlatforms = setOf(PlatformTag.Desktop)))
+                    .contains("com.android.application")
+            ) shouldBe false
         }
 
         test("generated ui lands in the shared module") {
