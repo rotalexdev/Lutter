@@ -156,11 +156,13 @@ class ScaffoldResourcesKotestTest :
                 )
 
             val spanish: String =
-                generate(resources = resources).files
+                generate(resources = resources)
+                    .files
                 .single { it.path.endsWith("values-es/strings.xml") }.content
             (">Hola</string>" in spanish) shouldBe true
             val mexican: String =
-                generate(resources = resources).files
+                generate(resources = resources)
+                    .files
                 .single { it.path.endsWith("values-es-rMX/strings.xml") }.content
             (">Hola MX</string>" in mexican) shouldBe true
         }
@@ -200,7 +202,8 @@ class ScaffoldResourcesKotestTest :
             ("<item quantity=\"one\">1 item</item>" in base) shouldBe true
             ("<item quantity=\"other\">%1\$d items</item>" in base) shouldBe true
             val arabic: String =
-                generate(resources = resources).files
+                generate(resources = resources)
+                    .files
                 .single { it.path.endsWith("values-ar/strings.xml") }.content
             ("<item quantity=\"zero\">ar-zero</item>" in arabic) shouldBe true
         }
