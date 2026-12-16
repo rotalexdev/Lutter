@@ -71,11 +71,11 @@ class ThemeHandleKotestTest :
         }
 
         test("a key this engine does not spell refuses the whole role") {
-            textStyleOf(mapOf(PropertyKey("baselineShift") to Value.Sp(1f))) shouldBeNull
+            textStyleOf(mapOf(PropertyKey("baselineShift") to Value.Sp(1f))).shouldBeNull()
         }
 
         test("a key carrying the wrong kind refuses rather than being dropped") {
-            textStyleOf(mapOf(fontSize to Value.Dp(28f))) shouldBeNull
+            textStyleOf(mapOf(fontSize to Value.Dp(28f))).shouldBeNull()
         }
 
         test("an empty role draws as the default, because an absent key is not a refusal") {
@@ -101,7 +101,7 @@ class ThemeHandleKotestTest :
 
             textStyleOf(declared).shouldNotBeNull().fontSize shouldBe 28.sp
 
-            typographyRole(brand, TokenName("md.typography.bodyLarge")) shouldBeNull
-            typographyRole(null, TokenName("md.typography.bodyLarge")) shouldBeNull
+            typographyRole(brand, TokenName("md.typography.bodyLarge")).shouldBeNull()
+            typographyRole(null, TokenName("md.typography.bodyLarge")).shouldBeNull()
         }
     })
