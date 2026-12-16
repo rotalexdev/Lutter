@@ -42,6 +42,11 @@ import io.kotest.matchers.types.shouldBeSameInstanceAs
  */
 class BuiltinSpecsKotestTest : FunSpec({
 
+    val allSpecs: List<ComponentSpec> = listOf(
+        ColumnSpec.spec, RowSpec.spec, BoxSpec.spec, SpacerSpec.spec, TextSpec.spec,
+        ButtonSpec.spec, TextFieldSpec.spec, CardSpec.spec,
+    )
+
     test("text carries the worked example's shape") {
         TextSpec.spec.type shouldBe ComponentType("m3.Text")
         TextSpec.spec.version shouldBe 1
@@ -400,8 +405,4 @@ class BuiltinSpecsKotestTest : FunSpec({
                 SlotName("label") to LambdaTarget.NamedParam("label"),
             )
     }
-    val allSpecs: List<ComponentSpec> = listOf(
-        ColumnSpec.spec, RowSpec.spec, BoxSpec.spec, SpacerSpec.spec, TextSpec.spec,
-        ButtonSpec.spec, TextFieldSpec.spec, CardSpec.spec,
-    )
 })
