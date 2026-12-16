@@ -37,11 +37,11 @@ class UiRuntimeKotestTest :
 
         val column: ComponentType = ComponentType("core.Column")
         val text: ComponentType = ComponentType("m3.Text")
-        val UpperId: FunctionId = FunctionId("str.upper")
+        val upperId: FunctionId = FunctionId("str.upper")
 
         fun upper(argument: String): TypedExpr {
             val body =
-                Expr.Call(UpperId, listOf(Expr.Const(Value.Str(argument))))
+                Expr.Call(upperId, listOf(Expr.Const(Value.Str(argument))))
 
             return TypedExpr(body, ExprType.Of(TypeRef.Str), emptySet())
         }
@@ -94,7 +94,7 @@ class UiRuntimeKotestTest :
             val implementations =
                 Implementations(
                     FunctionImpls.of(
-                        listOf(UpperId to FunctionImpl { args -> Value.Str("!" + (args[0] as Value.Str).v) }),
+                        listOf(upperId to FunctionImpl { args -> Value.Str("!" + (args[0] as Value.Str).v) }),
                     ),
                 )
             val runtime =
