@@ -92,7 +92,11 @@ class ScreenActionEnvKotestTest :
             return produced
         }
 
-        fun runActions(step: ActionStep, env: ScreenActionEnv, environment: RuntimeEnvironment) {
+        fun runActions(
+            step: ActionStep,
+            env: ScreenActionEnv,
+            environment: RuntimeEnvironment,
+        ) {
             drive { runtime().runActions(ActionSequence(listOf(step)), env, environment) }
         }
 
