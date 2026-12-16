@@ -284,6 +284,7 @@ class ComponentInstanceKotestTest :
 /** Applier stub for the component instance spec above. */
 private class ComponentInstancePadding : ModifierApplier {
     var applied: Int = 0
+
     override fun apply(
         modifier: Modifier,
         args: ResolvedArgs,
