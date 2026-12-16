@@ -57,10 +57,6 @@ class ScreenActionEnvKotestTest :
             eventArgs = eventArgs,
         )
 
-        fun runActions(step: ActionStep, env: ScreenActionEnv, environment: RuntimeEnvironment) {
-            drive { runtime().runActions(ActionSequence(listOf(step)), env, environment) }
-        }
-
         fun writing(): ActionStep = ActionStep(
             action = ActionId("state.set"),
             args = mapOf(
@@ -88,6 +84,10 @@ class ScreenActionEnvKotestTest :
             )
 
             return produced
+        }
+
+        fun runActions(step: ActionStep, env: ScreenActionEnv, environment: RuntimeEnvironment) {
+            drive { runtime().runActions(ActionSequence(listOf(step)), env, environment) }
         }
 
         test("the environment's navigator is the one the runtime was given") {
