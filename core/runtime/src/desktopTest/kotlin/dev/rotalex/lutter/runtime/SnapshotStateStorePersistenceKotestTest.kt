@@ -52,7 +52,7 @@ class SnapshotStateStorePersistenceKotestTest :
 
         test("a saveable declaration a second store reads is the value the first store wrote") {
             val persistent =
-                MemoryPersistentStore()
+                SpecMemoryPersistentStore()
             val before =
                 storeOf(persistent, page, saveable(count, "count", Value.Int32(0)))
             before.set(count, Value.Int32(7))
@@ -65,14 +65,14 @@ class SnapshotStateStorePersistenceKotestTest :
 
         test("a saveable declaration nothing wrote still holds its initial") {
             val store =
-                storeOf(MemoryPersistentStore(), page, saveable(count, "count", Value.Int32(3)))
+                storeOf(SpecMemoryPersistentStore(), page, saveable(count, "count", Value.Int32(3)))
 
             store.get(count) shouldBe Value.Int32(3)
         }
 
         test("a declaration that is not saveable ignores what the store holds") {
             val persistent =
-                MemoryPersistentStore()
+                SpecMemoryPersistentStore()
             val before =
                 storeOf(persistent, page, saveable(count, "count", Value.Int32(0)))
             before.set(count, Value.Int32(7))
@@ -85,7 +85,7 @@ class SnapshotStateStorePersistenceKotestTest :
 
         test("a write to a declaration that is not saveable reaches no store") {
             val persistent =
-                MemoryPersistentStore()
+                SpecMemoryPersistentStore()
             val store =
                 storeOf(persistent, page, held(count, "count", Value.Int32(0)))
 
@@ -97,7 +97,7 @@ class SnapshotStateStorePersistenceKotestTest :
 
         test("the same declaration id in two scopes does not collide") {
             val persistent =
-                MemoryPersistentStore()
+                SpecMemoryPersistentStore()
             val home =
                 storeOf(persistent, page, saveable(count, "count", Value.Int32(0)))
             val settings =
@@ -121,7 +121,7 @@ class SnapshotStateStorePersistenceKotestTest :
     })
 
 /** The entries a host would keep somewhere a composition does not reach, held in memory here. */
-private class MemoryPersistentStore : PersistentStore {
+private class SpecMemoryPersistentStore : PersistentStore {
 
     private val entries: MutableMap<String, Value> = mutableMapOf()
 
