@@ -19,10 +19,6 @@ import io.kotest.matchers.types.shouldBeSameInstanceAs
  */
 class RendererRegistryKotestTest : FunSpec({
 
-    object StubRenderer : ComponentRenderer {
-        @Composable
-        override fun Render(node: ResolvedNode, scope: RenderScope): Unit = Unit
-    }
 
     test("an unknown type resolves to nothing, not a throw") {
         val registry = RendererRegistryBuilder().build()
@@ -32,10 +28,10 @@ class RendererRegistryKotestTest : FunSpec({
 
     test("a registered renderer reads back out") {
         val registry = RendererRegistryBuilder()
-            .apply { register(ComponentType("m3.Text"), StubRenderer) }
+            .apply { register(ComponentType("m3.Text"), RegistryStubRenderer) }
             .build()
 
-        registry[ComponentType("m3.Text")] shouldBeSameInstanceAs StubRenderer
+        registry[ComponentType("m3.Text")] shouldBeSameInstanceAs RegistryStubRenderer
         (ComponentType("m3.Text") in registry) shouldBe true
     }
 
@@ -43,11 +39,17 @@ class RendererRegistryKotestTest : FunSpec({
         val failure =
             shouldThrow<IllegalArgumentException> {
                 RendererRegistryBuilder().apply {
-                    register(ComponentType("m3.Text"), StubRenderer)
-                    register(ComponentType("m3.Text"), StubRenderer)
+                    register(ComponentType("m3.Text"), RegistryStubRenderer)
+                    register(ComponentType("m3.Text"), RegistryStubRenderer)
                 }
             }
 
         ("m3.Text" in failure.message.orEmpty()) shouldBe true
     }
 })
+
+/** Shared stub for the registry spec above. */
+private object RegistryRegistryStubRenderer : ComponentRenderer {
+    @Composable
+    override fun Render(node: ResolvedNode, scope: RenderScope): Unit = Unit
+}
