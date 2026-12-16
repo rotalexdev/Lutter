@@ -88,16 +88,17 @@ class BuiltinActionSpecsKotestTest :
             val declared =
                 schema.actions.all().flatMap { spec -> spec.params.map { it.key to spec.id } }
 
-            declared shouldBe listOf(
-                PropertyKey("cond") to ActionId("flow.if"),
-                PropertyKey("name") to ActionId("host.call"),
-                PropertyKey("page") to ActionId("nav.navigate"),
-                PropertyKey("title") to ActionId("ui.showBottomSheet"),
-                PropertyKey("message") to ActionId("ui.showBottomSheet"),
-                PropertyKey("title") to ActionId("ui.showDialog"),
-                PropertyKey("message") to ActionId("ui.showDialog"),
-                PropertyKey("message") to ActionId("ui.showSnackbar"),
-            )
+            declared shouldBe
+                listOf(
+                    PropertyKey("cond") to ActionId("flow.if"),
+                    PropertyKey("name") to ActionId("host.call"),
+                    PropertyKey("page") to ActionId("nav.navigate"),
+                    PropertyKey("title") to ActionId("ui.showBottomSheet"),
+                    PropertyKey("message") to ActionId("ui.showBottomSheet"),
+                    PropertyKey("title") to ActionId("ui.showDialog"),
+                    PropertyKey("message") to ActionId("ui.showDialog"),
+                    PropertyKey("message") to ActionId("ui.showSnackbar"),
+                )
         }
 
         test("the condition is a required boolean") {
