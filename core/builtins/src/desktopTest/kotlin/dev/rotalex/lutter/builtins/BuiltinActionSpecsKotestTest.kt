@@ -177,8 +177,9 @@ class BuiltinActionSpecsKotestTest :
         }
 
         test("the registrar files each declared spec under its own id") {
-            val declared = NavActions.all + StateActions.all + FlowActions.all +
-                HostActions.all + UiActions.all
+            val declared =
+                NavActions.all + StateActions.all + FlowActions.all +
+                    HostActions.all + UiActions.all
 
             declared.size shouldBe seedIds.size
             declared.forEach { spec ->
