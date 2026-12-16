@@ -107,7 +107,6 @@ class RenderScopeKotestTest :
                 null,
                 expressions(),
                 RenderScopeTestScope(),
-
                 actionEnv = { args ->
                     val store = MapStateStore()
                     ScreenActionEnv(MapEvalScope(store), store, RuntimeEnvironment(RenderScopeStubNavigator), args)
