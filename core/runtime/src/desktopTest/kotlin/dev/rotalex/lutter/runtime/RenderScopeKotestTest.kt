@@ -36,9 +36,9 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
+import kotlinx.coroutines.CoroutineScope
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
-import kotlinx.coroutines.CoroutineScope
 
 /**
  * The render scope as a Kotest spec, mirroring `RenderScopeTest`
@@ -60,11 +60,12 @@ class RenderScopeKotestTest :
         val style: PropertySpec<TokenName?> =
             prop("style", TypeRef.Nullable(TypeRef.Token(TokenKind.Typography)))
 
-        fun constOf(key: PropertyKey, value: Value): ResolvedProp =
-            ResolvedProp(key, PropertyValue.Const(value), PropOrigin.Specified, null)
+        fun constOf(
+            key: PropertyKey,
+            value: Value,
+        ): ResolvedProp = ResolvedProp(key, PropertyValue.Const(value), PropOrigin.Specified, null)
 
-        fun expressions(): ExpressionSource =
-            ExpressionSource(Evaluator(), MapEvalScope(MapStateStore()))
+        fun expressions(): ExpressionSource = ExpressionSource(Evaluator(), MapEvalScope(MapStateStore()))
 
         fun textFromState(): ResolvedProp {
             val reference =
@@ -75,17 +76,20 @@ class RenderScopeKotestTest :
             return ResolvedProp(text.key, PropertyValue.Computed(reference), PropOrigin.Specified, null, typed)
         }
 
-        fun reader(vararg props: ResolvedProp, scope: ExpressionSource = expressions()): PropertyReader =
-            MapPropertyReader(props.associateBy { it.key }, scope)
+        fun reader(
+            vararg props: ResolvedProp,
+            scope: ExpressionSource = expressions(),
+        ): PropertyReader = MapPropertyReader(props.associateBy { it.key }, scope)
 
-        fun node(): ResolvedNode = ResolvedNode(
-            id = NodeId("n_1"),
-            type = ComponentType("m3.Text"),
-            props = mapOf(text.key to constOf(text.key, Value.Str("Hi"))),
-            modifiers = emptyList(),
-            slots = emptyMap(),
-            scopes = emptySet(),
-        )
+        fun node(): ResolvedNode =
+            ResolvedNode(
+                id = NodeId("n_1"),
+                type = ComponentType("m3.Text"),
+                props = mapOf(text.key to constOf(text.key, Value.Str("Hi"))),
+                modifiers = emptyList(),
+                slots = emptyMap(),
+                scopes = emptySet(),
+            )
 
         fun scope(): RenderScope {
             val empty =
