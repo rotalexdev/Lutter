@@ -24,13 +24,21 @@ import io.kotest.matchers.shouldBe
 class BuiltinFunctionCoverageKotestTest : FunSpec({
 
     fun specs(): List<FunctionSpec> =
-        ListFunctions.all + StringFunctions.all + NumberFunctions.all + CoreFunctions.all
+        ListFunctions.all +
+            StringFunctions.all +
+            NumberFunctions.all +
+            CoreFunctions.all
 
     fun declaredImpls(): List<Pair<FunctionId, FunctionImpl>> =
-        ListFunctions.impls + StringFunctions.impls + NumberFunctions.impls + CoreFunctions.impls
+        ListFunctions.impls +
+            StringFunctions.impls +
+            NumberFunctions.impls +
+            CoreFunctions.impls
 
     fun seedSchema(): Schema<String, String, String, FunctionSpec, String> =
-        Schema.build<String, String, String, FunctionSpec, String> { registerBuiltinFunctions() }
+        Schema.build<String, String, String, FunctionSpec, String> {
+            registerBuiltinFunctions()
+        }
 
     val seedSet: List<String> = listOf(
         "core.coalesce", "core.isNull",
