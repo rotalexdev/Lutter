@@ -37,7 +37,9 @@ class BuiltinModifierSpecsKotestTest :
                 KotlinSymbol("androidx.compose.foundation.layout", "weight")
             WeightModifier.spec.emit.cases shouldBe emptyList()
             WeightModifier.spec.params.map { it.key } shouldBe listOf(PropertyKey("weight"))
-            WeightModifier.spec.params.single().default shouldBe Value.Float32(1f)
+            WeightModifier.spec.params
+                .single()
+                .default shouldBe Value.Float32(1f)
         }
 
         test("padding picks a call from which arguments are present") {
@@ -151,9 +153,15 @@ class BuiltinModifierSpecsKotestTest :
         test("the alignment enum is the nine entries with member-qualified symbols") {
             AlignmentSpec.entries.map { it.name } shouldBe
                 listOf(
-                    "TopLeft", "TopCenter", "TopRight",
-                    "CenterLeft", "Center", "CenterRight",
-                    "BottomLeft", "BottomCenter", "BottomRight",
+                    "TopLeft",
+                    "TopCenter",
+                    "TopRight",
+                    "CenterLeft",
+                    "Center",
+                    "CenterRight",
+                    "BottomLeft",
+                    "BottomCenter",
+                    "BottomRight",
                 )
             AlignmentSpec.entries[4].kotlin shouldBe
                 KotlinSymbol("androidx.compose.ui", "Alignment.Center")
