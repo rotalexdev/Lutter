@@ -50,20 +50,23 @@ class ScreenActionEnvKotestTest :
             environment: RuntimeEnvironment = RuntimeEnvironment(SpecGoing()),
             store: MapStateStore = MapStateStore(),
             eventArgs: Map<String, Value> = emptyMap(),
-        ): ScreenActionEnv = ScreenActionEnv(
-            screen = MapEvalScope(store),
-            state = store,
-            environment = environment,
-            eventArgs = eventArgs,
-        )
+        ): ScreenActionEnv =
+            ScreenActionEnv(
+                screen = MapEvalScope(store),
+                state = store,
+                environment = environment,
+                eventArgs = eventArgs,
+            )
 
-        fun writing(): ActionStep = ActionStep(
-            action = ActionId("state.set"),
-            args = mapOf(
-                PropertyKey("target") to PropertyValue.Computed(Expr.Ref(RefTarget.State(count))),
-                PropertyKey("value") to PropertyValue.Computed(Expr.Ref(RefTarget.EventArg("value"))),
-            ),
-        )
+        fun writing(): ActionStep =
+            ActionStep(
+                action = ActionId("state.set"),
+                args =
+                    mapOf(
+                        PropertyKey("target") to PropertyValue.Computed(Expr.Ref(RefTarget.State(count))),
+                        PropertyKey("value") to PropertyValue.Computed(Expr.Ref(RefTarget.EventArg("value"))),
+                    ),
+            )
 
         fun runtime(): UiRuntime =
             UiRuntime(
@@ -79,7 +82,10 @@ class ScreenActionEnvKotestTest :
             block.startCoroutine(
                 object : Continuation<T> {
                     override val context: CoroutineContext = EmptyCoroutineContext
-                    override fun resumeWith(result: Result<T>): Unit { produced += result.getOrThrow() }
+
+                    override fun resumeWith(result: Result<T>) {
+                        produced += result.getOrThrow()
+                    }
                 },
             )
 
