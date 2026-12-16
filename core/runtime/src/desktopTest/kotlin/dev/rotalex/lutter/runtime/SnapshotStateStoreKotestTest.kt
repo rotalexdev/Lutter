@@ -148,6 +148,7 @@ class SnapshotStateStoreKotestTest :
 /** Shared stub navigator for the state store spec above. */
 private object StubNavigator : Navigator {
     override val current: Destination = Destination(PageId("p_nowhere"), emptyMap())
+
     override fun navigate(
         page: PageId,
         args: Map<ParamName, Value>,
