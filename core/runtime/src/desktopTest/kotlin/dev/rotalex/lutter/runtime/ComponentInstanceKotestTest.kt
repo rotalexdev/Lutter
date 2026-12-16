@@ -149,9 +149,10 @@ class ComponentInstanceKotestTest :
             reported: MutableList<RuntimeDiagnostic> = mutableListOf(),
         ): DefaultRenderScope {
             val modifiers =
-                ModifierApplierRegistryBuilder().apply {
-                    if (applier != null) register(padded, applier)
-                }.build()
+                ModifierApplierRegistryBuilder()
+                    .apply {
+                        if (applier != null) register(padded, applier)
+                    }.build()
             val runtime =
                 UiRuntime(
                     RendererRegistryBuilder().build(),
@@ -188,7 +189,9 @@ class ComponentInstanceKotestTest :
             expanded.root.type shouldBe column
 
             val heading =
-                expanded.root.slots.getValue(children).single()
+                expanded.root.slots
+                    .getValue(children)
+                    .single()
 
             expanded.scope.props(heading)[text] shouldBe "Live"
         }
@@ -200,7 +203,10 @@ class ComponentInstanceKotestTest :
                 scope().expand(instance(slots = mapOf(content to listOf(filled)))).shouldNotBeNull()
 
             scope().instance.shouldBeNull()
-            expanded.scope.instance?.slots?.get(content)?.single() shouldBeSameInstanceAs filled
+            expanded.scope.instance
+                ?.slots
+                ?.get(content)
+                ?.single() shouldBeSameInstanceAs filled
         }
 
         test("a component that instantiates itself reports and expands to nothing") {
@@ -250,7 +256,9 @@ class ComponentInstanceKotestTest :
 
             expanded.scope.modifierFor(expanded.root).shouldNotBeSameInstanceAs(Modifier)
             val heading =
-                expanded.root.slots.getValue(children).single()
+                expanded.root.slots
+                    .getValue(children)
+                    .single()
 
             expanded.scope.modifierFor(heading) shouldBeSameInstanceAs Modifier
             applier.applied shouldBe 1
@@ -276,7 +284,11 @@ class ComponentInstanceKotestTest :
 /** Applier stub for the component instance spec above. */
 private class ComponentInstancePadding : ModifierApplier {
     var applied: Int = 0
-    override fun apply(modifier: Modifier, args: ResolvedArgs, scopes: ScopeBag): Modifier {
+    override fun apply(
+        modifier: Modifier,
+        args: ResolvedArgs,
+        scopes: ScopeBag,
+    ): Modifier {
         applied += 1
         return modifier.then(Modifier.padding(1.dp))
     }
