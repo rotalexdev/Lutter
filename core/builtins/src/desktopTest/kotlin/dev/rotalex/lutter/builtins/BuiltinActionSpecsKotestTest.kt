@@ -131,7 +131,10 @@ class BuiltinActionSpecsKotestTest :
 
         test("a snackbar's message is a required string") {
             val message =
-                schema.actions.require(ActionId("ui.showSnackbar")).params.single()
+                schema.actions
+                    .require(ActionId("ui.showSnackbar"))
+                    .params
+                    .single()
 
             listOf(message.type to message.required) shouldBe listOf(TypeRef.Str to true)
         }
@@ -163,13 +166,14 @@ class BuiltinActionSpecsKotestTest :
             val shaped =
                 schema.actions.all().filter { it.argRules.isNotEmpty() }
 
-            shaped.map { it.id } shouldBe listOf(
-                ActionId("host.call"),
-                ActionId("list.append"),
-                ActionId("list.remove"),
-                ActionId("state.set"),
-                ActionId("state.toggle"),
-            )
+            shaped.map { it.id } shouldBe
+                listOf(
+                    ActionId("host.call"),
+                    ActionId("list.append"),
+                    ActionId("list.remove"),
+                    ActionId("state.set"),
+                    ActionId("state.toggle"),
+                )
         }
 
         test("the registrar files each declared spec under its own id") {
