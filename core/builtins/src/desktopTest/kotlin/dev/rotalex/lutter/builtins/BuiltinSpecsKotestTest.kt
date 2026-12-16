@@ -43,8 +43,14 @@ class BuiltinSpecsKotestTest :
 
         val allSpecs: List<ComponentSpec> =
             listOf(
-                ColumnSpec.spec, RowSpec.spec, BoxSpec.spec, SpacerSpec.spec, TextSpec.spec,
-                ButtonSpec.spec, TextFieldSpec.spec, CardSpec.spec,
+                ColumnSpec.spec,
+                RowSpec.spec,
+                BoxSpec.spec,
+                SpacerSpec.spec,
+                TextSpec.spec,
+                ButtonSpec.spec,
+                TextFieldSpec.spec,
+                CardSpec.spec,
             )
 
         test("text carries the worked example's shape") {
@@ -136,7 +142,9 @@ class BuiltinSpecsKotestTest :
                 call.params.single()
             arrangement.param shouldBe "horizontalArrangement"
             arrangement.from shouldBe listOf(PropertyKey("spacing"), PropertyKey("horizontalArrangement"))
-            arrangement.emit.shouldBeInstanceOf<ValueEmit.Cases>().cases.size shouldBe 2
+            arrangement.emit
+                .shouldBeInstanceOf<ValueEmit.Cases>()
+                .cases.size shouldBe 2
             call.slots.single().target shouldBe LambdaTarget.Trailing
         }
 
