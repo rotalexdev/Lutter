@@ -69,8 +69,10 @@ class ComponentInstanceKotestTest :
         val label: PropertyKey = PropertyKey("label")
         val labelName: ParamName = ParamName("label")
 
-        fun constant(key: PropertyKey, value: Value): ResolvedProp =
-            ResolvedProp(key, PropertyValue.Const(value), PropOrigin.Specified, null)
+        fun constant(
+            key: PropertyKey,
+            value: Value,
+        ): ResolvedProp = ResolvedProp(key, PropertyValue.Const(value), PropOrigin.Specified, null)
 
         fun heading(id: String): ResolvedNode {
             val reference =
@@ -81,22 +83,27 @@ class ComponentInstanceKotestTest :
             return ResolvedNode(
                 id = NodeId(id),
                 type = ComponentType("m3.Text"),
-                props = mapOf(
-                    text.key to ResolvedProp(
-                        text.key,
-                        PropertyValue.Computed(reference),
-                        PropOrigin.Specified,
-                        null,
-                        typed,
+                props =
+                    mapOf(
+                        text.key to
+                            ResolvedProp(
+                                text.key,
+                                PropertyValue.Computed(reference),
+                                PropOrigin.Specified,
+                                null,
+                                typed,
+                            ),
                     ),
-                ),
                 modifiers = emptyList(),
                 slots = emptyMap(),
                 scopes = emptySet(),
             )
         }
 
-        fun leaf(id: String, body: String): ResolvedNode =
+        fun leaf(
+            id: String,
+            body: String,
+        ): ResolvedNode =
             ResolvedNode(
                 id = NodeId(id),
                 type = ComponentType("m3.Text"),
@@ -106,7 +113,10 @@ class ComponentInstanceKotestTest :
                 scopes = emptySet(),
             )
 
-        fun columnOf(id: String, kids: List<ResolvedNode>): ResolvedNode =
+        fun columnOf(
+            id: String,
+            kids: List<ResolvedNode>,
+        ): ResolvedNode =
             ResolvedNode(
                 id = NodeId(id),
                 type = column,
@@ -206,7 +216,7 @@ class ComponentInstanceKotestTest :
             val outer =
                 scope.expand(instance(id = NodeId("n_outer"))).shouldNotBeNull()
 
-            scope.expand(recursing).shouldBeNull()
+            outer.scope.expand(recursing).shouldBeNull()
             reported.size shouldBe 1
             reported.single().nodeId shouldBe NodeId("n_recursion")
             ("instantiates itself" in reported.single().message) shouldBe true
