@@ -46,10 +46,11 @@ class UiRuntimeKotestTest :
             return TypedExpr(body, ExprType.Of(TypeRef.Str), emptySet())
         }
 
-        fun stub(type: ComponentType): ComponentSpec = componentSpec(type, version = 1) {
-            metadata("Stub", Category.Basic)
-            intrinsic()
-        }
+        fun stub(type: ComponentType): ComponentSpec =
+            componentSpec(type, version = 1) {
+                metadata("Stub", Category.Basic)
+                intrinsic()
+            }
 
         fun builds(
             wired: List<ComponentType>,
