@@ -45,10 +45,13 @@ class SnapshotStateStoreKotestTest :
             name: String,
             type: TypeRef,
             initial: Value? = null,
-        ): ResolvedState =
-            ResolvedState(StateDecl(id = id, name = name, type = type, initial = initial), null)
+        ): ResolvedState = ResolvedState(StateDecl(id = id, name = name, type = type, initial = initial), null)
 
-        fun doublingOf(id: StateId, name: String, reads: StateId): ResolvedState {
+        fun doublingOf(
+            id: StateId,
+            name: String,
+            reads: StateId,
+        ): ResolvedState {
             val target =
                 RefTarget.State(reads)
             val body =
@@ -145,6 +148,10 @@ class SnapshotStateStoreKotestTest :
 /** Shared stub navigator for the state store spec above. */
 private object StubNavigator : Navigator {
     override val current: Destination = Destination(PageId("p_nowhere"), emptyMap())
-    override fun navigate(page: PageId, args: Map<ParamName, Value>): Unit = Unit
+    override fun navigate(
+        page: PageId,
+        args: Map<ParamName, Value>,
+    ): Unit = Unit
+
     override fun back(): Boolean = false
 }
