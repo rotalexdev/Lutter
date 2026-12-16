@@ -41,8 +41,10 @@ class BuiltinFunctionImplsKotestTest :
             decimals: Int,
         ): Value = call("num.format", listOf(Value.Float64(value), Value.Int32(decimals)))
 
-        fun format(value: Value.Float32, decimals: Int): Value =
-            call("num.format", listOf(value, Value.Int32(decimals)))
+        fun format(
+            value: Value.Float32,
+            decimals: Int,
+        ): Value = call("num.format", listOf(value, Value.Int32(decimals)))
 
         test("a list answers its size and its two emptiness questions") {
             call("list.isEmpty", listOf(items(str("a"), str("b")))) shouldBe Value.Bool(false)
