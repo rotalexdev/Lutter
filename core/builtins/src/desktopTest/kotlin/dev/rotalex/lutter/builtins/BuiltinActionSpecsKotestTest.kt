@@ -103,14 +103,20 @@ class BuiltinActionSpecsKotestTest :
 
         test("the condition is a required boolean") {
             val cond =
-                schema.actions.require(ActionId("flow.if")).params.single { it.key == PropertyKey("cond") }
+                schema.actions
+                    .require(ActionId("flow.if"))
+                    .params
+                    .single { it.key == PropertyKey("cond") }
 
             cond.type shouldBe TypeRef.Bool
         }
 
         test("a host call names its function with a required string") {
             val name =
-                schema.actions.require(ActionId("host.call")).params.single()
+                schema.actions
+                    .require(ActionId("host.call"))
+                    .params
+                    .single()
 
             name.key shouldBe PropertyKey("name")
             name.type shouldBe TypeRef.Str
