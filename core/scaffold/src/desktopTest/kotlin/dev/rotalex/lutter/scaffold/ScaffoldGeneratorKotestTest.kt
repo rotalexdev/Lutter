@@ -209,9 +209,11 @@ class ScaffoldGeneratorKotestTest :
             val shared =
                 content("shared/build.gradle.kts", viewModel)
 
-            ("lifecycle-viewmodel-compose = " +
-                "{ module = \"org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose\", " +
-                "version.ref = \"lifecycleViewmodelCompose\" }" in catalog) shouldBe true
+            (
+                "lifecycle-viewmodel-compose = " +
+                    "{ module = \"org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose\", " +
+                    "version.ref = \"lifecycleViewmodelCompose\" }" in catalog
+            ) shouldBe true
             ("implementation(libs.lifecycle.viewmodel.compose)" in shared) shouldBe true
             ("libs.navigation3" in shared) shouldBe false
         }
@@ -229,7 +231,8 @@ class ScaffoldGeneratorKotestTest :
 
             ("navigation-compose = " in catalog) shouldBe true
             ("lifecycle-viewmodel-compose = " in catalog) shouldBe true
-            shared.windowed("implementation(libs.navigation.compose)".length)
+            shared
+                .windowed("implementation(libs.navigation.compose)".length)
                 .count { it == "implementation(libs.navigation.compose)" } shouldBe 1
         }
 
