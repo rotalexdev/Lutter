@@ -17,36 +17,38 @@ import io.kotest.matchers.types.shouldBeSameInstanceAs
  * until this spec has proven parity on the desktop target, then it is
  * deleted in its own commit.
  */
-class RendererRegistryKotestTest : FunSpec({
+class RendererRegistryKotestTest :
+    FunSpec({
 
+        test("an unknown type resolves to nothing, not a throw") {
+            val registry =
+                RendererRegistryBuilder().build()
 
-    test("an unknown type resolves to nothing, not a throw") {
-        val registry = RendererRegistryBuilder().build()
+            registry[ComponentType("core.Ghost")] shouldBe null
+        }
 
-        registry[ComponentType("core.Ghost")] shouldBe null
-    }
+        test("a registered renderer reads back out") {
+            val registry =
+                RendererRegistryBuilder()
+                .apply { register(ComponentType("m3.Text"), RegistryStubRenderer) }
+                .build()
 
-    test("a registered renderer reads back out") {
-        val registry = RendererRegistryBuilder()
-            .apply { register(ComponentType("m3.Text"), RegistryStubRenderer) }
-            .build()
+            registry[ComponentType("m3.Text")] shouldBeSameInstanceAs RegistryStubRenderer
+            (ComponentType("m3.Text") in registry) shouldBe true
+        }
 
-        registry[ComponentType("m3.Text")] shouldBeSameInstanceAs RegistryStubRenderer
-        (ComponentType("m3.Text") in registry) shouldBe true
-    }
-
-    test("a second registration for one type fails naming it") {
-        val failure =
-            shouldThrow<IllegalArgumentException> {
-                RendererRegistryBuilder().apply {
-                    register(ComponentType("m3.Text"), RegistryStubRenderer)
-                    register(ComponentType("m3.Text"), RegistryStubRenderer)
+        test("a second registration for one type fails naming it") {
+            val failure =
+                shouldThrow<IllegalArgumentException> {
+                    RendererRegistryBuilder().apply {
+                        register(ComponentType("m3.Text"), RegistryStubRenderer)
+                        register(ComponentType("m3.Text"), RegistryStubRenderer)
+                    }
                 }
-            }
 
-        ("m3.Text" in failure.message.orEmpty()) shouldBe true
-    }
-})
+            ("m3.Text" in failure.message.orEmpty()) shouldBe true
+        }
+    })
 
 /** Shared stub for the registry spec above. */
 private object RegistryStubRenderer : ComponentRenderer {
