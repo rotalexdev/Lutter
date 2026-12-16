@@ -16,37 +16,38 @@ import io.kotest.matchers.types.shouldBeSameInstanceAs
  * until this spec has proven parity on the desktop target, then it is
  * deleted in its own commit.
  */
-class ModifierApplierRegistryKotestTest : FunSpec({
+class ModifierApplierRegistryKotestTest :
+    FunSpec({
 
-    test("an unknown modifier resolves to nothing, not a throw") {
-        val registry =
-            ModifierApplierRegistryBuilder().build()
+        test("an unknown modifier resolves to nothing, not a throw") {
+            val registry =
+                ModifierApplierRegistryBuilder().build()
 
-        registry[ModifierType("layout.ghost")] shouldBe null
-    }
+            registry[ModifierType("layout.ghost")] shouldBe null
+        }
 
-    test("a registered applier reads back out") {
-        val registry =
-            ModifierApplierRegistryBuilder()
-                .apply { register(ModifierType("layout.padding"), StubApplier) }
-                .build()
+        test("a registered applier reads back out") {
+            val registry =
+                ModifierApplierRegistryBuilder()
+                    .apply { register(ModifierType("layout.padding"), StubApplier) }
+                    .build()
 
-        registry[ModifierType("layout.padding")] shouldBeSameInstanceAs StubApplier
-        (ModifierType("layout.padding") in registry) shouldBe true
-    }
+            registry[ModifierType("layout.padding")] shouldBeSameInstanceAs StubApplier
+            (ModifierType("layout.padding") in registry) shouldBe true
+        }
 
-    test("a second registration for one type fails naming it") {
-        val failure =
-            shouldThrow<IllegalArgumentException> {
-                ModifierApplierRegistryBuilder().apply {
-                    register(ModifierType("layout.padding"), StubApplier)
-                    register(ModifierType("layout.padding"), StubApplier)
+        test("a second registration for one type fails naming it") {
+            val failure =
+                shouldThrow<IllegalArgumentException> {
+                    ModifierApplierRegistryBuilder().apply {
+                        register(ModifierType("layout.padding"), StubApplier)
+                        register(ModifierType("layout.padding"), StubApplier)
+                    }
                 }
-            }
 
-        ("layout.padding" in failure.message.orEmpty()) shouldBe true
-    }
-})
+            ("layout.padding" in failure.message.orEmpty()) shouldBe true
+        }
+    })
 
 /** Shared stub for the registry spec above. */
 private object StubApplier : ModifierApplier {
