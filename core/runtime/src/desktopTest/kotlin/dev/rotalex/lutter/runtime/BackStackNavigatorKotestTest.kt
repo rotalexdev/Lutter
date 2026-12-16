@@ -21,8 +21,7 @@ class BackStackNavigatorKotestTest :
         val home = PageId("p_home")
         val profile = PageId("p_profile")
 
-        fun pushed(): BackStackNavigator =
-            BackStackNavigator(home).apply { navigate(profile, emptyMap()) }
+        fun pushed(): BackStackNavigator = BackStackNavigator(home).apply { navigate(profile, emptyMap()) }
 
         test("a navigator starts on the page it was given") {
             BackStackNavigator(home).current.page shouldBe home
