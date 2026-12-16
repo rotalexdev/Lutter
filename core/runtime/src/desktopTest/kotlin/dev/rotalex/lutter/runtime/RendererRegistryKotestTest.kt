@@ -49,7 +49,7 @@ class RendererRegistryKotestTest : FunSpec({
 })
 
 /** Shared stub for the registry spec above. */
-private object RegistryRegistryStubRenderer : ComponentRenderer {
+private object RegistryStubRenderer : ComponentRenderer {
     @Composable
     override fun Render(node: ResolvedNode, scope: RenderScope): Unit = Unit
 }
