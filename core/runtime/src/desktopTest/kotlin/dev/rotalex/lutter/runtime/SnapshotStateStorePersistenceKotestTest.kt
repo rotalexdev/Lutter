@@ -32,13 +32,19 @@ class SnapshotStateStorePersistenceKotestTest :
             persistent: PersistentStore,
             page: PageId,
             vararg declarations: ResolvedState,
-        ): SnapshotStateStore =
-            SnapshotStateStore.seeded(declarations.toList(), store = persistent, scope = page.value)
+        ): SnapshotStateStore = SnapshotStateStore.seeded(declarations.toList(), store = persistent, scope = page.value)
 
-        fun held(id: StateId, name: String, initial: Value? = null): ResolvedState =
-            ResolvedState(StateDecl(id = id, name = name, type = TypeRef.Int32, initial = initial), null)
+        fun held(
+            id: StateId,
+            name: String,
+            initial: Value? = null,
+        ): ResolvedState = ResolvedState(StateDecl(id = id, name = name, type = TypeRef.Int32, initial = initial), null)
 
-        fun saveable(id: StateId, name: String, initial: Value? = null): ResolvedState =
+        fun saveable(
+            id: StateId,
+            name: String,
+            initial: Value? = null,
+        ): ResolvedState =
             ResolvedState(
                 StateDecl(
                     id = id,
@@ -122,12 +128,14 @@ class SnapshotStateStorePersistenceKotestTest :
 
 /** The entries a host would keep somewhere a composition does not reach, held in memory here. */
 private class SpecMemoryPersistentStore : PersistentStore {
-
     private val entries: MutableMap<String, Value> = mutableMapOf()
 
     override fun read(key: String): Value? = entries[key]
 
-    override fun write(key: String, value: Value) {
+    override fun write(
+        key: String,
+        value: Value,
+    ) {
         entries[key] = value
     }
 
