@@ -41,12 +41,24 @@ class BuiltinFunctionCoverageKotestTest :
                 registerBuiltinFunctions()
             }
 
-        val seedSet: List<String> = listOf(
-            "core.coalesce", "core.isNull",
-            "list.contains", "list.get", "list.isEmpty", "list.isNotEmpty", "list.size",
-            "num.format", "num.toDouble",
-            "str.contains", "str.isBlank", "str.length", "str.lowercase", "str.trim", "str.uppercase",
-        )
+        val seedSet: List<String> =
+            listOf(
+                "core.coalesce",
+                "core.isNull",
+                "list.contains",
+                "list.get",
+                "list.isEmpty",
+                "list.isNotEmpty",
+                "list.size",
+                "num.format",
+                "num.toDouble",
+                "str.contains",
+                "str.isBlank",
+                "str.length",
+                "str.lowercase",
+                "str.trim",
+                "str.uppercase",
+            )
 
         test("the seed set is the fifteen names the plan names") {
             val registered = seedSchema().functions.all().map { it.id.value }
@@ -71,7 +83,12 @@ class BuiltinFunctionCoverageKotestTest :
         }
 
         test("every spec reaches the schema and every implementation reaches the table") {
-            val registered = seedSchema().functions.all().map { it.id }.toSet()
+            val registered =
+                seedSchema()
+                    .functions
+                    .all()
+                    .map { it.id }
+                    .toSet()
             val table = builtinFunctionImpls()
 
             specs().forEach { spec ->
