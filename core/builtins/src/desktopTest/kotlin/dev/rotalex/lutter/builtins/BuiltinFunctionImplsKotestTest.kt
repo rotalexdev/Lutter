@@ -23,7 +23,10 @@ class BuiltinFunctionImplsKotestTest :
         val table =
             builtinFunctionImpls()
 
-        fun call(id: String, args: List<Value>): Value {
+        fun call(
+            id: String,
+            args: List<Value>,
+        ): Value {
             val impl: FunctionImpl =
                 table[FunctionId(id)] ?: error("'$id' is not registered")
             return impl.invoke(args)
@@ -33,8 +36,10 @@ class BuiltinFunctionImplsKotestTest :
 
         fun str(value: String): Value = Value.Str(value)
 
-        fun format(value: Double, decimals: Int): Value =
-            call("num.format", listOf(Value.Float64(value), Value.Int32(decimals)))
+        fun format(
+            value: Double,
+            decimals: Int,
+        ): Value = call("num.format", listOf(Value.Float64(value), Value.Int32(decimals)))
 
         fun format(value: Value.Float32, decimals: Int): Value =
             call("num.format", listOf(value, Value.Int32(decimals)))
