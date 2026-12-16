@@ -30,8 +30,8 @@ class RendererRegistryKotestTest :
         test("a registered renderer reads back out") {
             val registry =
                 RendererRegistryBuilder()
-                .apply { register(ComponentType("m3.Text"), RegistryStubRenderer) }
-                .build()
+                    .apply { register(ComponentType("m3.Text"), RegistryStubRenderer) }
+                    .build()
 
             registry[ComponentType("m3.Text")] shouldBeSameInstanceAs RegistryStubRenderer
             (ComponentType("m3.Text") in registry) shouldBe true
@@ -53,5 +53,8 @@ class RendererRegistryKotestTest :
 /** Shared stub for the registry spec above. */
 private object RegistryStubRenderer : ComponentRenderer {
     @Composable
-    override fun Render(node: ResolvedNode, scope: RenderScope): Unit = Unit
+    override fun Render(
+        node: ResolvedNode,
+        scope: RenderScope,
+    ): Unit = Unit
 }
