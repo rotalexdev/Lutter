@@ -44,8 +44,7 @@ class ClosureCompilationKotestTest :
             type: TypeRef,
         ): TypedExpr = TypedExpr(expr, ExprType.Of(type), emptySet())
 
-        fun scopeOf(countValue: Int): EvalScope =
-            MapEvalScope(MapStateStore(mapOf(count to Value.Int32(countValue))))
+        fun scopeOf(countValue: Int): EvalScope = MapEvalScope(MapStateStore(mapOf(count to Value.Int32(countValue))))
 
         val variants: List<ClosureCase> =
             listOf(
@@ -145,4 +144,9 @@ class ClosureCompilationKotestTest :
     })
 
 /** One case per variant, spelled the way the resolved properties of a document are. */
-private data class ClosureCase(val name: String, val expr: Expr, val type: TypeRef, val expected: Value)
+private data class ClosureCase(
+    val name: String,
+    val expr: Expr,
+    val type: TypeRef,
+    val expected: Value,
+)
