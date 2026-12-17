@@ -39,6 +39,7 @@ internal class FakeActionEnv(
 /** For the tests that are not about navigation. */
 internal object GoingNowhere : Navigator {
     override val current: Destination = Destination(PageId("p_nowhere"), emptyMap())
+
     override fun navigate(
         page: PageId,
         args: Map<ParamName, Value>,
@@ -107,24 +108,33 @@ internal class RecordingSnackbars : SnackbarHost {
 internal class RecordingDialogs : DialogHost {
     val shown: MutableList<String> = mutableListOf()
 
-    override fun show(title: String, message: String) {
+    override fun show(
+        title: String,
+        message: String,
+    ) {
         shown += "dialog:$title|$message"
     }
 
-    override fun showSheet(title: String, message: String) {
+    override fun showSheet(
+        title: String,
+        message: String,
+    ) {
         shown += "sheet:$title|$message"
     }
 }
 
 /** Resolves a host function by name, calls it, and keeps whatever came back. */
-internal class CallingHost(private val results: MutableList<Value?>) : ActionHandler {
+internal class CallingHost(
+    private val results: MutableList<Value?>,
+) : ActionHandler {
     override suspend fun execute(
         step: ActionStep,
         env: ActionEnv,
         run: SequenceRunner,
     ): ActionOutcome {
-        val function = env.host.find("double")
-            ?: return ActionOutcome.Failed(RuntimeDiagnostic("double is not registered"))
+        val function =
+            env.host.find("double")
+                ?: return ActionOutcome.Failed(RuntimeDiagnostic("double is not registered"))
 
         results += function(listOf(Value.Int32(21)))
         return ActionOutcome.Done
