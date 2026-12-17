@@ -40,7 +40,9 @@ class HostCallHandlerKotestTest :
             return step("host.call").copy(args = written)
         }
 
-        fun envOver(host: AnsweringHost): ActionEnv = FakeActionEnv(host = HostFunctions(mapOf("submit" to host.function)))
+        fun envOver(
+            host: AnsweringHost,
+        ): ActionEnv = FakeActionEnv(host = HostFunctions(mapOf("submit" to host.function)))
 
         suspend fun run(
             step: ActionStep,
