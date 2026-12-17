@@ -37,19 +37,24 @@ class ConditionalHandlerKotestTest :
 
         fun computed(expr: Expr): PropertyValue = PropertyValue.Computed(expr)
 
-        fun conditional(holds: Boolean, cond: PropertyValue = literal(Value.Bool(holds))): ActionStep =
+        fun conditional(
+            holds: Boolean,
+            cond: PropertyValue = literal(Value.Bool(holds)),
+        ): ActionStep =
             step("flow.if").copy(
                 args = mapOf(condKey to cond),
-                branches = mapOf(
-                    thenBranch to sequenceOfSteps(step("test.then")),
-                    elseBranch to sequenceOfSteps(step("test.else")),
-                ),
+                branches =
+                    mapOf(
+                        thenBranch to sequenceOfSteps(step("test.then")),
+                        elseBranch to sequenceOfSteps(step("test.else")),
+                    ),
             )
 
-        fun executorWithArms(ran: MutableList<String>): ActionExecutor = engineExecutor(
-            ActionId("test.then") to Recording(ran, "then"),
-            ActionId("test.else") to Recording(ran, "else"),
-        )
+        fun executorWithArms(ran: MutableList<String>): ActionExecutor =
+            engineExecutor(
+                ActionId("test.then") to Recording(ran, "then"),
+                ActionId("test.else") to Recording(ran, "else"),
+            )
 
         test("a true condition runs the then arm") {
             val ran =

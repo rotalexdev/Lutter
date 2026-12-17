@@ -30,18 +30,22 @@ class HostCallHandlerKotestTest :
 
         fun items(vararg values: Value): PropertyValue = PropertyValue.Const(Value.ListOf(values.toList()))
 
-        fun calling(name: String, args: PropertyValue? = null): ActionStep {
+        fun calling(
+            name: String,
+            args: PropertyValue? = null,
+        ): ActionStep {
             val written = mutableMapOf<PropertyKey, PropertyValue>(nameKey to PropertyValue.Const(Value.Str(name)))
             if (args != null) written[argsKey] = args
 
             return step("host.call").copy(args = written)
         }
 
-        fun envOver(host: AnsweringHost): ActionEnv =
-            FakeActionEnv(host = HostFunctions(mapOf("submit" to host.function)))
+        fun envOver(host: AnsweringHost): ActionEnv = FakeActionEnv(host = HostFunctions(mapOf("submit" to host.function)))
 
-        suspend fun run(step: ActionStep, env: ActionEnv): ActionOutcome =
-            engineExecutor().run(sequenceOfSteps(step), env)
+        suspend fun run(
+            step: ActionStep,
+            env: ActionEnv,
+        ): ActionOutcome = engineExecutor().run(sequenceOfSteps(step), env)
 
         test("a call reaches the function its name argument spells") {
             val ran =
