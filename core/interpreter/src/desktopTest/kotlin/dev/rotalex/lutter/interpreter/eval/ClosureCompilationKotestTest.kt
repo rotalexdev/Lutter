@@ -60,7 +60,12 @@ class ClosureCompilationKotestTest :
                     TypeRef.Str,
                     Value.Str("Ada"),
                 ),
-                ClosureCase("call", Expr.Call(echo, listOf(Expr.Const(Value.Int32(1)))), TypeRef.Int32, Value.Int32(1)),
+                ClosureCase(
+                    "call",
+                    Expr.Call(echo, listOf(Expr.Const(Value.Int32(1)))),
+                    TypeRef.Int32,
+                    Value.Int32(1),
+                ),
                 ClosureCase("unary", Expr.Unary(UnaryOp.Neg, Expr.Const(Value.Int32(5))), TypeRef.Int32, Value.Int32(-5)),
                 ClosureCase(
                     "binary",
