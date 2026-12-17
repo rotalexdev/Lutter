@@ -178,11 +178,15 @@ internal fun step(action: String): ActionStep = ActionStep(action = ActionId(act
 
 internal fun sequenceOfSteps(vararg steps: ActionStep): ActionSequence = ActionSequence(steps.toList())
 
-internal fun branching(action: String, vararg arms: Pair<BranchName, ActionSequence>): ActionStep =
-    ActionStep(action = ActionId(action), branches = arms.toMap())
+internal fun branching(
+    action: String,
+    vararg arms: Pair<BranchName, ActionSequence>,
+): ActionStep = ActionStep(action = ActionId(action), branches = arms.toMap())
 
-internal fun arm(name: String, vararg actions: String): Pair<BranchName, ActionSequence> =
-    BranchName(name) to ActionSequence(actions.map { step(it) })
+internal fun arm(
+    name: String,
+    vararg actions: String,
+): Pair<BranchName, ActionSequence> = BranchName(name) to ActionSequence(actions.map { step(it) })
 
 /**
  * A suspension a test releases by hand.
