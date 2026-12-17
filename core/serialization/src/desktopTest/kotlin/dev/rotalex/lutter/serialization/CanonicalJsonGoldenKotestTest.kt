@@ -44,50 +44,57 @@ class CanonicalJsonGoldenKotestTest :
                 app = AppSpec(packageName = "com.example.counter", startPage = PageId("p_home")),
                 pages =
                     mapOf(
-                        PageId("p_home") to Page(
-                            id = PageId("p_home"),
-                            name = "HomeScreen",
-                            route = "/home",
-                            root = NodeId("n_root"),
-                        ),
+                        PageId("p_home") to
+                            Page(
+                                id = PageId("p_home"),
+                                name = "HomeScreen",
+                                route = "/home",
+                                root = NodeId("n_root"),
+                            ),
                     ),
                 components = emptyMap(),
-                nodes = NodeTable.EMPTY
-                    .with(
-                        Node(
-                            id = NodeId("n_total"),
-                            type = ComponentType("m3.Text"),
-                            props = mapOf(
-                                PropertyKey("text") to PropertyValue.Const(Value.Str("Total")),
+                nodes =
+                    NodeTable.EMPTY
+                        .with(
+                            Node(
+                                id = NodeId("n_total"),
+                                type = ComponentType("m3.Text"),
+                                props =
+                                    mapOf(
+                                        PropertyKey("text") to PropertyValue.Const(Value.Str("Total")),
+                                    ),
+                            ),
+                        ).with(
+                            Node(
+                                id = NodeId("n_root"),
+                                type = ComponentType("core.Column"),
+                                props =
+                                    mapOf(
+                                        PropertyKey("width") to PropertyValue.Const(Value.Dp(320f)),
+                                        PropertyKey("spacing") to PropertyValue.Const(Value.Dp(0.1f)),
+                                        PropertyKey("padding") to PropertyValue.Const(Value.Dp(16.5f)),
+                                    ),
+                                modifiers =
+                                    listOf(
+                                        ModifierEntry(
+                                            type = ModifierType("layout.padding"),
+                                            args = mapOf(PropertyKey("all") to PropertyValue.Const(Value.Dp(16f))),
+                                        ),
+                                        ModifierEntry(type = ModifierType("layout.background")),
+                                    ),
+                                slots = mapOf(SlotName("children") to listOf(NodeId("n_total"))),
                             ),
                         ),
-                    )
-                    .with(
-                        Node(
-                            id = NodeId("n_root"),
-                            type = ComponentType("core.Column"),
-                            props = mapOf(
-                                PropertyKey("width") to PropertyValue.Const(Value.Dp(320f)),
-                                PropertyKey("spacing") to PropertyValue.Const(Value.Dp(0.1f)),
-                                PropertyKey("padding") to PropertyValue.Const(Value.Dp(16.5f)),
-                            ),
-                            modifiers = listOf(
-                                ModifierEntry(
-                                    type = ModifierType("layout.padding"),
-                                    args = mapOf(PropertyKey("all") to PropertyValue.Const(Value.Dp(16f))),
-                                ),
-                                ModifierEntry(type = ModifierType("layout.background")),
-                            ),
-                            slots = mapOf(SlotName("children") to listOf(NodeId("n_total"))),
-                        ),
-                    ),
             )
         val golden = "goldens/counter-document.golden"
         val canonicalNumber = Regex("""-?\d+(\.\d{1,4})?""")
 
         fun goldenText(): String = Golden.read(golden, classpathGoldenSource())
 
-        fun unsortedObjects(element: JsonElement, path: String): List<String> {
+        fun unsortedObjects(
+            element: JsonElement,
+            path: String,
+        ): List<String> {
             val violations = mutableListOf<String>()
             when (element) {
                 is JsonObject -> {
@@ -97,31 +104,43 @@ class CanonicalJsonGoldenKotestTest :
                     element.forEach { (key, value) -> violations += unsortedObjects(value, "$path.$key") }
                 }
 
-                is JsonArray -> element.forEachIndexed { index, value ->
-                    violations += unsortedObjects(value, "$path[$index]")
+                is JsonArray -> {
+                    element.forEachIndexed { index, value ->
+                        violations += unsortedObjects(value, "$path[$index]")
+                    }
                 }
 
-                is JsonPrimitive -> Unit
+                is JsonPrimitive -> {
+                    Unit
+                }
             }
 
             return violations
         }
 
-        fun nonCanonicalNumbers(element: JsonElement, path: String): List<String> {
+        fun nonCanonicalNumbers(
+            element: JsonElement,
+            path: String,
+        ): List<String> {
             val violations = mutableListOf<String>()
             when (element) {
-                is JsonObject -> element.forEach { (key, value) ->
-                    violations += nonCanonicalNumbers(value, "$path.$key")
+                is JsonObject -> {
+                    element.forEach { (key, value) ->
+                        violations += nonCanonicalNumbers(value, "$path.$key")
+                    }
                 }
 
-                is JsonArray -> element.forEachIndexed { index, value ->
-                    violations += nonCanonicalNumbers(value, "$path[$index]")
+                is JsonArray -> {
+                    element.forEachIndexed { index, value ->
+                        violations += nonCanonicalNumbers(value, "$path[$index]")
+                    }
                 }
 
-                is JsonPrimitive ->
+                is JsonPrimitive -> {
                     if (element !is JsonNull && !element.isString && !canonicalNumber.matches(element.content)) {
                         violations += "$path: '$element' is not a canonical number"
                     }
+                }
             }
 
             return violations

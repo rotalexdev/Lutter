@@ -37,7 +37,8 @@ class MigrationKotestTest :
             )
 
         fun fixture(name: String): JsonObject =
-            LutterJson.parseToJsonElement(Golden.read(name, classpathGoldenSource()))
+            LutterJson
+                .parseToJsonElement(Golden.read(name, classpathGoldenSource()))
                 .shouldBeInstanceOf<JsonObject>()
 
         test("every fixture in the corpus migrates to the golden committed next to it") {

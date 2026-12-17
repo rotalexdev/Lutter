@@ -48,43 +48,62 @@ import kotlinx.serialization.json.JsonObject
 class DslEqualsJsonKotestTest :
     FunSpec({
 
-        fun unsortedKeyPaths(element: JsonElement, path: String): List<String> = when (element) {
-            is JsonObject -> buildList {
-                val keys = element.keys.toList()
-                if (keys != keys.sorted()) add("$path: ${keys.joinToString(", ")}")
-                for ((key, value) in element) addAll(unsortedKeyPaths(value, "$path/$key"))
+        fun unsortedKeyPaths(
+            element: JsonElement,
+            path: String,
+        ): List<String> =
+            when (element) {
+                is JsonObject -> {
+                    buildList {
+                        val keys = element.keys.toList()
+                        if (keys != keys.sorted()) add("$path: ${keys.joinToString(", ")}")
+                        for ((key, value) in element) addAll(unsortedKeyPaths(value, "$path/$key"))
+                    }
+                }
+
+                is JsonArray -> {
+                    element.flatMapIndexed { index, value -> unsortedKeyPaths(value, "$path[$index]") }
+                }
+
+                else -> {
+                    emptyList()
+                }
             }
 
-            is JsonArray -> element.flatMapIndexed { index, value -> unsortedKeyPaths(value, "$path[$index]") }
-
-            else -> emptyList()
-        }
-
-        fun renderDocument(document: UiDocument): String = buildString {
-            append("meta          ").append(document.meta).append('\n')
-            append("app           ").append(document.app.packageName)
-            append(" startPage=").append(document.app.startPage).append('\n')
-            append("pages         ").append(document.pages.values.sortedBy { it.id.value }.joinToString(" | "))
-            append('\n')
-            append("components    ").append(document.components).append('\n')
-            append("appState      ").append(document.appState).append('\n')
-            append("dataModels    ").append(document.dataModels).append('\n')
-            append("enums         ").append(document.enums).append('\n')
-            append("hostFunctions ").append(document.hostFunctions).append('\n')
-            append("themes        ").append(document.themes).append('\n')
-            append("theme         ").append(document.theme).append('\n')
-            append("resources     ").append(document.resources).append('\n')
-            append("nodes\n")
-            for (id in document.nodes.ids()) {
-                append("  ").append(document.nodes.require(id)).append('\n')
+        fun renderDocument(document: UiDocument): String =
+            buildString {
+                append("meta          ").append(document.meta).append('\n')
+                append("app           ").append(document.app.packageName)
+                append(" startPage=").append(document.app.startPage).append('\n')
+                append("pages         ").append(
+                    document.pages.values
+                        .sortedBy { it.id.value }
+                        .joinToString(" | "),
+                )
+                append('\n')
+                append("components    ").append(document.components).append('\n')
+                append("appState      ").append(document.appState).append('\n')
+                append("dataModels    ").append(document.dataModels).append('\n')
+                append("enums         ").append(document.enums).append('\n')
+                append("hostFunctions ").append(document.hostFunctions).append('\n')
+                append("themes        ").append(document.themes).append('\n')
+                append("theme         ").append(document.theme).append('\n')
+                append("resources     ").append(document.resources).append('\n')
+                append("nodes\n")
+                for (id in document.nodes.ids()) {
+                    append("  ").append(document.nodes.require(id)).append('\n')
+                }
             }
-        }
 
-        fun decodeOrFail(bytes: ByteArray, what: String): UiDocument = try {
-            JsonDocumentCodec.decode(bytes).document
-        } catch (failure: SerializationException) {
-            throw AssertionError("$what: ${failure.message}\n\n${bytes.decodeToString()}")
-        }
+        fun decodeOrFail(
+            bytes: ByteArray,
+            what: String,
+        ): UiDocument =
+            try {
+                JsonDocumentCodec.decode(bytes).document
+            } catch (failure: SerializationException) {
+                throw AssertionError("$what: ${failure.message}\n\n${bytes.decodeToString()}")
+            }
 
         test("the hand-written envelope and the DSL build the same document") {
             val handDecoded =
@@ -96,15 +115,27 @@ class DslEqualsJsonKotestTest :
             handDecoded.pages.size shouldBe 2
             handDecoded.nodes.size shouldBe 9
             handDecoded.components.containsKey(ComponentDeclId("c_card")) shouldBe true
-            handDecoded.nodes.require(NodeId("n_home_root")).props.keys.map { it.value }.toSet() shouldBe
+            handDecoded.nodes
+                .require(NodeId("n_home_root"))
+                .props.keys
+                .map { it.value }
+                .toSet() shouldBe
                 setOf("spacing")
             handDecoded.appState.map { it.id.value } shouldBe listOf("s_session")
-            handDecoded.dataModels.keys.map { it.value }.toSet() shouldBe setOf("d_account", "d_empty")
-            handDecoded.enums.keys.map { it.value }.toSet() shouldBe setOf("Role")
+            handDecoded.dataModels.keys
+                .map { it.value }
+                .toSet() shouldBe setOf("d_account", "d_empty")
+            handDecoded.enums.keys
+                .map { it.value }
+                .toSet() shouldBe setOf("Role")
             handDecoded.hostFunctions.map { it.name } shouldBe listOf("fetchAccount", "logEvent")
-            handDecoded.themes.keys.map { it.value }.toSet() shouldBe setOf("t_brand")
+            handDecoded.themes.keys
+                .map { it.value }
+                .toSet() shouldBe setOf("t_brand")
             handDecoded.theme?.value shouldBe "t_brand"
-            handDecoded.resources.keys.map { it.value }.toSet() shouldBe setOf("r_greeting")
+            handDecoded.resources.keys
+                .map { it.value }
+                .toSet() shouldBe setOf("r_greeting")
 
             val dsl =
                 dslBuilt()
@@ -147,7 +178,8 @@ class DslEqualsJsonKotestTest :
         }
     })
 
-private fun dslBuilt(): UiDocument = buildDocument(
+private fun dslBuilt(): UiDocument =
+    buildDocument(
         name = "HandWritten",
         packageName = "com.example.dual",
         startPage = PageId("p_home"),
@@ -242,20 +274,22 @@ private fun dslBuilt(): UiDocument = buildDocument(
     }
 
 /** The page state the greeting reads and the button's handler writes. */
-private val specLabelState: StateDecl = StateDecl(
-    id = StateId("s_label"),
-    name = "label",
-    type = TypeRef.Str,
-    initial = Value.Str("Live"),
-)
+private val specLabelState: StateDecl =
+    StateDecl(
+        id = StateId("s_label"),
+        name = "label",
+        type = TypeRef.Str,
+        initial = Value.Str("Live"),
+    )
 
 /** The settings page's own state, so a second `StateDecl` shape is on the wire as well. */
-private val specEnabledState: StateDecl = StateDecl(
-    id = StateId("s_enabled"),
-    name = "enabled",
-    type = TypeRef.Bool,
-    initial = Value.Bool(true),
-)
+private val specEnabledState: StateDecl =
+    StateDecl(
+        id = StateId("s_enabled"),
+        name = "enabled",
+        type = TypeRef.Bool,
+        initial = Value.Bool(true),
+    )
 
 /**
  * App-scoped state, and the one declaration here that carries every defaulted field a value.
@@ -264,28 +298,32 @@ private val specEnabledState: StateDecl = StateDecl(
  * copy of the first: `Persistence` is a sealed union, so setting it writes a discriminated object
  * where the other two declarations write nothing at all.
  */
-private val specSessionState: StateDecl = StateDecl(
-    id = StateId("s_session"),
-    name = "session",
-    type = TypeRef.Str,
-    initial = Value.Str("anon"),
-    persistence = Persistence.Saveable,
-)
+private val specSessionState: StateDecl =
+    StateDecl(
+        id = StateId("s_session"),
+        name = "session",
+        type = TypeRef.Str,
+        initial = Value.Str("anon"),
+        persistence = Persistence.Saveable,
+    )
 
 /** One step, so the handler's arguments carry both arms of the property union. */
-private val specSetLabelOnClick: ActionSequence = ActionSequence(
-    listOf(
-        ActionStep(
-            action = ActionId("state.set"),
-            args = mapOf(
-                PropertyKey("target") to PropertyValue.Computed(Expr.Ref(RefTarget.State(StateId("s_label")))),
-                PropertyKey("value") to PropertyValue.Const(Value.Str("Tapped")),
+private val specSetLabelOnClick: ActionSequence =
+    ActionSequence(
+        listOf(
+            ActionStep(
+                action = ActionId("state.set"),
+                args =
+                    mapOf(
+                        PropertyKey("target") to PropertyValue.Computed(Expr.Ref(RefTarget.State(StateId("s_label")))),
+                        PropertyKey("value") to PropertyValue.Const(Value.Str("Tapped")),
+                    ),
             ),
         ),
-    ),
-)
+    )
 
-private val specHandWrittenEnvelope: String = """
+private val specHandWrittenEnvelope: String =
+    """
     {
       "format": "lutter.ui-document",
       "formatVersion": 1,
@@ -496,4 +534,4 @@ private val specHandWrittenEnvelope: String = """
         }
       }
     }
-""".trimIndent()
+    """.trimIndent()

@@ -58,8 +58,7 @@ class EnvelopeKotestTest :
                 "payload" to payload,
             )
 
-        fun headerKeys(text: String): List<String> =
-            (LutterJson.parseToJsonElement(text) as JsonObject).keys.toList()
+        fun headerKeys(text: String): List<String> = (LutterJson.parseToJsonElement(text) as JsonObject).keys.toList()
 
         test("an envelope round-trips a document as canonical text") {
             val text =

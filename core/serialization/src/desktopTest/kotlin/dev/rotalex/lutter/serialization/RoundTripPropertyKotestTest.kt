@@ -39,13 +39,14 @@ class RoundTripPropertyKotestTest :
                 val generated = DocumentGenerator(specPropertySchema, seed).generate()
                 val encoded = JsonDocumentCodec.encode(generated.document)
 
-                val decoded: UiDocument? = try {
-                    JsonDocumentCodec.decode(encoded).document
-                } catch (failure: SerializationException) {
-                    failures += "seed $seed: decoding the codec's own encoding failed: ${failure.message}\n" +
-                        specRenderGenerated(generated)
-                    null
-                }
+                val decoded: UiDocument? =
+                    try {
+                        JsonDocumentCodec.decode(encoded).document
+                    } catch (failure: SerializationException) {
+                        failures += "seed $seed: decoding the codec's own encoding failed: ${failure.message}\n" +
+                            specRenderGenerated(generated)
+                        null
+                    }
 
                 if (decoded != null) {
                     val difference = specFirstDifference(generated.document, decoded)
@@ -68,15 +69,16 @@ class RoundTripPropertyKotestTest :
                 val generated = DocumentGenerator(specPropertySchema, seed).generate()
                 val first = JsonDocumentCodec.encode(generated.document)
 
-                val reEncoded: ByteArray? = try {
-                    val once = JsonDocumentCodec.decode(first).document
-                    val second = JsonDocumentCodec.encode(once)
-                    JsonDocumentCodec.encode(JsonDocumentCodec.decode(second).document)
-                } catch (failure: SerializationException) {
-                    failures += "seed $seed: a second pass through the codec failed: ${failure.message}\n" +
-                        specRenderGenerated(generated)
-                    null
-                }
+                val reEncoded: ByteArray? =
+                    try {
+                        val once = JsonDocumentCodec.decode(first).document
+                        val second = JsonDocumentCodec.encode(once)
+                        JsonDocumentCodec.encode(JsonDocumentCodec.decode(second).document)
+                    } catch (failure: SerializationException) {
+                        failures += "seed $seed: a second pass through the codec failed: ${failure.message}\n" +
+                            specRenderGenerated(generated)
+                        null
+                    }
 
                 if (reEncoded != null && !first.contentEquals(reEncoded)) {
                     failures += "seed $seed: encode(decode(encode(d))) is not encode(d): " +
@@ -114,23 +116,34 @@ class RoundTripPropertyKotestTest :
                 total += size
             }
 
-            val census = "seeds 0 until $SPEC_SEED_COUNT; " +
-                "nodes $smallest to $largest, ${total / SPEC_SEED_COUNT} on average; " +
-                "${withInstances} documents carrying a document-component instance"
+            val census =
+                "seeds 0 until $SPEC_SEED_COUNT; " +
+                    "nodes $smallest to $largest, ${total / SPEC_SEED_COUNT} on average; " +
+                    "$withInstances documents carrying a document-component instance"
 
-            val registered: Set<ComponentType> = specPropertySchema.components.all().map { it.type }.toSet()
+            val registered: Set<ComponentType> =
+                specPropertySchema.components
+                    .all()
+                    .map { it.type }
+                    .toSet()
             val neverPlaced: List<ComponentType> = registered.filterNot { it in placed }
 
             neverPlaced shouldBe emptyList()
             val expectedCardinalities =
-                specPropertySchema.components.all().flatMap { it.slots }
-                    .map { it.cardinality }.toSet()
+                specPropertySchema.components
+                    .all()
+                    .flatMap { it.slots }
+                    .map { it.cardinality }
+                    .toSet()
 
             cardinalities shouldBe expectedCardinalities
 
             val expectedFilters =
-                specPropertySchema.components.all().flatMap { it.slots }
-                    .map { it.accepts }.toSet()
+                specPropertySchema.components
+                    .all()
+                    .flatMap { it.slots }
+                    .map { it.accepts }
+                    .toSet()
 
             filters shouldBe expectedFilters
             themes shouldBe ThemeSelection.entries.toSet()
@@ -152,7 +165,10 @@ private const val SPEC_REPORT_LIMIT: Int = 5
 private fun specSeeds(count: Int): List<Long> = (0L until count.toLong()).toList()
 
 /** The first place two documents differ, as an address, or `null` when they are equal. */
-private fun specFirstDifference(left: UiDocument, right: UiDocument): String? {
+private fun specFirstDifference(
+    left: UiDocument,
+    right: UiDocument,
+): String? {
     if (left.meta != right.meta) return "meta:\n  left  = ${left.meta}\n  right = ${right.meta}"
     if (left.app.packageName != right.app.packageName) {
         return "app.packageName:\n  left  = '${left.app.packageName}'" +
@@ -208,7 +224,10 @@ private fun specFirstDifference(left: UiDocument, right: UiDocument): String? {
 }
 
 /** Where two byte arrays first differ, as an offset and the two runs around it. */
-private fun specFirstByteDifference(left: ByteArray, right: ByteArray): String {
+private fun specFirstByteDifference(
+    left: ByteArray,
+    right: ByteArray,
+): String {
     val shared = minOf(left.size, right.size)
     var at = 0
     while (at < shared && left[at] == right[at]) at += 1
@@ -228,25 +247,34 @@ private fun specFirstByteDifference(left: ByteArray, right: ByteArray): String {
 private const val SPEC_CONTEXT_BYTES: Int = 16
 
 /** The whole document and the plan that produced it, as text. */
-private fun specRenderGenerated(generated: GeneratedDocument): String = buildString {
-    val document = generated.document
-    append("seed          ").append(generated.seed).append('\n')
-    append("plan          ").append(generated.plan.describe()).append('\n')
-    append("meta          ").append(document.meta).append('\n')
-    append("app           ").append(document.app.packageName)
-    append(" startPage=").append(document.app.startPage).append('\n')
-    append("pages         ")
-    append(document.pages.values.sortedBy { it.id.value }.joinToString(" | ")).append('\n')
-    append("components    ")
-    append(document.components.values.sortedBy { it.id.value }.joinToString(" | ")).append('\n')
-    append("appState      ").append(document.appState).append('\n')
-    append("dataModels    ").append(document.dataModels).append('\n')
-    append("enums         ").append(document.enums).append('\n')
-    append("hostFunctions ").append(document.hostFunctions).append('\n')
-    append("themes        ").append(document.themes).append('\n')
-    append("theme         ").append(document.theme).append('\n')
-    append("nodes\n")
-    for (id in document.nodes.ids()) {
-        append("  ").append(document.nodes.require(id)).append('\n')
+private fun specRenderGenerated(generated: GeneratedDocument): String =
+    buildString {
+        val document = generated.document
+        append("seed          ").append(generated.seed).append('\n')
+        append("plan          ").append(generated.plan.describe()).append('\n')
+        append("meta          ").append(document.meta).append('\n')
+        append("app           ").append(document.app.packageName)
+        append(" startPage=").append(document.app.startPage).append('\n')
+        append("pages         ")
+        append(
+            document.pages.values
+                .sortedBy { it.id.value }
+                .joinToString(" | "),
+        ).append('\n')
+        append("components    ")
+        append(
+            document.components.values
+                .sortedBy { it.id.value }
+                .joinToString(" | "),
+        ).append('\n')
+        append("appState      ").append(document.appState).append('\n')
+        append("dataModels    ").append(document.dataModels).append('\n')
+        append("enums         ").append(document.enums).append('\n')
+        append("hostFunctions ").append(document.hostFunctions).append('\n')
+        append("themes        ").append(document.themes).append('\n')
+        append("theme         ").append(document.theme).append('\n')
+        append("nodes\n")
+        for (id in document.nodes.ids()) {
+            append("  ").append(document.nodes.require(id)).append('\n')
+        }
     }
-}

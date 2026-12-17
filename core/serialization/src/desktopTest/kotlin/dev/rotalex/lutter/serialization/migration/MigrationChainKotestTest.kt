@@ -43,21 +43,25 @@ class MigrationChainKotestTest :
                 nodes = NodeTable.EMPTY.with(Node(id = NodeId("n_root"), type = ComponentType("core.Column"))),
             )
 
-        val synthetic12 = object : Migration {
-            override val from: Int = 1
-            override val to: Int = 2
-            override fun apply(payload: JsonObject): JsonObject {
-                val meta = payload["meta"] as? JsonObject
-                    ?: throw SerializationException("synthetic v1 to v2 needs object 'meta'")
-                val name = (meta["name"] as? JsonPrimitive)?.takeIf { it.isString }?.content
-                    ?: throw SerializationException("synthetic v1 to v2 needs string 'meta.name'")
+        val synthetic12 =
+            object : Migration {
+                override val from: Int = 1
+                override val to: Int = 2
 
-                return JsonObject(
-                    payload.toMap() +
-                        ("meta" to JsonObject(meta.toMap() + ("name" to JsonPrimitive("$name (migrated)")))),
-                )
+                override fun apply(payload: JsonObject): JsonObject {
+                    val meta =
+                        payload["meta"] as? JsonObject
+                            ?: throw SerializationException("synthetic v1 to v2 needs object 'meta'")
+                    val name =
+                        (meta["name"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+                            ?: throw SerializationException("synthetic v1 to v2 needs string 'meta.name'")
+
+                    return JsonObject(
+                        payload.toMap() +
+                            ("meta" to JsonObject(meta.toMap() + ("name" to JsonPrimitive("$name (migrated)")))),
+                    )
+                }
             }
-        }
 
         fun envelopeOf(schemaVersion: Int): JsonObject {
             val root =
@@ -75,7 +79,8 @@ class MigrationChainKotestTest :
 
         test("the synthetic step transforms the payload and the result decodes") {
             val result =
-                MigrationChain(listOf(synthetic12)).migrate(envelopeOf(1))
+                MigrationChain(listOf(synthetic12))
+                    .migrate(envelopeOf(1))
                     .shouldBeInstanceOf<MigrationResult.Migrated>()
 
             result.migratedFrom shouldBe 1
@@ -88,7 +93,8 @@ class MigrationChainKotestTest :
 
         test("a newer version returns the typed failure instead of throwing") {
             val result =
-                Migrations.migrate(envelopeOf(CURRENT_SCHEMA_VERSION + 1))
+                Migrations
+                    .migrate(envelopeOf(CURRENT_SCHEMA_VERSION + 1))
                     .shouldBeInstanceOf<MigrationResult.TooNew>()
 
             result.failure.found shouldBe CURRENT_SCHEMA_VERSION + 1
@@ -116,11 +122,13 @@ class MigrationChainKotestTest :
         }
 
         test("gaps, old versions and malformed envelopes fail") {
-            val dangling = object : Migration {
-                override val from: Int = 3
-                override val to: Int = 4
-                override fun apply(payload: JsonObject): JsonObject = payload
-            }
+            val dangling =
+                object : Migration {
+                    override val from: Int = 3
+                    override val to: Int = 4
+
+                    override fun apply(payload: JsonObject): JsonObject = payload
+                }
 
             shouldThrow<IllegalArgumentException> {
                 MigrationChain(listOf(synthetic12, dangling))

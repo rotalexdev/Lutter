@@ -32,11 +32,12 @@ import kotlinx.serialization.json.jsonPrimitive
 class ExplicitNullsKotestTest :
     FunSpec({
 
-        val unitHost = HostFunctionDecl(
-            name = "submitOrder",
-            params = emptyList(),
-            returns = null,
-        )
+        val unitHost =
+            HostFunctionDecl(
+                name = "submitOrder",
+                params = emptyList(),
+                returns = null,
+            )
         val document =
             UiDocument(
                 meta = DocumentMeta("Demo"),
@@ -54,7 +55,10 @@ class ExplicitNullsKotestTest :
             val text =
                 CanonicalJsonWriter.encode(HostFunctionDecl.serializer(), unitHost)
 
-            LutterJson.parseToJsonElement(text).jsonObject.keys.toList() shouldBe listOf("name", "params")
+            LutterJson
+                .parseToJsonElement(text)
+                .jsonObject.keys
+                .toList() shouldBe listOf("name", "params")
         }
 
         test("an absent returns key decodes as a null return") {
@@ -91,8 +95,12 @@ class ExplicitNullsKotestTest :
                 JsonDocumentCodec.encode(document)
             val encoded =
                 (LutterJson.parseToJsonElement(bytes.decodeToString()) as JsonObject)
-                    .getValue("payload").jsonObject
-                    .getValue("hostFunctions").jsonArray.single().jsonObject
+                    .getValue("payload")
+                    .jsonObject
+                    .getValue("hostFunctions")
+                    .jsonArray
+                    .single()
+                    .jsonObject
 
             encoded.keys.toList() shouldBe listOf("name", "params")
 
@@ -100,6 +108,9 @@ class ExplicitNullsKotestTest :
                 JsonDocumentCodec.decode(bytes).document
 
             decoded shouldBe document
-            decoded.hostFunctions.single().returns.shouldBeNull()
+            decoded.hostFunctions
+                .single()
+                .returns
+                .shouldBeNull()
         }
     })

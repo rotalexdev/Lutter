@@ -45,40 +45,43 @@ class CborDocumentCodecKotestTest :
                 app = AppSpec("com.example.counter", PageId("p_home")),
                 pages =
                     mapOf(
-                        PageId("p_home") to Page(
-                            id = PageId("p_home"),
-                            name = "HomeScreen",
-                            route = "/home",
-                            root = NodeId("n_root"),
-                        ),
+                        PageId("p_home") to
+                            Page(
+                                id = PageId("p_home"),
+                                name = "HomeScreen",
+                                route = "/home",
+                                root = NodeId("n_root"),
+                            ),
                     ),
                 components = emptyMap(),
-                nodes = NodeTable.EMPTY
-                    .with(
-                        Node(
-                            id = NodeId("n_total"),
-                            type = ComponentType("m3.Text"),
-                            props = mapOf(
-                                PropertyKey("text") to PropertyValue.Const(Value.Str("Total")),
-                                PropertyKey("f32") to PropertyValue.Const(Value.Float32(0.1f)),
-                                PropertyKey("f64") to PropertyValue.Const(Value.Float64(0.1235)),
-                                PropertyKey("color") to
-                                    PropertyValue.Const(Value.Color(ColorArgb.of(255, 98, 0, 238))),
+                nodes =
+                    NodeTable.EMPTY
+                        .with(
+                            Node(
+                                id = NodeId("n_total"),
+                                type = ComponentType("m3.Text"),
+                                props =
+                                    mapOf(
+                                        PropertyKey("text") to PropertyValue.Const(Value.Str("Total")),
+                                        PropertyKey("f32") to PropertyValue.Const(Value.Float32(0.1f)),
+                                        PropertyKey("f64") to PropertyValue.Const(Value.Float64(0.1235)),
+                                        PropertyKey("color") to
+                                            PropertyValue.Const(Value.Color(ColorArgb.of(255, 98, 0, 238))),
+                                    ),
+                            ),
+                        ).with(
+                            Node(
+                                id = NodeId("n_root"),
+                                type = ComponentType("core.Column"),
+                                props =
+                                    mapOf(
+                                        PropertyKey("spacing") to PropertyValue.Const(Value.Dp(0.1f)),
+                                        PropertyKey("padding") to PropertyValue.Const(Value.Dp(16.5f)),
+                                        PropertyKey("width") to PropertyValue.Const(Value.Dp(320f)),
+                                    ),
+                                slots = mapOf(SlotName("children") to listOf(NodeId("n_total"))),
                             ),
                         ),
-                    )
-                    .with(
-                        Node(
-                            id = NodeId("n_root"),
-                            type = ComponentType("core.Column"),
-                            props = mapOf(
-                                PropertyKey("spacing") to PropertyValue.Const(Value.Dp(0.1f)),
-                                PropertyKey("padding") to PropertyValue.Const(Value.Dp(16.5f)),
-                                PropertyKey("width") to PropertyValue.Const(Value.Dp(320f)),
-                            ),
-                            slots = mapOf(SlotName("children") to listOf(NodeId("n_total"))),
-                        ),
-                    ),
             )
         val writer: Cbor = Cbor { useDefiniteLengthEncoding = true }
 
@@ -90,7 +93,8 @@ class CborDocumentCodecKotestTest :
 
             fromCbor.document shouldBe document
             fromCbor.migratedFrom.shouldBeNull()
-            JsonDocumentCodec.encode(document)
+            JsonDocumentCodec
+                .encode(document)
                 .contentEquals(JsonDocumentCodec.encode(fromCbor.document)) shouldBe true
 
             val fromJson =
@@ -102,9 +106,11 @@ class CborDocumentCodecKotestTest :
 
         test("CBOR encoding is deterministic, current and not JSON") {
             CborDocumentCodec.formatId shouldBe FORMAT_ID
-            CborDocumentCodec.encode(document)
+            CborDocumentCodec
+                .encode(document)
                 .contentEquals(CborDocumentCodec.encode(document)) shouldBe true
-            CborDocumentCodec.encode(document)
+            CborDocumentCodec
+                .encode(document)
                 .contentEquals(JsonDocumentCodec.encode(document)) shouldBe false
         }
 
