@@ -149,10 +149,11 @@ class IntrinsicHandlersKotestTest :
 
             outcomeOf(
                 step("nav.navigate").copy(
-                    args = mapOf(
-                        PropertyKey("page") to
-                            PropertyValue.Computed(Expr.Const(Value.Ref(RefKind.Page, "p_profile"))),
-                    ),
+                    args =
+                        mapOf(
+                            PropertyKey("page") to
+                                PropertyValue.Computed(Expr.Const(Value.Ref(RefKind.Page, "p_profile"))),
+                        ),
                 ),
                 went,
             )
@@ -163,10 +164,11 @@ class IntrinsicHandlersKotestTest :
         test("a page computed by a call fails the run") {
             val computed =
                 step("nav.navigate").copy(
-                    args = mapOf(
-                        PropertyKey("page") to
-                            PropertyValue.Computed(Expr.Call(FunctionId("test.page"), emptyList())),
-                    ),
+                    args =
+                        mapOf(
+                            PropertyKey("page") to
+                                PropertyValue.Computed(Expr.Call(FunctionId("test.page"), emptyList())),
+                        ),
                 )
 
             (outcomeOf(computed, SpecGoingIntrinsic()) is ActionOutcome.Failed) shouldBe true

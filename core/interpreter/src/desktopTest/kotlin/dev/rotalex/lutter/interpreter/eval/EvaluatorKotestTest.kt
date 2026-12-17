@@ -58,8 +58,7 @@ class EvaluatorKotestTest :
 
         fun unreachable(): Expr = Expr.Call(FunctionId("test.missing"), emptyList())
 
-        fun user(fields: Map<PropertyKey, Value>): Expr =
-            Expr.Const(Value.Obj(TypeId("User"), fields))
+        fun user(fields: Map<PropertyKey, Value>): Expr = Expr.Const(Value.Obj(TypeId("User"), fields))
 
         test("an expression nested past the limit throws instead of overflowing") {
             val deep =
