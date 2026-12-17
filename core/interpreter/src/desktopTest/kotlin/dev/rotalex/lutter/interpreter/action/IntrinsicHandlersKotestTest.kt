@@ -46,28 +46,37 @@ class IntrinsicHandlersKotestTest :
 
         fun computed(expr: Expr): PropertyValue = PropertyValue.Computed(expr)
 
-        fun reads(state: StateId = count): PropertyValue =
-            computed(Expr.Ref(RefTarget.State(state)))
+        fun reads(state: StateId = count): PropertyValue = computed(Expr.Ref(RefTarget.State(state)))
 
-        fun envOver(store: MapStateStore): FakeActionEnv =
-            FakeActionEnv(state = store, scope = MapEvalScope(store))
+        fun envOver(store: MapStateStore): FakeActionEnv = FakeActionEnv(state = store, scope = MapEvalScope(store))
 
         fun envShowing(snackbars: SnackbarHost): FakeActionEnv = FakeActionEnv(snackbars = snackbars)
 
-        fun valueAction(id: String, value: PropertyValue?, target: PropertyValue): ActionStep {
+        fun valueAction(
+            id: String,
+            value: PropertyValue?,
+            target: PropertyValue,
+        ): ActionStep {
             val args = mutableMapOf<PropertyKey, PropertyValue>(PropertyKey("target") to target)
             if (value != null) args[PropertyKey("value")] = value
 
             return step(id).copy(args = args)
         }
 
-        fun appending(value: PropertyValue?, target: PropertyValue = reads(items)): ActionStep =
-            valueAction("list.append", value, target)
+        fun appending(
+            value: PropertyValue?,
+            target: PropertyValue = reads(items),
+        ): ActionStep = valueAction("list.append", value, target)
 
-        fun removing(value: PropertyValue?, target: PropertyValue = reads(items)): ActionStep =
-            valueAction("list.remove", value, target)
+        fun removing(
+            value: PropertyValue?,
+            target: PropertyValue = reads(items),
+        ): ActionStep = valueAction("list.remove", value, target)
 
-        fun writing(value: PropertyValue?, target: PropertyValue = reads()): ActionStep {
+        fun writing(
+            value: PropertyValue?,
+            target: PropertyValue = reads(),
+        ): ActionStep {
             val args = mutableMapOf<PropertyKey, PropertyValue>(PropertyKey("target") to target)
             if (value != null) args[PropertyKey("value")] = value
 
