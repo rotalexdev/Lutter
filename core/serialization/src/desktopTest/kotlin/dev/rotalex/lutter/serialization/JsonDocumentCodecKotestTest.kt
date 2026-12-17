@@ -31,15 +31,17 @@ import kotlinx.serialization.json.JsonPrimitive
 class JsonDocumentCodecKotestTest :
     FunSpec({
 
-        val document = UiDocument(
-            meta = DocumentMeta("Demo"),
-            app = AppSpec("com.example.demo", PageId("p_home")),
-            pages = mapOf(
-                PageId("p_home") to Page(PageId("p_home"), "HomeScreen", "/home", root = NodeId("n_root")),
-            ),
-            components = emptyMap(),
-            nodes = NodeTable.EMPTY.with(Node(id = NodeId("n_root"), type = ComponentType("core.Column"))),
-        )
+        val document =
+            UiDocument(
+                meta = DocumentMeta("Demo"),
+                app = AppSpec("com.example.demo", PageId("p_home")),
+                pages =
+                    mapOf(
+                        PageId("p_home") to Page(PageId("p_home"), "HomeScreen", "/home", root = NodeId("n_root")),
+                    ),
+                components = emptyMap(),
+                nodes = NodeTable.EMPTY.with(Node(id = NodeId("n_root"), type = ComponentType("core.Column"))),
+            )
 
         test("encode decodes back to the same document with no migration") {
             val decoded =
@@ -80,9 +82,10 @@ class JsonDocumentCodecKotestTest :
             val root =
                 LutterJson.parseToJsonElement(encodeEnvelope(document)) as JsonObject
             val bytes =
-                CanonicalJsonWriter.write(
-                    JsonObject(root.toMap() + ("trace" to JsonPrimitive("debug"))),
-                ).encodeToByteArray()
+                CanonicalJsonWriter
+                    .write(
+                        JsonObject(root.toMap() + ("trace" to JsonPrimitive("debug"))),
+                    ).encodeToByteArray()
 
             shouldThrow<SerializationException> {
                 JsonDocumentCodec.decode(bytes)

@@ -149,7 +149,10 @@ private class InMemoryDocumentStorage : DocumentStorage {
     override suspend fun read(location: String): ByteArray =
         entries[location] ?: throw IllegalStateException("no document at '$location'")
 
-    override suspend fun write(location: String, bytes: ByteArray) {
+    override suspend fun write(
+        location: String,
+        bytes: ByteArray,
+    ) {
         entries[location] = bytes.copyOf()
     }
 }
