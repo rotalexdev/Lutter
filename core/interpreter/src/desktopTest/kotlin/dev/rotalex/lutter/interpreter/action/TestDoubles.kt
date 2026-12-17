@@ -39,7 +39,11 @@ internal class FakeActionEnv(
 /** For the tests that are not about navigation. */
 internal object GoingNowhere : Navigator {
     override val current: Destination = Destination(PageId("p_nowhere"), emptyMap())
-    override fun navigate(page: PageId, args: Map<ParamName, Value>): Unit = Unit
+    override fun navigate(
+        page: PageId,
+        args: Map<ParamName, Value>,
+    ): Unit = Unit
+
     override fun back(): Boolean = false
 }
 
@@ -49,7 +53,11 @@ internal class Recording(
     private val label: String,
     private val after: suspend () -> Unit = {},
 ) : ActionHandler {
-    override suspend fun execute(step: ActionStep, env: ActionEnv, run: SequenceRunner): ActionOutcome {
+    override suspend fun execute(
+        step: ActionStep,
+        env: ActionEnv,
+        run: SequenceRunner,
+    ): ActionOutcome {
         ran += label
         after()
         return ActionOutcome.Done
@@ -62,7 +70,11 @@ internal class Refusing(
     private val label: String,
     private val message: String,
 ) : ActionHandler {
-    override suspend fun execute(step: ActionStep, env: ActionEnv, run: SequenceRunner): ActionOutcome {
+    override suspend fun execute(
+        step: ActionStep,
+        env: ActionEnv,
+        run: SequenceRunner,
+    ): ActionOutcome {
         ran += label
         return ActionOutcome.Failed(RuntimeDiagnostic(message))
     }
@@ -72,7 +84,11 @@ internal class Refusing(
 internal class ReadingDialogs : ActionHandler {
     var seen: DialogHost? = null
 
-    override suspend fun execute(step: ActionStep, env: ActionEnv, run: SequenceRunner): ActionOutcome {
+    override suspend fun execute(
+        step: ActionStep,
+        env: ActionEnv,
+        run: SequenceRunner,
+    ): ActionOutcome {
         seen = env.dialogs
         return ActionOutcome.Done
     }
@@ -102,7 +118,11 @@ internal class RecordingDialogs : DialogHost {
 
 /** Resolves a host function by name, calls it, and keeps whatever came back. */
 internal class CallingHost(private val results: MutableList<Value?>) : ActionHandler {
-    override suspend fun execute(step: ActionStep, env: ActionEnv, run: SequenceRunner): ActionOutcome {
+    override suspend fun execute(
+        step: ActionStep,
+        env: ActionEnv,
+        run: SequenceRunner,
+    ): ActionOutcome {
         val function = env.host.find("double")
             ?: return ActionOutcome.Failed(RuntimeDiagnostic("double is not registered"))
 
@@ -182,7 +202,10 @@ internal fun <T> drive(block: suspend () -> T): MutableList<T> {
     block.startCoroutine(
         object : Continuation<T> {
             override val context: CoroutineContext = EmptyCoroutineContext
-            override fun resumeWith(result: Result<T>): Unit { produced += result.getOrThrow() }
+
+            override fun resumeWith(result: Result<T>) {
+                produced += result.getOrThrow()
+            }
         },
     )
     return produced
