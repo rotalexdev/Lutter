@@ -66,7 +66,12 @@ class ClosureCompilationKotestTest :
                     TypeRef.Int32,
                     Value.Int32(1),
                 ),
-                ClosureCase("unary", Expr.Unary(UnaryOp.Neg, Expr.Const(Value.Int32(5))), TypeRef.Int32, Value.Int32(-5)),
+                ClosureCase(
+                    "unary",
+                    Expr.Unary(UnaryOp.Neg, Expr.Const(Value.Int32(5))),
+                    TypeRef.Int32,
+                    Value.Int32(-5),
+                ),
                 ClosureCase(
                     "binary",
                     Expr.Binary(BinaryOp.Add, Expr.Ref(RefTarget.State(count)), Expr.Const(Value.Int32(1))),
