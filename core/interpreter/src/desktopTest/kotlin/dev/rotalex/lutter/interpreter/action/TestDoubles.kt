@@ -39,7 +39,12 @@ internal class FakeActionEnv(
 /** For the tests that are not about navigation. */
 internal object GoingNowhere : Navigator {
     override val current: Destination = Destination(PageId("p_nowhere"), emptyMap())
-    override fun navigate(page: PageId, args: Map<ParamName, Value>): Unit = Unit
+
+    override fun navigate(
+        page: PageId,
+        args: Map<ParamName, Value>,
+    ): Unit = Unit
+
     override fun back(): Boolean = false
 }
 
@@ -49,7 +54,11 @@ internal class Recording(
     private val label: String,
     private val after: suspend () -> Unit = {},
 ) : ActionHandler {
-    override suspend fun execute(step: ActionStep, env: ActionEnv, run: SequenceRunner): ActionOutcome {
+    override suspend fun execute(
+        step: ActionStep,
+        env: ActionEnv,
+        run: SequenceRunner,
+    ): ActionOutcome {
         ran += label
         after()
         return ActionOutcome.Done
@@ -62,7 +71,11 @@ internal class Refusing(
     private val label: String,
     private val message: String,
 ) : ActionHandler {
-    override suspend fun execute(step: ActionStep, env: ActionEnv, run: SequenceRunner): ActionOutcome {
+    override suspend fun execute(
+        step: ActionStep,
+        env: ActionEnv,
+        run: SequenceRunner,
+    ): ActionOutcome {
         ran += label
         return ActionOutcome.Failed(RuntimeDiagnostic(message))
     }
@@ -72,7 +85,11 @@ internal class Refusing(
 internal class ReadingDialogs : ActionHandler {
     var seen: DialogHost? = null
 
-    override suspend fun execute(step: ActionStep, env: ActionEnv, run: SequenceRunner): ActionOutcome {
+    override suspend fun execute(
+        step: ActionStep,
+        env: ActionEnv,
+        run: SequenceRunner,
+    ): ActionOutcome {
         seen = env.dialogs
         return ActionOutcome.Done
     }
@@ -91,20 +108,33 @@ internal class RecordingSnackbars : SnackbarHost {
 internal class RecordingDialogs : DialogHost {
     val shown: MutableList<String> = mutableListOf()
 
-    override fun show(title: String, message: String) {
+    override fun show(
+        title: String,
+        message: String,
+    ) {
         shown += "dialog:$title|$message"
     }
 
-    override fun showSheet(title: String, message: String) {
+    override fun showSheet(
+        title: String,
+        message: String,
+    ) {
         shown += "sheet:$title|$message"
     }
 }
 
 /** Resolves a host function by name, calls it, and keeps whatever came back. */
-internal class CallingHost(private val results: MutableList<Value?>) : ActionHandler {
-    override suspend fun execute(step: ActionStep, env: ActionEnv, run: SequenceRunner): ActionOutcome {
-        val function = env.host.find("double")
-            ?: return ActionOutcome.Failed(RuntimeDiagnostic("double is not registered"))
+internal class CallingHost(
+    private val results: MutableList<Value?>,
+) : ActionHandler {
+    override suspend fun execute(
+        step: ActionStep,
+        env: ActionEnv,
+        run: SequenceRunner,
+    ): ActionOutcome {
+        val function =
+            env.host.find("double")
+                ?: return ActionOutcome.Failed(RuntimeDiagnostic("double is not registered"))
 
         results += function(listOf(Value.Int32(21)))
         return ActionOutcome.Done
@@ -148,11 +178,15 @@ internal fun step(action: String): ActionStep = ActionStep(action = ActionId(act
 
 internal fun sequenceOfSteps(vararg steps: ActionStep): ActionSequence = ActionSequence(steps.toList())
 
-internal fun branching(action: String, vararg arms: Pair<BranchName, ActionSequence>): ActionStep =
-    ActionStep(action = ActionId(action), branches = arms.toMap())
+internal fun branching(
+    action: String,
+    vararg arms: Pair<BranchName, ActionSequence>,
+): ActionStep = ActionStep(action = ActionId(action), branches = arms.toMap())
 
-internal fun arm(name: String, vararg actions: String): Pair<BranchName, ActionSequence> =
-    BranchName(name) to ActionSequence(actions.map { step(it) })
+internal fun arm(
+    name: String,
+    vararg actions: String,
+): Pair<BranchName, ActionSequence> = BranchName(name) to ActionSequence(actions.map { step(it) })
 
 /**
  * A suspension a test releases by hand.
@@ -182,7 +216,10 @@ internal fun <T> drive(block: suspend () -> T): MutableList<T> {
     block.startCoroutine(
         object : Continuation<T> {
             override val context: CoroutineContext = EmptyCoroutineContext
-            override fun resumeWith(result: Result<T>): Unit { produced += result.getOrThrow() }
+
+            override fun resumeWith(result: Result<T>) {
+                produced += result.getOrThrow()
+            }
         },
     )
     return produced
