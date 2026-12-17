@@ -3,11 +3,11 @@ package dev.rotalex.lutter.serialization.storage
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.runBlocking
+import kotlinx.io.files.FileNotFoundException
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
-import kotlinx.coroutines.runBlocking
-import kotlinx.io.files.FileNotFoundException
 
 /**
  * The storage contract where a filesystem exists, as a Kotest

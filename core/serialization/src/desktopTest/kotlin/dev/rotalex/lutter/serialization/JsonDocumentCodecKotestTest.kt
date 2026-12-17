@@ -97,7 +97,8 @@ class JsonDocumentCodecKotestTest :
                 envelope["payload"] as JsonObject
             val extraModel =
                 JsonObject(
-                    envelope.toMap() + ("payload" to JsonObject(payload.toMap() + ("unknownField" to JsonPrimitive(1)))),
+                    envelope.toMap() +
+                        ("payload" to JsonObject(payload.toMap() + ("unknownField" to JsonPrimitive(1)))),
                 )
 
             shouldThrow<SerializationException> {
