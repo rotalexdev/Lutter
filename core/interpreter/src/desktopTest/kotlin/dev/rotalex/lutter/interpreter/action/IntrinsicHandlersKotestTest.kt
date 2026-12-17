@@ -89,12 +89,14 @@ class IntrinsicHandlersKotestTest :
         fun snackbaring(message: PropertyValue = literal(Value.Str("saved"))): ActionStep =
             step("ui.showSnackbar").copy(args = mapOf(PropertyKey("message") to message))
 
-        fun presenting(id: String): ActionStep = step(id).copy(
-            args = mapOf(
-                PropertyKey("title") to literal(Value.Str("Save")),
-                PropertyKey("message") to literal(Value.Str("Are you sure")),
-            ),
-        )
+        fun presenting(id: String): ActionStep =
+            step(id).copy(
+                args =
+                    mapOf(
+                        PropertyKey("title") to literal(Value.Str("Save")),
+                        PropertyKey("message") to literal(Value.Str("Are you sure")),
+                    ),
+            )
 
         fun dialoging(): ActionStep = presenting("ui.showDialog")
 
@@ -105,21 +107,23 @@ class IntrinsicHandlersKotestTest :
                 args = mapOf(PropertyKey("page") to PropertyValue.Const(value)),
             )
 
-        fun navigatingTo(id: String): ActionStep =
-            navigatingTo(Value.Ref(RefKind.Page, id))
+        fun navigatingTo(id: String): ActionStep = navigatingTo(Value.Ref(RefKind.Page, id))
 
-        fun ada(): Value = Value.Obj(
-            TypeId("dm_user"),
-            mapOf(PropertyKey("name") to Value.Str("Ada"), PropertyKey("age") to Value.Int32(36)),
-        )
+        fun ada(): Value =
+            Value.Obj(
+                TypeId("dm_user"),
+                mapOf(PropertyKey("name") to Value.Str("Ada"), PropertyKey("age") to Value.Int32(36)),
+            )
 
         fun outcomeOf(
             step: ActionStep,
             env: ActionEnv,
         ): ActionOutcome = drive { ActionExecutor(handlers).run(sequenceOfSteps(step), env) }.single()
 
-        fun outcomeOf(step: ActionStep, going: SpecGoingIntrinsic): ActionOutcome =
-            outcomeOf(step, FakeActionEnv(navigator = going))
+        fun outcomeOf(
+            step: ActionStep,
+            going: SpecGoingIntrinsic,
+        ): ActionOutcome = outcomeOf(step, FakeActionEnv(navigator = going))
 
         test("a navigation reaches the navigator as the page the step named") {
             val went =
