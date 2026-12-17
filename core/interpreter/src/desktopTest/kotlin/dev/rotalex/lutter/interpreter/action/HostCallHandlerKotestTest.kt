@@ -40,9 +40,8 @@ class HostCallHandlerKotestTest :
             return step("host.call").copy(args = written)
         }
 
-        fun envOver(
-            host: AnsweringHost,
-        ): ActionEnv = FakeActionEnv(host = HostFunctions(mapOf("submit" to host.function)))
+        fun envOver(host: AnsweringHost): ActionEnv =
+            FakeActionEnv(host = HostFunctions(mapOf("submit" to host.function)))
 
         suspend fun run(
             step: ActionStep,
@@ -56,12 +55,13 @@ class HostCallHandlerKotestTest :
                 mutableListOf<List<Value>>()
             val env =
                 FakeActionEnv(
-                    host = HostFunctions(
-                        mapOf(
-                            "submit" to AnsweringHost(received, "submit", ran = ran).function,
-                            "other" to AnsweringHost(received, "other", ran = ran).function,
+                    host =
+                        HostFunctions(
+                            mapOf(
+                                "submit" to AnsweringHost(received, "submit", ran = ran).function,
+                                "other" to AnsweringHost(received, "other", ran = ran).function,
+                            ),
                         ),
-                    ),
                 )
 
             drive { run(calling("submit"), env) }
