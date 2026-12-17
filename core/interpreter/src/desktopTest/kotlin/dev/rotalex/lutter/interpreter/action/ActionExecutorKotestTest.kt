@@ -19,11 +19,19 @@ import io.kotest.matchers.shouldBe
 class ActionExecutorKotestTest :
     FunSpec({
 
-        fun executorWithASuspendedMiddleStep(ran: MutableList<String>, gate: Gate): ActionExecutor = executorOf(
-            ActionId("test.a") to Recording(ran, "a"),
-            ActionId("test.b") to Recording(ran, "b", after = { gate.await(); ran += "b done" }),
-            ActionId("test.c") to Recording(ran, "c"),
-        )
+        fun executorWithASuspendedMiddleStep(
+            ran: MutableList<String>,
+            gate: Gate,
+        ): ActionExecutor =
+            executorOf(
+                ActionId("test.a") to Recording(ran, "a"),
+                ActionId("test.b") to
+                    Recording(ran, "b", after = {
+                        gate.await()
+                        ran += "b done"
+                    }),
+                ActionId("test.c") to Recording(ran, "c"),
+            )
 
         test("steps run in the order the document lists them") {
             val ran =

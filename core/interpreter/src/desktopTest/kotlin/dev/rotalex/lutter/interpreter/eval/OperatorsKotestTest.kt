@@ -30,11 +30,16 @@ class OperatorsKotestTest :
         val evaluator: Evaluator = Evaluator()
         val scope: EvalScope = MapEvalScope(MapStateStore())
 
-        fun eval(expr: Expr, type: TypeRef = TypeRef.Int32): Value =
-            evaluator.eval(TypedExpr(expr, ExprType.Of(type), emptySet()), scope)
+        fun eval(
+            expr: Expr,
+            type: TypeRef = TypeRef.Int32,
+        ): Value = evaluator.eval(TypedExpr(expr, ExprType.Of(type), emptySet()), scope)
 
-        fun arithmetic(op: BinaryOp, left: Value, right: Value): Expr =
-            Expr.Binary(op, Expr.Const(left), Expr.Const(right))
+        fun arithmetic(
+            op: BinaryOp,
+            left: Value,
+            right: Value,
+        ): Expr = Expr.Binary(op, Expr.Const(left), Expr.Const(right))
 
         test("each numeric pair stays in its own type") {
             eval(arithmetic(BinaryOp.Add, Value.Int32(1), Value.Int32(2))) shouldBe Value.Int32(3)
