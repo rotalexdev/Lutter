@@ -75,7 +75,7 @@ state cannot yet be emitted there. The seeded generator therefore draws constant
 for iteration sources; hand-authored documents with computed lazy sources hit a codegen
 refusal instead of broken output, tracked as a follow-up rather than silently accepted.
 
-### Benchmark §29's six rows (advisory — never blocks a merge)
+### Benchmark six rows (advisory — never blocks a merge)
 
 The six performance rows on the 10,000-node workload, compared **run to run on the same
 fleet**. Each row is measured in two passes and the faster median stands — interference

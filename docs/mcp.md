@@ -2,7 +2,7 @@
 
 `tools/mcp` exposes the engine's editing API as Model Context Protocol tools, over the
 official Kotlin SDK (`io.modelcontextprotocol:kotlin-sdk`). It is another embedder of the
-same public surface the CLI uses (§36.3) — decode → validate → plan → apply → generate —
+same public surface the CLI uses — decode → validate → plan → apply → generate —
 reached by protocol instead of by shelling out and reading prose.
 
 This page describes the server as it exists in the code: transports, tools, resources and
@@ -14,14 +14,14 @@ this module's own `main` over a real stdio process.
 Stdio (the default — a host spawns the process and speaks newline-delimited JSON-RPC):
 
 ```
-gradle :tools:mcp:run
+./gradlew :tools:mcp:run
 ```
 
 Streamable HTTP on loopback (default port 8321; `--port=N` overrides):
 
 ```
-gradle :tools:mcp:run --args="--http"
-gradle :tools:mcp:run --args="--http --port=9000"
+./gradlew :tools:mcp:run --args="--http"
+./gradlew :tools:mcp:run --args="--http --port=9000"
 ```
 
 On Android there is no stdio process to spawn, so the activity serves the same tools over
