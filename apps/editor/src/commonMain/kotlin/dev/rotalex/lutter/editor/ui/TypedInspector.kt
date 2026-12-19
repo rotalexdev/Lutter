@@ -36,6 +36,23 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
+import dev.rotalex.lutter.runtime.toCompose
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -871,6 +888,7 @@ private fun ResourceModeControl(
     onCommit: (Value?) -> Unit,
     onPickResource: (ResourceId) -> Unit,
     onRefusal: (String?) -> Unit,
+    colorSwatches: List<Pair<String, Value.Color>> = emptyList(),
 ) {
     var resourceMode by remember(row.key, row.state) {
         mutableStateOf(row.state is PropertyRowState.ResourceRef)
@@ -1057,8 +1075,7 @@ private fun ColorPickerContent(
                     },
             ) {
                 val hueColor =
-                    androidx.compose.ui.graphics.Color
-                        .hsvToColor(floatArrayOf(hsv[0], 1f, 1f))
+                    androidx.compose.ui.graphics.Color(hsvToArgb(hsv[0], 1f, 1f, 255))
                 drawRect(
                     brush =
                         androidx.compose.ui.graphics.Brush.horizontalGradient(
@@ -1180,7 +1197,7 @@ private fun SwatchRow(
                 Modifier
                     .size(48.dp)
                     .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
-                    .background(color.v.toCompose(), RoundedCornerShape(8.dp))
+                    .background(color.argb.toCompose(), RoundedCornerShape(8.dp))
                     .clickable { onPick(color) }
                     .semantics { contentDescription = name },
             )
