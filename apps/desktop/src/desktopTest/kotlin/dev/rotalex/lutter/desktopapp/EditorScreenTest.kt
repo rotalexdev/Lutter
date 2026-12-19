@@ -649,7 +649,8 @@ class EditorScreenTest {
  * are what this test is about, and an action that the analysis would refuse for a missing
  * argument would put a finding in the frame that the pane did not cause.
  */
-    private fun actionsDocument(bound: Boolean = false): UiDocument = buildDocument("Actions") {
+    private fun actionsDocument(bound: Boolean = false): UiDocument =
+        buildDocument("Actions") {
         page(name = "Home", route = "home", id = PageId("p_home")) {
             node("core.Column", id = NodeId("n_root")) {
                 val button = node("m3.Button", id = NodeId("n_go")) {
