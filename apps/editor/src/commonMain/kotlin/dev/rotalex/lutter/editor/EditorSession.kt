@@ -671,13 +671,6 @@ public class EditorSession(
     }
 
     /**
- * The expression-field commit for one property: parse, then dispatch.
- *
- * A refusal is surfaced with the engine's own reasons rather than as a generic failure,
- * because the field it came from is the place the person looks: the planner's sentence about
- * why this command is illegal belongs beside the field that produced it.
- */
-    /**
      * One modifier's arguments written whole, or the modifier removed when [args] is `null`.
      *
      * The typed twin of [setModifierArg]: a caller that already holds values — a drag, a
@@ -739,6 +732,13 @@ public class EditorSession(
         }
     }
 
+    /**
+     * The expression-field commit for one property: parse, then dispatch.
+     *
+     * A refusal is surfaced with the engine's own reasons rather than as a generic failure,
+     * because the field it came from is the place the person looks: the planner's sentence about
+     * why this command is illegal belongs beside the field that produced it.
+     */
     public fun setProperty(node: NodeId, key: PropertyKey, text: String): PropertyWrite {
         val parsed = PropertyText.apply(text)
         if (parsed is PropertyEdit.Unparseable) {

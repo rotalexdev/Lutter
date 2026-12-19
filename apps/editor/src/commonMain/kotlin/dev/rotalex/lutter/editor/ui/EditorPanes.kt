@@ -487,21 +487,17 @@ private fun EditorCanvas(
     val keyboardFocus: FocusRequester = remember { FocusRequester() }
     val clipboard: EditorClipboard = rememberEditorClipboard()
 
-    /**
- * Focus on arrival, so the arrows work without a click first: the canvas is the one thing in
- * the window a person expects to be able to move things in, and asking them to click the
- * background before the keyboard does anything would be a bug they would report as one.
- */
     LaunchedEffect(Unit) { runCatching { keyboardFocus.requestFocus() } }
 
     /**
- * One lookup and one call: the canvas no longer decides what a key means (D41).
- *
- * Everything the press needs is measured here — the boxes the runtime reported and the density
- * that turns them into dp — because that is what the frame knows and the registry cannot. The
- * press is consumed only when the command ran, so a key the editor has no use for still reaches
- * the rest of the window.
- */
+     * Focus arrives on entry, so the arrows work without a click first.
+     * One lookup and one call: the canvas no longer decides what a key means (D41).
+     *
+     * Everything the press needs is measured here — the boxes the runtime reported and the density
+     * that turns them into dp — because that is what the frame knows and the registry cannot. The
+     * press is consumed only when the command ran, so a key the editor has no use for still reaches
+     * the rest of the window.
+     */
     fun onKey(event: KeyEvent): Boolean {
         if (event.type != KeyEventType.KeyDown) return false
         val command: EditorCommand = CommandRegistry.binding(
