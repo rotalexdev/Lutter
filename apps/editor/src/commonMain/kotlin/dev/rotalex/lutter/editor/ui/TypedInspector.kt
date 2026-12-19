@@ -281,7 +281,7 @@ private fun TypedControl(
 }
 
 @Composable
-private fun TypedKindControl(
+internal fun TypedKindControl(
     row: PropertyRow,
     onCommit: (Value?) -> Unit,
     onPickResource: (ResourceId) -> Unit,

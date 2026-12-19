@@ -13,6 +13,7 @@ import dev.rotalex.lutter.editing.template.NodeTemplate
 import dev.rotalex.lutter.model.diagnostic.Diagnostic
 import dev.rotalex.lutter.model.diagnostic.DiagnosticLocation
 import dev.rotalex.lutter.model.diagnostic.Severity
+import dev.rotalex.lutter.model.doc.ModifierEntry
 import dev.rotalex.lutter.model.doc.HostFunctionDecl
 import dev.rotalex.lutter.model.doc.Node
 import dev.rotalex.lutter.model.doc.Page
@@ -855,6 +856,115 @@ public class EditorSession(
                 .orEmpty()
         val updated = if (value == null) current - key else current + (key to value)
         return setModifierArgs(node, type, updated)
+    }
+
+    /**
+     * The node's whole modifier chain replaced at once: the write every inspector chain
+     * operation (add, edit, reorder, duplicate, remove) funnels through, because order is
+     * the meaning and a position-addressed edit cannot be expressed one entry at a time
+     * without first-match accidents when a type appears twice.
+     */
+    public fun setModifiers(
+        node: NodeId,
+        modifiers: List<ModifierEntry>,
+    ): PropertyWrite =
+        when (val result = dispatch(Command.SetModifiers(node, modifiers))) {
+            is CommandResult.Ok -> PropertyWrite.Applied(result.patch)
+            is CommandResult.Rejected -> PropertyWrite.Refused(result.reasons)
+        }
+
+    /**
+     * The entry at [index] replaced by [entry], every other entry carried over exactly —
+     * including entries the installed schema does not describe and computed arguments the
+     * pane never touched.
+     */
+    public fun replaceModifierAt(
+        node: NodeId,
+        index: Int,
+        entry: ModifierEntry,
+    ): PropertyWrite {
+        val chain = document.nodes[node]?.modifiers ?: return PropertyWrite.Refused(emptyList())
+        if (index !in chain.indices) return PropertyWrite.Refused(emptyList())
+        return setModifiers(node, chain.toMutableList().also { it[index] = entry })
+    }
+
+    /**
+     * One argument of the entry at [index] written whole from a typed value, or removed when
+     * [value] is null. The index-addressed twin of [setModifierArgValue]: with duplicates in
+     * the chain, the first match is not necessarily the row the person touched.
+     */
+    public fun setModifierArgAt(
+        node: NodeId,
+        index: Int,
+        key: PropertyKey,
+        value: PropertyValue?,
+    ): PropertyWrite {
+        val chain = document.nodes[node]?.modifiers ?: return PropertyWrite.Refused(emptyList())
+        val current = chain.getOrNull(index) ?: return PropertyWrite.Refused(emptyList())
+        val updated = if (value == null) current.args - key else current.args + (key to value)
+        return replaceModifierAt(node, index, ModifierEntry(current.type, updated))
+    }
+
+    /**
+     * One argument of the entry at [index] edited as text: the expression editor's commit for
+     * computed arguments and for entries whose spec the installed schema does not carry.
+     */
+    public fun setModifierArgTextAt(
+        node: NodeId,
+        index: Int,
+        key: PropertyKey,
+        text: String,
+    ): PropertyWrite {
+        val parsed = PropertyText.apply(text)
+        if (parsed is PropertyEdit.Unparseable) {
+            return PropertyWrite.Unparseable(parsed.message)
+        }
+        return setModifierArgAt(node, index, key, (parsed as PropertyEdit.Value).value)
+    }
+
+    /** [entry] appended to the end of the node's chain, as one whole-chain write. */
+    public fun addModifier(
+        node: NodeId,
+        entry: ModifierEntry,
+    ): PropertyWrite {
+        val chain = document.nodes[node]?.modifiers ?: return PropertyWrite.Refused(emptyList())
+        return setModifiers(node, chain + entry)
+    }
+
+    /** The entry at [index] taken off the chain; its neighbours close ranks untouched. */
+    public fun removeModifierAt(
+        node: NodeId,
+        index: Int,
+    ): PropertyWrite {
+        val chain = document.nodes[node]?.modifiers ?: return PropertyWrite.Refused(emptyList())
+        if (index !in chain.indices) return PropertyWrite.Refused(emptyList())
+        return setModifiers(node, chain.toMutableList().also { it.removeAt(index) })
+    }
+
+    /** A copy of the entry at [index] inserted immediately after it, same type and args. */
+    public fun duplicateModifierAt(
+        node: NodeId,
+        index: Int,
+    ): PropertyWrite {
+        val chain = document.nodes[node]?.modifiers ?: return PropertyWrite.Refused(emptyList())
+        val copy = chain.getOrNull(index) ?: return PropertyWrite.Refused(emptyList())
+        return setModifiers(node, chain.toMutableList().also { it.add(index + 1, copy) })
+    }
+
+    /**
+     * The entry at [from] moved to [to], order the only change: the entries it passes keep
+     * their args, types and relative order, computed and unknown entries included.
+     */
+    public fun moveModifier(
+        node: NodeId,
+        from: Int,
+        to: Int,
+    ): PropertyWrite {
+        val chain = document.nodes[node]?.modifiers ?: return PropertyWrite.Refused(emptyList())
+        if (from !in chain.indices || to !in chain.indices) return PropertyWrite.Refused(emptyList())
+        if (from == to) return PropertyWrite.Refused(emptyList())
+        val moved = chain.toMutableList().also { it.add(to, it.removeAt(from)) }
+        return setModifiers(node, moved)
     }
 
     /**

@@ -8,15 +8,19 @@ import dev.rotalex.lutter.model.ids.ModifierType
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.model.ids.ResourceId
+import dev.rotalex.lutter.model.ids.SlotName
 import dev.rotalex.lutter.model.type.RefKind
 import dev.rotalex.lutter.model.type.TokenKind
 import dev.rotalex.lutter.model.type.TypeRef
+import dev.rotalex.lutter.model.value.ColorArgb
 import dev.rotalex.lutter.model.value.Value
 import dev.rotalex.lutter.schema.SchemaView
 import dev.rotalex.lutter.schema.component.ComponentSpec
 import dev.rotalex.lutter.schema.component.EditorHints
+import dev.rotalex.lutter.schema.component.ModifierPolicy
 import dev.rotalex.lutter.schema.component.PropertyRule
 import dev.rotalex.lutter.schema.component.PropertySpec
+import dev.rotalex.lutter.schema.component.ScopeId
 import dev.rotalex.lutter.schema.modifier.ModifierSpec
 import dev.rotalex.lutter.schema.types.EnumTypeSpec
 
@@ -154,6 +158,40 @@ public class ModifierRow(
     public val index: Int = 0,
     /** The spec's description, empty when it says nothing or the type is not in the schema. */
     public val description: String = "",
+    /** Whether the installed schema describes this type; an unknown entry's args ride as expressions. */
+    public val known: Boolean = true,
+)
+
+/**
+ * One modifier the catalog can offer for the selected node, with its legality already decided.
+ *
+ * Availability is a model fact computed here, not a composable's improvisation: the policy of
+ * the node's component, the scopes its ancestors actually provide, and the align scope rule
+ * all read document structure the pane does not otherwise receive. An unavailable entry is
+ * still an entry — discoverable with its reason beats hidden — and [args] carries the seeded
+ * rows the add form edits before anything is written.
+ */
+public class ModifierCatalogEntry(
+    /** The modifier type, as documents write it. */
+    public val type: ModifierType,
+    /** The label a catalog row shows. */
+    public val displayName: String,
+    /** The spec's description, empty when it says nothing. */
+    public val description: String,
+    /** The group heading: the type prefix before the first `.`. */
+    public val group: String,
+    /** The parameter names, in declaration order; the search reads them too. */
+    public val paramNames: List<String>,
+    /** `no arguments`, or `width: Dp, height: Dp`-shaped text a person scans before picking. */
+    public val paramSummary: String,
+    /** Whether this node, here, may take this modifier. */
+    public val available: Boolean,
+    /** Why not, in the pane's words; null exactly when [available]. */
+    public val unavailableReason: String?,
+    /** How many entries of this type the chain already holds; present entries stay addable. */
+    public val inChain: Int,
+    /** Seeded form rows for the add form, in declaration order; empty for a no-argument modifier. */
+    public val args: List<PropertyRow>,
 )
 
 /** The inspector's answer for one node: its identity and its property rows. */
@@ -170,6 +208,10 @@ public class InspectorModel(
     public val properties: List<PropertyRow>,
     /** The node's modifiers, in chain order, with the rows their arguments edit through. */
     public val modifiers: List<ModifierRow>,
+    /** Every registered modifier offered for this node, grouped and legality-checked. */
+    public val modifierCatalog: List<ModifierCatalogEntry> = emptyList(),
+    /** Whether the node's component accepts modifiers at all; false only under a None policy. */
+    public val acceptsModifiers: Boolean = true,
 )
 
 /**
@@ -226,23 +268,304 @@ public object Inspector {
                             modifierSpec?.metadata?.displayName?.ifBlank { entry.type.value }
                                 ?: entry.type.value,
                         args =
-                            modifierSpec?.params.orEmpty().map { param ->
-                                propertyRow(
-                                    param,
-                                    entry.args[param.key],
-                                    document,
-                                    schema,
-                                    spec.type,
-                                    entry.args,
-                                    node,
-                                )
+                            if (modifierSpec == null) {
+                                entry.args.map { (key, value) -> unknownArgRow(key, value) }
+                            } else {
+                                modifierSpec.params.map { param ->
+                                    propertyRow(
+                                        param,
+                                        entry.args[param.key],
+                                        document,
+                                        schema,
+                                        spec.type,
+                                        entry.args,
+                                        node,
+                                    )
+                                }
                             },
                         index = index,
                         description = modifierSpec?.metadata?.description.orEmpty(),
+                        known = modifierSpec != null,
                     )
                 },
+            modifierCatalog =
+                catalogEntries(
+                    document = document,
+                    schema = schema,
+                    component = spec,
+                    node = node,
+                    chain = row.modifiers,
+                    provided = providedScopes(document, schema, node),
+                ),
+            acceptsModifiers = spec.modifiers != ModifierPolicy.None,
         )
     }
+
+    /**
+     * The catalog rows matching [query]: a case-insensitive substring over display name, type,
+     * description, the parameter summary and the parameter names. A blank query matches all.
+     */
+    public fun filterCatalog(
+        entries: List<ModifierCatalogEntry>,
+        query: String,
+    ): List<ModifierCatalogEntry> {
+        val needle = query.trim().lowercase()
+        if (needle.isEmpty()) return entries
+        return entries.filter { entry ->
+            entry.displayName.lowercase().contains(needle) ||
+                entry.type.value.lowercase().contains(needle) ||
+                entry.description.lowercase().contains(needle) ||
+                entry.paramSummary.lowercase().contains(needle) ||
+                entry.paramNames.any { it.lowercase().contains(needle) }
+        }
+    }
+
+    /**
+     * The scopes the node's ancestors actually open for it: the `provides` of every slot on
+     * the path from the page root (or a component body's root) down to the node's parent.
+     * The node itself is not consulted — a row inside a Row is offered RowScope members, the
+     * row that is the Row is not.
+     */
+    private fun providedScopes(
+        document: UiDocument,
+        schema: SchemaView<ComponentSpec, ModifierSpec, *, *, *>,
+        node: NodeId,
+    ): Set<ScopeId> {
+        val parents = mutableMapOf<NodeId, Pair<NodeId, SlotName>>()
+        for ((id, owner) in document.nodes) {
+            for ((slot, children) in owner.slots) {
+                children.forEach { parents[it] = id to slot }
+            }
+        }
+        val scopes = mutableSetOf<ScopeId>()
+        var cursor = node
+        while (true) {
+            val (parentId, slot) = parents[cursor] ?: break
+            val parentSpec = document.nodes[parentId]?.let { schema.components[it.type] }
+            val slotSpec = parentSpec?.slots?.firstOrNull { it.name == slot }
+            scopes += slotSpec?.provides.orEmpty()
+            cursor = parentId
+        }
+        return scopes
+    }
+
+    private fun catalogEntries(
+        document: UiDocument,
+        schema: SchemaView<ComponentSpec, ModifierSpec, *, *, *>,
+        component: ComponentSpec,
+        node: NodeId,
+        chain: List<dev.rotalex.lutter.model.doc.ModifierEntry>,
+        provided: Set<ScopeId>,
+    ): List<ModifierCatalogEntry> {
+        val policy = component.modifiers
+        val policyReason =
+            when (policy) {
+                ModifierPolicy.All -> null
+                ModifierPolicy.None -> "Not allowed on ${component.metadata.displayName.ifBlank { component.type.value }}"
+                is ModifierPolicy.Only ->
+                    null
+                is ModifierPolicy.Except ->
+                    null
+            }
+        return schema.modifiers.all().map { spec: ModifierSpec ->
+            val type = spec.type
+            val reason =
+                policyReason ?: when (policy) {
+                    is ModifierPolicy.Only ->
+                        if (type in policy.types) {
+                            null
+                        } else {
+                            "Not allowed on ${component.metadata.displayName.ifBlank { component.type.value }}"
+                        }
+
+                    is ModifierPolicy.Except ->
+                        if (type in policy.types) {
+                            "Not allowed on ${component.metadata.displayName.ifBlank { component.type.value }}"
+                        } else {
+                            null
+                        }
+
+                    else -> null
+                } ?: spec.requiresScope
+                    .sortedBy { scopeLabel(it) }
+                    .firstOrNull { it !in provided }
+                    ?.let { "Needs a ${scopeLabel(it)} parent" }
+                    ?: alignReason(type.value, spec, provided)
+            ModifierCatalogEntry(
+                type = type,
+                displayName = spec.metadata.displayName.ifBlank { type.value },
+                description = spec.metadata.description,
+                group = type.value.substringBefore('.'),
+                paramNames = spec.params.map { it.key.value },
+                paramSummary =
+                    if (spec.params.isEmpty()) {
+                        "no arguments"
+                    } else {
+                        spec.params.joinToString(", ") { "${it.key.value}: ${typeLabel(it.type)}" }
+                    },
+                available = reason == null,
+                unavailableReason = reason,
+                inChain = chain.count { it.type == type },
+                args =
+                    spec.params.map { param ->
+                        val seeded = param.default ?: seedFor(type.value, param, document, schema)
+                        propertyRow(
+                            param,
+                            seeded?.let { PropertyValue.Const(it) },
+                            document,
+                            schema,
+                            component.type,
+                            emptyMap(),
+                            node,
+                        )
+                    },
+            )
+        }.sortedWith(
+            compareBy<ModifierCatalogEntry> { groupRank(it.group) }
+                .thenBy { it.group }
+                .thenBy { it.displayName.lowercase() }
+                .thenBy { it.type.value },
+        )
+    }
+
+    private fun groupRank(group: String): Int =
+        when (group) {
+            "layout" -> 0
+            "decoration" -> 1
+            "interaction" -> 2
+            else -> 3
+        }
+
+    private fun scopeLabel(scope: ScopeId): String =
+        scope.value.removePrefix("compose.").removeSuffix("Scope").ifBlank { scope.value }
+
+    private fun alignReason(
+        type: String,
+        spec: ModifierSpec,
+        provided: Set<ScopeId>,
+    ): String? {
+        if (type != "layout.align") return null
+        if (spec.emit.scopeEntries.keys.any { it in provided }) return null
+        return "Needs a Row, Column, Box or BoxWithConstraints parent"
+    }
+
+    /**
+     * The value an add form starts a parameter from when the spec declares no default: the
+     * shapes a first tap should mean (offset 0, size 100, border 1 on black), then a plain
+     * inhabitant of the declared type. Null only when the type has no honest inhabitant to
+     * offer, which the form then leaves for the person to fill.
+     */
+    private fun seedFor(
+        modifierType: String,
+        param: PropertySpec<*>,
+        document: UiDocument,
+        schema: SchemaView<ComponentSpec, ModifierSpec, *, *, *>,
+    ): Value? {
+        val key = param.key.value
+        val named: Value? =
+            when {
+                modifierType == "layout.size" && (key == "width" || key == "height") -> Value.Dp(100f)
+                modifierType == "layout.width" && key == "width" -> Value.Dp(100f)
+                modifierType == "layout.height" && key == "height" -> Value.Dp(100f)
+                modifierType == "layout.offset" && (key == "x" || key == "y") -> Value.Dp(0f)
+                modifierType == "layout.padding" -> Value.Dp(8f)
+                modifierType == "layout.align" && key == "alignment" -> Value.Str("Center")
+                modifierType == "decoration.border" && key == "width" -> Value.Dp(1f)
+                modifierType == "decoration.border" && key == "color" ->
+                    Value.Color(ColorArgb.parse("#FF000000"))
+
+                modifierType == "decoration.background" && key == "color" ->
+                    Value.Color(ColorArgb.parse("#FF000000"))
+
+                modifierType == "decoration.alpha" && key == "alpha" -> Value.Float32(1f)
+                modifierType == "decoration.clip" && key == "shape" -> Value.Str("Rectangle")
+                else -> null
+            }
+        if (named != null) return named
+        val inner = (param.type as? TypeRef.Nullable)?.inner ?: param.type
+        return when (inner) {
+            is TypeRef.Bool -> Value.Bool(true)
+            is TypeRef.Color -> Value.Color(ColorArgb.parse("#FF000000"))
+            is TypeRef.Dp -> Value.Dp(if (key == "x" || key == "y") 0f else 100f)
+            is TypeRef.Sp -> Value.Sp(14f)
+            is TypeRef.Int32 -> Value.Int32(1)
+            is TypeRef.Int64 -> Value.Int64(1L)
+            is TypeRef.Float32 -> Value.Float32(1f)
+            is TypeRef.Float64 -> Value.Float64(1.0)
+            is TypeRef.Enum -> {
+                val entries =
+                    (schema.types[inner.id] as? EnumTypeSpec)?.entries?.map { it.name }.orEmpty()
+                val pick = if ("Center" in entries) "Center" else entries.firstOrNull()
+                pick?.let { Value.Str(it) }
+            }
+
+            is TypeRef.Token -> {
+                tokenOptionsFor(document, inner)
+                    .firstOrNull()
+                    ?.let { Value.Token(inner.kind, it.name) }
+            }
+
+            is TypeRef.ListOf -> Value.ListOf(emptyList())
+            else -> null
+        }
+    }
+
+    /**
+     * The row an argument of an uncatalogued modifier edits through: its stored value spelled
+     * as an expression, which is the only honest editor for a parameter whose spec is gone.
+     * The value is never rewritten by rendering; committing the expression is the person's
+     * explicit act, through the index-addressed chain write.
+     */
+    private fun unknownArgRow(
+        key: PropertyKey,
+        value: PropertyValue,
+    ): PropertyRow {
+        val current = value
+        val state =
+            when (current) {
+                is PropertyValue.Computed -> PropertyRowState.Computed(spell(current))
+                is PropertyValue.Const ->
+                    when (val v = current.value) {
+                        is Value.Null -> PropertyRowState.ExplicitNull
+                        is Value.Ref ->
+                            if (v.kind == RefKind.Resource) {
+                                PropertyRowState.ResourceRef(ResourceId(v.id))
+                            } else {
+                                PropertyRowState.Literal(v)
+                            }
+
+                        else -> PropertyRowState.Literal(v)
+                    }
+            }
+        return PropertyRow(
+            key = key,
+            type = typeOfValue((current as? PropertyValue.Const)?.value),
+            required = false,
+            doc = "",
+            text = spell(current),
+            isExpression = current is PropertyValue.Computed,
+            editor = EditorHints.Expression,
+            hint = EditorHints.Expression,
+            state = state,
+            typeLabel = typeLabel(typeOfValue((current as? PropertyValue.Const)?.value)),
+        )
+    }
+
+    private fun typeOfValue(value: Value?): TypeRef =
+        when (value) {
+            is Value.Str -> TypeRef.Str
+            is Value.Bool -> TypeRef.Bool
+            is Value.Int32 -> TypeRef.Int32
+            is Value.Int64 -> TypeRef.Int64
+            is Value.Float32 -> TypeRef.Float32
+            is Value.Float64 -> TypeRef.Float64
+            is Value.Dp -> TypeRef.Dp
+            is Value.Sp -> TypeRef.Sp
+            is Value.Color -> TypeRef.Color
+            is Value.Token -> TypeRef.Token(value.kind)
+            is Value.ListOf -> TypeRef.ListOf(TypeRef.Str)
+            else -> TypeRef.Dimension
+        }
 
     private fun propertyRow(
         spec: PropertySpec<*>,
