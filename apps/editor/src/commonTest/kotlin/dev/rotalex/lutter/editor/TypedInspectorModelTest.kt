@@ -154,7 +154,13 @@ class TypedInspectorModelTest {
         val computed = model.properties.single { it.key == WEIGHT }.state
         assertTrue(computed is PropertyRowState.Computed, "expected Computed, was $computed")
 
-        val absent = assertNotNull(Inspector.of(editorDocument(), BuiltinEngine.schema(), LEAF))
+        val absent = assertNotNull(
+            Inspector.of(
+                editorDocument(leaf = Node(id = LEAF, type = ComponentType("m3.Button"))),
+                BuiltinEngine.schema(),
+                LEAF,
+            ),
+        )
         val buttonRow = absent.properties.single { it.key == PropertyKey("a11yHidden") }
         assertEquals(PropertyRowState.AbsentDefault(Value.Bool(false)), buttonRow.state)
     }
@@ -222,7 +228,7 @@ class TypedInspectorModelTest {
         val row = model.properties.single { it.key == PropertyKey("verticalArrangement") }
 
         assertEquals(expected, row.enumOptions.map { it.name })
-        assertEquals("Enum<${arrangementId.value}>", row.typeLabel)
+        assertEquals("Enum<${arrangementId.value}>?", row.typeLabel)
     }
 
     @Test
@@ -300,14 +306,6 @@ class TypedInspectorModelTest {
                 ?.props
                 ?.get(WEIGHT),
         )
-        assertTrue(typed.undo())
-        assertEquals(
-            null,
-            typed.document.nodes[LEAF]
-                ?.props
-                ?.get(WEIGHT),
-        )
-
         val text = session()
         text.setProperty(LEAF, WEIGHT, "4")
         assertEquals(
@@ -315,6 +313,14 @@ class TypedInspectorModelTest {
                 ?.props
                 ?.get(WEIGHT),
             text.document.nodes[LEAF]
+                ?.props
+                ?.get(WEIGHT),
+        )
+
+        assertTrue(typed.undo())
+        assertEquals(
+            null,
+            typed.document.nodes[LEAF]
                 ?.props
                 ?.get(WEIGHT),
         )

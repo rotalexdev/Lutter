@@ -323,12 +323,7 @@ private fun TypedKindControl(
         }
 
         hint is EditorHints.ResourcePicker -> {
-            ResourceModeControl(
-                row = row,
-                onCommit = onCommit,
-                onPickResource = onPickResource,
-                onRefusal = onRefusal,
-            )
+            TextControl(row, EditorHints.Text(), onCommit, onRefusal)
         }
 
         else -> {
