@@ -9,6 +9,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onAllNodes
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -84,6 +86,10 @@ class ModifierCatalogUiTest {
             onNodeWithTag("modifier-catalog:layout.fillMaxSize").performClick()
             waitForIdle()
 
+            println(
+                "TREE-AFTER-ADD:\n" +
+                    onAllNodes(isRoot()).fetchSemanticsNodes().joinToString("\n---ROOT---\n") { it.toString() },
+            )
             assertEquals(listOf(ModifierEntry(fillMaxSize, emptyMap())), chain(session))
             onNodeWithTag("modifier:0:layout.fillMaxSize").assertExists()
 
@@ -286,6 +292,11 @@ class ModifierCatalogUiTest {
             onNodeWithText("Not in the installed catalog", substring = true).assertExists()
 
             onNodeWithTag("modifier-menu:0:plugin.customGlow").performClick()
+            waitForIdle()
+            println(
+                "TREE-AFTER-MENU:\n" +
+                    onAllNodes(isRoot()).fetchSemanticsNodes().joinToString("\n---ROOT---\n") { it.toString() },
+            )
             onNodeWithText("Remove").performClick()
             waitForIdle()
             assertTrue(chain(session).isEmpty())

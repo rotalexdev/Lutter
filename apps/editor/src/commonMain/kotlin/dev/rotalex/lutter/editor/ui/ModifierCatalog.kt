@@ -150,7 +150,10 @@ internal fun ModifiersSection(
             session = session,
             model = model,
             onDismiss = { catalogOpen = false },
-            onAdded = onAdded,
+            onAdded = {
+                catalogOpen = false
+                onAdded()
+            },
         )
     }
 }
@@ -672,8 +675,10 @@ private fun ModifierAddForm(
         refusal?.let {
             Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
         }
-        formError?.let {
-            Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+        if (refusal == null) {
+            formError?.let {
+                Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+            }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(
