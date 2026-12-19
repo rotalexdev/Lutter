@@ -9,7 +9,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -86,8 +85,10 @@ class ModifierCatalogUiTest {
             waitForIdle()
 
             println(
-                "TREE-AFTER-ADD:\n" +
-                    onAllNodes(isRoot()).fetchSemanticsNodes().joinToString("\n---ROOT---\n") { it.toString() },
+                "DIAG-AFTER-ADD chain=" + chain(session) +
+                    " rowCount=" + onAllNodesWithTag("modifier:0:layout.fillMaxSize").fetchSemanticsNodes().size +
+                    " rowCountUnmerged=" +
+                    onAllNodesWithTag("modifier:0:layout.fillMaxSize", useUnmergedTree = true).fetchSemanticsNodes().size,
             )
             assertEquals(listOf(ModifierEntry(fillMaxSize, emptyMap())), chain(session))
             onNodeWithTag("modifier:0:layout.fillMaxSize").assertExists()
@@ -231,12 +232,18 @@ class ModifierCatalogUiTest {
             assertEquals(PropertyValue.Const(Value.Dp(24f)), chain(session)[1].args[ALL])
 
             onNodeWithTag("modifier-menu:0:layout.padding").performClick()
+            waitForIdle()
             onNodeWithText("Duplicate").performClick()
             waitForIdle()
             assertEquals(3, chain(session).size)
             assertEquals(chain(session)[0], chain(session)[1])
 
+            println(
+                "DIAG-BEFORE-MENU2 chain=" + chain(session) +
+                    " menu2Count=" + onAllNodesWithTag("modifier-menu:2:layout.padding").fetchSemanticsNodes().size,
+            )
             onNodeWithTag("modifier-menu:2:layout.padding").performClick()
+            waitForIdle()
             onNodeWithText("Remove").performClick()
             waitForIdle()
             assertEquals(listOf(paddingEntry(8f), paddingEntry(8f)), chain(session))
@@ -255,6 +262,12 @@ class ModifierCatalogUiTest {
             setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
 
             onNodeWithTag("modifier-menu:0:layout.padding").performClick()
+            waitForIdle()
+            println(
+                "DIAG-MOVE moveDownCount=" +
+                    onAllNodesWithText("Move down").fetchSemanticsNodes().size +
+                    " chain=" + chain(session),
+            )
             onNodeWithText("Move down").performClick()
             waitForIdle()
             assertEquals(fillMaxWidth, chain(session)[0].type)
@@ -293,8 +306,9 @@ class ModifierCatalogUiTest {
             onNodeWithTag("modifier-menu:0:plugin.customGlow").performClick()
             waitForIdle()
             println(
-                "TREE-AFTER-MENU:\n" +
-                    onAllNodes(isRoot()).fetchSemanticsNodes().joinToString("\n---ROOT---\n") { it.toString() },
+                "DIAG-AFTER-MENU removeCount=" +
+                    onAllNodesWithText("Remove").fetchSemanticsNodes().size +
+                    " chain=" + chain(session),
             )
             onNodeWithText("Remove").performClick()
             waitForIdle()

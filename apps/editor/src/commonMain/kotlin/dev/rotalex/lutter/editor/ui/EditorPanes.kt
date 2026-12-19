@@ -1191,7 +1191,8 @@ public fun InspectorPane(
     modifier: Modifier = Modifier,
 ) {
     val theme = MaterialTheme.colorScheme
-    val model: InspectorModel? = remember(selection, session.document) { session.inspector() }
+    val documentState by session.controller.state.collectAsState()
+    val model: InspectorModel? = remember(selection, documentState.document) { session.inspector() }
     if (model == null) {
         Text(
             text = "Select a node to inspect it.",
