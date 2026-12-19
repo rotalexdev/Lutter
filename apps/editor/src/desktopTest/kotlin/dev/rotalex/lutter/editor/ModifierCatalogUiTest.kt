@@ -7,7 +7,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -249,11 +248,15 @@ class ModifierCatalogUiTest {
             assertEquals(padding, chain(session)[1].type)
 
             onNodeWithTag("modifier-drag:1:layout.padding").performTouchInput {
-                swipe(
-                    start = center,
-                    end = Offset(center.x, center.y - 240f),
-                    durationMillis = 400,
-                )
+                down(center)
+                advanceEventTime(100)
+                moveBy(Offset(0f, -60f))
+                advanceEventTime(100)
+                moveBy(Offset(0f, -60f))
+                advanceEventTime(100)
+                moveBy(Offset(0f, -60f))
+                advanceEventTime(100)
+                up()
             }
             waitForIdle()
             assertEquals(padding, chain(session)[0].type)
