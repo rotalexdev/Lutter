@@ -127,8 +127,8 @@ internal fun TypedRowField(
     fun tryCommit(value: Value?) {
         val propertyValue = value?.let { PropertyValue.Const(it) }
         if (propertyValue is PropertyValue.Const) {
-            val current = row.state
-            if (current is PropertyRowState.Literal && current.value == propertyValue.value) return
+            val current = effectiveLiteral(row)
+            if (current != null && current == propertyValue.value) return
         }
         if (value != null && row.presentConflicts.isNotEmpty()) {
             pendingConflict = value
@@ -851,11 +851,8 @@ private fun TextControl(
                         Text("${draft.length}/$max")
                     }
                 },
-            keyboardOptions =
-                KeyboardOptions(
-                    imeAction = if (hint.multiline) ImeAction.Default else ImeAction.Done,
-                ),
-            keyboardActions = KeyboardActions(onDone = { if (!hint.multiline) commit() }),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { commit() }),
             modifier =
                 Modifier
                     .fillMaxWidth()
