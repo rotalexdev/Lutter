@@ -26,7 +26,7 @@ class DocumentStorageKotestTest :
         test("a store round-trips bytes at distinct locations") {
             runBlocking {
                 val storage: DocumentStorage =
-                    SpecInMemoryDocumentStorage()
+                    SpecSpecInMemoryDocumentStorage()
                 storage.write("first.lutter", payload)
                 storage.write("second.lutter", "text\n".encodeToByteArray())
 
@@ -38,7 +38,7 @@ class DocumentStorageKotestTest :
         test("a store names its missing locations") {
             runBlocking {
                 val storage: DocumentStorage =
-                    SpecInMemoryDocumentStorage()
+                    SpecSpecInMemoryDocumentStorage()
 
                 val failure =
                     shouldThrow<IllegalStateException> {
@@ -143,7 +143,7 @@ class DocumentStorageKotestTest :
         }
     })
 
-private class SpecInMemoryDocumentStorage : DocumentStorage {
+private class SpecSpecInMemoryDocumentStorage : DocumentStorage {
     private val entries = mutableMapOf<String, ByteArray>()
 
     override suspend fun read(location: String): ByteArray =
