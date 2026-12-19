@@ -154,13 +154,14 @@ class TypedInspectorModelTest {
         val computed = model.properties.single { it.key == WEIGHT }.state
         assertTrue(computed is PropertyRowState.Computed, "expected Computed, was $computed")
 
-        val absent = assertNotNull(
-            Inspector.of(
-                editorDocument(leaf = Node(id = LEAF, type = ComponentType("m3.Button"))),
-                BuiltinEngine.schema(),
-                LEAF,
-            ),
-        )
+        val absent =
+            assertNotNull(
+                Inspector.of(
+                    editorDocument(leaf = Node(id = LEAF, type = ComponentType("m3.Button"))),
+                    BuiltinEngine.schema(),
+                    LEAF,
+                ),
+            )
         val buttonRow = absent.properties.single { it.key == PropertyKey("a11yHidden") }
         assertEquals(PropertyRowState.AbsentDefault(Value.Bool(false)), buttonRow.state)
     }
