@@ -342,10 +342,11 @@ public object Inspector {
     ): List<IconOption> {
         if (resolveHint(spec) !is EditorHints.IconPicker) return emptyList()
         val inner = (spec.type as? TypeRef.Nullable)?.inner ?: spec.type
+        val sibling = nodeProps[PropertyKey("set")]
+        val siblingName = ((sibling as? PropertyValue.Const)?.value as? Value.Str)?.v
         val setName = when (inner) {
             is TypeRef.Icon -> inner.set ?: singleIconSet(schema)
-            else -> (nodeProps[PropertyKey("set")] as? PropertyValue.Const)?.value as? Value.Str
-                ?.let { it.v } ?: singleIconSet(schema)
+            else -> siblingName ?: singleIconSet(schema)
         } ?: return emptyList()
         return schema.icons[setName]?.icons?.keys?.map { IconOption(setName, it) }.orEmpty()
     }

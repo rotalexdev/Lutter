@@ -175,7 +175,13 @@ public class EditorSession(
         val remapper = IdRemapper(document, ids)
         val fresh: NodeId = remapper.fresh()
         val subtree: NodeTemplate =
-            paletteSubtree(schema, type, fresh, remapper::fresh, document.resources.values.toList())
+            paletteSubtree(
+                schema,
+                type,
+                fresh,
+                remapper::fresh,
+                document.resources.values.toList(),
+            )
         val result = dispatch(
             Command.InsertNode(
                 parent = into.parent,
