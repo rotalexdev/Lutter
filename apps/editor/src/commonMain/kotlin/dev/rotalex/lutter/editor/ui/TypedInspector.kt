@@ -35,10 +35,10 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -350,15 +350,13 @@ private fun ToggleControl(
         }
     if ((row.type as? TypeRef.Nullable) != null) {
         val selected =
-            when (row.state) {
+            when (val state = row.state) {
                 is PropertyRowState.AbsentDefault, is PropertyRowState.AbsentNoDefault -> {
                     0
                 }
 
                 is PropertyRowState.Literal -> {
-                    if ((row.state as PropertyRowState.Literal).value ==
-                        Value.Bool(true)
-                    ) {
+                    if (state.value == Value.Bool(true)) {
                         1
                     } else {
                         2
