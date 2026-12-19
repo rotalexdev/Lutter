@@ -287,28 +287,49 @@ running.
 ### Inspector
 
 `Inspector.of(document, schema, nodeId)` returns one row per declared property: the key, the
-declared type, whether it is required, the spec's help text, and the current value in
-canonical text. Committing a row goes through `EditorSession.setProperty`, which parses the
-text and dispatches one `SetProperty` command.
+declared type, whether it is required, the spec's help text, the resolved editing hint, and the
+value state — absent with a spec default, absent, an explicit null, a literal, a computed
+expression or a resource reference. Each row header shows that state as a chip (`Default`,
+`None`, `None (set)`, `Set`, `Expression`, `Resource`) next to the declared type, and the row
+menu offers the expression editor, replacing a computed value with a literal, clearing the
+property and resetting it to its default.
 
-A row commits when you leave it — focus moves elsewhere, or the keyboard's **Done** — and not on
-every keystroke: parsing a half-typed expression would report a refusal the author is about to
-finish typing past. Leaving a field you did not type in commits nothing, which is what keeps
-undo honest; the rule is `isNewEdit(sent, draft)` and it is tested without a screen. When the
-engine refuses a commit its own diagnostic appears under the field instead of the text quietly
-reverting.
+The control a row renders is chosen by its hint. A declared hint wins; `EditorHints.None`
+derives one from the declared type (a boolean gets a switch — or a Default/On/Off segmented
+control when nullable — an enum gets its presentation's choice control, a number a numeric
+field, a string a text field, a colour the colour picker, a token the token picker, an icon
+name icon search, a string list list editing). Every builtin property and modifier parameter
+declares a hint, and a registry-driven test fails the build if a future one does not, so the
+derivation is a fallback for plugin schemas rather than the common path. A hint that does not
+fit its property's type, and any computed value, shows the expression editor with a note
+instead: rendering a row never converts a stored value, and conversion happens only on an
+explicit commit. Properties declared with a resource kind get a Literal/Resource switch;
+resource mode lists the declared resources of that kind and picks by reference.
 
-The expression field is the interesting half. Text is a view of the AST, never the truth: `PropertyText.apply` parses what was typed, `PropertyText.of` prints the canonical
+Committing a typed row goes through the session's typed entry points, which dispatch the same
+`SetProperty` and modifier commands the text path dispatches — one completed edit is one undo
+step, slider drags and stepper long-presses included. A commit is never dispatched when it
+equals the value already in effect, so showing a default, opening a picker or clearing a menu
+writes nothing until you actually commit. Draft-based controls (text, numbers, list items)
+commit when you leave them — focus moves elsewhere, or the keyboard's **Done** — and not on
+every keystroke, and a draft that was never edited commits nothing on blur or disposal; that
+`isNewEdit(sent, draft)` guard is what keeps undo honest without a screen. When the engine
+refuses a commit — an invalid hex colour, a non-number, a hard-range violation, overlong
+text — its message appears under the control and the document is left unchanged.
+
+The expression field remains the view of free expressions. Text is a view of the AST, never
+the truth: `PropertyText.apply` parses what was typed, `PropertyText.of` prints the canonical
 form of a value, and a commit that parses to a literal becomes a `PropertyValue.Const` rather
 than an expression that happens to evaluate to one. `parse(print(expr)) == expr` is
 `ExprParser`'s own guarantee, and the editor relies on it instead of re-implementing it.
 
-Literals spell the way the language spells them: `42`, `42L`, `1.5`, `1.5f`, `true`, `null`,
-`"text"`, and the unit-suffixed numbers `16.0.dp` and `12.0.sp`. The units are not decoration: a
-palette row fills every required `Dp` or `Sp` property with zero, so the first tap on a `Row`
-with spacing asks this field to spell one. A value whose kind the grammar has no literal for — a
-colour, an icon, a token — shows an empty field rather than taking the editor down with it;
-typing a new value replaces the stored one.
+Values the grammar has no literal for are no longer a bare text field. A colour is picked
+from theme and baseline swatches, session recents, the HSV pad with hue and alpha sliders, or
+typed as `#AARRGGBB` hex — picking never requires typing. An icon name is searched inside the
+set its sibling `set` property names; a token is searched across the resolved theme's tokens
+and the Material vocabulary for its kind. When the stored value is not in the installed
+schema — a token the theme does not declare, an icon outside the selected set — the row says
+so and keeps the current value visible; nothing is rewritten until you pick a replacement.
 
 A node the schema cannot describe — a document that outlived the plugin that authored it —
 gets no inspector rows rather than an empty panel. The canvas is where that diagnostic is
