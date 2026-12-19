@@ -1,3 +1,4 @@
+@file:Suppress("ktlint:standard:max-line-length")
 package dev.rotalex.lutter.desktopapp
 
 import androidx.compose.foundation.layout.Box
