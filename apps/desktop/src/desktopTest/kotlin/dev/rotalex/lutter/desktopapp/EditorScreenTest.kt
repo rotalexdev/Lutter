@@ -1,4 +1,3 @@
-@file:Suppress("ktlint:standard:max-line-length")
 
 package dev.rotalex.lutter.desktopapp
 
@@ -566,7 +565,7 @@ class EditorScreenTest {
                     .filter { it.location.nodeId == NodeId("n_go") }
             assertTrue(
                 named.any { it.location.path == listOf("step0") },
-                "the refusal must name the step: ${resolved.diagnostics.map { it.code.value to it.location }}",
+                "refusal must name the step: $named",
             )
             setContent {
                 LutterTheme { EditorShell(session, preview, BuiltinEngine.runtime(schema), save = null) }
