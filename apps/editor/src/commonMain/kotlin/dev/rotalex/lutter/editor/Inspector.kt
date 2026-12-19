@@ -313,7 +313,9 @@ public object Inspector {
         if (needle.isEmpty()) return entries
         return entries.filter { entry ->
             entry.displayName.lowercase().contains(needle) ||
-                entry.type.value.lowercase().contains(needle) ||
+                entry.type.value
+                    .lowercase()
+                    .contains(needle) ||
                 entry.description.lowercase().contains(needle) ||
                 entry.paramSummary.lowercase().contains(needle) ||
                 entry.paramNames.any { it.lowercase().contains(needle) }
@@ -360,72 +362,87 @@ public object Inspector {
         val policy = component.modifiers
         val policyReason =
             when (policy) {
-                ModifierPolicy.All -> null
-                ModifierPolicy.None -> "Not allowed on ${component.metadata.displayName.ifBlank { component.type.value }}"
-                is ModifierPolicy.Only ->
+                ModifierPolicy.All -> {
                     null
-                is ModifierPolicy.Except ->
+                }
+
+                ModifierPolicy.None -> {
+                    "Not allowed on ${component.metadata.displayName.ifBlank { component.type.value }}"
+                }
+
+                is ModifierPolicy.Only -> {
                     null
+                }
+
+                is ModifierPolicy.Except -> {
+                    null
+                }
             }
-        return schema.modifiers.all().map { spec: ModifierSpec ->
-            val type = spec.type
-            val reason =
-                policyReason ?: when (policy) {
-                    is ModifierPolicy.Only ->
-                        if (type in policy.types) {
-                            null
-                        } else {
-                            "Not allowed on ${component.metadata.displayName.ifBlank { component.type.value }}"
+        return schema.modifiers
+            .all()
+            .map { spec: ModifierSpec ->
+                val type = spec.type
+                val reason =
+                    policyReason ?: when (policy) {
+                        is ModifierPolicy.Only -> {
+                            if (type in policy.types) {
+                                null
+                            } else {
+                                "Not allowed on ${component.metadata.displayName.ifBlank { component.type.value }}"
+                            }
                         }
 
-                    is ModifierPolicy.Except ->
-                        if (type in policy.types) {
-                            "Not allowed on ${component.metadata.displayName.ifBlank { component.type.value }}"
-                        } else {
-                            null
+                        is ModifierPolicy.Except -> {
+                            if (type in policy.types) {
+                                "Not allowed on ${component.metadata.displayName.ifBlank { component.type.value }}"
+                            } else {
+                                null
+                            }
                         }
 
-                    else -> null
-                } ?: spec.requiresScope
-                    .sortedBy { scopeLabel(it) }
-                    .firstOrNull { it !in provided }
-                    ?.let { "Needs a ${scopeLabel(it)} parent" }
-                    ?: alignReason(type.value, spec, provided)
-            ModifierCatalogEntry(
-                type = type,
-                displayName = spec.metadata.displayName.ifBlank { type.value },
-                description = spec.metadata.description,
-                group = type.value.substringBefore('.'),
-                paramNames = spec.params.map { it.key.value },
-                paramSummary =
-                    if (spec.params.isEmpty()) {
-                        "no arguments"
-                    } else {
-                        spec.params.joinToString(", ") { "${it.key.value}: ${typeLabel(it.type)}" }
-                    },
-                available = reason == null,
-                unavailableReason = reason,
-                inChain = chain.count { it.type == type },
-                args =
-                    spec.params.map { param ->
-                        val seeded = param.default ?: seedFor(type.value, param, document, schema)
-                        propertyRow(
-                            param,
-                            seeded?.let { PropertyValue.Const(it) },
-                            document,
-                            schema,
-                            component.type,
-                            emptyMap(),
-                            node,
-                        )
-                    },
+                        else -> {
+                            null
+                        }
+                    } ?: spec.requiresScope
+                        .sortedBy { scopeLabel(it) }
+                        .firstOrNull { it !in provided }
+                        ?.let { "Needs a ${scopeLabel(it)} parent" }
+                        ?: alignReason(type.value, spec, provided)
+                ModifierCatalogEntry(
+                    type = type,
+                    displayName = spec.metadata.displayName.ifBlank { type.value },
+                    description = spec.metadata.description,
+                    group = type.value.substringBefore('.'),
+                    paramNames = spec.params.map { it.key.value },
+                    paramSummary =
+                        if (spec.params.isEmpty()) {
+                            "no arguments"
+                        } else {
+                            spec.params.joinToString(", ") { "${it.key.value}: ${typeLabel(it.type)}" }
+                        },
+                    available = reason == null,
+                    unavailableReason = reason,
+                    inChain = chain.count { it.type == type },
+                    args =
+                        spec.params.map { param ->
+                            val seeded = param.default ?: seedFor(type.value, param, document, schema)
+                            propertyRow(
+                                param,
+                                seeded?.let { PropertyValue.Const(it) },
+                                document,
+                                schema,
+                                component.type,
+                                emptyMap(),
+                                node,
+                            )
+                        },
+                )
+            }.sortedWith(
+                compareBy<ModifierCatalogEntry> { groupRank(it.group) }
+                    .thenBy { it.group }
+                    .thenBy { it.displayName.lowercase() }
+                    .thenBy { it.type.value },
             )
-        }.sortedWith(
-            compareBy<ModifierCatalogEntry> { groupRank(it.group) }
-                .thenBy { it.group }
-                .thenBy { it.displayName.lowercase() }
-                .thenBy { it.type.value },
-        )
     }
 
     private fun groupRank(group: String): Int =
@@ -437,7 +454,10 @@ public object Inspector {
         }
 
     private fun scopeLabel(scope: ScopeId): String =
-        scope.value.removePrefix("compose.").removeSuffix("Scope").ifBlank { scope.value }
+        scope.value
+            .removePrefix("compose.")
+            .removeSuffix("Scope")
+            .ifBlank { scope.value }
 
     private fun alignReason(
         type: String,
@@ -445,7 +465,11 @@ public object Inspector {
         provided: Set<ScopeId>,
     ): String? {
         if (type != "layout.align") return null
-        if (spec.emit.scopeEntries.keys.any { it in provided }) return null
+        if (spec.emit.scopeEntries.keys
+                .any { it in provided }
+        ) {
+            return null
+        }
         return "Needs a Row, Column, Box or BoxWithConstraints parent"
     }
 
@@ -464,34 +488,89 @@ public object Inspector {
         val key = param.key.value
         val named: Value? =
             when {
-                modifierType == "layout.size" && (key == "width" || key == "height") -> Value.Dp(100f)
-                modifierType == "layout.width" && key == "width" -> Value.Dp(100f)
-                modifierType == "layout.height" && key == "height" -> Value.Dp(100f)
-                modifierType == "layout.offset" && (key == "x" || key == "y") -> Value.Dp(0f)
-                modifierType == "layout.padding" -> Value.Dp(8f)
-                modifierType == "layout.align" && key == "alignment" -> Value.Str("Center")
-                modifierType == "decoration.border" && key == "width" -> Value.Dp(1f)
-                modifierType == "decoration.border" && key == "color" ->
-                    Value.Color(ColorArgb.parse("#FF000000"))
+                modifierType == "layout.size" && (key == "width" || key == "height") -> {
+                    Value.Dp(100f)
+                }
 
-                modifierType == "decoration.background" && key == "color" ->
-                    Value.Color(ColorArgb.parse("#FF000000"))
+                modifierType == "layout.width" && key == "width" -> {
+                    Value.Dp(100f)
+                }
 
-                modifierType == "decoration.alpha" && key == "alpha" -> Value.Float32(1f)
-                modifierType == "decoration.clip" && key == "shape" -> Value.Str("Rectangle")
-                else -> null
+                modifierType == "layout.height" && key == "height" -> {
+                    Value.Dp(100f)
+                }
+
+                modifierType == "layout.offset" && (key == "x" || key == "y") -> {
+                    Value.Dp(0f)
+                }
+
+                modifierType == "layout.padding" -> {
+                    Value.Dp(8f)
+                }
+
+                modifierType == "layout.align" && key == "alignment" -> {
+                    Value.Str("Center")
+                }
+
+                modifierType == "decoration.border" && key == "width" -> {
+                    Value.Dp(1f)
+                }
+
+                modifierType == "decoration.border" && key == "color" -> {
+                    Value.Color(ColorArgb.parse("#FF000000"))
+                }
+
+                modifierType == "decoration.background" && key == "color" -> {
+                    Value.Color(ColorArgb.parse("#FF000000"))
+                }
+
+                modifierType == "decoration.alpha" && key == "alpha" -> {
+                    Value.Float32(1f)
+                }
+
+                modifierType == "decoration.clip" && key == "shape" -> {
+                    Value.Str("Rectangle")
+                }
+
+                else -> {
+                    null
+                }
             }
         if (named != null) return named
         val inner = (param.type as? TypeRef.Nullable)?.inner ?: param.type
         return when (inner) {
-            is TypeRef.Bool -> Value.Bool(true)
-            is TypeRef.Color -> Value.Color(ColorArgb.parse("#FF000000"))
-            is TypeRef.Dp -> Value.Dp(if (key == "x" || key == "y") 0f else 100f)
-            is TypeRef.Sp -> Value.Sp(14f)
-            is TypeRef.Int32 -> Value.Int32(1)
-            is TypeRef.Int64 -> Value.Int64(1L)
-            is TypeRef.Float32 -> Value.Float32(1f)
-            is TypeRef.Float64 -> Value.Float64(1.0)
+            is TypeRef.Bool -> {
+                Value.Bool(true)
+            }
+
+            is TypeRef.Color -> {
+                Value.Color(ColorArgb.parse("#FF000000"))
+            }
+
+            is TypeRef.Dp -> {
+                Value.Dp(if (key == "x" || key == "y") 0f else 100f)
+            }
+
+            is TypeRef.Sp -> {
+                Value.Sp(14f)
+            }
+
+            is TypeRef.Int32 -> {
+                Value.Int32(1)
+            }
+
+            is TypeRef.Int64 -> {
+                Value.Int64(1L)
+            }
+
+            is TypeRef.Float32 -> {
+                Value.Float32(1f)
+            }
+
+            is TypeRef.Float64 -> {
+                Value.Float64(1.0)
+            }
+
             is TypeRef.Enum -> {
                 val entries =
                     (schema.types[inner.id] as? EnumTypeSpec)?.entries?.map { it.name }.orEmpty()
@@ -505,8 +584,13 @@ public object Inspector {
                     ?.let { Value.Token(inner.kind, it.name) }
             }
 
-            is TypeRef.ListOf -> Value.ListOf(emptyList())
-            else -> null
+            is TypeRef.ListOf -> {
+                Value.ListOf(emptyList())
+            }
+
+            else -> {
+                null
+            }
         }
     }
 
@@ -523,19 +607,29 @@ public object Inspector {
         val current = value
         val state =
             when (current) {
-                is PropertyValue.Computed -> PropertyRowState.Computed(spell(current))
-                is PropertyValue.Const ->
+                is PropertyValue.Computed -> {
+                    PropertyRowState.Computed(spell(current))
+                }
+
+                is PropertyValue.Const -> {
                     when (val v = current.value) {
-                        is Value.Null -> PropertyRowState.ExplicitNull
-                        is Value.Ref ->
+                        is Value.Null -> {
+                            PropertyRowState.ExplicitNull
+                        }
+
+                        is Value.Ref -> {
                             if (v.kind == RefKind.Resource) {
                                 PropertyRowState.ResourceRef(ResourceId(v.id))
                             } else {
                                 PropertyRowState.Literal(v)
                             }
+                        }
 
-                        else -> PropertyRowState.Literal(v)
+                        else -> {
+                            PropertyRowState.Literal(v)
+                        }
                     }
+                }
             }
         return PropertyRow(
             key = key,

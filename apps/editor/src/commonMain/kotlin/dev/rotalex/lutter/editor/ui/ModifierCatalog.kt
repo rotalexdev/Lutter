@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -47,17 +48,16 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.unit.dp
+import dev.rotalex.lutter.editor.EditorSession
 import dev.rotalex.lutter.editor.Inspector
 import dev.rotalex.lutter.editor.InspectorModel
 import dev.rotalex.lutter.editor.ModifierCatalogEntry
 import dev.rotalex.lutter.editor.ModifierRow
+import dev.rotalex.lutter.editor.PropertyEdit
 import dev.rotalex.lutter.editor.PropertyRow
 import dev.rotalex.lutter.editor.PropertyText
-import dev.rotalex.lutter.editor.PropertyEdit
 import dev.rotalex.lutter.editor.PropertyWrite
-import dev.rotalex.lutter.editor.EditorSession
 import dev.rotalex.lutter.model.doc.ModifierEntry
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.NodeId
@@ -195,11 +195,13 @@ private fun ModifierEntryRow(
                                 onDragEnd = {
                                     val threshold = 48.dp.toPx()
                                     when {
-                                        accumulated > threshold && !isLast ->
+                                        accumulated > threshold && !isLast -> {
                                             session.moveModifier(node, mod.index, mod.index + 1)
+                                        }
 
-                                        accumulated < -threshold && !isFirst ->
+                                        accumulated < -threshold && !isFirst -> {
                                             session.moveModifier(node, mod.index, mod.index - 1)
+                                        }
                                     }
                                     accumulated = 0f
                                     dragOffset = 0f
@@ -375,18 +377,25 @@ private fun PaddingRowFields(
 ) {
     val present =
         mod.args
-            .filter { it.state is dev.rotalex.lutter.editor.PropertyRowState.Literal || it.state is dev.rotalex.lutter.editor.PropertyRowState.Computed }
-            .map { it.key.value }
+            .filter {
+                it.state is dev.rotalex.lutter.editor.PropertyRowState.Literal ||
+                    it.state is dev.rotalex.lutter.editor.PropertyRowState.Computed
+            }.map { it.key.value }
             .toSet()
     var shape by remember(mod.index, present) { mutableStateOf(impliedPaddingShape(present)) }
     val shadowed =
         shape == PaddingShape.All && present.any { it == "horizontal" || it == "vertical" }
+
     fun shapeCommit(
         key: PropertyKey,
         value: PropertyValue?,
     ): PropertyWrite {
         val current =
-            session.document.nodes[node]?.modifiers?.getOrNull(mod.index)?.args.orEmpty()
+            session.document.nodes[node]
+                ?.modifiers
+                ?.getOrNull(mod.index)
+                ?.args
+                .orEmpty()
         val kept = current.filterKeys { it.value in shape.keys }
         val updated = if (value == null) kept - key else kept + (key to value)
         return session.replaceModifierAt(node, mod.index, ModifierEntry(mod.type, updated))
@@ -625,7 +634,11 @@ private fun ModifierAddForm(
     val swatches = theme?.colors?.map { (role, spec) -> role.value to Value.Color(spec.light) }.orEmpty()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Add ${entry.displayName}", style = MaterialTheme.typography.titleMedium)
-        Text(entry.type.value, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            entry.type.value,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         if (isPadding) {
             PaddingShapeSelector(shape) { shape = it }
         }
@@ -680,9 +693,13 @@ private fun ModifierAddForm(
                         }
                     val missing = entry.args.filter { it.required && it.key !in args }
                     when {
-                        refusal != null -> formError = refusal
-                        missing.isNotEmpty() ->
+                        refusal != null -> {
+                            formError = refusal
+                        }
+
+                        missing.isNotEmpty() -> {
                             formError = "Required: ${missing.joinToString(", ") { it.key.value }}"
+                        }
 
                         else -> {
                             val write = session.addModifier(model.node, ModifierEntry(entry.type, args))
