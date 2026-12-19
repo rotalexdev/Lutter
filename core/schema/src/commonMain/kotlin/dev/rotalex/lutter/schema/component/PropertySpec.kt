@@ -81,7 +81,7 @@ public sealed interface EditorHints {
             require(min == null || max == null || min < max) { "Numeric hint min must be below max" }
             if (slider) {
                 require(min != null && max != null) { "Numeric hint slider needs both bounds" }
-                require(min!!.isFinite() && max!!.isFinite()) { "Numeric hint slider bounds must be finite" }
+                require(min.isFinite() && max.isFinite()) { "Numeric hint slider bounds must be finite" }
             }
         }
     }
