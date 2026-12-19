@@ -11,7 +11,7 @@ the exit-code contract that scripts can rely on. Behavior here is pinned by test
 ## Building the launcher
 
 ```
-gradle :tools:cli:installDist
+./gradlew :tools:cli:installDist
 ```
 
 The install script lands at `tools/cli/build/install/cli/bin/<launcher-name>` (the launcher

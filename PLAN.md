@@ -2419,6 +2419,28 @@ Size legend: S ≤ 1 week, M 1–2 weeks, L 2–4 weeks (single senior developer
 | 25 | Document format v2: a real migration chain over the frozen corpus, `lutter migrate`, and the CBOR envelope arm (ADR required) — sequenced after every model-changing phase, since what they add is what it must carry |
 | 26 | Scale and gate hardening: `perf.*` diagnostics declared and enforced, gating benchmarks, the fuzz compile batch promoted to a required check, the `warningsAsErrors` pin resolved |
 | 27 | Editor v2: canvas interaction, OS clipboard, drag and drop, multi-document sessions with autosave recovery, codegen and diagnostics panels |
+| 28 | The agent surface: an MCP server over the editing API — stdio tools (`open`, `validate`, `generate`, `plan`, `apply`, `diff`) whose only write shape is a `Patch` that must analyse clean |
+| 29 | Polish, DSL and module hygiene: expression/action DSLs, the repo-wide KDoc pass with Dokka publishing, the `:core:*`/`apps/*` module rename, inline-comment removal |
+| 30 | Editor authoring completeness: `AddBranch`, page-list UI, modifier pane, function/host-function pane, resource picker; capability exemptions retired as surfaces land |
+| 31 | Editor shell completion: compact diagnostics sheet and palette drag, hover seam, middle-button pan, file picker + recents, find-in-document, marquee UI test |
+| 32 | Parity residuals: refusal classes where one backend cannot do what the other renders (computed lazy sources, `Slider.valueRange`, scoped slots, `TypeRef.Dimension`, `Saveable` wiring) |
+| 33 | Release completeness: signed Android builds, Windows code-signing when a certificate exists, a macOS leg, an explicit update story |
+| 34 | Ecosystem and discoverability: samples/templates from conformance fixtures, plugin directory discovery for CLI/MCP/editor, a docs site, editor string resources |
+| 35 | Incremental analysis, for real: cached `DocumentIndex` across revisions, precomputed orderings, a widened carry contract under the same equality oracle |
+| 36 | Codegen printer throughput: stream rendering with span recording in one pass, no output rescans, golden bytes unchanged |
+| 37 | Trust boundaries for executable inputs: container provenance, an MCP-HTTP bearer token, canonical containment at file sinks, decoder size ceilings, deterministic classloader closing |
+| 38 | Supply-chain pinning: dependency verification metadata and lockfiles against the shared catalog, repository mode tightened once green |
+| 39 | First-clone and module-authoring DX: one JVM-tool convention plugin, opt-in `embedFixtures`, module-graph failures documented by name |
+| 40 | Shared host kit: one builtin-schema factory, one document loader, one diagnostic renderer and one file-watch loop for every host |
+| 41 | API freeze and KDoc gate: generator internals tagged, naming homogenised, a CI gate that every public declaration is documented or tagged |
+| 42 | DSL parity residuals: `meta {}` declarations, computed breakpoint overrides, `state {}`/`param {}` scopes |
+| 43 | Plugin loading parity: a runtime facet invoked by hosts, `--plugin` for MCP, editor plugin loading, and the `AndroidDex` payload decided by name |
+| 44 | Additional codegen targets: Flutter — a Dart emitter behind the strategy seam with golden and conformance harness on the Dart side |
+| 45 | Additional codegen targets: React Native / Web — JS expression lowering and handler functions from the same resolved tree |
+| 46 | Node-graph editing surface: documents edited as typed nodes and wires under the same planner discipline as the sequence graph |
+| 47 | RotaBlock integration: block declarations the canvas can instantiate and the code surfaces can edit, formats remaining each side's own |
+| 48 | Code surface with LSP: an editable declaration surface with diagnostics, definition and completion over trace spans |
+| 49 | Workspace environments and surface parity: one session and controller behind canvas, graph and code views, cross-surface consistency tests |
 
 Platform scope for every row above is **Android and Desktop/JVM only** (C1). There is no scheduled iOS or wasmJs phase: the canary targets C1 retired stay retired, and §21.1's "targets later" column records that adding one is a build edit no phase plans.
 
@@ -2451,7 +2473,7 @@ The table above is the index; the sections below expand each row into the phase 
 - **Tests:** **full-vs-incremental equality**: for generated documents and random patches, incremental re-analysis yields a `ResolvedDocument` equal to a from-scratch analysis (property test — this is the row's correctness spine); the benchmark's incremental row measured on the 10,000-node harness; parser round-trip property `parse(print(ast)) == ast` and corpus rows re-expressed through the parser; memoization checked against schema-revision bumps (an overlay bump must not serve stale resolutions).
 - **Acceptance:** the §29 incremental row measured and met; conformance and corpus green with compilation enabled.
 - **Depends on:** P12 (per the roadmap's dependency order; the work itself is analysis-internal).
-- **Delivered (2026-11-18):** `ExprParser`/`ExprPrinter` in `:core:model` — the AST as truth, text as a view — with the round-trip property and the corpus re-expressed through the parser; `TypedExpr` compiled into closures at resolve time behind the interpreter's existing interface, so the compiled and interpreted paths cannot disagree; resolution reuse keyed on `SchemaRevision` with carried subtrees staying reference-identical, which is also what makes a Compose skip possible; the dirty set folded from `DocumentDiff` into the analyzer; and `IncrementalEqualityTest`, comparing an incremental re-analysis against a from-scratch one. The row's "under 10 ms on 10,000 nodes" is measured by the benchmark in `:core:test-support` rather than asserted in CI: a wall-clock threshold on a shared runner is a flake wearing a measurement's clothes.
+- **Delivered (2026-11-18):** `ExprParser`/`ExprPrinter` in `:core:model` — the AST as truth, text as a view — with the round-trip property and the corpus re-expressed through the parser; `TypedExpr` compiled into closures at resolve time behind the interpreter's existing interface, so the compiled and interpreted paths cannot disagree; resolution reuse keyed on `SchemaRevision` with carried subtrees staying reference-identical, which is also what makes a Compose skip possible; the dirty set folded from `DocumentDiff` into the analyzer; and `IncrementalEqualityTest`, comparing an incremental re-analysis against a from-scratch one. The row's "under 10 ms on 10,000 nodes" is measured by the benchmark in `:core:test-support` rather than asserted in CI: a wall-clock threshold on a shared runner is a flake wearing a measurement's clothes. **Status: partial** — incremental carry is bounded to property/modifier edits (see Phase 35).
 
 ### Phase 14 — `:core:scaffold` — project scaffolding (M)
 - **Objective:** a generated app's Gradle structure from a `ProjectSpec`, separate from UI codegen (§33's post-MVP row: `ProjectSpec` → `settings.gradle.kts`, `shared/`, `apps/android/`, `apps/desktop/`, `libs.versions.toml`).
@@ -2480,7 +2502,7 @@ The table above is the index; the sections below expand each row into the phase 
 - **Acceptance:** a fixture plugin loads from `*.lutterplugin`, contributes components, and reports its identity; a document naming a plugin the host did not load is refused by `plugin.missing`; the guide documents the whole path including which build to publish.
 - **Boundary, stated plainly:** packaging a `.dex` payload is **not** in this phase — D8/R8 is a toolchain this repository does not carry yet, so `android-only` and `full` are declared, verified and refused where the payload is absent, and the packager refuses to claim a build it cannot produce. Loading on Android at runtime (a `DexClassLoader` inside a host app) is likewise deferred; the container already carries what that step will need.
 - **Depends on:** P15.
-- **Delivered (2026-11-22):** the manifest model and its pure build↔payload validation (P1); `:tools:plugin-container`, a deterministic ZIP writer plus a reader that validates before exposing anything (P2); `contributors` + `install` with duplicate-`id` and `dependsOn` refusals (P3); the two document-requirement diagnostics (P4); a fixture plugin in `:integration:fixture-plugin`, inside the main build rather than a separate one (P5); the `lutter-plugin` Gradle plugin in its own included build, packaged `desktop-only` and refusing the two dex builds by name (P6); `--plugin` on both commands, loading through a jar `URLClassLoader` and the entry point's `INSTANCE` field (P7); and `docs/plugin-publishing.md` with the guide's pointer (P8). Two deliberate departures from the row above: the packager is a writer of its own rather than a consumer of the CLI (an included build is configured before the main build, so it cannot depend on `:core:*`), and discovery is still by flag, not by scanning a directory.
+- **Delivered (2026-11-22):** the manifest model and its pure build↔payload validation (P1); `:tools:plugin-container`, a deterministic ZIP writer plus a reader that validates before exposing anything (P2); `contributors` + `install` with duplicate-`id` and `dependsOn` refusals (P3); the two document-requirement diagnostics (P4); a fixture plugin in `:integration:fixture-plugin`, inside the main build rather than a separate one (P5); the `lutter-plugin` Gradle plugin in its own included build, packaged `desktop-only` and refusing the two dex builds by name (P6); `--plugin` on both commands, loading through a jar `URLClassLoader` and the entry point's `INSTANCE` field (P7); and `docs/plugin-publishing.md` with the guide's pointer (P8). Two deliberate departures from the row above: the packager is a writer of its own rather than a consumer of the CLI (an included build is configured before the main build, so it cannot depend on `:core:*`), and discovery is still by flag, not by scanning a directory. **Status: partial** — packaging is done; loading is CLI/schema-only and nothing is signed (see Phase 43).
 
 ### Phase 17 — Visual editor (L)
 - **Objective:** the editor, in this repository — D28's amended decision, which resolved the original "separate repository" row into a statement about release cadence, not architecture.
@@ -2568,6 +2590,7 @@ The table above is the index; the sections below expand each row into the phase 
 - **Tasks:** schema fields; analysis rules (an icon-only button without a label is a warning, a `role` contradicting its component is an error); codegen emission; renderer pass-through for components that own their semantics; token audit; the token export and the test that the app's theme and the exported file agree token for token; the desktop host seam.
 - **Tests:** a semantics-tree assertion per interactive component (label present, role correct, focus order honoured); a token dump for both schemes; a golden showing the emitted modifier chain; and a test that the exported token file and the generated theme resolve to the same values, so a hand-edited export cannot drift.
 - **Acceptance:** every interactive component exposes a label and a role in the semantics tree, and a document declaring neither still yields a usable tree from defaults.
+- **Status (2026-12-18): partial.** Semantics are emitted on both backends (codegen's `KotlinGenerator` semantics symbols); editor internationalisation is absent and canvas accessibility remains unverified.
 - **Depends on:** P5 (component wave 1), P10.
 
 ### Phase 23 — Localization (M)
@@ -2632,7 +2655,7 @@ The table above is the index; the sections below expand each row into the phase 
   2. **KDoc pass:** one module at a time, public API only; each module's dump diff reviewed as documentation, not code. No behavior change allowed in these PRs. Dokka (JetBrains' generator) turns that KDoc into the published API site: a `docs` workflow generates it on each stable dispatch and deploys it to GitHub Pages **versioned by release** (`/<version>/` per stable, `latest/` tracking `main`), so every release's API reference stays browsable exactly as shipped. Nightly builds never publish docs.
   3. **Module rename/reorder:** propose the target layout in the PR itself (names by responsibility, tools grouped, app/hosts under one root); `settings.gradle.kts`, `ModuleGraphRules`, `verifyModuleGraph` and every `project(":…")` edge move together, with the graph self-test proving the new shape. ABI dumps move with their modules.
   4. **Test regrouping:** consolidate per-module test fixtures into shared test-support where they are genuinely shared (today each module restates its schema/document fixtures), and group the architecture scanners by concern. No test deleted or weakened in the move; counts before/after are reported in the PR.
-  5. **Stale-surface cleanup:** package headers that still say "Phase 0 shell", doc drift found by `docs/research-28-phases.md`, and the editor's known gaps that are renames in disguise (compact diagnostics pane, `Command.AddBranch`, page authoring) — only where the cleanup is mechanical.
+  5. **Stale-surface cleanup:** package headers that still say "Phase 0 shell", doc drift found by `docs/research-28-phases.md` (a historical research record, not current documentation), and the editor's known gaps that are renames in disguise (compact diagnostics pane, `Command.AddBranch`, page authoring) — only where the cleanup is mechanical.
 - **Tests:** the suites themselves are the acceptance — `check` green after every slice, ABI dumps moved (not edited) with renamed modules, DSL fixtures byte-identical to their JSON forms. Refactors land as their own PRs, never mixed with behavior.
 - **Acceptance:** a newcomer can navigate the repository by module name alone; every public declaration reads its contract in KDoc; the DSL can declare everything JSON can, and the tests are grouped by concern rather than by birth order.
 - **Delivered (2026-12-11):** the expression DSL and the action-sequence DSL in `:core:model` (`stateOf`/`constOf`/infix/`template`, `stepOf`/`sequenceOf`/`armOf`/`then`), each builder pinned against the constructor it names (#337, #345); the KDoc member-contract pass module by module (#336, #339–#344) with Dokka publishing versioned API docs to Pages (#334); the module rename `:engine:*` → `:core:*` and `app/editor` + `desktopApp`/`androidApp` → `apps/*`, with `settings.gradle.kts`, `ModuleGraphRules`, CI paths and ABI dumps moving together and the graph self-test proving the shape (#358); and the comment cleanup the user directed mid-phase — inline comments removed repo-wide, KDoc kept as the only comments, plan/section references stripped from them (#346, #348–#357). Task 4 was evaluated and closed as a no-op: fixtures were already grouped per module, and the only duplication found was two divergent `testSchema()` helpers whose shapes genuinely differ per module under test. One deliberate departure from "not in scope" above: the hard rename of the wire format id `forge.ui-document` → `lutter.ui-document` (#347), accepted explicitly because no usable release is published yet.
@@ -2641,11 +2664,12 @@ The table above is the index; the sections below expand each row into the phase 
 
 ### Phase 30 — Editor authoring completeness (L)
 
-- **Objective:** eliminate the last JSON-only authoring acts. The engine already plans and round-trips `Command.AddPage`; the editor simply never surfaces it, and `Command.AddBranch` does not exist at all, so wrapping an arm requires hand-authored JSON.
+- **Objective:** eliminate the last JSON-only authoring acts. The engine plans and round-trips `Command.AddPage` and `Command.AddBranch`, and the editor surfaces both (page creation in the page bar, arm materialisation in the actions pane); what remains JSON-only is adding modifiers by hand, authoring host functions, and picking resources.
 - **APIs:** `Command.AddBranch` (planner + invertible patch op + legality tests, mirroring `WrapInBranch`); `EditorSession.addPage` over the existing `AddPage` command; a modifier pane over `SetModifierArgs` (today only canvas gestures write `layout.offset`/`layout.size`); a function/host-function pane; a resource picker retiring the recorded `m3.Image` palette exemption.
 - **Tasks:** planner + patch algebra for `AddBranch`; session surface + page-list UI; modifier pane driven by `ModifierSpec.params`; host-function pane; resource picker fed by declared resources; `CapabilityCoverageTest` exemptions removed one by one as each surface lands.
 - **Tests:** planner round-trip (`apply(patch.inverse(), apply(patch, d)) == d`) for `AddBranch`; two-page document authored entirely through the session equals its JSON form; modifier written through the pane equals the gesture-written modifier.
 - **Acceptance:** a document with two pages, an `else` arm, a hand-authored modifier and a picked image resource can be authored without opening JSON, and the capability test has no exemption left that is not a recorded decision.
+- **Delivered (partial, 2026-12-18):** `Command.AddBranch` exists in the editing engine (`Command.kt`, planned by `planAddBranch`) and the actions pane dispatches it (`ActionPane.kt`, pinned by `AddBranchUiTest`), so an absent arm materialises without JSON; page creation is surfaced (`EditorSession.addPage`, the page bar's `+ Page`). Remaining: a modifier-adding pane (edits and removals exist; adding by hand does not), a function/host-function pane, a resource picker (the test fixture's declared image makes `m3.Image` placeable, but no picker UI exists), and the capability test's recorded exemption (`core.SlotOutlet` in `withoutSurface`).
 - **Depends on:** P17, P18.7, P27. **Not in scope:** free editing of generated Kotlin (ADR-011 stands).
 
 ### Phase 31 — Editor shell completion (M–L)
@@ -2654,6 +2678,7 @@ The table above is the index; the sections below expand each row into the phase 
 - **Tasks (slices):** compact diagnostics sheet + sheet palette drag; hover seam restoring hovered-container `Enter` (common pointer API or a scoped expect/actual per §21.3); middle-button pan; file picker + recent-documents list persisted in the session record (P27 promised recents; the store does not keep them); find-in-document command in the registry; marquee UI test. Multi-window and code editing are explicit decisions recorded in the phase, not silent scope.
 - **Tests:** compact-layout UI tests for the diagnostics sheet and palette sheet drag; mouse-pan gesture test; recent-document reopen after restart; find selects the named node.
 - **Acceptance:** a phone-width window reaches every capability a desk window has, by touch, mouse or keyboard.
+- **Delivered (partial, 2026-12-18):** the compact diagnostics sheet exists (`CompactDiagnosticsSheetTest`); middle-button pan exists (`isTertiaryPressed` in the viewport gestures); the desktop host opens documents through a file picker and persists recents (`EditorSessionStore` recents, capped at 10); find-in-document is in the command registry (`findInDocument`). Remaining: hover (still nothing — `Enter` drills into the selected container, not the hovered one), palette drag on compact, and the marquee UI test.
 
 ### Phase 32 — Parity residuals (M)
 
@@ -2696,20 +2721,22 @@ The table above is the index; the sections below expand each row into the phase 
 - **Tasks:** payload provenance for containers (hashes in the manifest, verified before classloading; entry-count/total-size ceilings against zip bombs); an opt-in bearer token for `--http` (off by default on loopback, documented as the boundary); canonical containment at every file sink; size ceilings on every decoder (document load, migrate, container read); close classloaders deterministically.
 - **Tests:** a tampered container is refused before any plugin class initializes; a path escaping the output directory is refused at the sink; an oversized document is refused with a named limit.
 - **Acceptance:** nothing executes or overwrites outside its declared boundary without a check that names the boundary it enforced.
+- **Status (2026-12-18): partial.** Done: the MCP-HTTP bearer token is persistent and user-regenerable (read per request in `McpHttpAuth`, persisted and regenerated from editor settings), contrary to this phase's "off by default" sketch it is the shipped boundary; plugin container size/count ceilings exist (`PluginContainerReader` limits: 1,000 entries, 128 MiB per entry, 256 MiB total). Remaining: plugin payload provenance/signing (no signing code exists in the container module), canonical containment at every file sink, and size ceilings on the remaining decoders — none of which this audit verified as present.
 
 ### Phase 38 — Supply-chain pinning (S–M)
 
-- **Objective:** versions live in two places (external `rootLibs` 1.2.7, pinned twice) plus a self-described temporary gap-filler; there are no lockfiles or verification metadata, and repositories are `PREFER_SETTINGS`, so a module-added repository only warns.
-- **Tasks:** retire the gap-filler into the shared catalog (or record why it cannot yet); enable dependency verification (`verification-metadata.xml`) and Gradle lockfiles for the tool modules; tighten repositories to `FAIL_ON_PROJECT_REPOS` once green; single-pin the catalog version.
+- **Objective:** dependencies resolve through the owner's shared external catalog (`rootLibs`, used across her projects — it is not a defect) plus a project gap-filler for coordinates the shared catalog does not carry yet; there are no lockfiles or verification metadata, and repositories are `PREFER_SETTINGS`, so a module-added repository only warns.
+- **Tasks:** record what the project gap-filler catalog holds that the shared catalog does not, and retire entries as the shared catalog grows them; enable dependency verification (`verification-metadata.xml`) and Gradle lockfiles for the tool modules; tighten repositories to `FAIL_ON_PROJECT_REPOS` once green.
 - **Tests:** a tampered artifact fails resolution; `check` green from a cold cache.
-- **Acceptance:** a fresh clone verifies every artifact it compiles against, from one pinned catalog, with no hand-maintained version list in the repo.
+- **Acceptance:** a fresh clone verifies every artifact it compiles against, against the pinned shared catalog and the project gap-filler it still needs, with no other hand-maintained version list in the repo.
 
 ### Phase 39 — First-clone and module-authoring DX (M)
 
-- **Objective:** the first five minutes contradict themselves: docs say `./gradlew` and JDK 17+, the repo ships no wrapper jar and CI uses JDK 21, `getting-started.md` claims two CLI commands (there are four), and every new JVM tool module copies ~60 lines of convention wiring (explicitApi, ABI, jvmTarget, `-Werror`, flag-strip workaround).
-- **Tasks:** restore the Gradle wrapper (or fix every doc that assumes it) and align JDK claims everywhere; collapse the JVM-tool wiring into one `lutter.jvm.tool` convention plugin; make `embedFixtures` opt-in instead of taxing every test task in every KMP module; document module-graph failures by name.
+- **Objective:** the first five minutes mostly agree now — the wrapper is committed, the README quick start and CI both use JDK 21, and the documented commands run — but module authoring still copies convention wiring into JVM tool modules, and `embedFixtures` taxes every test task in every KMP module.
+- **Tasks:** collapse the JVM-tool wiring into one `lutter.jvm.tool` convention plugin; make `embedFixtures` opt-in instead of taxing every test task in every KMP module; document module-graph failures by name.
 - **Tests:** a fresh clone following the README verbatim reaches a green `check`; adding a tool module is one `plugins {}` block.
 - **Acceptance:** onboarding instructions and the build agree, and boilerplate lives in exactly one place.
+- **Delivered (partial, 2026-12-18):** the Gradle wrapper is committed (`gradle/wrapper/` on dev) and the quick start's `./gradlew` commands are the documented entry point; JDK 21 is the stated requirement (README quick start; CI installs Temurin 21). Remaining: the convention-plugin collapse (the wiring the old text counted at ~60 lines is still copied per JVM tool module), `embedFixtures` opt-in (the sync task is still unconditional in `lutter.kmp.library`), and naming module-graph failures (no document names them today).
 
 ### Phase 40 — Shared host kit (M)
 
@@ -2800,7 +2827,7 @@ The table above is the index; the sections below expand each row into the phase 
 
 Base package `dev.rotalex.lutter.<module>`. "Pub" = public API (ABI-tracked), "Int" = `internal`, "Exp" = public but `@EngineInternalApi`.
 
-### 33.1 `:core:model` — `core/model/src/commonMain/kotlin/dev/lutter/core/model/`
+### 33.1 `:core:model` — `core/model/src/commonMain/kotlin/dev/rotalex/lutter/core/model/`
 
 | File | Responsibility | Key types | Deps | Vis |
 |---|---|---|---|---|
@@ -2841,7 +2868,7 @@ Tests (`commonTest`): `IdsTest`, `DecimalTest`, `ValueFactoryTest`, `NodeTableTe
 
 **The 0.5.x API note, for whoever writes `NodeTable` next.** 0.5 renamed every copy-returning method on `PersistentCollection`/`PersistentList`/`PersistentMap` to the participial form KEEP-0459 requires, and kept the old spellings as `@Deprecated(WARNING)` with `ReplaceWith`: `put` → `putting`, `remove` → `removing`, `putAll` → `puttingAll`, `add` → `adding`, `set` → `replacingAt`, `removeAt` → `removingAt`, `clear` → `cleared`. The imperative names become a compile error in 0.6.0 and are removed in 0.7.0, so **a missed rename is a warning today, not a failure** — which is exactly the case where it is worth writing the new names the first time. `NodeTable.with`/`without` are written directly on this API (§5.5), so nothing else in the module will notice the difference. The zero-length map comes from `persistentHashMapOf()`/`persistentMapOf()`: the `immutableMapOf` spelling is the deprecated alias of the latter, and the two differ in what their iteration order is.
 
-### 33.2 `:core:schema` — `dev/lutter/core/schema/`
+### 33.2 `:core:schema` — `dev/rotalex/lutter/core/schema/`
 
 | File | Responsibility | Key types | Vis |
 |---|---|---|---|
@@ -2863,7 +2890,7 @@ Tests (`commonTest`): `IdsTest`, `DecimalTest`, `ValueFactoryTest`, `NodeTableTe
 | `overlay/SchemaOverlay.kt` | Document components → specs | `SchemaOverlay` | Pub |
 | `migration/SpecMigration.kt` | Component-level migrations | `SpecMigration`, `SpecMigrationRegistry` | Pub |
 
-### 33.3 `:core:serialization` — `dev/lutter/core/serialization/`
+### 33.3 `:core:serialization` — `dev/rotalex/lutter/core/serialization/`
 
 | File | Responsibility | Vis |
 |---|---|---|
@@ -2878,7 +2905,7 @@ Tests (`commonTest`): `IdsTest`, `DecimalTest`, `ValueFactoryTest`, `NodeTableTe
 | `storage/DocumentStorage.kt` | Interface | Pub |
 | `nonWebMain/.../FileDocumentStorage.kt` | kotlinx-io implementation | Pub |
 
-### 33.4 `:core:interpreter` — `dev/lutter/core/interpreter/`
+### 33.4 `:core:interpreter` — `dev/rotalex/lutter/core/interpreter/`
 
 | File | Responsibility | Vis |
 |---|---|---|
@@ -2894,7 +2921,7 @@ Tests (`commonTest`): `IdsTest`, `DecimalTest`, `ValueFactoryTest`, `NodeTableTe
 | `Implementations.kt` | Registries of impls | Pub |
 | `contribution/InterpreterContribution.kt` | Plugin facet | Pub |
 
-### 33.5 `:core:analysis` — `dev/lutter/core/analysis/`
+### 33.5 `:core:analysis` — `dev/rotalex/lutter/core/analysis/`
 
 | File | Responsibility | Vis |
 |---|---|---|
@@ -2915,7 +2942,7 @@ Tests (`commonTest`): `IdsTest`, `DecimalTest`, `ValueFactoryTest`, `NodeTableTe
 | `scope/ScopeAnalysis.kt` | Provided/required scopes | Int |
 | `resolved/ResolvedDocument.kt`, `ResolvedNode.kt`, `ResolvedProp.kt`, `ResolvedModifier.kt`, `ResolvedActions.kt`, `ResolvedTheme.kt`, `ResolvedPage.kt` | Derived typed model | Pub |
 
-### 33.6 `:core:editing` — `dev/lutter/core/editing/`
+### 33.6 `:core:editing` — `dev/rotalex/lutter/core/editing/`
 
 | File | Responsibility | Vis |
 |---|---|---|
@@ -2929,7 +2956,7 @@ Tests (`commonTest`): `IdsTest`, `DecimalTest`, `ValueFactoryTest`, `NodeTableTe
 | `policy/DropTargets.kt` | Legal drop targets from specs | Pub |
 | `migration/SpecMigrationPass.kt` | Apply component migrations as a patch | Pub |
 
-### 33.7 `:core:codegen` — `dev/lutter/core/codegen/`
+### 33.7 `:core:codegen` — `dev/rotalex/lutter/core/codegen/`
 
 | File | Responsibility | Vis |
 |---|---|---|
@@ -2951,7 +2978,7 @@ Tests (`commonTest`): `IdsTest`, `DecimalTest`, `ValueFactoryTest`, `NodeTableTe
 | `ext/CodegenExtensions.kt` | Overrides for custom bindings | Exp |
 | `coverage/CodegenCoverage.kt` | Binding sanity check | Pub |
 
-### 33.8 `:core:runtime` — `dev/lutter/core/runtime/`
+### 33.8 `:core:runtime` — `dev/rotalex/lutter/core/runtime/`
 
 | File | Responsibility | Vis |
 |---|---|---|
@@ -2971,7 +2998,7 @@ Tests (`commonTest`): `IdsTest`, `DecimalTest`, `ValueFactoryTest`, `NodeTableTe
 
 ### 33.9 `:core:builtins` and `:core:builtins-compose`
 
-`builtins/` (`dev/lutter/core/builtins/`)
+`builtins/` (`dev/rotalex/lutter/core/builtins/`)
 
 | File | Responsibility |
 |---|---|
@@ -2984,7 +3011,7 @@ Tests (`commonTest`): `IdsTest`, `DecimalTest`, `ValueFactoryTest`, `NodeTableTe
 | `functions/ListFunctions.kt`, `StringFunctions.kt`, `NumberFunctions.kt`, `CoreFunctions.kt` | Function specs + impls |
 | `dsl/TypedDsl.kt` | Typed builder sugar over model DSL |
 
-`builtins-compose/` (`dev/lutter/core/builtins/compose/`)
+`builtins-compose/` (`dev/rotalex/lutter/core/builtins/compose/`)
 
 | File | Responsibility |
 |---|---|
@@ -3180,11 +3207,11 @@ The MVP is complete only when **all** items are demonstrably true (CI evidence i
 
 ### 36.1 Functional
 
-- [x] A document can be created programmatically (DSL) and equals the JSON-decoded document for the same content (`DslEqualsJsonTest`).
+- [x] A document can be created programmatically (DSL) and equals the JSON-decoded document for the same content (`DslEqualsJsonKotestTest`).
 - [x] Components can be registered via `SchemaContribution` + the runtime registry builders (D35's amended shape); a component defined **only in a test module** passes validation, rendering, codegen and serialization without any change to engine modules (`ThirdPartyComponentTest`).
 - [x] Properties are represented in a typed manner (`Value`/`TypeRef`/`PropertySpec`); no `Map<String, Any>` in engine code (`NoUntypedStringMapTest`).
-- [x] The document serializes to canonical JSON and deserializes back to an equal document; `encode(decode(encode(d))) == encode(d)` for ≥ 1,000 generated documents (`RoundTripPropertyTest`).
-- [x] Schema migrations work: fixtures `v1`…`vCURRENT` in `resources/migrations` migrate to the golden current form; future versions are rejected with `UnsupportedFutureVersion` (`MigrationTests`).
+- [x] The document serializes to canonical JSON and deserializes back to an equal document; `encode(decode(encode(d))) == encode(d)` for ≥ 1,000 generated documents (`RoundTripPropertyKotestTest`).
+- [x] Schema migrations work: fixtures `v1`…`vCURRENT` in `resources/migrations` migrate to the golden current form; future versions are rejected with `UnsupportedFutureVersion` (`MigrationKotestTest`).
 - [x] The document validates through all eight passes; every code in §17.3 has a positive and a negative test; diagnostics are sorted deterministically (`DiagnosticCatalogTest`).
 - [x] The runtime renders the §30 example and all wave-1 fixtures with Compose (`RuntimeSemanticsTest` on Desktop and Android unit runner).
 - [x] The same documents generate Kotlin/Compose code (`CodegenGoldenTest` ≥ 25 fixtures incl. multi-file navigation, state, expressions, custom component, import alias conflict).
@@ -3202,7 +3229,7 @@ The MVP is complete only when **all** items are demonstrably true (CI evidence i
 ### 36.3 Architecture
 
 - [x] The architecture does not require a visual editor: `:tools:cli` performs decode → validate → generate, and `:samples:desktop-preview` renders a document, using only public APIs.
-- [x] The core domain model (`:core:model`, `:schema`, `:serialization`, `:interpreter`, `:analysis`, `:editing`, `:codegen`, `:builtins`) has **no Compose dependency** (`verifyModuleGraph`, `NoComposeInPureModulesTest`).
+- [x] The core domain model (`:core:model`, `:core:schema`, `:core:serialization`, `:core:interpreter`, `:core:analysis`, `:core:editing`, `:core:codegen`, `:core:builtins`) has **no Compose dependency** (`verifyModuleGraph`, `NoComposeInPureModulesTest`).
 - [x] The module dependency graph matches §23 exactly, with no cycles (`ModuleGraphTest`).
 - [x] `:core:codegen` and `:core:runtime` do not depend on each other.
 - [x] `explicitApi` is on everywhere; ABI dumps are committed and checked; internal APIs are `internal` or `@EngineInternalApi`.

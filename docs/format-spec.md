@@ -7,7 +7,8 @@ annotated model lives in `core/model`.
 
 Applies to `formatVersion = 1`, frozen with the MVP envelope layout, and
 `schemaVersion = 2`, the current payload contract. A version 1 document is read through
-the `1 → 2` chain in §6; version 2 is what an engine writes.
+the `1 → 2` chain in Versions, migrations, and the future; version 2
+is what an engine writes.
 
 ## 1. Envelope
 
@@ -73,7 +74,7 @@ Floats and doubles serialize through `CanonicalFloat`/`CanonicalDouble` and
   locale printf — so the bytes are JVM-independent and carry no `E`/exponent spelling.
   A binary encoder receives the same value through `encodeFloat`/`encodeDouble` instead;
   the canonical text is still computed first, so non-finite and out-of-range values are
-  refused identically under both arms (§7).
+  refused identically under both arms (see the CBOR section below).
 - Negative zero is written as positive `0`; a value that underflows to zero becomes `0`.
 - NaN and ±Infinity are refused, and absolute magnitudes above `MAX_CANONICAL_MAGNITUDE`
   (2.0e11) are refused: encoding throws rather than emitting a lossy number.
@@ -89,7 +90,7 @@ own `@JsonClassDiscriminator("type")`; the `LutterJson` configuration's
 `classDiscriminator = "k"` is overridden by each union, so `"k"` does not appear on the
 wire for any of them. Non-polymorphic classes serialize as flat members with no
 discriminator at all. Tag values are the catalog below. The CBOR arm ignores the JSON
-annotation and writes the same tags in kotlinx's binary framing (§7).
+annotation and writes the same tags in kotlinx's binary framing (see the CBOR section below).
 
 ## 5. The `@SerialName` catalog
 
