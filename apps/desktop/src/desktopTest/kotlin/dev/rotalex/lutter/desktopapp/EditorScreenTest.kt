@@ -176,10 +176,10 @@ class EditorScreenTest {
             LutterTheme { EditorShell(session, preview, BuiltinEngine.runtime(schema), save = null) }
         }
 
-        onNodeWithTag("inspector:text").performTextClearance()
-        onNodeWithTag("inspector:text").performTextInput("\"Edited\"")
+        onNodeWithTag("inspector-control:text").performTextClearance()
+        onNodeWithTag("inspector-control:text").performTextInput("\"Edited\"")
 
-        onNodeWithTag("inspector:text").performImeAction()
+        onNodeWithTag("inspector-control:text").performImeAction()
         waitForIdle()
 
         val edited = session.document.nodes.require(node).props[text]
