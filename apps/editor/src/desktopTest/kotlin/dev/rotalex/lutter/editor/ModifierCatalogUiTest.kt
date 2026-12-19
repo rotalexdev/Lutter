@@ -84,12 +84,6 @@ class ModifierCatalogUiTest {
             onNodeWithTag("modifier-catalog:layout.fillMaxSize").performClick()
             waitForIdle()
 
-            println(
-                "DIAG-AFTER-ADD chain=" + chain(session) +
-                    " rowCount=" + onAllNodesWithTag("modifier:0:layout.fillMaxSize").fetchSemanticsNodes().size +
-                    " rowCountUnmerged=" +
-                    onAllNodesWithTag("modifier:0:layout.fillMaxSize", useUnmergedTree = true).fetchSemanticsNodes().size,
-            )
             assertEquals(listOf(ModifierEntry(fillMaxSize, emptyMap())), chain(session))
             onNodeWithTag("modifier:0:layout.fillMaxSize").assertExists()
 
@@ -233,17 +227,15 @@ class ModifierCatalogUiTest {
 
             onNodeWithTag("modifier-menu:0:layout.padding").performClick()
             waitForIdle()
+            waitUntil(5_000) { onAllNodesWithText("Duplicate").fetchSemanticsNodes().isNotEmpty() }
             onNodeWithText("Duplicate").performClick()
             waitForIdle()
             assertEquals(3, chain(session).size)
             assertEquals(chain(session)[0], chain(session)[1])
 
-            println(
-                "DIAG-BEFORE-MENU2 chain=" + chain(session) +
-                    " menu2Count=" + onAllNodesWithTag("modifier-menu:2:layout.padding").fetchSemanticsNodes().size,
-            )
             onNodeWithTag("modifier-menu:2:layout.padding").performClick()
             waitForIdle()
+            waitUntil(5_000) { onAllNodesWithText("Remove").fetchSemanticsNodes().isNotEmpty() }
             onNodeWithText("Remove").performClick()
             waitForIdle()
             assertEquals(listOf(paddingEntry(8f), paddingEntry(8f)), chain(session))
@@ -263,11 +255,7 @@ class ModifierCatalogUiTest {
 
             onNodeWithTag("modifier-menu:0:layout.padding").performClick()
             waitForIdle()
-            println(
-                "DIAG-MOVE moveDownCount=" +
-                    onAllNodesWithText("Move down").fetchSemanticsNodes().size +
-                    " chain=" + chain(session),
-            )
+            waitUntil(5_000) { onAllNodesWithText("Move down").fetchSemanticsNodes().isNotEmpty() }
             onNodeWithText("Move down").performClick()
             waitForIdle()
             assertEquals(fillMaxWidth, chain(session)[0].type)
@@ -305,11 +293,7 @@ class ModifierCatalogUiTest {
 
             onNodeWithTag("modifier-menu:0:plugin.customGlow").performClick()
             waitForIdle()
-            println(
-                "DIAG-AFTER-MENU removeCount=" +
-                    onAllNodesWithText("Remove").fetchSemanticsNodes().size +
-                    " chain=" + chain(session),
-            )
+            waitUntil(5_000) { onAllNodesWithText("Remove").fetchSemanticsNodes().isNotEmpty() }
             onNodeWithText("Remove").performClick()
             waitForIdle()
             assertTrue(chain(session).isEmpty())
