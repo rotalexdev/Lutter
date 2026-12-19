@@ -781,17 +781,17 @@ public class EditorSession(
     }
 
     /**
- * The argument editor's commit: parse one step argument's text, then dispatch.
- *
- * The parse is [PropertyText.apply], the same one a property field uses, because an argument
- * is written in the same language a property value is: a literal, or an expression. `state.set`
- * is the case that makes the identity worth stating — its `value` is a value and its `target`
- * is a reference, and both are spelled the way the expression editor already spells them.
- *
- * Blank text is [PropertyWrite.Unparseable] rather than a removal, for the reason a blank
- * property is: clearing an argument is [clearStepArg], a different edit with a different
- * meaning, and a field that turned empty into "absent" would delete a value nobody deleted.
- */
+     * The argument editor's commit: parse one step argument's text, then dispatch.
+     *
+     * The parse is [PropertyText.apply], the same one a property field uses, because an argument
+     * is written in the same language a property value is: a literal, or an expression. `state.set`
+     * is the case that makes the identity worth stating — its `value` is a value and its `target`
+     * is a reference, and both are spelled the way the expression editor already spells them.
+     *
+     * Blank text is [PropertyWrite.Unparseable] rather than a removal, for the reason a blank
+     * property is: clearing an argument is [clearStepArg], a different edit with a different
+     * meaning, and a field that turned empty into "absent" would delete a value nobody deleted.
+     */
     public fun setStepArg(
         node: NodeId,
         event: EventKey,

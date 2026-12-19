@@ -235,7 +235,16 @@ public object Inspector {
                     .filter { property.key in it.keys }
                     .flatMap { it.keys - property.key }
                     .filter { it in row.props }
-                propertyRow(property, row.props[property.key], document, schema, spec.type, row.props, node, conflicts)
+                propertyRow(
+                    property,
+                    row.props[property.key],
+                    document,
+                    schema,
+                    spec.type,
+                    row.props,
+                    node,
+                    conflicts,
+                )
             },
             modifiers = row.modifiers.mapIndexed { index, entry ->
                 val modifierSpec: ModifierSpec? = schema.modifiers[entry.type]
@@ -244,7 +253,15 @@ public object Inspector {
                     displayName = modifierSpec?.metadata?.displayName?.ifBlank { entry.type.value }
                         ?: entry.type.value,
                     args = modifierSpec?.params.orEmpty().map { param ->
-                        propertyRow(param, entry.args[param.key], document, schema, spec.type, entry.args, node)
+                        propertyRow(
+                            param,
+                            entry.args[param.key],
+                            document,
+                            schema,
+                            spec.type,
+                            entry.args,
+                            node,
+                        )
                     },
                     index = index,
                     description = modifierSpec?.metadata?.description.orEmpty(),

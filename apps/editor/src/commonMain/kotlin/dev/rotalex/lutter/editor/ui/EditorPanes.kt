@@ -128,6 +128,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
+/** Keeps the preview following [preview]'s session for the life of the composition. */
+@Composable
+public fun FollowPreview(preview: EditorPreview) {
+    LaunchedEffect(preview) {
+
+        preview.follow()
+    }
+}
+
 /**
  * The three panes: what may be added, what it looks like, what it
  * holds.
@@ -158,15 +167,6 @@ import kotlinx.coroutines.launch
  * `inspector`, `palette:<type>`, `inspector:<key>`. The canvas adds `canvas-surface` (the overlay
  * that owns pointers), `canvas-selection` and `canvas-drop-target` (the two outlines).
  */
-
-/** Keeps the preview following [preview]'s session for the life of the composition. */
-@Composable
-public fun FollowPreview(preview: EditorPreview) {
-    LaunchedEffect(preview) {
-
-        preview.follow()
-    }
-}
 
 @Composable
 public fun PalettePane(
