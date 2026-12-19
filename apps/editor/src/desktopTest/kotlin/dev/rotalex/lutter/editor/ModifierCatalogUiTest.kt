@@ -65,10 +65,11 @@ class ModifierCatalogUiTest {
     }
 
     private fun chain(session: EditorSession): List<ModifierEntry> =
-        session.document.nodes.require(LEAF).modifiers
+        session.document.nodes
+            .require(LEAF)
+            .modifiers
 
-    private fun paddingEntry(dp: Float) =
-        ModifierEntry(padding, mapOf(ALL to PropertyValue.Const(Value.Dp(dp))))
+    private fun paddingEntry(dp: Float) = ModifierEntry(padding, mapOf(ALL to PropertyValue.Const(Value.Dp(dp))))
 
     @Test
     fun `a no-argument modifier adds from the catalog in one undo step`() =
