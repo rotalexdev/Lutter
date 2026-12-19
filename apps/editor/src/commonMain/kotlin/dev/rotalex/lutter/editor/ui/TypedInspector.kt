@@ -326,11 +326,12 @@ private fun ToggleControl(
     row: PropertyRow,
     onCommit: (Value?) -> Unit,
 ) {
-    val effectiveBool = when (val state = row.state) {
-        is PropertyRowState.Literal -> (state.value as? Value.Bool)?.v ?: false
-        is PropertyRowState.AbsentDefault -> (state.value as? Value.Bool)?.v ?: false
-        else -> false
-    }
+    val effectiveBool =
+        when (val state = row.state) {
+            is PropertyRowState.Literal -> (state.value as? Value.Bool)?.v ?: false
+            is PropertyRowState.AbsentDefault -> (state.value as? Value.Bool)?.v ?: false
+            else -> false
+        }
     if ((row.type as? TypeRef.Nullable) != null) {
         val selected =
             when (row.state) {
