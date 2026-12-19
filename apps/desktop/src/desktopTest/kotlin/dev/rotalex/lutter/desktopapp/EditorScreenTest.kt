@@ -565,12 +565,11 @@ class EditorScreenTest {
 
         onNodeWithTag("code-toggle").performClick()
         waitForIdle()
-        val ifCall = hasText("if (true)", substring = true) and hasAnyAncestor(hasTestTag("code-pane"))
+        val inCodePane = hasAnyAncestor(hasTestTag("code-pane"))
+        val ifCall = hasText("if (true)", substring = true) and inCodePane
         onNode(ifCall, useUnmergedTree = true).assertExists()
 
-        val backCall =
-            hasText("navigator.back()", substring = true) and hasAnyAncestor(hasTestTag("code-pane"))
-
+        val backCall = hasText("navigator.back()", substring = true) and inCodePane
         onNode(backCall, useUnmergedTree = true).assertExists()
     }
 
