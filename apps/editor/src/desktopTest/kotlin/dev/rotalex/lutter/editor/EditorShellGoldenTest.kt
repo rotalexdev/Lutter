@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -221,7 +222,8 @@ class EditorShellGoldenTest {
                     }
                 }
             }
-            onNodeWithText("Pick colour").performClick()
+            waitForIdle()
+            onAllNodesWithText("Pick colour")[0].performClick()
             waitForIdle()
             onRoot().captureRoboImage(
                 "src/desktopTest/snapshots/typed-inspector-colour-picker.png",
