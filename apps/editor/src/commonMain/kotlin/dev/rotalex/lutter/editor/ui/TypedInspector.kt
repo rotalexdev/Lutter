@@ -326,8 +326,11 @@ private fun ToggleControl(
     row: PropertyRow,
     onCommit: (Value?) -> Unit,
 ) {
-    val literal = (row.state as? PropertyRowState.Literal)?.value as? Value.Bool
-    val effective = literal?.v ?: (row.state as? PropertyRowState.AbsentDefault)?.value as? Value.Bool
+    val effectiveBool = when (val state = row.state) {
+        is PropertyRowState.Literal -> (state.value as? Value.Bool)?.v ?: false
+        is PropertyRowState.AbsentDefault -> (state.value as? Value.Bool)?.v ?: false
+        else -> false
+    }
     if ((row.type as? TypeRef.Nullable) != null) {
         val selected =
             when (row.state) {
@@ -373,12 +376,12 @@ private fun ToggleControl(
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Switch(
-            checked = effective?.v ?: false,
+            checked = effectiveBool,
             onCheckedChange = { onCommit(Value.Bool(it)) },
             modifier = Modifier.size(48.dp).testTag("inspector-control:${row.key.value}"),
         )
         Spacer(Modifier.width(8.dp))
-        Text(if (effective?.v == true) "On" else "Off")
+        Text(if (effectiveBool) "On" else "Off")
     }
 }
 
@@ -777,6 +780,7 @@ private fun StepperButton(
     label: String,
     onStep: () -> Unit,
 ) {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     Box(
         Modifier
             .size(48.dp)
@@ -785,7 +789,7 @@ private fun StepperButton(
                     onPress = {
                         onStep()
                         val job =
-                            launch {
+                            scope.launch {
                                 while (true) {
                                     kotlinx.coroutines.delay(120)
                                     onStep()
@@ -961,12 +965,12 @@ private fun ColorControl(
                 Modifier
                     .size(48.dp)
                     .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
-                    .background(current.v.toCompose(), RoundedCornerShape(8.dp))
+                    .background(current.argb.toCompose(), RoundedCornerShape(8.dp))
                     .clickable { showPicker = true }
                     .testTag("inspector-control:${row.key.value}"),
             )
             Spacer(Modifier.width(8.dp))
-            Text("#%08X".format(current.v.argb))
+            Text("#%08X".format(current.argb.argb))
             Spacer(Modifier.width(8.dp))
             OutlinedButton(
                 onClick = { showPicker = true },
@@ -1011,9 +1015,9 @@ private fun ColorPickerContent(
     onApply: (Value.Color) -> Unit,
     onRefusal: (String?) -> Unit,
 ) {
-    var hsv by remember(initial) { mutableStateOf(rgbToHsv(initial.v)) }
-    var alpha by remember(initial) { mutableStateOf(if (hint.allowAlpha) initial.v.alpha / 255f else 1f) }
-    var hexText by remember(initial) { mutableStateOf("#%08X".format(initial.v.argb)) }
+    var hsv by remember(initial) { mutableStateOf(rgbToHsv(initial.argb)) }
+    var alpha by remember(initial) { mutableStateOf(if (hint.allowAlpha) initial.argb.alpha / 255f else 1f) }
+    var hexText by remember(initial) { mutableStateOf("#%08X".format(initial.argb.argb)) }
     var hexError by remember(initial) { mutableStateOf<String?>(null) }
 
     fun selected(): Value.Color {
@@ -1025,7 +1029,7 @@ private fun ColorPickerContent(
     }
 
     fun syncHex() {
-        hexText = "#%08X".format(selected().v.argb)
+        hexText = "#%08X".format(selected().argb.argb)
         hexError = null
     }
 
