@@ -8,7 +8,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onAllNodes
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -225,7 +227,7 @@ class EditorShellGoldenTest {
             waitForIdle()
             onAllNodesWithText("Pick colour")[0].performClick()
             waitForIdle()
-            onRoot().captureRoboImage(
+            onAllNodes(isRoot())[1].captureRoboImage(
                 "src/desktopTest/snapshots/typed-inspector-colour-picker.png",
                 roborazziOptions =
                     RoborazziOptions(
