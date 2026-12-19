@@ -7,6 +7,9 @@ pluginManagement {
 
     repositories {
         google()
+        // Google's read-only mirror of Maven Central: same artifacts, served
+        // without the per-IP rate limit Central applies to shared CI egress.
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }
         mavenCentral()
         gradlePluginPortal()
     }
@@ -18,6 +21,7 @@ dependencyResolutionManagement {
 
     repositories {
         google()
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }
         mavenCentral()
     }
 

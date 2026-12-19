@@ -2400,29 +2400,110 @@ Size legend: S ≤ 1 week, M 1–2 weeks, L 2–4 weeks (single senior developer
 
 ### Post-MVP roadmap (dependency order, not scheduled)
 
-| Phase | Content |
-|---|---|
-| 11 | Component wave 2 (incl. iteration scopes, `LazyColumn/Row`, image/font resources) |
-| 12 | Component wave 3 (Scaffold, Dialog, BottomSheet, navigation components), `componentDefaults` |
-| 13 | Incremental analysis + expression compilation; expression text parser/printer |
-| 14 | `:core:scaffold` — project scaffolding (`ProjectSpec` → `settings.gradle.kts`, `shared/`, `apps/android/`, `apps/desktop/`, `libs.versions.toml`), separate from UI codegen. The `composeApp/` shape is gone: AGP 9 forbids `com.android.application` beside `kotlin.multiplatform` in one module, so an app is a per-platform module by D28 |
-| 15 | Alternative strategies: Navigation Compose, Navigation 3, ViewModel state; persistent/external state |
-| 16 | The `.lutterplugin` container: manifest, three builds (`full`, `android-only`, `desktop-only`), JVM-host discovery, `lutter-plugin` packaging, third-party guide (ADR-018) |
-| 17 | Visual editor, in this repository (D28) — modules consuming `:editing`, `:runtime`, `:analysis`, `:codegen`, following the AGP 9 structure: the editor's platform-neutral code in `:apps:editor`, its entry points in the root-level `apps/android/` and `apps/desktop/`. A generated project keeps JetBrains' own `shared/` name, because that project *is* a generated app and the name is its convention, not this repo's |
-| 18 | Data models: `DataModelDecl` reaches `ResolvedDocument` and emits `model/Models.kt`, field access typechecks through the model, lists carry records — today a declared model dies at the resolver |
-| 19 | Resources I: a shipped `ResourceProvider` per platform, `String` resources end to end, and the scaffold's entry points hosting the generated `AppRoot` instead of a `TextView` and a `println` |
-| 20 | Resources II: `Font`/`File`/`Icon` codegen arms, `ResourceSource.Embedded` content-addressed payloads, qualifier selection for density and theme |
-| 21 | Adaptive layout: compact/medium/expanded breakpoints as document data, navigation presentation decided from the width the content receives, list-detail composed from existing components |
-| 22 | Accessibility, theming, desktop ergonomics: semantics (`label`/`role`/`focusOrder`) as model data and codegen output, complete M3 token roles plus dark scheme, desktop window/menu/shortcut surface |
-| 23 | Localization: locale variants end to end through the `Qualifier.Locale` the model already carries, plurals, RTL mirroring |
-| 24 | Async effects and host calls: `HostFunctionDecl.suspend` with pending/error/cancel semantics, cancel-on-navigate, a deterministic clock so no test sleeps |
-| 25 | Document format v2: a real migration chain over the frozen corpus, `lutter migrate`, and the CBOR envelope arm (ADR required) — sequenced after every model-changing phase, since what they add is what it must carry |
-| 26 | Scale and gate hardening: `perf.*` diagnostics declared and enforced, gating benchmarks, the fuzz compile batch promoted to a required check, the `warningsAsErrors` pin resolved |
-| 27 | Editor v2: canvas interaction, OS clipboard, drag and drop, multi-document sessions with autosave recovery, codegen and diagnostics panels |
+| Phase | Content | Status |
+|---|---|---|
+| 11 | Component wave 2 (incl. iteration scopes, `LazyColumn/Row`, image/font resources) | | Delivered |
+| 12 | Component wave 3 (Scaffold, Dialog, BottomSheet, navigation components), `componentDefaults` | | Delivered |
+| 13 | Incremental analysis + expression compilation; expression text parser/printer | | Partial |
+| 14 | `:core:scaffold` — project scaffolding (`ProjectSpec` → `settings.gradle.kts`, `shared/`, `apps/android/`, `apps/desktop/`, `libs.versions.toml`), separate from UI codegen. The `composeApp/` shape is gone: AGP 9 forbids `com.android.application` beside `kotlin.multiplatform` in one module, so an app is a per-platform module by D28 | | Delivered |
+| 15 | Alternative strategies: Navigation Compose, Navigation 3, ViewModel state; persistent/external state | | Delivered |
+| 16 | The `.lutterplugin` container: manifest, three builds (`full`, `android-only`, `desktop-only`), JVM-host discovery, `lutter-plugin` packaging, third-party guide (ADR-018) | | Partial |
+| 17 | Visual editor, in this repository (D28) — modules consuming `:editing`, `:runtime`, `:analysis`, `:codegen`, following the AGP 9 structure: the editor's platform-neutral code in `:apps:editor`, its entry points in the root-level `apps/android/` and `apps/desktop/`. A generated project keeps JetBrains' own `shared/` name, because that project *is* a generated app and the name is its convention, not this repo's | | Delivered |
+| 18 | Data models: `DataModelDecl` reaches `ResolvedDocument` and emits `model/Models.kt`, field access typechecks through the model, lists carry records — today a declared model dies at the resolver | | Delivered |
+| 19 | Resources I: a shipped `ResourceProvider` per platform, `String` resources end to end, and the scaffold's entry points hosting the generated `AppRoot` instead of a `TextView` and a `println` | | Delivered |
+| 20 | Resources II: `Font`/`File`/`Icon` codegen arms, `ResourceSource.Embedded` content-addressed payloads, qualifier selection for density and theme | | Delivered |
+| 21 | Adaptive layout: compact/medium/expanded breakpoints as document data, navigation presentation decided from the width the content receives, list-detail composed from existing components | | Delivered |
+| 22 | Accessibility, theming, desktop ergonomics: semantics (`label`/`role`/`focusOrder`) as model data and codegen output, complete M3 token roles plus dark scheme, desktop window/menu/shortcut surface | | Partial |
+| 23 | Localization: locale variants end to end through the `Qualifier.Locale` the model already carries, plurals, RTL mirroring | | Delivered |
+| 24 | Async effects and host calls: `HostFunctionDecl.suspend` with pending/error/cancel semantics, cancel-on-navigate, a deterministic clock so no test sleeps | | Delivered |
+| 25 | Document format v2: a real migration chain over the frozen corpus, `lutter migrate`, and the CBOR envelope arm (ADR required) — sequenced after every model-changing phase, since what they add is what it must carry | | Delivered |
+| 26 | Scale and gate hardening: `perf.*` diagnostics declared and enforced, gating benchmarks, the fuzz compile batch promoted to a required check, the `warningsAsErrors` pin resolved | | Delivered |
+| 27 | Editor v2: canvas interaction, OS clipboard, drag and drop, multi-document sessions with autosave recovery, codegen and diagnostics panels | | Delivered |
+| 28 | The agent surface: an MCP server over the editing API — stdio tools (`open`, `validate`, `generate`, `plan`, `apply`, `diff`) whose only write shape is a `Patch` that must analyse clean | | Delivered |
+| 29 | Polish, DSL and module hygiene: expression/action DSLs, the repo-wide KDoc pass with Dokka publishing, the `:core:*`/`apps/*` module rename, inline-comment removal | | Delivered |
+| 30 | Editor authoring completeness: `AddBranch`, page-list UI, modifier pane, function/host-function pane, resource picker; capability exemptions retired as surfaces land | | Partial |
+| 31 | Editor shell completion: compact diagnostics sheet and palette drag, hover seam, middle-button pan, file picker + recents, find-in-document, marquee UI test | | Partial |
+| 32 | Parity residuals: refusal classes where one backend cannot do what the other renders (computed lazy sources, `Slider.valueRange`, scoped slots, `TypeRef.Dimension`, `Saveable` wiring) | | Pending |
+| 33 | Release completeness: signed Android builds, Windows code-signing when a certificate exists, a macOS leg, an explicit update story | | Pending |
+| 34 | Ecosystem and discoverability: samples/templates from conformance fixtures, plugin directory discovery for CLI/MCP/editor, a docs site, editor string resources | | Pending |
+| 35 | Incremental analysis, for real: cached `DocumentIndex` across revisions, precomputed orderings, a widened carry contract under the same equality oracle | | Pending |
+| 36 | Codegen printer throughput: stream rendering with span recording in one pass, no output rescans, golden bytes unchanged | | Pending |
+| 37 | Trust boundaries for executable inputs: container provenance, an MCP-HTTP bearer token, canonical containment at file sinks, decoder size ceilings, deterministic classloader closing | | Partial |
+| 38 | Supply-chain pinning: dependency verification metadata and lockfiles against the shared catalog, repository mode tightened once green | | Pending |
+| 39 | First-clone and module-authoring DX: one JVM-tool convention plugin, opt-in `embedFixtures`, module-graph failures documented by name | | Partial |
+| 40 | Shared host kit: one builtin-schema factory, one document loader, one diagnostic renderer and one file-watch loop for every host | | Pending |
+| 41 | API freeze and KDoc gate: generator internals tagged, naming homogenised, a CI gate that every public declaration is documented or tagged | | Pending |
+| 42 | DSL parity residuals: `meta {}` declarations, computed breakpoint overrides, `state {}`/`param {}` scopes | | Pending |
+| 43 | Plugin loading parity: a runtime facet invoked by hosts, `--plugin` for MCP, editor plugin loading, and the `AndroidDex` payload decided by name | | Pending |
+| 44 | Additional codegen targets: Flutter — a Dart emitter behind the strategy seam with golden and conformance harness on the Dart side | | Pending |
+| 45 | Additional codegen targets: React Native / Web — JS expression lowering and handler functions from the same resolved tree | | Pending |
+| 46 | Node-graph editing surface: documents edited as typed nodes and wires under the same planner discipline as the sequence graph | | Pending |
+| 47 | RotaBlock integration: block declarations the canvas can instantiate and the code surfaces can edit, formats remaining each side's own | | Pending |
+| 48 | Code surface with LSP: an editable declaration surface with diagnostics, definition and completion over trace spans | | Pending |
+| 49 | Workspace environments and surface parity: one session and controller behind canvas, graph and code views, cross-surface consistency tests | | Pending |
+| 50 | E1 Typed inspector: schema-driven controls per property type (colour picker, enum dropdown, boolean switch, slider/steppers/scrub, alignment selector, icon search, token/expression editor), growing `EditorHints` beyond `None` | Pending |
+| 51 | E2 Modifier catalog in the UI: searchable apply/remove/reorder of modifiers from their `ModifierSpec.params`, the same records gestures write | Pending |
+| 52 | E3 Structural operations surface: wrap/unwrap, rename node, extract component, group — menu, toolbar and shortcut surface for commands that exist unseen | Pending |
+| 53 | E4 Real drag: the node follows the pointer with live preview and reflow, insertion line/index indicator, highlighted drop target; same for resize | Pending |
+| 54 | E5 Layers tree: hierarchy synchronised with the canvas, drag-reorder/reparent in the tree, lock/hide, inline rename, search, per-node warnings | Pending |
+| 55 | E6 Palette pro: search, icons, live preview, complete categories, click-to-insert beside drag, on every window class | Pending |
+| 56 | E7 Selection and viewport completion: hover outline, shift+click multi-select, breadcrumb, double-click enter/edit-text, pinch-zoom, zoom controls and shortcuts, context menu | Pending |
+| 57 | E8 Grid, rulers, complete snap, complete handles: configurable grid and rulers, grid snap wired, live distance guides, rotation, aspect-lock, Hug/Fill/Fixed on the handle | Pending |
+| 58 | E9 Theme, tokens and resources editors: seed picker with light/dark preview, token and `componentDefaults` editing, strings/plurals/images/fonts/icons with preview — no JSON | Pending |
+| 59 | E10 Pages and preview truth: selecting a page switches the canvas, page rename/delete/reorder/route editing, device/size/orientation/locale/font-scale/RTL preview matrix, run mode | Pending |
+| 60 | E11 Android touch shell + documents: ≥48dp targets, sheets with detents, compact palette drag, long-press menus, haptics, visible undo/redo, open/import/export/share and recents on Android | Pending |
+| 61 | E12 Desktop panels and command completeness: resizable/collapsible/dockable panels, bottom panel, persisted layout, Save As/export, complete shortcut map | Pending |
+| 62 | E13 Auto-layout in the UI: direction, gap, padding, alignment, wrap and distribution as visual container controls | Pending |
+| 63 | E14 Code synchronization: cross-selection between editor and generated code, diff on edit, navigate to line, on both hosts | Pending |
+| 64 | E15 M3 catalog expansion in waves: TopAppBar, Tabs, Chip, FAB, Menu, ListItem, SearchBar, rotate/scale/shadow/aspectRatio — each wave pays spec + renderer + binding | Pending |
+| 65 | E16 User components with props and instances: define, instantiate, override props, variants and states | Pending |
+| 66 | E17 Bounded prototyping: navigation between screens and states from the editor, with an interactive preview | Pending |
 
 Platform scope for every row above is **Android and Desktop/JVM only** (C1). There is no scheduled iOS or wasmJs phase: the canary targets C1 retired stay retired, and §21.1's "targets later" column records that adding one is a build edit no phase plans.
 
 The table above is the index; the sections below expand each row into the phase format, grounded in the design sections and D-decisions this plan already carries. Per §4.6, any phase whose model, format or payload decision is not already settled here amends the plan with an ADR before implementation continues — P20, P23 and P25 say so in their own text.
+
+#### Execution order (2026-12-18)
+
+Phase numbers are stable identifiers, not an order — several phases are referenced by number from code, docs and history, so renumbering nothing is worth more than a tidy sequence. This table is the order. It exists because the written roadmap (Phases 29–49) is engine, targets and new surfaces, while the product's actual distance against Figma and the Android Studio Layout Editor is the editing surface: configuring is typing literals into text fields, there is no layers tree, drag is a ghost outline, theme/resources/components have no UI, and Android editing is structurally adaptive but ergonomically desktop-shaped. Editing ergonomics therefore comes first. Reference discipline: copy Figma/Penpot *manipulation*, not their free x/y model — the Compose tree is the truth; Android Studio contributes platform truth (multi-config preview, warnings in the tree, navigation to code); Canva contributes the touch pattern (contextual bottom bar, long-press, sequenced sheets). Licenses: Penpot MPL-2.0, Plasmic editor AGPL-3.0, tldraw proprietary, ComposeFlow unverified — concept only, never copy code or UI text from any of them. The one real KMP dependency candidate is `compose-dnd` (Apache-2.0, alpha) for drag/reorder, and only behind a spike phase decision.
+
+| Order | Phase | Why here |
+|---|---|---|
+| 1 | 50 (E1) Typed inspector | The configure core; nothing else in the sequence is usable without typed controls. Depends on nothing — first for the owner's next decision. |
+| 2 | 51 (E2) Modifier catalog | Depends on E1; closes Phase 30's modifier-pane remainder. |
+| 3 | 52 (E3) Structural operations | Depends on E1; the commands exist and are unreachable. |
+| 4 | 53 (E4) Real drag | Parallelizable with E1; unblocks E5/E7/E8/E11. |
+| 5 | 55 (E6) Palette pro | Depends on nothing; small and immediately visible. |
+| 6 | 32 Parity residuals | Kept early: one backend silently weaker undermines every ergonomics phase built on it. |
+| 7 | 54 (E5) Layers tree | Depends on E4's selection semantics. |
+| 8 | 56 (E7) Selection and viewport | Depends on E4; closes Phase 31's hover remainder. |
+| 9 | 57 (E8) Grid, rulers, snap, handles | Depends on E4 and E7. |
+| 10 | 40 Shared host kit | Kept early: ergonomics phases touch all hosts; one assembly prevents drift. |
+| 11 | 58 (E9) Theme/tokens/resources editors | Depends on E1; closes Phase 30's resource-picker remainder. |
+| 12 | 59 (E10) Pages and preview truth | Depends on nothing; makes the page bar honest. |
+| 13 | 43 Plugin loading parity | Kept early: the palette must show plugin components before catalog work compounds. |
+| 14 | 60 (E11) Android touch shell + documents | Depends on E4 and E7; closes Phase 31's compact palette-drag remainder. |
+| 15 | 61 (E12) Desktop panels and commands | Depends on E3. |
+| 16 | 62 (E13) Auto-layout in the UI | Depends on E1 and E8. |
+| 17 | 63 (E14) Code synchronization | Depends on E5 and E7; the differentiator against Figma. |
+| 18 | 37 Trust boundaries (remainder) | Kept ahead of plugin-facing work: signing/provenance before plugins reach the editor beyond loading parity. |
+| 19 | 38 Supply-chain pinning (remainder) | Small floor of lockfiles/verification under everything shipped later. |
+| 20 | 39 First-clone DX (remainder) | Small; onboarding honesty for whoever clones next. |
+| 21 | 64 (E15) M3 catalog expansion | Waves, each paying both backends. |
+| 22 | 65 (E16) User components | Builds on the catalog and editor surfaces above. |
+| 23 | 66 (E17) Bounded prototyping | Navigation between screens once editing is complete. |
+| 24 | 35 Incremental analysis (= E18) | Scheduled where editing large documents starts to hurt; cross-referenced from the ergonomics sequence. |
+| 25 | 33 Release completeness | Signed distribution matters once the editor is credible; nightly unsigned stays documented until then. |
+| 26 | 34 Ecosystem and discoverability | A gallery and docs site after there is an editor worth discovering. |
+| 27 | 36 Codegen printer throughput | Performance debt, not user-visible distance. |
+| 28 | 41 API freeze and KDoc gate | Freezing before the ergonomics phases settle the editor API would freeze the wrong surface. |
+| 29 | 42 DSL parity residuals | Valuable, not on the critical path. |
+| 30 | 44 Flutter target | Explicitly after ergonomics: a second backend for an editor that cannot configure is the wrong order. |
+| 31 | 45 React Native / Web target | Same reasoning as Flutter, after the first extra backend proves the seam. |
+| 32 | 46 Node-graph surface | A new surface after the existing surface is usable. |
+| 33 | 47 RotaBlock integration | After the surfaces it connects exist. |
+| 34 | 48 Code surface with LSP | After declaration surfaces worth editing as code exist. |
+| 35 | 49 Workspace parity | Last: it unifies surfaces that must exist first. |
 
 ### Phase 11 — Component wave 2 (L)
 - **Objective:** the interactive and data-bound component set, and the one new mechanism wave 2 needs — iteration scopes (`LazyColumn`); `Image`/`Font`/`File` resources go from modeled to implemented (§20:1598).
@@ -2451,7 +2532,7 @@ The table above is the index; the sections below expand each row into the phase 
 - **Tests:** **full-vs-incremental equality**: for generated documents and random patches, incremental re-analysis yields a `ResolvedDocument` equal to a from-scratch analysis (property test — this is the row's correctness spine); the benchmark's incremental row measured on the 10,000-node harness; parser round-trip property `parse(print(ast)) == ast` and corpus rows re-expressed through the parser; memoization checked against schema-revision bumps (an overlay bump must not serve stale resolutions).
 - **Acceptance:** the §29 incremental row measured and met; conformance and corpus green with compilation enabled.
 - **Depends on:** P12 (per the roadmap's dependency order; the work itself is analysis-internal).
-- **Delivered (2026-11-18):** `ExprParser`/`ExprPrinter` in `:core:model` — the AST as truth, text as a view — with the round-trip property and the corpus re-expressed through the parser; `TypedExpr` compiled into closures at resolve time behind the interpreter's existing interface, so the compiled and interpreted paths cannot disagree; resolution reuse keyed on `SchemaRevision` with carried subtrees staying reference-identical, which is also what makes a Compose skip possible; the dirty set folded from `DocumentDiff` into the analyzer; and `IncrementalEqualityTest`, comparing an incremental re-analysis against a from-scratch one. The row's "under 10 ms on 10,000 nodes" is measured by the benchmark in `:core:test-support` rather than asserted in CI: a wall-clock threshold on a shared runner is a flake wearing a measurement's clothes.
+- **Delivered (2026-11-18):** `ExprParser`/`ExprPrinter` in `:core:model` — the AST as truth, text as a view — with the round-trip property and the corpus re-expressed through the parser; `TypedExpr` compiled into closures at resolve time behind the interpreter's existing interface, so the compiled and interpreted paths cannot disagree; resolution reuse keyed on `SchemaRevision` with carried subtrees staying reference-identical, which is also what makes a Compose skip possible; the dirty set folded from `DocumentDiff` into the analyzer; and `IncrementalEqualityTest`, comparing an incremental re-analysis against a from-scratch one. The row's "under 10 ms on 10,000 nodes" is measured by the benchmark in `:core:test-support` rather than asserted in CI: a wall-clock threshold on a shared runner is a flake wearing a measurement's clothes. **Status: partial** — incremental carry is bounded to property/modifier edits (see Phase 35).
 
 ### Phase 14 — `:core:scaffold` — project scaffolding (M)
 - **Objective:** a generated app's Gradle structure from a `ProjectSpec`, separate from UI codegen (§33's post-MVP row: `ProjectSpec` → `settings.gradle.kts`, `shared/`, `apps/android/`, `apps/desktop/`, `libs.versions.toml`).
@@ -2480,7 +2561,7 @@ The table above is the index; the sections below expand each row into the phase 
 - **Acceptance:** a fixture plugin loads from `*.lutterplugin`, contributes components, and reports its identity; a document naming a plugin the host did not load is refused by `plugin.missing`; the guide documents the whole path including which build to publish.
 - **Boundary, stated plainly:** packaging a `.dex` payload is **not** in this phase — D8/R8 is a toolchain this repository does not carry yet, so `android-only` and `full` are declared, verified and refused where the payload is absent, and the packager refuses to claim a build it cannot produce. Loading on Android at runtime (a `DexClassLoader` inside a host app) is likewise deferred; the container already carries what that step will need.
 - **Depends on:** P15.
-- **Delivered (2026-11-22):** the manifest model and its pure build↔payload validation (P1); `:tools:plugin-container`, a deterministic ZIP writer plus a reader that validates before exposing anything (P2); `contributors` + `install` with duplicate-`id` and `dependsOn` refusals (P3); the two document-requirement diagnostics (P4); a fixture plugin in `:integration:fixture-plugin`, inside the main build rather than a separate one (P5); the `lutter-plugin` Gradle plugin in its own included build, packaged `desktop-only` and refusing the two dex builds by name (P6); `--plugin` on both commands, loading through a jar `URLClassLoader` and the entry point's `INSTANCE` field (P7); and `docs/plugin-publishing.md` with the guide's pointer (P8). Two deliberate departures from the row above: the packager is a writer of its own rather than a consumer of the CLI (an included build is configured before the main build, so it cannot depend on `:core:*`), and discovery is still by flag, not by scanning a directory.
+- **Delivered (2026-11-22):** the manifest model and its pure build↔payload validation (P1); `:tools:plugin-container`, a deterministic ZIP writer plus a reader that validates before exposing anything (P2); `contributors` + `install` with duplicate-`id` and `dependsOn` refusals (P3); the two document-requirement diagnostics (P4); a fixture plugin in `:integration:fixture-plugin`, inside the main build rather than a separate one (P5); the `lutter-plugin` Gradle plugin in its own included build, packaged `desktop-only` and refusing the two dex builds by name (P6); `--plugin` on both commands, loading through a jar `URLClassLoader` and the entry point's `INSTANCE` field (P7); and `docs/plugin-publishing.md` with the guide's pointer (P8). Two deliberate departures from the row above: the packager is a writer of its own rather than a consumer of the CLI (an included build is configured before the main build, so it cannot depend on `:core:*`), and discovery is still by flag, not by scanning a directory. **Status: partial** — packaging is done; loading is CLI/schema-only and nothing is signed (see Phase 43).
 
 ### Phase 17 — Visual editor (L)
 - **Objective:** the editor, in this repository — D28's amended decision, which resolved the original "separate repository" row into a statement about release cadence, not architecture.
@@ -2568,6 +2649,7 @@ The table above is the index; the sections below expand each row into the phase 
 - **Tasks:** schema fields; analysis rules (an icon-only button without a label is a warning, a `role` contradicting its component is an error); codegen emission; renderer pass-through for components that own their semantics; token audit; the token export and the test that the app's theme and the exported file agree token for token; the desktop host seam.
 - **Tests:** a semantics-tree assertion per interactive component (label present, role correct, focus order honoured); a token dump for both schemes; a golden showing the emitted modifier chain; and a test that the exported token file and the generated theme resolve to the same values, so a hand-edited export cannot drift.
 - **Acceptance:** every interactive component exposes a label and a role in the semantics tree, and a document declaring neither still yields a usable tree from defaults.
+- **Status (2026-12-18): partial.** Semantics are emitted on both backends (codegen's `KotlinGenerator` semantics symbols); editor internationalisation is absent and canvas accessibility remains unverified.
 - **Depends on:** P5 (component wave 1), P10.
 
 ### Phase 23 — Localization (M)
@@ -2632,7 +2714,7 @@ The table above is the index; the sections below expand each row into the phase 
   2. **KDoc pass:** one module at a time, public API only; each module's dump diff reviewed as documentation, not code. No behavior change allowed in these PRs. Dokka (JetBrains' generator) turns that KDoc into the published API site: a `docs` workflow generates it on each stable dispatch and deploys it to GitHub Pages **versioned by release** (`/<version>/` per stable, `latest/` tracking `main`), so every release's API reference stays browsable exactly as shipped. Nightly builds never publish docs.
   3. **Module rename/reorder:** propose the target layout in the PR itself (names by responsibility, tools grouped, app/hosts under one root); `settings.gradle.kts`, `ModuleGraphRules`, `verifyModuleGraph` and every `project(":…")` edge move together, with the graph self-test proving the new shape. ABI dumps move with their modules.
   4. **Test regrouping:** consolidate per-module test fixtures into shared test-support where they are genuinely shared (today each module restates its schema/document fixtures), and group the architecture scanners by concern. No test deleted or weakened in the move; counts before/after are reported in the PR.
-  5. **Stale-surface cleanup:** package headers that still say "Phase 0 shell", doc drift found by `docs/research-28-phases.md`, and the editor's known gaps that are renames in disguise (compact diagnostics pane, `Command.AddBranch`, page authoring) — only where the cleanup is mechanical.
+  5. **Stale-surface cleanup:** package headers that still say "Phase 0 shell", doc drift found by `docs/research-28-phases.md` (a historical research record, not current documentation), and the editor's known gaps that are renames in disguise (compact diagnostics pane, `Command.AddBranch`, page authoring) — only where the cleanup is mechanical.
 - **Tests:** the suites themselves are the acceptance — `check` green after every slice, ABI dumps moved (not edited) with renamed modules, DSL fixtures byte-identical to their JSON forms. Refactors land as their own PRs, never mixed with behavior.
 - **Acceptance:** a newcomer can navigate the repository by module name alone; every public declaration reads its contract in KDoc; the DSL can declare everything JSON can, and the tests are grouped by concern rather than by birth order.
 - **Delivered (2026-12-11):** the expression DSL and the action-sequence DSL in `:core:model` (`stateOf`/`constOf`/infix/`template`, `stepOf`/`sequenceOf`/`armOf`/`then`), each builder pinned against the constructor it names (#337, #345); the KDoc member-contract pass module by module (#336, #339–#344) with Dokka publishing versioned API docs to Pages (#334); the module rename `:engine:*` → `:core:*` and `app/editor` + `desktopApp`/`androidApp` → `apps/*`, with `settings.gradle.kts`, `ModuleGraphRules`, CI paths and ABI dumps moving together and the graph self-test proving the shape (#358); and the comment cleanup the user directed mid-phase — inline comments removed repo-wide, KDoc kept as the only comments, plan/section references stripped from them (#346, #348–#357). Task 4 was evaluated and closed as a no-op: fixtures were already grouped per module, and the only duplication found was two divergent `testSchema()` helpers whose shapes genuinely differ per module under test. One deliberate departure from "not in scope" above: the hard rename of the wire format id `forge.ui-document` → `lutter.ui-document` (#347), accepted explicitly because no usable release is published yet.
@@ -2641,12 +2723,14 @@ The table above is the index; the sections below expand each row into the phase 
 
 ### Phase 30 — Editor authoring completeness (L)
 
-- **Objective:** eliminate the last JSON-only authoring acts. The engine already plans and round-trips `Command.AddPage`; the editor simply never surfaces it, and `Command.AddBranch` does not exist at all, so wrapping an arm requires hand-authored JSON.
+- **Objective:** eliminate the last JSON-only authoring acts. The engine plans and round-trips `Command.AddPage` and `Command.AddBranch`, and the editor surfaces both (page creation in the page bar, arm materialisation in the actions pane); what remains JSON-only is adding modifiers by hand, authoring host functions, and picking resources.
 - **APIs:** `Command.AddBranch` (planner + invertible patch op + legality tests, mirroring `WrapInBranch`); `EditorSession.addPage` over the existing `AddPage` command; a modifier pane over `SetModifierArgs` (today only canvas gestures write `layout.offset`/`layout.size`); a function/host-function pane; a resource picker retiring the recorded `m3.Image` palette exemption.
 - **Tasks:** planner + patch algebra for `AddBranch`; session surface + page-list UI; modifier pane driven by `ModifierSpec.params`; host-function pane; resource picker fed by declared resources; `CapabilityCoverageTest` exemptions removed one by one as each surface lands.
 - **Tests:** planner round-trip (`apply(patch.inverse(), apply(patch, d)) == d`) for `AddBranch`; two-page document authored entirely through the session equals its JSON form; modifier written through the pane equals the gesture-written modifier.
 - **Acceptance:** a document with two pages, an `else` arm, a hand-authored modifier and a picked image resource can be authored without opening JSON, and the capability test has no exemption left that is not a recorded decision.
+- **Delivered (partial, 2026-12-18):** `Command.AddBranch` exists in the editing engine (`Command.kt`, planned by `planAddBranch`) and the actions pane dispatches it (`ActionPane.kt`, pinned by `AddBranchUiTest`), so an absent arm materialises without JSON; page creation is surfaced (`EditorSession.addPage`, the page bar's `+ Page`). Remaining: a modifier-adding pane (edits and removals exist; adding by hand does not), a function/host-function pane, a resource picker (the test fixture's declared image makes `m3.Image` placeable, but no picker UI exists), and the capability test's recorded exemption (`core.SlotOutlet` in `withoutSurface`).
 - **Depends on:** P17, P18.7, P27. **Not in scope:** free editing of generated Kotlin (ADR-011 stands).
+- **Remainder absorbed (2026-12-18):** the modifier-adding pane is Phase 51 (E2) and the resource picker is Phase 58 (E9); the host-function pane is carried into E9's editor scope. This phase's delivered record above stands; its open remainder does not compete with the ergonomics sequence.
 
 ### Phase 31 — Editor shell completion (M–L)
 
@@ -2654,6 +2738,8 @@ The table above is the index; the sections below expand each row into the phase 
 - **Tasks (slices):** compact diagnostics sheet + sheet palette drag; hover seam restoring hovered-container `Enter` (common pointer API or a scoped expect/actual per §21.3); middle-button pan; file picker + recent-documents list persisted in the session record (P27 promised recents; the store does not keep them); find-in-document command in the registry; marquee UI test. Multi-window and code editing are explicit decisions recorded in the phase, not silent scope.
 - **Tests:** compact-layout UI tests for the diagnostics sheet and palette sheet drag; mouse-pan gesture test; recent-document reopen after restart; find selects the named node.
 - **Acceptance:** a phone-width window reaches every capability a desk window has, by touch, mouse or keyboard.
+- **Delivered (partial, 2026-12-18):** the compact diagnostics sheet exists (`CompactDiagnosticsSheetTest`); middle-button pan exists (`isTertiaryPressed` in the viewport gestures); the desktop host opens documents through a file picker and persists recents (`EditorSessionStore` recents, capped at 10); find-in-document is in the command registry (`findInDocument`). Remaining: hover (still nothing — `Enter` drills into the selected container, not the hovered one), palette drag on compact, and the marquee UI test.
+- **Remainder absorbed (2026-12-18):** hover is Phase 56 (E7) and compact palette drag is Phase 60 (E11). This phase's delivered record above stands; its open remainder does not compete with the ergonomics sequence.
 
 ### Phase 32 — Parity residuals (M)
 
@@ -2668,6 +2754,7 @@ The table above is the index; the sections below expand each row into the phase 
 - **Tasks:** Android release keystore + signed APK/AAB in CI (secrets-gated, nightly stays debug); Windows code-signing for the `.msi` when a certificate exists, SmartScreen text until then; a macOS leg (app-image zipped with `ditto`, notarization when an Apple ID exists); an explicit update story — check-for-update in the editor or a recorded "manual reinstall" decision in `docs/editor.md`.
 - **Tests:** signed artifacts verify in CI (`apksigner verify`, `codesign --verify` where present); an unsigned fallback is a loud warning, never a silent skip.
 - **Acceptance:** a stranger can install the published builds on all shipped platforms without OS warnings beyond those documented as accepted.
+- **Re-sequenced (2026-12-18):** after the ergonomics sequence (Phases 50–66), because signed distribution matters once the editor is credible; nightly unsigned stays documented as accepted until then.
 
 ### Phase 34 — Ecosystem and discoverability (M–L)
 
@@ -2675,6 +2762,7 @@ The table above is the index; the sections below expand each row into the phase 
 - **Tasks (slices):** promote conformance fixtures into user-facing samples/templates and fix scaffold holes (`values-es` emission, host/snackbar/dialog receivers, file-resource copying, Android-only `hilt` source set); plugin directory scan for the CLI plus `PluginHost` reuse in MCP and editor; a docs site generated from `docs/`; editor string resources (`Res.string`) with the existing settings locale.
 - **Tests:** a plugin component renders in the editor and validates through MCP; scaffolded project with localized strings builds; gallery documents are enrolled in conformance like fixtures.
 - **Acceptance:** a new user can browse examples, install a plugin by pointing at a directory, and read the docs on a site — without cloning the engine's test fixtures.
+- **Re-sequenced (2026-12-18):** after the ergonomics sequence, because a gallery and docs site come after there is an editor worth discovering; the editor-i18n slice may be pulled earlier only as ergonomics.
 
 ### Phase 35 — Incremental analysis, for real (L)
 
@@ -2682,6 +2770,7 @@ The table above is the index; the sections below expand each row into the phase 
 - **Tasks:** reuse/cache `DocumentIndex` across revisions (the editing layer's single-slot cache exists; the analyzer does not use it); precompute page/component orderings once instead of sorting per pass; widen the carry contract where sound (insert/remove with a maintained index), keeping the structural pass authoritative; keep `IncrementalEqualityTest` as the acceptance oracle throughout.
 - **Tests:** full-vs-incremental equality over generated edit sequences (not just property edits); the incremental benchmark row gated at the same 1.20× as every other row.
 - **Acceptance:** a single-property edit on a 10,000-node document re-analyzes without paying the index rebuild, and equality holds for every edit class the planner can produce.
+- **Re-sequenced (2026-12-18):** inside the ergonomics sequence as the cross-referenced E18, scheduled after Phase 63 (E14) where editing large documents starts to hurt.
 
 ### Phase 36 — Codegen printer throughput (M)
 
@@ -2689,6 +2778,7 @@ The table above is the index; the sections below expand each row into the phase 
 - **Tasks:** stream rendering with span recording in the same pass (no post-hoc scan); avoid `split('\n')` rebuilds in call rendering; cache placeholder-pattern compilation; keep `KtPrinter` deterministic — golden bytes are the acceptance, so any speedup that changes output is a regression by definition.
 - **Tests:** `CodegenGoldenTest` byte-identical after every slice; generate-row benchmark gated at 1.20×.
 - **Acceptance:** full codegen of the 10,000-node workload costs measurably less with zero byte changes across all fixtures.
+- **Re-sequenced (2026-12-18):** after the ergonomics sequence, because it is performance debt, not user-visible distance.
 
 ### Phase 37 — Trust boundaries for executable inputs (M)
 
@@ -2696,20 +2786,22 @@ The table above is the index; the sections below expand each row into the phase 
 - **Tasks:** payload provenance for containers (hashes in the manifest, verified before classloading; entry-count/total-size ceilings against zip bombs); an opt-in bearer token for `--http` (off by default on loopback, documented as the boundary); canonical containment at every file sink; size ceilings on every decoder (document load, migrate, container read); close classloaders deterministically.
 - **Tests:** a tampered container is refused before any plugin class initializes; a path escaping the output directory is refused at the sink; an oversized document is refused with a named limit.
 - **Acceptance:** nothing executes or overwrites outside its declared boundary without a check that names the boundary it enforced.
+- **Status (2026-12-18): partial.** Done: the MCP-HTTP bearer token is persistent and user-regenerable (read per request in `McpHttpAuth`, persisted and regenerated from editor settings), contrary to this phase's "off by default" sketch it is the shipped boundary; plugin container size/count ceilings exist (`PluginContainerReader` limits: 1,000 entries, 128 MiB per entry, 256 MiB total). Remaining: plugin payload provenance/signing (no signing code exists in the container module), canonical containment at every file sink, and size ceilings on the remaining decoders — none of which this audit verified as present.
 
 ### Phase 38 — Supply-chain pinning (S–M)
 
-- **Objective:** versions live in two places (external `rootLibs` 1.2.7, pinned twice) plus a self-described temporary gap-filler; there are no lockfiles or verification metadata, and repositories are `PREFER_SETTINGS`, so a module-added repository only warns.
-- **Tasks:** retire the gap-filler into the shared catalog (or record why it cannot yet); enable dependency verification (`verification-metadata.xml`) and Gradle lockfiles for the tool modules; tighten repositories to `FAIL_ON_PROJECT_REPOS` once green; single-pin the catalog version.
+- **Objective:** dependencies resolve through the owner's shared external catalog (`rootLibs`, used across her projects — it is not a defect) plus a project gap-filler for coordinates the shared catalog does not carry yet; there are no lockfiles or verification metadata, and repositories are `PREFER_SETTINGS`, so a module-added repository only warns.
+- **Tasks:** record what the project gap-filler catalog holds that the shared catalog does not, and retire entries as the shared catalog grows them; enable dependency verification (`verification-metadata.xml`) and Gradle lockfiles for the tool modules; tighten repositories to `FAIL_ON_PROJECT_REPOS` once green.
 - **Tests:** a tampered artifact fails resolution; `check` green from a cold cache.
-- **Acceptance:** a fresh clone verifies every artifact it compiles against, from one pinned catalog, with no hand-maintained version list in the repo.
+- **Acceptance:** a fresh clone verifies every artifact it compiles against, against the pinned shared catalog and the project gap-filler it still needs, with no other hand-maintained version list in the repo.
 
 ### Phase 39 — First-clone and module-authoring DX (M)
 
-- **Objective:** the first five minutes contradict themselves: docs say `./gradlew` and JDK 17+, the repo ships no wrapper jar and CI uses JDK 21, `getting-started.md` claims two CLI commands (there are four), and every new JVM tool module copies ~60 lines of convention wiring (explicitApi, ABI, jvmTarget, `-Werror`, flag-strip workaround).
-- **Tasks:** restore the Gradle wrapper (or fix every doc that assumes it) and align JDK claims everywhere; collapse the JVM-tool wiring into one `lutter.jvm.tool` convention plugin; make `embedFixtures` opt-in instead of taxing every test task in every KMP module; document module-graph failures by name.
+- **Objective:** the first five minutes mostly agree now — the wrapper is committed, the README quick start and CI both use JDK 21, and the documented commands run — but module authoring still copies convention wiring into JVM tool modules, and `embedFixtures` taxes every test task in every KMP module.
+- **Tasks:** collapse the JVM-tool wiring into one `lutter.jvm.tool` convention plugin; make `embedFixtures` opt-in instead of taxing every test task in every KMP module; document module-graph failures by name.
 - **Tests:** a fresh clone following the README verbatim reaches a green `check`; adding a tool module is one `plugins {}` block.
 - **Acceptance:** onboarding instructions and the build agree, and boilerplate lives in exactly one place.
+- **Delivered (partial, 2026-12-18):** the Gradle wrapper is committed (`gradle/wrapper/` on dev) and the quick start's `./gradlew` commands are the documented entry point; JDK 21 is the stated requirement (README quick start; CI installs Temurin 21). Remaining: the convention-plugin collapse (the wiring the old text counted at ~60 lines is still copied per JVM tool module), `embedFixtures` opt-in (the sync task is still unconditional in `lutter.kmp.library`), and naming module-graph failures (no document names them today).
 
 ### Phase 40 — Shared host kit (M)
 
@@ -2724,6 +2816,7 @@ The table above is the index; the sections below expand each row into the phase 
 - **Tasks:** tag generator internals experiment/internal (keeping `CustomEmitter`'s documented needs), demote unused-public types, homogenize naming (`Migrations` vs camelCase, missing `public val` style), fix stale KDoc that contradicts its code (`ThemeScope`, "Phase 0 shell" headers); add an architecture-test gate that every public declaration has KDoc and every `public` type is either documented-stable or tagged.
 - **Tests:** the gate itself (red on an undocumented new public declaration); ABI dumps reviewed as the freeze record for the tagged surface.
 - **Acceptance:** the public API is exactly the documented API, and growing it undocumented fails CI.
+- **Re-sequenced (2026-12-18):** after the ergonomics sequence, because freezing before those phases settle the editor API would freeze the wrong surface.
 
 ### Phase 42 — DSL parity residuals (S–M)
 
@@ -2731,6 +2824,7 @@ The table above is the index; the sections below expand each row into the phase 
 - **Tasks:** `meta {}` declaration block; computed breakpoint overrides (`computed(...)` parity with nodes); `state {}`/`param {}` scopes producing the same records the JSON path produces.
 - **Tests:** extended `DslEqualsJsonTest` per shape (plugin requirements, computed overrides, declared state/params) — DSL-built equals JSON-decoded, byte for byte.
 - **Acceptance:** no document a test or plugin needs is inexpressible in the DSL.
+- **Re-sequenced (2026-12-18):** after the ergonomics sequence, because it is valuable but not on the critical path.
 
 ### Phase 43 — Plugin loading parity (M–L)
 
@@ -2749,6 +2843,7 @@ The table above is the index; the sections below expand each row into the phase 
 - **Tests:** the conformance fixtures generate Dart that compiles (`flutter analyze` clean) and renders parity semantics for the wave-1 subset; a component without a Flutter arm refuses by name.
 - **Acceptance:** the §30 example document generates a Flutter app that builds and navigates, from the same JSON the Compose backend consumes.
 - **Depends on:** P4 (resolved model), P15 (strategy seams). **Not in scope:** hot reload parity, Material 3 fidelity beyond the mapped subset, iOS hosting (the generated project is source, the user builds it).
+- **Re-sequenced (2026-12-18):** after the ergonomics sequence, because a second backend for an editor that cannot yet configure is the wrong order.
 
 ### Phase 45 — Additional codegen targets: React Native / Web (L)
 
@@ -2758,6 +2853,7 @@ The table above is the index; the sections below expand each row into the phase 
 - **Tests:** expression corpus passes in JS against the interpreter's expected values; generated project typechecks; a mapping-missing component refuses by name.
 - **Acceptance:** one document generates three runnable projects (Compose, Flutter, React Native) from the same JSON, with parity tests naming exactly where each target's vocabulary ends.
 - **Depends on:** P44 (target seam proven). **Not in scope:** web DOM backend (a third target named only when the seam has earned it — see Phase 49's rule).
+- **Re-sequenced (2026-12-18):** after the ergonomics sequence and after Phase 44 proves the target seam.
 
 ### Phase 46 — Node-graph editing surface (L)
 
@@ -2767,6 +2863,7 @@ The table above is the index; the sections below expand each row into the phase 
 - **Tests:** illegal wire refused at plan time with the named reason; graph round-trips patch-inverse; a graph document executes identically in interpreter and generated code.
 - **Acceptance:** an automation-shaped document can be authored, wired, validated and run without leaving Lutter — and every wire obeys the same planner discipline as a slot drop.
 - **Depends on:** P18.7 (action graph), P27 (session/canvas). **Not in scope:** general-purpose programming by wires (the expression language stays closed, ADR-008).
+- **Re-sequenced (2026-12-18):** after the ergonomics sequence, because a new surface belongs after the existing surface is usable.
 
 ### Phase 47 — RotaBlock integration: block/code surfaces in the editor (L)
 
@@ -2776,6 +2873,7 @@ The table above is the index; the sections below expand each row into the phase 
 - **Tests:** block declaration migrates from pre-phase documents cleanly; instance in canvas = instance in code; RotaBlock ingests the fixture document and produces its artifact.
 - **Acceptance:** one document file carries UI and blocks together, each editable in its native surface, with no forked format.
 - **Depends on:** P46 (graphs overlap conceptually — sequencing decided by which surface lands first), P48 (code surface for bodies). **Not in scope:** merging the two projects' models beyond this declaration seam.
+- **Re-sequenced (2026-12-18):** after the ergonomics sequence, after the surfaces it connects exist.
 
 ### Phase 48 — Code surface with LSP (L)
 
@@ -2785,6 +2883,7 @@ The table above is the index; the sections below expand each row into the phase 
 - **Tests:** span↔node mapping round-trips (edit a declaration, regenerate, same trace); LSP diagnostics match analyzer findings position-for-position on a fixture; completion offers a newly registered action (registry-generated, never hand-listed).
 - **Acceptance:** a user can fix a diagnostic by editing its declaration as code inside Lutter, with the canvas, graph and code views agreeing cell-for-cell.
 - **Depends on:** P13 (traced generation), P18.6 (code mirror), P28 (registry schemas, LSP shares the generation), P47 (declaration bodies worth editing). **Not in scope:** a general-purpose IDE (debugger, git client, terminal — those stay with the user's environment; Lutter's surface is the document).
+- **Re-sequenced (2026-12-18):** after the ergonomics sequence, after declaration surfaces worth editing as code exist.
 
 ### Phase 49 — Workspace environments and surface parity (M)
 
@@ -2794,13 +2893,152 @@ The table above is the index; the sections below expand each row into the phase 
 - **Acceptance:** Lutter feels like one place with several views — never several editors sharing a file by politeness.
 - **Depends on:** P27 (sessions), P44–P48 (the surfaces it unifies). **Not in scope:** simultaneous multi-user editing (that is a sync protocol, its own phase if ever scheduled).
 
+
+- **Re-sequenced (2026-12-18):** last, because it unifies surfaces that must exist first.
+
+### Phase 50 — E1: Typed inspector (M)
+
+- **Objective:** the configure core. Every property is edited by typing a literal into a text field (`EditableField` in `EditorPanes.kt`); a colour cannot even be spelled, an enum has no list to pick from, a boolean is typed text. The inspector model already carries type, doc and hints the UI never shows, and `EditorHints` has exactly one variant, `None` (`PropertySpec.kt`), so the schema is where the root work is.
+- **Tasks:** grow `EditorHints` beyond `None` (colour, enum, boolean, numeric, alignment, icon, token variants carrying their parameters); generate the control from `PropertySpec` — colour picker with swatch, enum dropdown, boolean switch, numeric slider + steppers + scrub, alignment selector, icon search over the generated glyph table, token picker and the existing expression editor for free expressions; show the declared type and doc in the inspector.
+- **Tests:** one render-and-commit test per property type on desktop and compact; a colour is pickable without typing (driven through the picker); a typed-control commit equals the `setProperty` the text field would have written.
+- **Acceptance:** every builtin property type is editable through a typed control on desktop and compact; a colour is pickable without typing; no property falls back to a bare text field except free expressions, which keep the expression editor.
+- **Depends on:** nothing. **Not in scope:** new property types in the model — hints describe existing types, they do not add values.
+
+### Phase 51 — E2: Modifier catalog in the UI (M)
+
+- **Objective:** modifiers can be edited and removed but never added from the UI, although the catalog and `SetModifierArgs` exist. This is the searchable add-modifier surface over `ModifierSpec.params`.
+- **Tasks:** catalog list with search fed by the registry; apply/remove/reorder from the inspector; gesture-written `layout.offset`/`layout.size` and pane-written modifiers are the same records, so a modifier added by hand and one written by a gesture are indistinguishable in the document and in generated code.
+- **Tests:** add/edit/reorder/remove round-trips through the session equal the gesture-written equivalents; `CapabilityCoverageTest` records no modifier exemption.
+- **Acceptance:** any catalog modifier can be added, edited, reordered and removed without JSON; capability-coverage exemptions for modifiers are gone.
+- **Depends on:** E1 (Phase 50). **Not in scope:** new modifier types — catalog expansion is Phase 64.
+
+### Phase 52 — E3: Structural operations surface (M)
+
+- **Objective:** wrap/unwrap, rename node, extract component and group exist as engine commands (`core/editing`) with no surface in the editor.
+- **Tasks:** menu, toolbar and shortcut surface for each command, reachable identically by mouse, keyboard and touch (the command registry is the one place they are enumerated, so a missing surface fails the registry's own tests).
+- **Tests:** each operation reachable through registry, palette and touch paths; each is exactly one undo step (`apply(patch.inverse(), apply(patch, d)) == d` per operation).
+- **Acceptance:** each structural command is reachable by mouse, keyboard and touch, and each is one undo step.
+- **Depends on:** E1 (Phase 50). **Not in scope:** new commands — this phase surfaces existing ones; graph-shaped editing is Phase 46.
+
+### Phase 53 — E4: Real drag (M)
+
+- **Objective:** during move/resize the node itself does not follow the pointer and layout does not reflow live — drag feedback is a ghost outline. The preview lies about the drop until the gesture ends.
+- **Tasks:** the node follows the pointer with live preview and layout reflow; an insertion line/index indicator between siblings; the drop target highlighted; resize shows the same live behaviour. Decide the drag library by spike before adopting: `compose-dnd` (Apache-2.0, alpha) is the one real KMP candidate found, and it is adopted only if the spike proves it carries reorder/reparent on both hosts.
+- **Tests:** during move/reorder/resize the rendered content tracks the gesture on both hosts; the drop commits exactly the previewed position and index; a cancelled drag leaves the document byte-identical.
+- **Acceptance:** during move/reorder/resize the rendered content tracks the gesture; drop commits exactly the previewed position.
+- **Depends on:** nothing — parallelizable with E1. **Not in scope:** free x/y positioning; the Compose tree stays the truth and drag edits tree structure, not coordinates.
+
+### Phase 54 — E5: Layers tree (M)
+
+- **Objective:** there is no layers/component tree at all (0 `TreePane` in `apps/editor`): hierarchy cannot be seen, a covered container cannot be selected except by keyboard, and nothing can be hidden, locked, renamed or reordered from a list.
+- **Tasks:** a hierarchy view synchronised with the canvas in both directions; drag-reorder and reparent in the tree; lock/hide; inline rename; search; per-node warnings anchored from the diagnostics model.
+- **Tests:** canvas selection and tree selection never disagree (asserted both directions); a fully covered container is selectable, renamable, hideable and reorderable from the tree alone.
+- **Acceptance:** any node — including a fully covered container — is selectable, renamable, hideable and reorderable from the tree; canvas selection and tree selection never disagree.
+- **Depends on:** E4 (Phase 53) selection semantics. **Not in scope:** a second document model for the tree — it is a view over the same document the canvas edits.
+
+### Phase 55 — E6: Palette pro (S–M)
+
+- **Objective:** the palette is three categories of text rows; the model carries description, keywords and icon per component and the UI uses none of them. Drag from the palette exists only in expanded layout.
+- **Tasks:** search over name/keywords/description; icons; live preview of the template a row would insert; complete categories (every registered component findable); click-to-insert beside drag, in every window class.
+- **Tests:** every catalog component is findable by name and by keyword and insertable by click, keyboard and drag on desktop and compact.
+- **Acceptance:** every catalog component is findable by name/keyword and insertable by click, keyboard and drag on desktop and compact.
+- **Depends on:** nothing. **Not in scope:** plugin discovery — that is Phase 43's loading parity, which this phase then renders.
+
+### Phase 56 — E7: Selection and viewport completion (M)
+
+- **Objective:** selection is keyboard-shaped on desktop and gesture-poor everywhere: no hover outline, no shift+click multi-select, no breadcrumb, no double-click text edit, no pinch-zoom (two fingers only pan), no zoom controls or shortcuts, no context menu.
+- **Tasks:** hover outline (the hover seam Phase 31 identified); shift+click multi-select; ancestor breadcrumb; double-click to enter a container and edit its text; Esc/Enter symmetry; pinch-zoom about the gesture centroid; zoom controls, zoom-to-selection and zoom-to-fit with shortcuts; context menu and contextual toolbar. Touch degradation is long-press equivalents, sequenced like the compact sheets rather than shrunk panels.
+- **Tests:** per-gesture tests on desktop, with touch equivalents on compact/Android; pinch zooms about its centroid; hover `Enter` drills into the hovered container.
+- **Acceptance:** the selection model matches the Figma pattern on desktop and degrades to long-press equivalents on touch; pinch zooms about the gesture centroid.
+- **Depends on:** E4 (Phase 53). **Not in scope:** multi-window selection sync — that is Phase 49.
+
+### Phase 57 — E8: Grid, rulers, complete snap, complete handles (M)
+
+- **Objective:** snap exists with alignment/gap guides and distance labels, but there is no visible grid or rulers, grid snap is not wired although the model supports it, sizing mode is invisible on the handle, and cursors/rotation/aspect-lock are absent.
+- **Tasks:** visible configurable grid and rulers; grid snap wired to the same snap engine as alignment guides; live distance guides between siblings; rotation handle and property; aspect-lock wired; Hug/Fill/Fixed readable and changeable on the handle; per-zone cursors.
+- **Tests:** snap targets include the grid (asserted through the same snap result the guides draw); sizing mode read and changed from the handle equals the inspector's record.
+- **Acceptance:** snap targets include grid; the sizing mode of any node is readable and changeable without opening the inspector.
+- **Depends on:** E4 (Phase 53), E7 (Phase 56). **Not in scope:** freeform vector/ruler measurement tools beyond the document's own bounds.
+
+### Phase 58 — E9: Theme, tokens and resources editors (M)
+
+- **Objective:** theme, tokens and resources are engine-complete and JSON/CLI-only: no seed/colour-source picker, no token or `componentDefaults` editing, no string/image/font/icon authoring surface, although the decoder, both backends and the generated theme already agree on the records.
+- **Tasks:** a colour-seed/primary picker with light/dark preview over the document's theme declarations; token-role and `componentDefaults` editing driven by the same registries the inspector reads; string/plural, image, font and icon editors with preview and picker, creating and importing without JSON; the host-function declarations editor carried over from Phase 30's remainder.
+- **Tests:** a document's theme and resources fully authored in the editor generate bytes equal to the JSON-authored equivalents; referenced variants resolve in the preview before saving.
+- **Acceptance:** a document's theme and resources are fully authorable in the editor; generated theme/resources equal the JSON-authored equivalents.
+- **Depends on:** E1 (Phase 50). **Not in scope:** new resource kinds — `Font`/`File` arms are Phase 11's recorded departure, revisited only by the catalog waves.
+
+### Phase 59 — E10: Pages and preview truth (M)
+
+- **Objective:** selecting a page in the page bar does not change what the canvas shows (the canvas always starts on the document's start page), pages cannot be renamed, deleted or reordered, routes and params are not editable, and there is no device/size/locale/font-scale preview matrix or run mode.
+- **Tasks:** selecting a page switches the canvas; rename/delete/reorder pages and edit route/params through the session; a preview matrix over the breakpoints the document already supports (device, size, orientation, locale, font scale, RTL); a run mode that interacts with the preview instead of only drawing it.
+- **Tests:** every page is reachable and editable; breakpoints are verifiable in-editor across the matrix (the same documents the conformance fixtures render at each width).
+- **Acceptance:** every page is reachable and editable; breakpoints are verifiable in-editor across the matrix.
+- **Depends on:** nothing. **Not in scope:** navigation-structure editing beyond what the document model already declares — that is the action/navigation surface's job.
+
+### Phase 60 — E11: Android touch shell + documents (M)
+
+- **Objective:** the Android shell is adaptive in structure but not in ergonomics: 12dp resize grips and 28dp icon buttons under the 48dp touch minimum, fixed-height sheets, palette drag absent on compact, one private document with no open/import/export/share, no hub and no templates anywhere. Figma's mobile app does not edit at all — real Android editing is the differentiator, and this phase is what makes it true.
+- **Tasks:** grips and targets at ≥48dp; sheets with real detents and drag; palette drag on compact; long-press context menu; haptics on snap/reorder thresholds; undo/redo always visible; open/import/export/share documents with recents on Android, ending the one-private-document limit.
+- **Tests:** a phone-width window reaches every editing capability by touch (the compact UI test suite, extended per capability); target sizes asserted ≥48dp; a second document opens, imports and exports on Android.
+- **Acceptance:** a phone-width window reaches every editing capability by touch, with targets meeting the 48dp minimum, and more than one document can exist on Android.
+- **Depends on:** E4 (Phase 53), E7 (Phase 56). **Not in scope:** phone-only chrome the desktop does not need — parity of capability, not of pixels.
+
+### Phase 61 — E12: Desktop panels and command completeness (M)
+
+- **Objective:** panels have fixed widths, one swappable right column, no bottom panel, no resize/collapse/dock and no persisted layout; Save As and export live outside the editor; the shortcut map covers what was built first, not the whole command set.
+- **Tasks:** resizable, collapsible, dockable panels with a bottom panel for diagnostics/console/code; layout persisted in the session record; Save As and export from the editor; the complete shortcut map and command-palette coverage audited against the registry (zoom, group, bring front/back, lock, hide, rename, select all).
+- **Tests:** layout survives restart (record round-trip through the session store); every registered command is reachable by shortcut or palette (the registry test already fails on a command with no title/shortcut — extended to reachability).
+- **Acceptance:** layout survives restart; every command in the registry is reachable by shortcut or palette.
+- **Depends on:** E3 (Phase 52). **Not in scope:** multi-window as a product feature — that decision stays with Phase 49.
+
+### Phase 62 — E13: Auto-layout in the UI (M)
+
+- **Objective:** Row/Column/Box layout is edited as property soup (`spacing`, `padding`, alignment literals typed by hand) although the canvas already gestures layout into existence.
+- **Tasks:** direction, gap, padding, alignment, wrap and distribution as visual controls on the container, in the inspector and on the canvas handles, writing the same records the gestures write.
+- **Tests:** a container's layout configured entirely from controls equals the gesture-written and JSON-written equivalents byte for byte.
+- **Acceptance:** a container's layout is fully configurable from canvas + inspector controls without typing arrangement literals.
+- **Depends on:** E1 (Phase 50), E8 (Phase 57). **Not in scope:** freeform absolute positioning — the tree remains the truth (see Phase 53).
+
+### Phase 63 — E14: Code synchronization (M)
+
+- **Objective:** the generated code is the product, but it is a read-only pane: selecting a node does not highlight its generated call, editing code never diffs against the document, and there is no navigate-to-line. The trace spans that make this possible already exist (`EmitTrace`).
+- **Tasks:** cross-selection editor ↔ generated code in both directions over trace spans; a diff view on edit showing what regeneration changed; navigate-to-line from a node, a diagnostic and a search hit; identical behaviour on desktop and Android hosts (the pane is already asserted on both).
+- **Tests:** selecting a node highlights its generated call and vice versa, on both hosts; an edit's diff names exactly the files regeneration rewrites.
+- **Acceptance:** selecting a node highlights its generated call and vice versa, on both hosts.
+- **Depends on:** E5 (Phase 54), E7 (Phase 56). **Not in scope:** editing generated code back into the document — ADR-011 stands for the generated projection; declaration editing is Phase 48.
+
+### Phase 64 — E15: M3 catalog expansion (L)
+
+- **Objective:** the catalog covers the wave-1/2/3 set; everyday Material 3 surfaces users reach for first are still absent. Each addition must pay both backends or it is a new parity residual (Phase 32).
+- **Tasks:** waves, each wave landing spec + renderer + codegen binding + coverage row together: TopAppBar, Tabs, Chip, FAB, Menu, ListItem, SearchBar; then modifier additions rotate/scale/shadow/aspectRatio. Wave order is decided when the phase starts, by what documents in the wild need first.
+- **Tests:** per-component parity rows in the conformance corpus (the coverage pattern every current component passes); no wave lands with a refusal the other backend does not share.
+- **Acceptance:** each wave's components render, generate and edit (typed inspector controls from Phase 50, no text-field fallback for their properties) on both targets.
+- **Depends on:** E1 (Phase 50), so new properties are typed from the day they ship. **Not in scope:** non-M3 third-party component sets — those arrive as plugins (Phase 43), not builtins.
+
+### Phase 65 — E16: User components with props and instances (L)
+
+- **Objective:** document components can be declared and instanced, but props, overrides and variants are not an authoring loop: a declared component's params are the document's to thread by hand.
+- **Tasks:** define a component from a selection (the `ExtractComponent` command Phase 52 surfaces) with declared props; instantiate it from the palette; override props per instance; variants/states over the declaration; the instance expands through the same overlay machinery in interpreter and codegen.
+- **Tests:** a user component authored entirely in the editor round-trips session → generated code with prop overrides intact; an override the declaration forbids is refused by name.
+- **Acceptance:** user components can be defined, instantiated and overridden without leaving the editor, on both backends.
+- **Depends on:** E5 (Phase 54). **Not in scope:** a component marketplace or versioning of declarations across documents — variants stay inside the document that declares them.
+
+### Phase 66 — E17: Bounded prototyping (L)
+
+- **Objective:** the document can declare navigation and states, but the editor cannot play them: there is no interactive preview of transitions between screens and states, so prototyping a flow means generating and running elsewhere.
+- **Tasks:** an interactive preview mode over the existing navigation/state machinery (the interpreter already executes the semantics): tap through links and actions, scrub declared states, bounded to what the document model can already express — no new behaviour is invented for the preview.
+- **Tests:** a fixture's declared flow (start page → linked page → state change → back) plays identically in the editor preview and in generated code; a transition the model cannot express is absent from the surface by construction, not refused at runtime.
+- **Acceptance:** navigation between screens and states can be exercised from the editor without generating anything.
+- **Depends on:** E10 (Phase 59) preview truth and run mode. **Not in scope:** timeline/keyframe animation authoring — that is Phase 46's graph territory if it is ever scheduled.
+
 ---
 
 ## 33. File-Level Implementation Plan
 
 Base package `dev.rotalex.lutter.<module>`. "Pub" = public API (ABI-tracked), "Int" = `internal`, "Exp" = public but `@EngineInternalApi`.
 
-### 33.1 `:core:model` — `core/model/src/commonMain/kotlin/dev/lutter/core/model/`
+### 33.1 `:core:model` — `core/model/src/commonMain/kotlin/dev/rotalex/lutter/core/model/`
 
 | File | Responsibility | Key types | Deps | Vis |
 |---|---|---|---|---|
@@ -2841,7 +3079,7 @@ Tests (`commonTest`): `IdsTest`, `DecimalTest`, `ValueFactoryTest`, `NodeTableTe
 
 **The 0.5.x API note, for whoever writes `NodeTable` next.** 0.5 renamed every copy-returning method on `PersistentCollection`/`PersistentList`/`PersistentMap` to the participial form KEEP-0459 requires, and kept the old spellings as `@Deprecated(WARNING)` with `ReplaceWith`: `put` → `putting`, `remove` → `removing`, `putAll` → `puttingAll`, `add` → `adding`, `set` → `replacingAt`, `removeAt` → `removingAt`, `clear` → `cleared`. The imperative names become a compile error in 0.6.0 and are removed in 0.7.0, so **a missed rename is a warning today, not a failure** — which is exactly the case where it is worth writing the new names the first time. `NodeTable.with`/`without` are written directly on this API (§5.5), so nothing else in the module will notice the difference. The zero-length map comes from `persistentHashMapOf()`/`persistentMapOf()`: the `immutableMapOf` spelling is the deprecated alias of the latter, and the two differ in what their iteration order is.
 
-### 33.2 `:core:schema` — `dev/lutter/core/schema/`
+### 33.2 `:core:schema` — `dev/rotalex/lutter/core/schema/`
 
 | File | Responsibility | Key types | Vis |
 |---|---|---|---|
@@ -2863,7 +3101,7 @@ Tests (`commonTest`): `IdsTest`, `DecimalTest`, `ValueFactoryTest`, `NodeTableTe
 | `overlay/SchemaOverlay.kt` | Document components → specs | `SchemaOverlay` | Pub |
 | `migration/SpecMigration.kt` | Component-level migrations | `SpecMigration`, `SpecMigrationRegistry` | Pub |
 
-### 33.3 `:core:serialization` — `dev/lutter/core/serialization/`
+### 33.3 `:core:serialization` — `dev/rotalex/lutter/core/serialization/`
 
 | File | Responsibility | Vis |
 |---|---|---|
@@ -2878,7 +3116,7 @@ Tests (`commonTest`): `IdsTest`, `DecimalTest`, `ValueFactoryTest`, `NodeTableTe
 | `storage/DocumentStorage.kt` | Interface | Pub |
 | `nonWebMain/.../FileDocumentStorage.kt` | kotlinx-io implementation | Pub |
 
-### 33.4 `:core:interpreter` — `dev/lutter/core/interpreter/`
+### 33.4 `:core:interpreter` — `dev/rotalex/lutter/core/interpreter/`
 
 | File | Responsibility | Vis |
 |---|---|---|
@@ -2894,7 +3132,7 @@ Tests (`commonTest`): `IdsTest`, `DecimalTest`, `ValueFactoryTest`, `NodeTableTe
 | `Implementations.kt` | Registries of impls | Pub |
 | `contribution/InterpreterContribution.kt` | Plugin facet | Pub |
 
-### 33.5 `:core:analysis` — `dev/lutter/core/analysis/`
+### 33.5 `:core:analysis` — `dev/rotalex/lutter/core/analysis/`
 
 | File | Responsibility | Vis |
 |---|---|---|
@@ -2915,7 +3153,7 @@ Tests (`commonTest`): `IdsTest`, `DecimalTest`, `ValueFactoryTest`, `NodeTableTe
 | `scope/ScopeAnalysis.kt` | Provided/required scopes | Int |
 | `resolved/ResolvedDocument.kt`, `ResolvedNode.kt`, `ResolvedProp.kt`, `ResolvedModifier.kt`, `ResolvedActions.kt`, `ResolvedTheme.kt`, `ResolvedPage.kt` | Derived typed model | Pub |
 
-### 33.6 `:core:editing` — `dev/lutter/core/editing/`
+### 33.6 `:core:editing` — `dev/rotalex/lutter/core/editing/`
 
 | File | Responsibility | Vis |
 |---|---|---|
@@ -2929,7 +3167,7 @@ Tests (`commonTest`): `IdsTest`, `DecimalTest`, `ValueFactoryTest`, `NodeTableTe
 | `policy/DropTargets.kt` | Legal drop targets from specs | Pub |
 | `migration/SpecMigrationPass.kt` | Apply component migrations as a patch | Pub |
 
-### 33.7 `:core:codegen` — `dev/lutter/core/codegen/`
+### 33.7 `:core:codegen` — `dev/rotalex/lutter/core/codegen/`
 
 | File | Responsibility | Vis |
 |---|---|---|
@@ -2951,7 +3189,7 @@ Tests (`commonTest`): `IdsTest`, `DecimalTest`, `ValueFactoryTest`, `NodeTableTe
 | `ext/CodegenExtensions.kt` | Overrides for custom bindings | Exp |
 | `coverage/CodegenCoverage.kt` | Binding sanity check | Pub |
 
-### 33.8 `:core:runtime` — `dev/lutter/core/runtime/`
+### 33.8 `:core:runtime` — `dev/rotalex/lutter/core/runtime/`
 
 | File | Responsibility | Vis |
 |---|---|---|
@@ -2971,7 +3209,7 @@ Tests (`commonTest`): `IdsTest`, `DecimalTest`, `ValueFactoryTest`, `NodeTableTe
 
 ### 33.9 `:core:builtins` and `:core:builtins-compose`
 
-`builtins/` (`dev/lutter/core/builtins/`)
+`builtins/` (`dev/rotalex/lutter/core/builtins/`)
 
 | File | Responsibility |
 |---|---|
@@ -2984,7 +3222,7 @@ Tests (`commonTest`): `IdsTest`, `DecimalTest`, `ValueFactoryTest`, `NodeTableTe
 | `functions/ListFunctions.kt`, `StringFunctions.kt`, `NumberFunctions.kt`, `CoreFunctions.kt` | Function specs + impls |
 | `dsl/TypedDsl.kt` | Typed builder sugar over model DSL |
 
-`builtins-compose/` (`dev/lutter/core/builtins/compose/`)
+`builtins-compose/` (`dev/rotalex/lutter/core/builtins/compose/`)
 
 | File | Responsibility |
 |---|---|
@@ -3180,11 +3418,11 @@ The MVP is complete only when **all** items are demonstrably true (CI evidence i
 
 ### 36.1 Functional
 
-- [x] A document can be created programmatically (DSL) and equals the JSON-decoded document for the same content (`DslEqualsJsonTest`).
+- [x] A document can be created programmatically (DSL) and equals the JSON-decoded document for the same content (`DslEqualsJsonKotestTest`).
 - [x] Components can be registered via `SchemaContribution` + the runtime registry builders (D35's amended shape); a component defined **only in a test module** passes validation, rendering, codegen and serialization without any change to engine modules (`ThirdPartyComponentTest`).
 - [x] Properties are represented in a typed manner (`Value`/`TypeRef`/`PropertySpec`); no `Map<String, Any>` in engine code (`NoUntypedStringMapTest`).
-- [x] The document serializes to canonical JSON and deserializes back to an equal document; `encode(decode(encode(d))) == encode(d)` for ≥ 1,000 generated documents (`RoundTripPropertyTest`).
-- [x] Schema migrations work: fixtures `v1`…`vCURRENT` in `resources/migrations` migrate to the golden current form; future versions are rejected with `UnsupportedFutureVersion` (`MigrationTests`).
+- [x] The document serializes to canonical JSON and deserializes back to an equal document; `encode(decode(encode(d))) == encode(d)` for ≥ 1,000 generated documents (`RoundTripPropertyKotestTest`).
+- [x] Schema migrations work: fixtures `v1`…`vCURRENT` in `resources/migrations` migrate to the golden current form; future versions are rejected with `UnsupportedFutureVersion` (`MigrationKotestTest`).
 - [x] The document validates through all eight passes; every code in §17.3 has a positive and a negative test; diagnostics are sorted deterministically (`DiagnosticCatalogTest`).
 - [x] The runtime renders the §30 example and all wave-1 fixtures with Compose (`RuntimeSemanticsTest` on Desktop and Android unit runner).
 - [x] The same documents generate Kotlin/Compose code (`CodegenGoldenTest` ≥ 25 fixtures incl. multi-file navigation, state, expressions, custom component, import alias conflict).
@@ -3202,7 +3440,7 @@ The MVP is complete only when **all** items are demonstrably true (CI evidence i
 ### 36.3 Architecture
 
 - [x] The architecture does not require a visual editor: `:tools:cli` performs decode → validate → generate, and `:samples:desktop-preview` renders a document, using only public APIs.
-- [x] The core domain model (`:core:model`, `:schema`, `:serialization`, `:interpreter`, `:analysis`, `:editing`, `:codegen`, `:builtins`) has **no Compose dependency** (`verifyModuleGraph`, `NoComposeInPureModulesTest`).
+- [x] The core domain model (`:core:model`, `:core:schema`, `:core:serialization`, `:core:interpreter`, `:core:analysis`, `:core:editing`, `:core:codegen`, `:core:builtins`) has **no Compose dependency** (`verifyModuleGraph`, `NoComposeInPureModulesTest`).
 - [x] The module dependency graph matches §23 exactly, with no cycles (`ModuleGraphTest`).
 - [x] `:core:codegen` and `:core:runtime` do not depend on each other.
 - [x] `explicitApi` is on everywhere; ABI dumps are committed and checked; internal APIs are `internal` or `@EngineInternalApi`.

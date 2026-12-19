@@ -1,10 +1,12 @@
 # The editor
 
-Lutter ships an editor in this repository (PLAN §32 Phase 17, D28's amended decision). It is
-two screens over one document. The **Editor** screen is three panes: a palette on the left, a
-live preview in the middle, an inspector on the right — the desktop window shows them in a row,
-the Android app shows the same three in a column. The **Code** screen is what that document
-becomes: the Kotlin `:core:codegen` emits for it, one block per file, read-only.
+Lutter ships an editor in this repository. It is two screens over one
+document. The **Editor** screen shows a palette, a live preview and an
+inspector: on a wide window they sit in a row, at medium width the palette
+is a rail, and on a phone the canvas comes first with a bottom bar whose
+sheets carry the palette, the inspector and the diagnostics. The **Code**
+screen is what that document becomes: the Kotlin `:core:codegen` emits for
+it, one block per file, read-only.
 
 Both hosts reach the two screens the same way — a bottom navigation bar on a phone, a navigation
 rail on a desktop, both over one back stack — and both keep the save line visible on either
@@ -12,7 +14,7 @@ screen, because "did that save?" is a question the Code screen raises too.
 
 This page describes the editor as it exists in the code — what each pane asks the engine,
 what the session persists, and what the preview guarantees. Behaviour here is pinned by the
-tests in `app/editor`, `desktopApp` and `androidApp`, so if this page and the editor ever
+tests in `apps/editor`, `apps/desktop` and `apps/android`, so if this page and the editor ever
 disagree, that is a reportable bug.
 
 ## Running it
@@ -20,7 +22,7 @@ disagree, that is a reportable bug.
 From the repository root:
 
 ```
-gradle :apps:desktop:run
+./gradlew :apps:desktop:run
 ```
 
 The window opens on the starter document,
@@ -34,7 +36,7 @@ also resolves it with the engine so a schema change that invalidates it fails th
 Pass one or more documents as arguments and each opens in its own tab:
 
 ```
-gradle :apps:desktop:run --args="path/to/document.json other.json"
+./gradlew :apps:desktop:run --args="path/to/document.json other.json"
 ```
 
 Tabs are the editor's multi-document shape (Phase 27): every open document carries its own
@@ -52,7 +54,7 @@ the screen the desktop opens on, and there is no second copy to fall behind.
 A packaged build has no repository around it: the working directory belongs to whoever
 double-clicked the launcher, and `DEFAULT_DOCUMENT` — module-relative — resolves to nothing.
 `readDocument` therefore falls back to the same file read out of the jar. There is no second
-copy to drift: `DEFAULT_DOCUMENT` **is** the resource, so `gradle run` reads it from disk and a
+copy to drift: `DEFAULT_DOCUMENT` **is** the resource, so `./gradlew :apps:desktop:run` reads it from disk and a
 packaged launcher reads the identical bytes from the classpath. What the fallback needs is a
 document the engine accepts, and `BundledDocumentTest` resolves the bundled copy with the same
 `BuiltinEngine` the window builds — a present but unrunnable default would otherwise be found by
@@ -260,7 +262,7 @@ means. The selection is `EditorSelection.Nodes(ids, primary)`: the primary is wh
 and the dock act on, and the set is normalised so none, one and several have one representation
 each.
 
-**The viewport.** Wheel and pinch zoom about the pointer, and a second finger pans; `EditorViewport`
+**The viewport.** Wheel zoom about the pointer, and a second finger pans (two fingers pan; they do not pinch-zoom); `EditorViewport`
 owns the one transform and its inverse, so a hit test under zoom is arithmetic rather than a second
 implementation. The preview is transformed with `graphicsLayer`, which is why a pan redraws the
 layer and not the composition.
@@ -296,8 +298,7 @@ undo honest; the rule is `isNewEdit(sent, draft)` and it is tested without a scr
 engine refuses a commit its own diagnostic appears under the field instead of the text quietly
 reverting.
 
-The expression field is the interesting half. Text is a view of the AST, never the truth
-(§10.8): `PropertyText.apply` parses what was typed, `PropertyText.of` prints the canonical
+The expression field is the interesting half. Text is a view of the AST, never the truth: `PropertyText.apply` parses what was typed, `PropertyText.of` prints the canonical
 form of a value, and a commit that parses to a literal becomes a `PropertyValue.Const` rather
 than an expression that happens to evaluate to one. `parse(print(expr)) == expr` is
 `ExprParser`'s own guarantee, and the editor relies on it instead of re-implementing it.
@@ -446,7 +447,7 @@ refuses shows its diagnostics in the pane instead of an empty column.
 
 ## The session
 
-`EditorSession` holds a `DocumentController` and a selection, and nothing else (§25.1: an
+`EditorSession` holds a `DocumentController` and a selection, and nothing else (an
 editor holds a controller, never a copy of the model). Every edit goes through `dispatch`;
 `insert`, `move`, `duplicate`, `remove` and `setProperty` are the named shapes of that one
 gateway, and a host that needed another edit would add it here rather than reaching for the
@@ -491,7 +492,7 @@ proven headlessly through the session.
 | `selection` | `None`, a node id, or a page id |
 | `panels` | Which panes the host had open; the host decides what "open" means |
 
-**History is not persisted** (§26.3). A reopened session has an empty undo stack: the record
+**History is not persisted.** A reopened session has an empty undo stack: the record
 says where to look and what was selected, never how the document got there. An undo stack in
 a session file would be a second, unverified history competing with the document's own.
 
@@ -506,7 +507,7 @@ in a DataStore Preferences file (`settings.preferences_pb`) inside the host's pr
 | Code text size | `1.0×` | The size of the generated Kotlin on the Code screen |
 | Autosave | on | With it off, the frame offers a `Save` action and writes only when it is pressed |
 
-`SettingsStore` is the seam: `app/editor` owns the interface and an in-memory implementation, and
+`SettingsStore` is the seam: `apps/editor` owns the interface and an in-memory implementation, and
 each host owns the one instance per process, because DataStore refuses a second instance over the
 same file and an activity is rebuilt on every rotation. The `-core` artifact carries no Android
 dependency, so the desktop window and the activity read the same file format.
@@ -594,33 +595,30 @@ line under the panes always says which of those happened, and names the file rat
 location until it was seen on a phone, where a private path nobody can open took the bottom two
 lines of the window. "NOT SAVED" with the reason is the one message it exists for.
 
-`EditorSessionRecord` carries the selection and not the undo stack (§26.3), so reopening restores
+`EditorSessionRecord` carries the selection and not the undo stack, so reopening restores
 what was being looked at and starts a fresh history.
 
 ## What the editor does not do yet
 
-- **No diagnostics panel or palette drag on compact layouts.** Both live in the wide
-  arrangement's right column and side palette; on a phone the diagnostics exist in the
-  model (`EditorSession.selectDiagnostic`) but have no pane to list them in yet.
+- **No palette drag on compact layouts.** Diagnostics now have a compact sheet on a
+  phone — the toggle beside the canvas lists them and selecting one names its node —
+  but dragging a component out of the palette is still a wide-layout gesture; on
+  compact, tap insert is what places a component.
 - **No hover.** `Enter` drills into the selected container rather than into the container under
   the pointer: `pointerMoveFilter` is a desktop-only API, so a hover target would be one host's
   behaviour wearing the editor's name.
 - **No pane for modifiers or functions.** `layout.offset` and `layout.size` are authored by the
   canvas's own gestures and there is no list that adds a modifier by hand yet; actions have their
   pane, functions do not.
-- **No mouse drag-to-pan.** A second finger pans and the wheel zooms; `PointerButtons` has no
-  common `isTertiaryPressed` in Compose 1.12, so a middle-button drag cannot live in shared code
-  yet. The gap is recorded rather than hidden.
 - **The marquee gesture is reviewed, not tested.** Its model, the group move and the rings are
   covered headlessly; the drag-to-rectangle binding depends on where a fixture's boxes land, and a
   swipe from a guessed margin would assert on the guess.
-- **No page authoring.** The session edits nodes, their properties, their handlers and the page's
-  state; creating a page is not in this phase, so a document that needs a second one is authored as
-  JSON for now.
-- **No declared-but-absent arm.** The actions pane can wrap a run of steps into an arm, but it
-  cannot materialise an arm the document does not have, so `flow.if`'s optional `else` is reachable
-  only by authoring the JSON. The missing piece is a `Command.AddBranch`; the emitter already
-  answers a missing alternative with an empty one.
+- **No page management beyond creation.** The page bar's `+ Page` creates pages
+  through the session, but selecting a page there does not switch the canvas — the
+  canvas always draws the document's start page — and rename, delete, reorder and
+  route editing do not exist yet.
+- **No pinch-zoom.** Wheel zoom about the pointer and two-finger pan exist; two
+  fingers never change scale, and there are no zoom controls or shortcuts yet.
 - **No plugin-driven palette without a host.** The palette reads `schema`, so a plugin's
   components appear when the host installs it — the hosts build the builtin engine only.
 - **No dex payload.** A plugin container's `android-only` and `full` builds are declared and
@@ -628,7 +626,7 @@ what was being looked at and starts a fresh history.
 
 ## What is proven
 
-`app/editor`'s acceptance test authors a document through the session and only the session —
+`apps/editor`'s acceptance test authors a document through the session and only the session —
 one `dropTargets` answer, one insert, two property commits — then compares it with its own
 JSON form three ways:
 
