@@ -41,7 +41,7 @@ class ModifierPaneUiTest {
             }
         }
 
-        onNodeWithTag("modifier:layout.padding:all").performTextReplacement("12.dp")
+        onNodeWithTag("inspector-control:all").performTextReplacement("12.dp")
         onNodeWithText("Padding").performClick()
 
         val entry = session.document.nodes.require(LEAF).modifiers.single { it.type == PADDING }

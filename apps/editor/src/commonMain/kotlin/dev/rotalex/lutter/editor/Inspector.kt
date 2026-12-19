@@ -15,6 +15,7 @@ import dev.rotalex.lutter.model.value.Value
 import dev.rotalex.lutter.schema.SchemaView
 import dev.rotalex.lutter.schema.component.ComponentSpec
 import dev.rotalex.lutter.schema.component.EditorHints
+import dev.rotalex.lutter.schema.component.PropertyRule
 import dev.rotalex.lutter.schema.component.PropertySpec
 import dev.rotalex.lutter.schema.modifier.ModifierSpec
 import dev.rotalex.lutter.schema.types.EnumTypeSpec
@@ -85,6 +86,12 @@ public class PropertyRow(
 
     /** Token options for a TokenPicker control, each carrying its source label. */
     public val tokenOptions: List<TokenOption> = emptyList(),
+
+    /** The spec default, or null when the spec declares none. */
+    public val defaultValue: Value? = null,
+
+    /** Mutually exclusive siblings currently present on the node, named by key. */
+    public val presentConflicts: List<PropertyKey> = emptyList(),
 )
 
 /**
@@ -223,7 +230,11 @@ public object Inspector {
             displayName = spec.metadata.displayName.ifBlank { spec.type.value },
             description = spec.metadata.description,
             properties = spec.properties.map { property ->
-                propertyRow(property, row.props[property.key], document, schema, spec.type, row.props, node)
+                val conflicts = spec.rules.filterIsInstance<PropertyRule.MutuallyExclusive>()
+                    .filter { property.key in it.keys }
+                    .flatMap { it.keys - property.key }
+                    .filter { it in row.props }
+                propertyRow(property, row.props[property.key], document, schema, spec.type, row.props, node, conflicts)
             },
             modifiers = row.modifiers.mapIndexed { index, entry ->
                 val modifierSpec: ModifierSpec? = schema.modifiers[entry.type]
@@ -249,6 +260,7 @@ public object Inspector {
         componentType: ComponentType,
         nodeProps: Map<PropertyKey, PropertyValue>,
         nodeId: NodeId,
+        presentConflicts: List<PropertyKey> = emptyList(),
     ): PropertyRow = PropertyRow(
         key = spec.key,
         type = spec.type,
@@ -268,6 +280,8 @@ public object Inspector {
         state = valueState(spec, current),
         bindable = spec.bindable,
         typeLabel = typeLabel(spec.type),
+        defaultValue = spec.default,
+        presentConflicts = presentConflicts,
         enumOptions = enumOptionsFor(spec, schema, document, componentType, nodeId),
         iconOptions = iconOptionsFor(spec, schema, nodeProps),
         tokenOptions = tokenOptionsFor(document, spec.type),

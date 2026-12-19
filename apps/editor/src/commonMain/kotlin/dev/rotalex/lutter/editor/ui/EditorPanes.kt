@@ -1170,21 +1170,17 @@ public fun InspectorPane(
 /** One property's field: a local draft, and the two ways it stops being local. */
 @Composable
 private fun PropertyField(session: EditorSession, node: NodeId, row: PropertyRow) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        EditableField(row, "inspector:${row.key.value}") { text -> session.setProperty(node, row.key, text) }
-        if (row.resourceOptions.isNotEmpty()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                row.resourceOptions.forEach { option ->
-                    FilterChip(
-                        selected = option.id.value == row.selectedResourceId,
-                        onClick = { session.setResourceProperty(node, row.key, option.id) },
-                        label = { Text(option.name) },
-                        modifier = Modifier.testTag("resource-option:${row.key.value}:${option.id.value}"),
-                    )
-                }
-            }
-        }
-    }
+    val document = session.document
+    val theme = document.theme?.let { document.themes[it] }
+        ?: if (document.themes.size == 1) document.themes.values.single() else null
+    TypedRowField(
+        row = row,
+        commitValue = { session.setPropertyValue(node, row.key, it) },
+        commitText = { session.setProperty(node, row.key, it) },
+        pickResource = { session.setResourceProperty(node, row.key, it) },
+        clearSibling = { session.setPropertyValue(node, it, null) },
+        colorSwatches = theme?.colors?.map { (role, spec) -> role.value to Value.Color(spec.light) }.orEmpty(),
+    )
 }
 
 /** One modifier argument's field: the same draft discipline as a property, a different write. */
@@ -1195,9 +1191,14 @@ private fun ModifierArgField(
     type: ModifierType,
     row: PropertyRow,
 ) {
-    EditableField(row, "modifier:${type.value}:${row.key.value}") { text ->
-        session.setModifierArg(node, type, row.key, text)
-    }
+    TypedRowField(
+        row = row,
+        commitValue = { session.setModifierArgValue(node, type, row.key, it) },
+        commitText = { session.setModifierArg(node, type, row.key, it) },
+        pickResource = { session.setResourceProperty(node, row.key, it) },
+        clearSibling = { session.setModifierArgValue(node, type, it, null) },
+        rootTag = "modifier:${type.value}:${row.key.value}",
+    )
 }
 
 /**
@@ -1207,7 +1208,7 @@ private fun ModifierArgField(
  * modifier-argument fields differ only in which write that is.
  */
 @Composable
-private fun EditableField(row: PropertyRow, testTag: String, commitWrite: (String) -> PropertyWrite) {
+internal fun EditableField(row: PropertyRow, testTag: String, commitWrite: (String) -> PropertyWrite) {
     val theme = MaterialTheme.colorScheme
 
     val focus = remember(testTag) { mutableStateOf(false) }
