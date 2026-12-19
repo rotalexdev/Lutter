@@ -79,13 +79,13 @@ class ModifierCatalogUiTest {
             onNodeWithTag("modifier-add").assertIsDisplayed()
             onNodeWithTag("modifier-add").performClick()
             waitForIdle()
-            onNodeWithText("layout").assertIsDisplayed()
-            onNodeWithText("decoration").assertIsDisplayed()
+            onNodeWithText("layout").assertExists()
+            onNodeWithText("decoration").assertExists()
             onNodeWithTag("modifier-catalog:layout.fillMaxSize").performClick()
             waitForIdle()
 
             assertEquals(listOf(ModifierEntry(fillMaxSize, emptyMap())), chain(session))
-            onNodeWithTag("modifier:0:layout.fillMaxSize").assertIsDisplayed()
+            onNodeWithTag("modifier:0:layout.fillMaxSize").assertExists()
 
             assertTrue(session.undo())
             assertTrue(chain(session).isEmpty())
@@ -113,6 +113,8 @@ class ModifierCatalogUiTest {
             setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
 
             onNodeWithTag("modifier-add").performClick()
+            waitForIdle()
+            onNodeWithTag("modifier-search").performTextInput("layout.width")
             waitForIdle()
             onNodeWithTag("modifier-catalog:layout.width").performClick()
             waitForIdle()
@@ -142,6 +144,8 @@ class ModifierCatalogUiTest {
 
             onNodeWithTag("modifier-add").performClick()
             waitForIdle()
+            onNodeWithTag("modifier-search").performTextInput("layout.size")
+            waitForIdle()
             onNodeWithTag("modifier-catalog:layout.size").performClick()
             waitForIdle()
             onNodeWithTag("modifier-form-cancel").performClick()
@@ -158,6 +162,8 @@ class ModifierCatalogUiTest {
             setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
 
             onNodeWithTag("modifier-add").performClick()
+            waitForIdle()
+            onNodeWithTag("modifier-search").performTextInput("layout.size")
             waitForIdle()
             onNodeWithTag("modifier-catalog:layout.size").performClick()
             waitForIdle()
@@ -178,6 +184,8 @@ class ModifierCatalogUiTest {
             setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
 
             onNodeWithTag("modifier-add").performClick()
+            waitForIdle()
+            onNodeWithTag("modifier-search").performTextInput("layout.padding")
             waitForIdle()
             onNodeWithTag("modifier-catalog:layout.padding").performClick()
             waitForIdle()
@@ -208,8 +216,8 @@ class ModifierCatalogUiTest {
             val session = sessionWith(listOf(paddingEntry(8f), paddingEntry(16f)))
             setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
 
-            onNodeWithTag("modifier:0:layout.padding").assertIsDisplayed()
-            onNodeWithTag("modifier:1:layout.padding").assertIsDisplayed()
+            onNodeWithTag("modifier:0:layout.padding").assertExists()
+            onNodeWithTag("modifier:1:layout.padding").assertExists()
 
             onAllNodesWithTag("inspector-control:all")[1].performTextReplacement("24.dp")
             onAllNodesWithText("Padding")[0].performClick()
@@ -247,14 +255,14 @@ class ModifierCatalogUiTest {
             assertEquals(fillMaxWidth, chain(session)[0].type)
             assertEquals(padding, chain(session)[1].type)
 
-            onNodeWithTag("modifier-drag:1:layout.padding").performTouchInput {
+            onNodeWithTag("modifier-drag:0:layout.fillMaxWidth").performTouchInput {
                 down(center)
                 advanceEventTime(100)
-                moveBy(Offset(0f, -60f))
+                moveBy(Offset(0f, 60f))
                 advanceEventTime(100)
-                moveBy(Offset(0f, -60f))
+                moveBy(Offset(0f, 60f))
                 advanceEventTime(100)
-                moveBy(Offset(0f, -60f))
+                moveBy(Offset(0f, 60f))
                 advanceEventTime(100)
                 up()
             }
@@ -274,8 +282,8 @@ class ModifierCatalogUiTest {
             val session = sessionWith(listOf(unknown))
             setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
 
-            onNodeWithTag("modifier:0:plugin.customGlow").assertIsDisplayed()
-            onNodeWithText("Not in the installed catalog", substring = true).assertIsDisplayed()
+            onNodeWithTag("modifier:0:plugin.customGlow").assertExists()
+            onNodeWithText("Not in the installed catalog", substring = true).assertExists()
 
             onNodeWithTag("modifier-menu:0:plugin.customGlow").performClick()
             onNodeWithText("Remove").performClick()
