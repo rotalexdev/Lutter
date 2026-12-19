@@ -215,7 +215,7 @@ class EditorShellGoldenTest {
 
             setContent {
                 LutterTheme {
-                    Box(Modifier.size(1400.dp, 850.dp)) {
+                    Box(Modifier.size(500.dp, 700.dp)) {
                         Surface {
                             InspectorPane(session, session.selection.value)
                         }
