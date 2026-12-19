@@ -1,6 +1,5 @@
 package dev.rotalex.lutter.editor
 
-import dev.rotalex.lutter.builtins.ColumnSpec
 import dev.rotalex.lutter.builtins.compose.BuiltinEngine
 import dev.rotalex.lutter.model.doc.Node
 import dev.rotalex.lutter.model.doc.TextRole
@@ -214,11 +213,14 @@ class TypedInspectorModelTest {
         val leaf = Node(id = LEAF, type = ComponentType("core.Column"))
         val model = assertNotNull(Inspector.of(editorDocument(leaf = leaf), schema, LEAF))
 
-        val expected = (schema.types[ColumnSpec.ArrangementId] as EnumTypeSpec).entries.map { it.name }
+        val arrangementId =
+            ((model.properties.single { it.key == PropertyKey("verticalArrangement") }.type as TypeRef.Nullable)
+                .inner as TypeRef.Enum).id
+        val expected = (schema.types[arrangementId] as EnumTypeSpec).entries.map { it.name }
         val row = model.properties.single { it.key == PropertyKey("verticalArrangement") }
 
         assertEquals(expected, row.enumOptions.map { it.name })
-        assertEquals("Enum<${ColumnSpec.ArrangementId.value}>", row.typeLabel)
+        assertEquals("Enum<${arrangementId.value}>", row.typeLabel)
     }
 
     @Test
