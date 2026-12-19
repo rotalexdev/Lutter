@@ -13,6 +13,7 @@ import dev.rotalex.lutter.schema.component.KotlinSymbol
 import dev.rotalex.lutter.schema.component.PropertySpec
 import dev.rotalex.lutter.schema.component.componentSpec
 import dev.rotalex.lutter.schema.component.prop
+import dev.rotalex.lutter.schema.component.EditorHints
 
 /**
  * The `m3.Switch` spec, the wave-2 selection shape: `checked` renders, the change is an event.
@@ -23,7 +24,7 @@ import dev.rotalex.lutter.schema.component.prop
  */
 public object SwitchSpec {
     /** Whether the switch is on. Required: a switch without a state renders nothing meaningful. */
-    public val checked: PropertySpec<Boolean> = prop("checked", TypeRef.Bool, required = true)
+    public val checked: PropertySpec<Boolean> = prop("checked", TypeRef.Bool, required = true, editor = EditorHints.Toggle)
 
     /** The change, carrying the new state as its one handler argument. */
     public val onCheckedChange: EventSpec = EventSpec(

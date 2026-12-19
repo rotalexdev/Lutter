@@ -13,6 +13,7 @@ import dev.rotalex.lutter.schema.component.KotlinSymbol
 import dev.rotalex.lutter.schema.component.PropertySpec
 import dev.rotalex.lutter.schema.component.componentSpec
 import dev.rotalex.lutter.schema.component.prop
+import dev.rotalex.lutter.schema.component.EditorHints
 
 /**
  * The `m3.TextField` spec, read-only scope: `value` renders, the edit does not.
@@ -23,7 +24,7 @@ import dev.rotalex.lutter.schema.component.prop
  */
 public object TextFieldSpec {
     /** The text. Required, because a field with nothing in it has nothing to render. */
-    public val value: PropertySpec<String> = prop("value", TypeRef.Str, required = true)
+    public val value: PropertySpec<String> = prop("value", TypeRef.Str, required = true, editor = EditorHints.Text())
 
     /** The edit, carrying the new text as its one handler argument. */
     public val onValueChange: EventSpec = EventSpec(

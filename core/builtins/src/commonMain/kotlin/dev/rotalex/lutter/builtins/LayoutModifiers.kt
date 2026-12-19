@@ -11,6 +11,7 @@ import dev.rotalex.lutter.schema.component.prop
 import dev.rotalex.lutter.schema.modifier.ModifierEmit
 import dev.rotalex.lutter.schema.modifier.ModifierMetadata
 import dev.rotalex.lutter.schema.modifier.ModifierSpec
+import dev.rotalex.lutter.schema.component.EditorHints
 
 /** `layout.fillMaxSize`: both axes take the space the parent offers. No arguments. */
 public object FillMaxSizeModifier {
@@ -52,13 +53,13 @@ public object FillMaxHeightModifier {
  */
 public object PaddingModifier {
     /** The same inset on all four edges. Wins when both shapes are present. */
-    public val all: PropertySpec<Float?> = prop("all", TypeRef.Nullable(TypeRef.Dp))
+    public val all: PropertySpec<Float?> = prop("all", TypeRef.Nullable(TypeRef.Dp), editor = EditorHints.Numeric(min = 0.0, max = 128.0, step = 1.0, slider = true, unit = EditorHints.Numeric.Unit.Dp, hardRange = true))
 
     /** The inset on the two horizontal edges. */
-    public val horizontal: PropertySpec<Float?> = prop("horizontal", TypeRef.Nullable(TypeRef.Dp))
+    public val horizontal: PropertySpec<Float?> = prop("horizontal", TypeRef.Nullable(TypeRef.Dp), editor = EditorHints.Numeric(min = 0.0, max = 128.0, step = 1.0, slider = true, unit = EditorHints.Numeric.Unit.Dp, hardRange = true))
 
     /** The inset on the two vertical edges. */
-    public val vertical: PropertySpec<Float?> = prop("vertical", TypeRef.Nullable(TypeRef.Dp))
+    public val vertical: PropertySpec<Float?> = prop("vertical", TypeRef.Nullable(TypeRef.Dp), editor = EditorHints.Numeric(min = 0.0, max = 128.0, step = 1.0, slider = true, unit = EditorHints.Numeric.Unit.Dp, hardRange = true))
 
     public val spec: ModifierSpec = ModifierSpec(
         type = ModifierType("layout.padding"),
@@ -81,9 +82,9 @@ public object PaddingModifier {
 
 /** `layout.size`: an exact width and height, both required for a number to mean anything. */
 public object SizeModifier {
-    public val width: PropertySpec<Float> = prop("width", TypeRef.Dp, required = true)
+    public val width: PropertySpec<Float> = prop("width", TypeRef.Dp, required = true, editor = EditorHints.Numeric(min = 0.0, max = 512.0, step = 1.0, slider = true, unit = EditorHints.Numeric.Unit.Dp, hardRange = true))
 
-    public val height: PropertySpec<Float> = prop("height", TypeRef.Dp, required = true)
+    public val height: PropertySpec<Float> = prop("height", TypeRef.Dp, required = true, editor = EditorHints.Numeric(min = 0.0, max = 512.0, step = 1.0, slider = true, unit = EditorHints.Numeric.Unit.Dp, hardRange = true))
 
     public val spec: ModifierSpec = ModifierSpec(
         type = ModifierType("layout.size"),
@@ -95,7 +96,7 @@ public object SizeModifier {
 
 /** `layout.width`: an exact width; the height is left to the content. */
 public object WidthModifier {
-    public val value: PropertySpec<Float> = prop("width", TypeRef.Dp, required = true)
+    public val value: PropertySpec<Float> = prop("width", TypeRef.Dp, required = true, editor = EditorHints.Numeric(min = 0.0, max = 512.0, step = 1.0, slider = true, unit = EditorHints.Numeric.Unit.Dp, hardRange = true))
 
     public val spec: ModifierSpec = ModifierSpec(
         type = ModifierType("layout.width"),
@@ -107,7 +108,7 @@ public object WidthModifier {
 
 /** `layout.height`: an exact height; the width is left to the content. */
 public object HeightModifier {
-    public val value: PropertySpec<Float> = prop("height", TypeRef.Dp, required = true)
+    public val value: PropertySpec<Float> = prop("height", TypeRef.Dp, required = true, editor = EditorHints.Numeric(min = 0.0, max = 512.0, step = 1.0, slider = true, unit = EditorHints.Numeric.Unit.Dp, hardRange = true))
 
     public val spec: ModifierSpec = ModifierSpec(
         type = ModifierType("layout.height"),
@@ -130,6 +131,7 @@ public object WeightModifier {
         "weight",
         TypeRef.Float32,
         default = Value.Float32(1f),
+        editor = EditorHints.Numeric(min = 0.1, max = 10.0, step = 0.1, slider = true, unit = EditorHints.Numeric.Unit.Plain, hardRange = true),
     )
 
     public val spec: ModifierSpec = ModifierSpec(
@@ -153,9 +155,9 @@ public object WeightModifier {
  * hand-written document says what it means.
  */
 public object OffsetModifier {
-    public val x: PropertySpec<Float> = prop("x", TypeRef.Dp, required = true)
+    public val x: PropertySpec<Float> = prop("x", TypeRef.Dp, required = true, editor = EditorHints.Numeric(min = -512.0, max = 512.0, step = 1.0, slider = true, unit = EditorHints.Numeric.Unit.Dp, hardRange = false))
 
-    public val y: PropertySpec<Float> = prop("y", TypeRef.Dp, required = true)
+    public val y: PropertySpec<Float> = prop("y", TypeRef.Dp, required = true, editor = EditorHints.Numeric(min = -512.0, max = 512.0, step = 1.0, slider = true, unit = EditorHints.Numeric.Unit.Dp, hardRange = false))
 
     public val spec: ModifierSpec = ModifierSpec(
         type = ModifierType("layout.offset"),
@@ -181,6 +183,7 @@ public object AlignModifier {
         "alignment",
         AlignmentSpec.Type,
         required = true,
+        editor = EditorHints.Choice(EditorHints.Choice.Presentation.AlignmentGrid),
     )
 
     /**

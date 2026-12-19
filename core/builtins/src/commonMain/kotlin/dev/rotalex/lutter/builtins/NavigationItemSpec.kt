@@ -14,6 +14,7 @@ import dev.rotalex.lutter.schema.component.PropertySpec
 import dev.rotalex.lutter.schema.component.SlotSpec
 import dev.rotalex.lutter.schema.component.componentSpec
 import dev.rotalex.lutter.schema.component.prop
+import dev.rotalex.lutter.schema.component.EditorHints
 
 /**
  * The `m3.NavigationItem` spec, the navigation wave's leaf: a selection, a press and two slots.
@@ -34,7 +35,7 @@ import dev.rotalex.lutter.schema.component.prop
  */
 public object NavigationItemSpec {
     /** Whether this item is the one selected. Required: an item without a state renders nothing meaningful. */
-    public val selected: PropertySpec<Boolean> = prop("selected", TypeRef.Bool, required = true)
+    public val selected: PropertySpec<Boolean> = prop("selected", TypeRef.Bool, required = true, editor = EditorHints.Toggle)
 
     /** The press. No argument: the selected item is the container's decision, not the press's. */
     public val onClick: EventSpec = EventSpec(EventKey("onClick"))

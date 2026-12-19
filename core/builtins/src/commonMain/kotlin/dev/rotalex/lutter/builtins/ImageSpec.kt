@@ -13,6 +13,7 @@ import dev.rotalex.lutter.schema.component.PropertySpec
 import dev.rotalex.lutter.schema.component.ValueEmit
 import dev.rotalex.lutter.schema.component.componentSpec
 import dev.rotalex.lutter.schema.component.prop
+import dev.rotalex.lutter.schema.component.EditorHints
 
 /**
  * The `m3.Image` spec: a resource reference drawn as a bitmap.
@@ -34,7 +35,7 @@ public object ImageSpec {
  * the only shape the plan gives this row.
  */
     public val source: PropertySpec<String> =
-        prop("source", TypeRef.Str, required = true, resourceKind = ResourceKind.Image)
+        prop("source", TypeRef.Str, required = true, resourceKind = ResourceKind.Image, editor = EditorHints.ResourcePicker)
 
     /**
  * The accessibility text for the image, or nothing.
@@ -45,10 +46,10 @@ public object ImageSpec {
  * a catch-all emission case.
  */
     public val contentDescription: PropertySpec<String> =
-        prop("contentDescription", TypeRef.Str)
+        prop("contentDescription", TypeRef.Str, editor = EditorHints.Text(multiline = true))
 
     /** How the image fills its box, Compose's `ContentScale.Fit` as the default. */
-    public val fit: PropertySpec<String> = prop("fit", ContentScaleSpec.Type)
+    public val fit: PropertySpec<String> = prop("fit", ContentScaleSpec.Type, editor = EditorHints.Choice())
 
     /** The spec renderers, validation and codegen share. */
     public val spec: ComponentSpec = componentSpec(ComponentType("m3.Image"), version = 1) {

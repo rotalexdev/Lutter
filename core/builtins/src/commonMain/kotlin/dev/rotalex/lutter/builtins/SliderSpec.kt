@@ -13,6 +13,7 @@ import dev.rotalex.lutter.schema.component.KotlinSymbol
 import dev.rotalex.lutter.schema.component.PropertySpec
 import dev.rotalex.lutter.schema.component.componentSpec
 import dev.rotalex.lutter.schema.component.prop
+import dev.rotalex.lutter.schema.component.EditorHints
 
 /**
  * The `m3.Slider` spec, the wave-2 input shape: `value` renders, the drag is an event.
@@ -24,7 +25,7 @@ import dev.rotalex.lutter.schema.component.prop
  */
 public object SliderSpec {
     /** The current position. Required: a slider without a value renders nothing meaningful. */
-    public val value: PropertySpec<Float> = prop("value", TypeRef.Float32, required = true)
+    public val value: PropertySpec<Float> = prop("value", TypeRef.Float32, required = true, editor = EditorHints.Numeric(min = 0.0, max = 1.0, step = 0.01, slider = true, unit = EditorHints.Numeric.Unit.Percent, hardRange = false))
 
     /** The drag, carrying the new position as its one handler argument. */
     public val onValueChange: EventSpec = EventSpec(

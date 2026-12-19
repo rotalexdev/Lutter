@@ -9,10 +9,11 @@ import dev.rotalex.lutter.schema.component.prop
 import dev.rotalex.lutter.schema.modifier.ModifierEmit
 import dev.rotalex.lutter.schema.modifier.ModifierMetadata
 import dev.rotalex.lutter.schema.modifier.ModifierSpec
+import dev.rotalex.lutter.schema.component.EditorHints
 
 /** `decoration.background`: a colour painted behind the content, square by default. */
 public object BackgroundModifier {
-    public val color: PropertySpec<ColorArgb> = prop("color", TypeRef.Color, required = true)
+    public val color: PropertySpec<ColorArgb> = prop("color", TypeRef.Color, required = true, editor = EditorHints.Color())
 
     public val spec: ModifierSpec = ModifierSpec(
         type = ModifierType("decoration.background"),
@@ -25,7 +26,7 @@ public object BackgroundModifier {
 /** `decoration.clip`: the shape the content is cut to. */
 public object ClipModifier {
     /** One of the entries of `Shape`. */
-    public val shape: PropertySpec<String> = prop("shape", ShapeSpec.Type, required = true)
+    public val shape: PropertySpec<String> = prop("shape", ShapeSpec.Type, required = true, editor = EditorHints.Choice(EditorHints.Choice.Presentation.Segmented))
 
     public val spec: ModifierSpec = ModifierSpec(
         type = ModifierType("decoration.clip"),
@@ -37,9 +38,9 @@ public object ClipModifier {
 
 /** `decoration.border`: a stroke drawn on the edge, square like a background without a shape. */
 public object BorderModifier {
-    public val width: PropertySpec<Float> = prop("width", TypeRef.Dp, required = true)
+    public val width: PropertySpec<Float> = prop("width", TypeRef.Dp, required = true, editor = EditorHints.Numeric(min = 0.0, max = 32.0, step = 0.5, slider = true, unit = EditorHints.Numeric.Unit.Dp, hardRange = true))
 
-    public val color: PropertySpec<ColorArgb> = prop("color", TypeRef.Color, required = true)
+    public val color: PropertySpec<ColorArgb> = prop("color", TypeRef.Color, required = true, editor = EditorHints.Color())
 
     public val spec: ModifierSpec = ModifierSpec(
         type = ModifierType("decoration.border"),
@@ -51,7 +52,7 @@ public object BorderModifier {
 
 /** `decoration.alpha`: the whole subtree drawn at a fraction of its opacity. */
 public object AlphaModifier {
-    public val alpha: PropertySpec<Float> = prop("alpha", TypeRef.Float32, required = true)
+    public val alpha: PropertySpec<Float> = prop("alpha", TypeRef.Float32, required = true, editor = EditorHints.Numeric(min = 0.0, max = 1.0, step = 0.01, slider = true, unit = EditorHints.Numeric.Unit.Percent, hardRange = true))
 
     public val spec: ModifierSpec = ModifierSpec(
         type = ModifierType("decoration.alpha"),

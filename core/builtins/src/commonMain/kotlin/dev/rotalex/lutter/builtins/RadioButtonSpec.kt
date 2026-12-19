@@ -12,6 +12,7 @@ import dev.rotalex.lutter.schema.component.KotlinSymbol
 import dev.rotalex.lutter.schema.component.PropertySpec
 import dev.rotalex.lutter.schema.component.componentSpec
 import dev.rotalex.lutter.schema.component.prop
+import dev.rotalex.lutter.schema.component.EditorHints
 
 /**
  * The `m3.RadioButton` spec, the wave-2 selection shape: `selected` renders, the press is an event.
@@ -23,7 +24,7 @@ import dev.rotalex.lutter.schema.component.prop
  */
 public object RadioButtonSpec {
     /** Whether this button is the one selected. Required: a radio without a state renders nothing meaningful. */
-    public val selected: PropertySpec<Boolean> = prop("selected", TypeRef.Bool, required = true)
+    public val selected: PropertySpec<Boolean> = prop("selected", TypeRef.Bool, required = true, editor = EditorHints.Toggle)
 
     /** The press. No argument: the selected radio is the group's decision, not the press's. */
     public val onClick: EventSpec = EventSpec(EventKey("onClick"), emptyList())

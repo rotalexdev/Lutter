@@ -17,6 +17,7 @@ import dev.rotalex.lutter.schema.component.SlotSpec
 import dev.rotalex.lutter.schema.component.ValueEmit
 import dev.rotalex.lutter.schema.component.componentSpec
 import dev.rotalex.lutter.schema.component.prop
+import dev.rotalex.lutter.schema.component.EditorHints
 
 /**
  * The `core.FlowColumn` spec: [ColumnSpec]'s property shape on Compose Foundation's wrapping column.
@@ -31,12 +32,13 @@ public object FlowColumnSpec {
     public val ArrangementId: TypeId = VerticalArrangementSpec.Id
 
     /** Gap between children. Shorthand for `Arrangement.spacedBy`. */
-    public val spacing: PropertySpec<Float?> = prop("spacing", TypeRef.Nullable(TypeRef.Dp))
+    public val spacing: PropertySpec<Float?> = prop("spacing", TypeRef.Nullable(TypeRef.Dp), editor = EditorHints.Numeric(min = 0.0, max = 128.0, step = 1.0, slider = true, unit = EditorHints.Numeric.Unit.Dp, hardRange = true))
 
     /** Named arrangement. The enum lives in the document, under [ArrangementId]. */
     public val verticalArrangement: PropertySpec<String?> = prop(
         "verticalArrangement",
         TypeRef.Nullable(TypeRef.Enum(ArrangementId)),
+        editor = EditorHints.Choice(EditorHints.Choice.Presentation.Segmented),
         doc = "One of Top, Center, Bottom",
     )
 

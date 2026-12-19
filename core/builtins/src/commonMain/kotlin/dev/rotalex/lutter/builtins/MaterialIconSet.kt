@@ -12,6 +12,7 @@ import dev.rotalex.lutter.schema.component.ValueEmit
 import dev.rotalex.lutter.schema.component.componentSpec
 import dev.rotalex.lutter.schema.component.prop
 import dev.rotalex.lutter.schema.types.IconSet
+import dev.rotalex.lutter.schema.component.EditorHints
 
 /**
  * The builtin Material icon set, "Material Icons *core* only in MVP".
@@ -54,14 +55,14 @@ public object MaterialIconSet {
  */
 public object IconSpec {
     /** Which registered set the icon resolves through. MVP ships exactly one. */
-    public val set: PropertySpec<String> = prop("set", TypeRef.Str, required = true)
+    public val set: PropertySpec<String> = prop("set", TypeRef.Str, required = true, editor = EditorHints.Choice())
 
     /**
  * The icon's name inside that set, e.g. `home`, or a reference to an `Icon` resource
  * whose unqualified text variant is the `set/name` alias.
  */
     public val name: PropertySpec<String> =
-        prop("name", TypeRef.Str, required = true, resourceKind = ResourceKind.Icon)
+        prop("name", TypeRef.Str, required = true, resourceKind = ResourceKind.Icon, editor = EditorHints.IconPicker)
 
     /** The spec renderers, validation and codegen share. */
     public val spec: ComponentSpec = componentSpec(ComponentType("m3.Icon"), version = 1) {

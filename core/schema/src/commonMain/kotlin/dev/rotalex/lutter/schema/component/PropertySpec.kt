@@ -33,11 +33,79 @@ public class PropertySpec<T>(
 )
 
 /**
- * Which editor affordance a property gets. One variant today; the column it answers
- * grows with the editor, not with the engine.
+ * Which editor affordance a property gets. A hint refines presentation and
+ * editor-side constraints only: the declared type decides what values exist,
+ * and a hint never adds, removes or reinterprets a value. Entries for a
+ * choice live in the schema's type registry, never in the hint, so the two
+ * cannot drift apart.
  */
 public sealed interface EditorHints {
+    /** No declared presentation: the editor derives one from the type. */
     public data object None : EditorHints
+
+    /** Colour swatch + picker. Only valid on `Color` (optionally nullable). */
+    public data class Color(val allowAlpha: Boolean = true) : EditorHints
+
+    /** One-of choice; entries come from the schema, never from the hint. */
+    public data class Choice(val presentation: Presentation = Presentation.Dropdown) : EditorHints {
+        public enum class Presentation { Dropdown, Segmented, AlignmentGrid }
+    }
+
+    /** Boolean switch. Only valid on `Bool` (optionally nullable). */
+    public data object Toggle : EditorHints
+
+    /**
+     * Numeric field + steppers, optionally a slider and label scrub.
+     *
+     * `min`/`max` are editor range, not engine validation, unless [hardRange]:
+     * a soft range only spans the slider, and the field accepts any finite
+     * value. With `hardRange`, a commit outside the range is refused in the
+     * editor and nothing is dispatched.
+     */
+    public data class Numeric(
+        val min: Double? = null,
+        val max: Double? = null,
+        val step: Double = 1.0,
+        val slider: Boolean = false,
+        val unit: Unit = Unit.Plain,
+        val hardRange: Boolean = false,
+    ) : EditorHints {
+        public enum class Unit { Plain, Dp, Sp, Percent }
+
+        init {
+            require(step > 0.0) { "Numeric hint step must be positive, was $step" }
+            require(min == null || max == null || min < max) { "Numeric hint min must be below max" }
+            if (slider) {
+                require(min != null && max != null) { "Numeric hint slider needs both bounds" }
+                require(min!!.isFinite() && max!!.isFinite()) { "Numeric hint slider bounds must be finite" }
+            }
+        }
+    }
+
+    /** Text entry; resource-backed text adds the literal/resource mode. */
+    public data class Text(
+        val multiline: Boolean = false,
+        val maxLength: Int? = null,
+    ) : EditorHints {
+        init {
+            require(maxLength == null || maxLength > 0) { "Text hint maxLength must be positive" }
+        }
+    }
+
+    /** Pick a declared resource; only valid when `resourceKind != null`. */
+    public data object ResourcePicker : EditorHints
+
+    /** Searchable icon picker over the registered icon sets. */
+    public data object IconPicker : EditorHints
+
+    /** Theme-token picker; the kind comes from `TypeRef.Token(kind)`. */
+    public data object TokenPicker : EditorHints
+
+    /** Row editor for `ListOf(Str)`: add / edit / remove / reorder rows. */
+    public data object StringList : EditorHints
+
+    /** Force the expression editor even though a typed control exists. */
+    public data object Expression : EditorHints
 }
 
 /**

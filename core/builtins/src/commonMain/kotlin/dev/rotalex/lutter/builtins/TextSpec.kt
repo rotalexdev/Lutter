@@ -14,6 +14,7 @@ import dev.rotalex.lutter.schema.component.PropertySpec
 import dev.rotalex.lutter.schema.component.ValueEmit
 import dev.rotalex.lutter.schema.component.componentSpec
 import dev.rotalex.lutter.schema.component.prop
+import dev.rotalex.lutter.schema.component.EditorHints
 
 /**
  * The `m3.Text` spec, worked example transcribed.
@@ -32,18 +33,18 @@ public object TextSpec {
  * first production caller. Required, so a Text always says something.
  */
     public val text: PropertySpec<String> =
-        prop("text", TypeRef.Str, required = true, resourceKind = ResourceKind.String)
+        prop("text", TypeRef.Str, required = true, resourceKind = ResourceKind.String, editor = EditorHints.Text(multiline = true))
 
     /** A literal colour override; tokens stay on [style]. */
-    public val color: PropertySpec<ColorArgb?> = prop("color", TypeRef.Nullable(TypeRef.Color))
+    public val color: PropertySpec<ColorArgb?> = prop("color", TypeRef.Nullable(TypeRef.Color), editor = EditorHints.Color())
 
     /** A typography token from the selected theme. */
     public val style: PropertySpec<TokenName?> =
-        prop("style", TypeRef.Nullable(TypeRef.Token(TokenKind.Typography)))
+        prop("style", TypeRef.Nullable(TypeRef.Token(TokenKind.Typography)), editor = EditorHints.TokenPicker)
 
     /** A font resource override; absent or unresolved draws the style's family. */
     public val fontFamily: PropertySpec<String> =
-        prop("fontFamily", TypeRef.Str, resourceKind = ResourceKind.Font)
+        prop("fontFamily", TypeRef.Str, resourceKind = ResourceKind.Font, editor = EditorHints.ResourcePicker)
 
     /** The spec renderers, validation and codegen share. */
     public val spec: ComponentSpec = componentSpec(ComponentType("m3.Text"), version = 1) {

@@ -14,6 +14,7 @@ import dev.rotalex.lutter.schema.component.PropertySpec
 import dev.rotalex.lutter.schema.component.SlotSpec
 import dev.rotalex.lutter.schema.component.componentSpec
 import dev.rotalex.lutter.schema.component.prop
+import dev.rotalex.lutter.schema.component.EditorHints
 
 /**
  * The `m3.BottomSheet` spec, the wave-3 declarative window over `ModalBottomSheet`: content
@@ -27,7 +28,7 @@ import dev.rotalex.lutter.schema.component.prop
  */
 public object BottomSheetSpec {
     /** Whether the sheet is open. Required: a window without a state is an unconditional window. */
-    public val visible: PropertySpec<Boolean> = prop("visible", TypeRef.Bool, required = true)
+    public val visible: PropertySpec<Boolean> = prop("visible", TypeRef.Bool, required = true, editor = EditorHints.Toggle)
 
     /** The body. `ModalBottomSheet` puts a `ColumnScope` in that lambda, which alignments read. */
     public val content: SlotSpec = SlotSpec(

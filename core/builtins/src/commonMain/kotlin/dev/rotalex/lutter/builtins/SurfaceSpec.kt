@@ -13,6 +13,7 @@ import dev.rotalex.lutter.schema.component.PropertySpec
 import dev.rotalex.lutter.schema.component.SlotSpec
 import dev.rotalex.lutter.schema.component.componentSpec
 import dev.rotalex.lutter.schema.component.prop
+import dev.rotalex.lutter.schema.component.EditorHints
 
 /**
  * The `m3.Surface` spec: a Material container that draws its elevation, its color and its
@@ -27,13 +28,13 @@ import dev.rotalex.lutter.schema.component.prop
  */
 public object SurfaceSpec {
     /** The container color; absent reads Material's surface color. */
-    public val color: PropertySpec<ColorArgb> = prop("color", TypeRef.Color)
+    public val color: PropertySpec<ColorArgb> = prop("color", TypeRef.Color, editor = EditorHints.Color())
 
     /** The tonal elevation, in dp; absent reads Material's default. */
-    public val tonalElevation: PropertySpec<Float> = prop("tonalElevation", TypeRef.Dp)
+    public val tonalElevation: PropertySpec<Float> = prop("tonalElevation", TypeRef.Dp, editor = EditorHints.Numeric(min = 0.0, max = 24.0, step = 1.0, slider = true, unit = EditorHints.Numeric.Unit.Dp, hardRange = true))
 
     /** The shadow elevation, in dp; absent reads Material's default. */
-    public val shadowElevation: PropertySpec<Float> = prop("shadowElevation", TypeRef.Dp)
+    public val shadowElevation: PropertySpec<Float> = prop("shadowElevation", TypeRef.Dp, editor = EditorHints.Numeric(min = 0.0, max = 24.0, step = 1.0, slider = true, unit = EditorHints.Numeric.Unit.Dp, hardRange = true))
 
     /** The content, one child deep: a surface is a container, not a layout. */
     public val content: SlotSpec = SlotSpec(SlotName("content"), Cardinality.ExactlyOne)

@@ -7,6 +7,7 @@ import dev.rotalex.lutter.schema.component.ComponentSpec
 import dev.rotalex.lutter.schema.component.PropertySpec
 import dev.rotalex.lutter.schema.component.componentSpec
 import dev.rotalex.lutter.schema.component.prop
+import dev.rotalex.lutter.schema.component.EditorHints
 
 /**
  * `core.SlotOutlet`: where a declaration's body draws the content an instance filled in.
@@ -28,6 +29,7 @@ public object SlotOutletSpec {
         "slot",
         TypeRef.Str,
         required = true,
+        editor = EditorHints.Choice(),
         doc = "The name of the slot this outlet draws",
     )
 
