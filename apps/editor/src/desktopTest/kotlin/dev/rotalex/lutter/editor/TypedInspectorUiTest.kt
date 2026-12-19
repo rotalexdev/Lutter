@@ -6,8 +6,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -82,7 +82,9 @@ class TypedInspectorUiTest {
 
             assertEquals(
                 PropertyValue.Const(Value.Str("World")),
-                session.document.nodes.require(LEAF).props[TEXT],
+                session.document.nodes
+                    .require(LEAF)
+                    .props[TEXT],
             )
         }
 
@@ -110,7 +112,9 @@ class TypedInspectorUiTest {
 
             assertEquals(
                 PropertyValue.Const(Value.Bool(false)),
-                session.document.nodes.require(LEAF).props[checked],
+                session.document.nodes
+                    .require(LEAF)
+                    .props[checked],
             )
         }
 
@@ -134,7 +138,9 @@ class TypedInspectorUiTest {
 
             assertEquals(
                 PropertyValue.Const(Value.Str("Bottom")),
-                session.document.nodes.require(LEAF).props[arrangement],
+                session.document.nodes
+                    .require(LEAF)
+                    .props[arrangement],
             )
         }
 
@@ -164,7 +170,9 @@ class TypedInspectorUiTest {
 
             assertEquals(
                 PropertyValue.Const(Value.Str("Crop")),
-                session.document.nodes.require(LEAF).props[fit],
+                session.document.nodes
+                    .require(LEAF)
+                    .props[fit],
             )
         }
 
@@ -179,9 +187,15 @@ class TypedInspectorUiTest {
                         EnumTypeSpec(
                             alignId,
                             listOf(
-                                "TopLeft", "TopCenter", "TopRight",
-                                "CenterLeft", "Center", "CenterRight",
-                                "BottomLeft", "BottomCenter", "BottomRight",
+                                "TopLeft",
+                                "TopCenter",
+                                "TopRight",
+                                "CenterLeft",
+                                "Center",
+                                "CenterRight",
+                                "BottomLeft",
+                                "BottomCenter",
+                                "BottomRight",
                             ).map { EnumEntrySpec(it, KotlinSymbol("androidx.compose.ui", "Alignment.$it")) },
                         ),
                     )
@@ -213,7 +227,9 @@ class TypedInspectorUiTest {
 
             assertEquals(
                 PropertyValue.Const(Value.Str("BottomRight")),
-                session.document.nodes.require(LEAF).props[align],
+                session.document.nodes
+                    .require(LEAF)
+                    .props[align],
             )
         }
 
@@ -241,14 +257,18 @@ class TypedInspectorUiTest {
             waitForIdle()
             assertEquals(
                 PropertyValue.Const(Value.Float32(0.75f)),
-                session.document.nodes.require(LEAF).props[value],
+                session.document.nodes
+                    .require(LEAF)
+                    .props[value],
             )
 
             onNodeWithText("+").performClick()
             waitForIdle()
             assertEquals(
                 PropertyValue.Const(Value.Float32(0.76f)),
-                session.document.nodes.require(LEAF).props[value],
+                session.document.nodes
+                    .require(LEAF)
+                    .props[value],
             )
             onNodeWithTag("inspector-slider:value").assertIsDisplayed()
         }
@@ -279,7 +299,9 @@ class TypedInspectorUiTest {
             onNodeWithText("Not a number: abc", substring = true).assertIsDisplayed()
             assertEquals(
                 PropertyValue.Const(Value.Float32(0.5f)),
-                session.document.nodes.require(LEAF).props[value],
+                session.document.nodes
+                    .require(LEAF)
+                    .props[value],
             )
         }
 
@@ -332,7 +354,9 @@ class TypedInspectorUiTest {
             onNodeWithText("Must be at most 10", substring = true).assertIsDisplayed()
             assertEquals(
                 PropertyValue.Const(Value.Int32(5)),
-                session.document.nodes.require(LEAF).props[amount],
+                session.document.nodes
+                    .require(LEAF)
+                    .props[amount],
             )
         }
 
@@ -351,7 +375,9 @@ class TypedInspectorUiTest {
 
             assertEquals(
                 PropertyValue.Const(Value.Color(ColorArgb.parse("#FF6750A4"))),
-                session.document.nodes.require(LEAF).props[color],
+                session.document.nodes
+                    .require(LEAF)
+                    .props[color],
             )
         }
 
@@ -370,7 +396,11 @@ class TypedInspectorUiTest {
             waitForIdle()
 
             onNodeWithText("Expected #RRGGBB or #AARRGGBB").assertIsDisplayed()
-            assertNull(session.document.nodes.require(LEAF).props[color])
+            assertNull(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[color],
+            )
         }
 
     @Test
@@ -402,7 +432,9 @@ class TypedInspectorUiTest {
 
             assertEquals(
                 PropertyValue.Const(Value.Str("search")),
-                session.document.nodes.require(LEAF).props[name],
+                session.document.nodes
+                    .require(LEAF)
+                    .props[name],
             )
         }
 
@@ -423,7 +455,9 @@ class TypedInspectorUiTest {
 
             assertEquals(
                 PropertyValue.Const(Value.Token(TokenKind.Typography, "md.typography.bodyLarge")),
-                session.document.nodes.require(LEAF).props[style],
+                session.document.nodes
+                    .require(LEAF)
+                    .props[style],
             )
         }
 
@@ -440,7 +474,9 @@ class TypedInspectorUiTest {
 
             assertEquals(
                 PropertyValue.Const(Value.Str("Hello")),
-                session.document.nodes.require(LEAF).props[TEXT],
+                session.document.nodes
+                    .require(LEAF)
+                    .props[TEXT],
             )
         }
 
@@ -471,7 +507,9 @@ class TypedInspectorUiTest {
 
             assertEquals(
                 PropertyValue.Const(Value.ListOf(listOf(Value.Str("first")))),
-                session.document.nodes.require(LEAF).props[items],
+                session.document.nodes
+                    .require(LEAF)
+                    .props[items],
             )
         }
 
@@ -502,7 +540,9 @@ class TypedInspectorUiTest {
 
             assertEquals(
                 PropertyValue.Const(Value.Str("Compact")),
-                session.document.nodes.require(LEAF).props[TEXT],
+                session.document.nodes
+                    .require(LEAF)
+                    .props[TEXT],
             )
         }
 }
