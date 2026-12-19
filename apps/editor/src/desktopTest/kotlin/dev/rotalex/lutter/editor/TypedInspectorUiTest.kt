@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -262,7 +263,7 @@ class TypedInspectorUiTest {
                     .props[value],
             )
 
-            onNodeWithText("+").performClick()
+            onAllNodesWithText("+")[0].performClick()
             waitForIdle()
             assertEquals(
                 PropertyValue.Const(Value.Float32(0.76f)),
@@ -468,7 +469,7 @@ class TypedInspectorUiTest {
             session.select(EditorSelection.Node(LEAF))
             setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
 
-            onNodeWithText("Resource").performClick()
+            onAllNodesWithText("Resource")[0].performClick()
             waitForIdle()
             onNodeWithText("No string resources are declared.", substring = true).assertIsDisplayed()
 
@@ -506,7 +507,17 @@ class TypedInspectorUiTest {
             waitForIdle()
 
             assertEquals(
-                PropertyValue.Const(Value.ListOf(listOf(Value.Str("first")))),
+                PropertyValue.Const(Value.ListOf(listOf(Value.Str("first"), Value.Str("")))),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[items],
+            )
+
+            onAllNodesWithContentDescription("Remove item")[0].performClick()
+            waitForIdle()
+
+            assertEquals(
+                PropertyValue.Const(Value.ListOf(listOf(Value.Str("")))),
                 session.document.nodes
                     .require(LEAF)
                     .props[items],

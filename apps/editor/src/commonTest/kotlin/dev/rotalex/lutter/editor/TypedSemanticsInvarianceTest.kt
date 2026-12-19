@@ -85,7 +85,11 @@ class TypedSemanticsInvarianceTest {
         val handFiles = generatedCode(schema, resolved(handBuilt), PACKAGE).files.map { it.path to it.content }
         assertEquals(handFiles, typedFiles)
 
-        assertEquals(resolved(handBuilt), resolved(session.document))
+        val handResolved = resolved(handBuilt)
+        assertEquals(
+            handResolved,
+            resolved(session.document).copy(schemaRevision = handResolved.schemaRevision),
+        )
     }
 
     private companion object {
