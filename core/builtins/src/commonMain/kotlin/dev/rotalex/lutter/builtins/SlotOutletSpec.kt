@@ -4,10 +4,10 @@ import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.type.TypeRef
 import dev.rotalex.lutter.schema.component.Category
 import dev.rotalex.lutter.schema.component.ComponentSpec
+import dev.rotalex.lutter.schema.component.EditorHints
 import dev.rotalex.lutter.schema.component.PropertySpec
 import dev.rotalex.lutter.schema.component.componentSpec
 import dev.rotalex.lutter.schema.component.prop
-import dev.rotalex.lutter.schema.component.EditorHints
 
 /**
  * `core.SlotOutlet`: where a declaration's body draws the content an instance filled in.
@@ -23,20 +23,21 @@ import dev.rotalex.lutter.schema.component.EditorHints
  * codegen.CodegenCoverage] from refusing an intrinsic spec it has nothing to emit.
  */
 public object SlotOutletSpec {
-
     /** The declared slot's name. The value is read at render time, so it may be computed. */
-    public val slot: PropertySpec<String> = prop(
-        "slot",
-        TypeRef.Str,
-        required = true,
-        editor = EditorHints.Choice(),
-        doc = "The name of the slot this outlet draws",
-    )
+    public val slot: PropertySpec<String> =
+        prop(
+            "slot",
+            TypeRef.Str,
+            required = true,
+            editor = EditorHints.Choice(),
+            doc = "The name of the slot this outlet draws",
+        )
 
     /** The spec the renderer, validation and codegen share. */
-    public val spec: ComponentSpec = componentSpec(ComponentType("core.SlotOutlet"), version = 1) {
-        metadata(displayName = "Slot outlet", category = Category.Layout)
-        property(slot)
-        intrinsic()
-    }
+    public val spec: ComponentSpec =
+        componentSpec(ComponentType("core.SlotOutlet"), version = 1) {
+            metadata(displayName = "Slot outlet", category = Category.Layout)
+            property(slot)
+            intrinsic()
+        }
 }

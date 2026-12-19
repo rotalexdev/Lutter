@@ -7,6 +7,7 @@ import dev.rotalex.lutter.model.type.TypeRef
 import dev.rotalex.lutter.schema.component.Cardinality
 import dev.rotalex.lutter.schema.component.Category
 import dev.rotalex.lutter.schema.component.ComponentSpec
+import dev.rotalex.lutter.schema.component.EditorHints
 import dev.rotalex.lutter.schema.component.EventSpec
 import dev.rotalex.lutter.schema.component.KotlinSymbol
 import dev.rotalex.lutter.schema.component.LambdaTarget
@@ -15,7 +16,6 @@ import dev.rotalex.lutter.schema.component.PropertySpec
 import dev.rotalex.lutter.schema.component.SlotSpec
 import dev.rotalex.lutter.schema.component.componentSpec
 import dev.rotalex.lutter.schema.component.prop
-import dev.rotalex.lutter.schema.component.EditorHints
 
 /**
  * The `m3.Dialog` spec, the wave-3 declarative window: content shows while `visible` holds.
@@ -28,7 +28,8 @@ import dev.rotalex.lutter.schema.component.EditorHints
  */
 public object DialogSpec {
     /** Whether the dialog is open. Required: a window without a state is an unconditional window. */
-    public val visible: PropertySpec<Boolean> = prop("visible", TypeRef.Bool, required = true, editor = EditorHints.Toggle)
+    public val visible: PropertySpec<Boolean> =
+        prop("visible", TypeRef.Bool, required = true, editor = EditorHints.Toggle)
 
     /** The body, in no receiver lambda: `Dialog`'s content stacks like `Surface`'s does. */
     public val content: SlotSpec = SlotSpec(SlotName("content"), Cardinality.Many)
@@ -37,17 +38,18 @@ public object DialogSpec {
     public val onDismiss: EventSpec = EventSpec(EventKey("onDismiss"), emptyList())
 
     /** The spec renderers, validation and codegen share. */
-    public val spec: ComponentSpec = componentSpec(ComponentType("m3.Dialog"), version = 1) {
-        metadata(displayName = "Dialog", category = Category.Layout)
+    public val spec: ComponentSpec =
+        componentSpec(ComponentType("m3.Dialog"), version = 1) {
+            metadata(displayName = "Dialog", category = Category.Layout)
 
-        modifiers(ModifierPolicy.None)
-        property(visible)
-        event(onDismiss)
-        slot(content)
-        composeCall(KotlinSymbol("androidx.compose.ui.window", "Dialog"), modifierParam = null) {
-            event(onDismiss, param = "onDismissRequest")
-            slot("content", LambdaTarget.Trailing)
-            guard(visible.key)
+            modifiers(ModifierPolicy.None)
+            property(visible)
+            event(onDismiss)
+            slot(content)
+            composeCall(KotlinSymbol("androidx.compose.ui.window", "Dialog"), modifierParam = null) {
+                event(onDismiss, param = "onDismissRequest")
+                slot("content", LambdaTarget.Trailing)
+                guard(visible.key)
+            }
         }
-    }
 }

@@ -6,6 +6,7 @@ import dev.rotalex.lutter.model.type.TypeRef
 import dev.rotalex.lutter.schema.component.Category
 import dev.rotalex.lutter.schema.component.CodegenBinding
 import dev.rotalex.lutter.schema.component.ComponentSpec
+import dev.rotalex.lutter.schema.component.EditorHints
 import dev.rotalex.lutter.schema.component.EventArgSpec
 import dev.rotalex.lutter.schema.component.EventBinding
 import dev.rotalex.lutter.schema.component.EventSpec
@@ -13,7 +14,6 @@ import dev.rotalex.lutter.schema.component.KotlinSymbol
 import dev.rotalex.lutter.schema.component.PropertySpec
 import dev.rotalex.lutter.schema.component.componentSpec
 import dev.rotalex.lutter.schema.component.prop
-import dev.rotalex.lutter.schema.component.EditorHints
 
 /**
  * The `m3.Checkbox` spec, the wave-2 selection shape: `checked` renders, the change is an event.
@@ -27,27 +27,30 @@ import dev.rotalex.lutter.schema.component.EditorHints
  */
 public object CheckboxSpec {
     /** Whether the box is checked. Required: a selection control without a state renders nothing meaningful. */
-    public val checked: PropertySpec<Boolean> = prop("checked", TypeRef.Bool, required = true, editor = EditorHints.Toggle)
+    public val checked: PropertySpec<Boolean> =
+        prop("checked", TypeRef.Bool, required = true, editor = EditorHints.Toggle)
 
     /** The change, carrying the new state as its one handler argument. */
-    public val onCheckedChange: EventSpec = EventSpec(
-        EventKey("onCheckedChange"),
-        listOf(EventArgSpec("checked", TypeRef.Bool)),
-    )
+    public val onCheckedChange: EventSpec =
+        EventSpec(
+            EventKey("onCheckedChange"),
+            listOf(EventArgSpec("checked", TypeRef.Bool)),
+        )
 
     /** The spec renderers, validation and codegen share. */
-    public val spec: ComponentSpec = componentSpec(ComponentType("m3.Checkbox"), version = 1) {
-        metadata(displayName = "Checkbox", category = Category.Input)
-        property(checked)
-        property(AccessibilitySpecs.label)
-        property(AccessibilitySpecs.role("Checkbox"))
-        property(AccessibilitySpecs.hidden)
-        property(AccessibilitySpecs.focusOrder)
+    public val spec: ComponentSpec =
+        componentSpec(ComponentType("m3.Checkbox"), version = 1) {
+            metadata(displayName = "Checkbox", category = Category.Input)
+            property(checked)
+            property(AccessibilitySpecs.label)
+            property(AccessibilitySpecs.role("Checkbox"))
+            property(AccessibilitySpecs.hidden)
+            property(AccessibilitySpecs.focusOrder)
 
-        event(onCheckedChange)
-        composeCall(KotlinSymbol("androidx.compose.material3", "Checkbox")) {
-            param("checked", from = checked)
-            event(onCheckedChange, param = "onCheckedChange", lambdaParams = listOf("checked"))
+            event(onCheckedChange)
+            composeCall(KotlinSymbol("androidx.compose.material3", "Checkbox")) {
+                param("checked", from = checked)
+                event(onCheckedChange, param = "onCheckedChange", lambdaParams = listOf("checked"))
+            }
         }
-    }
 }

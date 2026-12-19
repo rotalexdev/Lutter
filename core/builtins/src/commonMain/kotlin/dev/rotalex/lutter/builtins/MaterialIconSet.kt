@@ -5,6 +5,7 @@ import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.type.TypeRef
 import dev.rotalex.lutter.schema.component.Category
 import dev.rotalex.lutter.schema.component.ComponentSpec
+import dev.rotalex.lutter.schema.component.EditorHints
 import dev.rotalex.lutter.schema.component.EmitCase
 import dev.rotalex.lutter.schema.component.KotlinSymbol
 import dev.rotalex.lutter.schema.component.PropertySpec
@@ -12,7 +13,6 @@ import dev.rotalex.lutter.schema.component.ValueEmit
 import dev.rotalex.lutter.schema.component.componentSpec
 import dev.rotalex.lutter.schema.component.prop
 import dev.rotalex.lutter.schema.types.IconSet
-import dev.rotalex.lutter.schema.component.EditorHints
 
 /**
  * The builtin Material icon set, "Material Icons *core* only in MVP".
@@ -27,23 +27,24 @@ public object MaterialIconSet {
     public const val NAME: String = "material"
 
     /** The core icons: name → filled-family symbol. */
-    public val set: IconSet = IconSet(
-        NAME,
-        mapOf(
-            "home" to KotlinSymbol("androidx.compose.material.icons.filled", "Home"),
-            "search" to KotlinSymbol("androidx.compose.material.icons.filled", "Search"),
-            "settings" to KotlinSymbol("androidx.compose.material.icons.filled", "Settings"),
-            "close" to KotlinSymbol("androidx.compose.material.icons.filled", "Close"),
-            "add" to KotlinSymbol("androidx.compose.material.icons.filled", "Add"),
-            "check" to KotlinSymbol("androidx.compose.material.icons.filled", "Check"),
-            "delete" to KotlinSymbol("androidx.compose.material.icons.filled", "Delete"),
-            "menu" to KotlinSymbol("androidx.compose.material.icons.filled", "Menu"),
-            "arrow_back" to KotlinSymbol("androidx.compose.material.icons.filled", "ArrowBack"),
-            "favorite" to KotlinSymbol("androidx.compose.material.icons.filled", "Favorite"),
-            "star" to KotlinSymbol("androidx.compose.material.icons.filled", "Star"),
-            "share" to KotlinSymbol("androidx.compose.material.icons.filled", "Share"),
-        ),
-    )
+    public val set: IconSet =
+        IconSet(
+            NAME,
+            mapOf(
+                "home" to KotlinSymbol("androidx.compose.material.icons.filled", "Home"),
+                "search" to KotlinSymbol("androidx.compose.material.icons.filled", "Search"),
+                "settings" to KotlinSymbol("androidx.compose.material.icons.filled", "Settings"),
+                "close" to KotlinSymbol("androidx.compose.material.icons.filled", "Close"),
+                "add" to KotlinSymbol("androidx.compose.material.icons.filled", "Add"),
+                "check" to KotlinSymbol("androidx.compose.material.icons.filled", "Check"),
+                "delete" to KotlinSymbol("androidx.compose.material.icons.filled", "Delete"),
+                "menu" to KotlinSymbol("androidx.compose.material.icons.filled", "Menu"),
+                "arrow_back" to KotlinSymbol("androidx.compose.material.icons.filled", "ArrowBack"),
+                "favorite" to KotlinSymbol("androidx.compose.material.icons.filled", "Favorite"),
+                "star" to KotlinSymbol("androidx.compose.material.icons.filled", "Star"),
+                "share" to KotlinSymbol("androidx.compose.material.icons.filled", "Share"),
+            ),
+        )
 }
 
 /**
@@ -58,28 +59,29 @@ public object IconSpec {
     public val set: PropertySpec<String> = prop("set", TypeRef.Str, required = true, editor = EditorHints.Choice())
 
     /**
- * The icon's name inside that set, e.g. `home`, or a reference to an `Icon` resource
- * whose unqualified text variant is the `set/name` alias.
- */
+     * The icon's name inside that set, e.g. `home`, or a reference to an `Icon` resource
+     * whose unqualified text variant is the `set/name` alias.
+     */
     public val name: PropertySpec<String> =
         prop("name", TypeRef.Str, required = true, resourceKind = ResourceKind.Icon, editor = EditorHints.IconPicker)
 
     /** The spec renderers, validation and codegen share. */
-    public val spec: ComponentSpec = componentSpec(ComponentType("m3.Icon"), version = 1) {
-        metadata(displayName = "Icon", category = Category.Basic)
-        property(set)
-        property(name)
-        composeCall(KotlinSymbol("androidx.compose.material3", "Icon")) {
-            param(
-                "imageVector",
-                from = listOf(set.key, name.key),
-                emit = ValueEmit.Icon(set.key, name.key),
-            )
-            param(
-                "contentDescription",
-                from = listOf(),
-                emit = ValueEmit.Literal("null"),
-            )
+    public val spec: ComponentSpec =
+        componentSpec(ComponentType("m3.Icon"), version = 1) {
+            metadata(displayName = "Icon", category = Category.Basic)
+            property(set)
+            property(name)
+            composeCall(KotlinSymbol("androidx.compose.material3", "Icon")) {
+                param(
+                    "imageVector",
+                    from = listOf(set.key, name.key),
+                    emit = ValueEmit.Icon(set.key, name.key),
+                )
+                param(
+                    "contentDescription",
+                    from = listOf(),
+                    emit = ValueEmit.Literal("null"),
+                )
+            }
         }
-    }
 }

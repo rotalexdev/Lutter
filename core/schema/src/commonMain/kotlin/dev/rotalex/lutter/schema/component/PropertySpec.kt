@@ -44,10 +44,14 @@ public sealed interface EditorHints {
     public data object None : EditorHints
 
     /** Colour swatch + picker. Only valid on `Color` (optionally nullable). */
-    public data class Color(val allowAlpha: Boolean = true) : EditorHints
+    public data class Color(
+        val allowAlpha: Boolean = true,
+    ) : EditorHints
 
     /** One-of choice; entries come from the schema, never from the hint. */
-    public data class Choice(val presentation: Presentation = Presentation.Dropdown) : EditorHints {
+    public data class Choice(
+        val presentation: Presentation = Presentation.Dropdown,
+    ) : EditorHints {
         public enum class Presentation { Dropdown, Segmented, AlignmentGrid }
     }
 
@@ -115,10 +119,14 @@ public sealed interface EditorHints {
  */
 public sealed interface PropertyRule {
     /** At most one of [keys] may be present. */
-    public data class MutuallyExclusive(public val keys: Set<PropertyKey>) : PropertyRule
+    public data class MutuallyExclusive(
+        public val keys: Set<PropertyKey>,
+    ) : PropertyRule
 
     /** At least one of [keys] must be present. */
-    public data class RequiresOneOf(public val keys: Set<PropertyKey>) : PropertyRule
+    public data class RequiresOneOf(
+        public val keys: Set<PropertyKey>,
+    ) : PropertyRule
 
     /** A numeric bound. Doubles, not values: a bound is author data, not a document literal. */
     public data class Range(
@@ -131,6 +139,8 @@ public sealed interface PropertyRule {
     ) : PropertyRule
 
     /** Filling [slot] requires [keys] to be present. */
-    public data class SlotRequires(public val slot: SlotName, public val keys: Set<PropertyKey>) :
-        PropertyRule
+    public data class SlotRequires(
+        public val slot: SlotName,
+        public val keys: Set<PropertyKey>,
+    ) : PropertyRule
 }
