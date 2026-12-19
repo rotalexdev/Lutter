@@ -89,7 +89,10 @@ class ModifierCatalogModelTest {
     private fun chain(
         session: EditorSession,
         at: NodeId = LEAF,
-    ): List<ModifierEntry> = session.document.nodes.require(at).modifiers
+    ): List<ModifierEntry> =
+        session.document.nodes
+            .require(at)
+            .modifiers
 
     @Test
     fun `every registered modifier can be added edited reordered and removed where it is legal`() {
@@ -116,19 +119,27 @@ class ModifierCatalogModelTest {
             for (row in entry.args) {
                 val seeded = seededValue(row) ?: continue
                 assertTrue(
-                    session.setModifierArgAt(LEAF, index, row.key, PropertyValue.Const(seeded)) is PropertyWrite.Applied,
-                    "editing ${type}.${row.key.value}",
+                    session.setModifierArgAt(
+                        LEAF,
+                        index,
+                        row.key,
+                        PropertyValue.Const(seeded),
+                    ) is PropertyWrite.Applied,
+                    "editing $type.${row.key.value}",
                 )
                 assertEquals(
                     PropertyValue.Const(seeded),
                     chain(session)[index].args[row.key],
-                    "edit ${type}.${row.key.value}",
+                    "edit $type.${row.key.value}",
                 )
             }
 
             val other =
                 if (type == ModifierType("layout.fillMaxSize")) {
-                    ModifierEntry(ModifierType("layout.padding"), mapOf(PropertyKey("all") to PropertyValue.Const(Value.Dp(8f))))
+                    ModifierEntry(
+                        ModifierType("layout.padding"),
+                        mapOf(PropertyKey("all") to PropertyValue.Const(Value.Dp(8f))),
+                    )
                 } else {
                     ModifierEntry(ModifierType("layout.fillMaxSize"), emptyMap())
                 }
@@ -285,7 +296,15 @@ class ModifierCatalogModelTest {
                 schema,
             )
 
-        assertEquals(2, assertNotNull(Inspector.of(session.document, schema, LEAF)).modifierCatalog.single { it.type == PADDING }.inChain)
+        assertEquals(
+            2,
+            assertNotNull(Inspector.of(session.document, schema, LEAF))
+                .modifierCatalog
+                .single {
+                    it.type ==
+                        PADDING
+                }.inChain,
+        )
 
         assertTrue(
             session.setModifierArgAt(LEAF, 1, ALL, PropertyValue.Const(Value.Dp(24f))) is PropertyWrite.Applied,
@@ -317,7 +336,13 @@ class ModifierCatalogModelTest {
             PropertyValue.Computed(
                 Expr.Binary(
                     op = BinaryOp.Add,
-                    left = Expr.Ref(RefTarget.State(dev.rotalex.lutter.model.ids.StateId("s_glow"))),
+                    left =
+                        Expr.Ref(
+                            RefTarget.State(
+                                dev.rotalex.lutter.model.ids
+                                    .StateId("s_glow"),
+                            ),
+                        ),
                     right = Expr.Const(Value.Int32(1)),
                 ),
             )
@@ -398,8 +423,7 @@ class ModifierCatalogModelTest {
         assertTrue(session.addModifier(LEAF, filled) is PropertyWrite.Applied)
         assertEquals(handBuilt, session.document)
 
-        fun resolved(document: UiDocument) =
-            assertNotNull(Analyzer(schema).analyze(document).resolved)
+        fun resolved(document: UiDocument) = assertNotNull(Analyzer(schema).analyze(document).resolved)
 
         val typedFiles =
             generatedCode(schema, resolved(session.document), "com.example.catalog").files.map { it.path to it.content }
