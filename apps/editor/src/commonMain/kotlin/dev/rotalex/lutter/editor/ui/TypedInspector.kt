@@ -112,7 +112,7 @@ internal fun TypedRowField(
         report(commitValue(propertyValue))
     }
 
-    val showExpression = expressionForced || row.state is PropertyRowState.Computed && !replacing ||
+    val showExpression = expressionForced || (row.state is PropertyRowState.Computed && !replacing) ||
         row.hint is EditorHints.Expression ||
         (row.hint != EditorHints.None && !row.hint.isCompatibleWith(row.type, row.resourceKind))
 

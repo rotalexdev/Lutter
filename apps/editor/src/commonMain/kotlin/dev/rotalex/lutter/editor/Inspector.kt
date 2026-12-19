@@ -354,8 +354,8 @@ public object Inspector {
         schema.icons.all().singleOrNull()?.name
 
     private fun tokenOptionsFor(document: UiDocument, type: TypeRef): List<TokenOption> {
-        val kind = ((type as? TypeRef.Nullable)?.inner ?: type as? TypeRef.Token)?.let { (it as TypeRef.Token).kind }
-            ?: return emptyList()
+        val tokenType = ((type as? TypeRef.Nullable)?.inner ?: type) as? TypeRef.Token ?: return emptyList()
+        val kind = tokenType.kind
         val theme = document.theme?.let { document.themes[it] }
             ?: if (document.themes.size == 1) document.themes.values.single() else null
         if (theme != null) {

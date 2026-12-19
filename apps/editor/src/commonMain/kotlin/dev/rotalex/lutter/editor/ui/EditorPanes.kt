@@ -949,7 +949,7 @@ private fun marqueeSelection(
 }
 
 /** How large a grip is drawn, in dp. Small enough not to cover the edge it grabs. */
-private val HandleSize = 12.dp
+private val handleSize = 12.dp
 
 /**
  * One grip on the selected node's box.
@@ -968,7 +968,7 @@ private fun ResizeHandleGrip(
     onEnd: () -> Unit,
 ) {
     val density: Density = LocalDensity.current
-    val half: Float = with(density) { HandleSize.toPx() } / 2f
+    val half: Float = with(density) { handleSize.toPx() } / 2f
     val x: Float = (when {
         handle.left -> box.left
         handle.right -> box.right
@@ -982,7 +982,7 @@ private fun ResizeHandleGrip(
     Box(
         modifier = Modifier
             .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
-            .size(HandleSize)
+            .size(handleSize)
             .background(MaterialTheme.colorScheme.surface)
             .border(1.dp, MaterialTheme.colorScheme.primary)
             .pointerInput(handle, box) {
