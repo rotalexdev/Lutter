@@ -652,6 +652,7 @@ private fun NumericControl(
     val inner = (row.type as? TypeRef.Nullable)?.inner ?: row.type
     val effective = numericAmount(effectiveLiteral(row)) ?: hint.min ?: 0.0
     var draft by remember(row.key, row.state) { mutableStateOf(formatNumeric(effective, hint)) }
+    var sent by remember(row.key, row.state) { mutableStateOf(formatNumeric(effective, hint)) }
     var shiftDown by remember(row.key) { mutableStateOf(false) }
 
     fun commitAmount(amount: Double) {
@@ -672,10 +673,12 @@ private fun NumericControl(
             }
         }
         onRefusal(null)
+        sent = draft
         onCommit(numericValue(inner, amount))
     }
 
     fun commitDraft() {
+        if (draft == sent) return
         val amount = parseNumeric(draft, hint)
         if (amount == null) {
             onRefusal("Not a number: $draft")
@@ -825,14 +828,17 @@ private fun TextControl(
 ) {
     val initial = (effectiveLiteral(row) as? Value.Str)?.v ?: ""
     var draft by remember(row.key, row.state) { mutableStateOf(initial) }
+    var sent by remember(row.key, row.state) { mutableStateOf(initial) }
 
     fun commit() {
+        if (draft == sent) return
         val maxLength = hint.maxLength
         if (maxLength != null && draft.length > maxLength) {
             onRefusal("At most $maxLength characters")
             return
         }
         onRefusal(null)
+        sent = draft
         onCommit(Value.Str(draft))
     }
 
@@ -1501,8 +1507,11 @@ private fun StringListControl(
         ((effectiveLiteral(row) as? Value.ListOf)?.items?.mapNotNull { (it as? Value.Str)?.v })
             ?: emptyList()
     var items by remember(row.key, row.state) { mutableStateOf(initial) }
+    var sent by remember(row.key, row.state) { mutableStateOf(initial) }
 
     fun commitList(list: List<String>) {
+        if (list == sent) return
+        sent = list
         onCommit(Value.ListOf(list.map { Value.Str(it) }))
     }
 

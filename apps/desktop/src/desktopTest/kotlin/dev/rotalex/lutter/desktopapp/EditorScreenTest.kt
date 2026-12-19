@@ -167,7 +167,7 @@ class EditorScreenTest {
         }
 
     @Test
-    fun `the inspector applies an edited expression to the selected node`() =
+    fun `the inspector applies an edited text to the selected node`() =
         runComposeUiTest {
             val session = session()
             val preview = preview(session)
@@ -186,7 +186,7 @@ class EditorScreenTest {
             }
 
             onNodeWithTag("inspector-control:text").performTextClearance()
-            onNodeWithTag("inspector-control:text").performTextInput("\"Edited\"")
+            onNodeWithTag("inspector-control:text").performTextInput("Edited")
 
             onNodeWithTag("inspector-control:text").performImeAction()
             waitForIdle()
