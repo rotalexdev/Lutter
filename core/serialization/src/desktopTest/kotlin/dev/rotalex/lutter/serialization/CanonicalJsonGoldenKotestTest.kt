@@ -109,7 +109,6 @@ class CanonicalJsonGoldenKotestTest :
                         violations += unsortedObjects(value, "$path[$index]")
                     }
                 }
-
             }
 
             return violations
