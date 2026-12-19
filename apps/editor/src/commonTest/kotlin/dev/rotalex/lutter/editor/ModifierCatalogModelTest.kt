@@ -1,0 +1,430 @@
+package dev.rotalex.lutter.editor
+
+import dev.rotalex.lutter.analysis.Analyzer
+import dev.rotalex.lutter.builtins.compose.BuiltinEngine
+import dev.rotalex.lutter.model.doc.AppSpec
+import dev.rotalex.lutter.model.doc.DocumentMeta
+import dev.rotalex.lutter.model.doc.ModifierEntry
+import dev.rotalex.lutter.model.doc.Node
+import dev.rotalex.lutter.model.doc.NodeTable
+import dev.rotalex.lutter.model.doc.Page
+import dev.rotalex.lutter.model.doc.UiDocument
+import dev.rotalex.lutter.model.expr.BinaryOp
+import dev.rotalex.lutter.model.expr.Expr
+import dev.rotalex.lutter.model.expr.PropertyValue
+import dev.rotalex.lutter.model.expr.RefTarget
+import dev.rotalex.lutter.model.ids.ComponentType
+import dev.rotalex.lutter.model.ids.ModifierType
+import dev.rotalex.lutter.model.ids.NodeId
+import dev.rotalex.lutter.model.ids.PageId
+import dev.rotalex.lutter.model.ids.PropertyKey
+import dev.rotalex.lutter.model.ids.SlotName
+import dev.rotalex.lutter.model.type.TypeRef
+import dev.rotalex.lutter.model.value.Value
+import dev.rotalex.lutter.schema.Schema
+import dev.rotalex.lutter.schema.action.ActionSpec
+import dev.rotalex.lutter.schema.component.Category
+import dev.rotalex.lutter.schema.component.ComponentSpec
+import dev.rotalex.lutter.schema.component.KotlinSymbol
+import dev.rotalex.lutter.schema.component.ModifierPolicy
+import dev.rotalex.lutter.schema.component.component
+import dev.rotalex.lutter.schema.component.componentSpec
+import dev.rotalex.lutter.schema.component.prop
+import dev.rotalex.lutter.schema.function.FunctionSpec
+import dev.rotalex.lutter.schema.modifier.ModifierEmit
+import dev.rotalex.lutter.schema.modifier.ModifierMetadata
+import dev.rotalex.lutter.schema.modifier.ModifierSpec
+import dev.rotalex.lutter.schema.modifier.modifier
+import dev.rotalex.lutter.schema.types.TypeSpec
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/**
+ * The modifier catalog as a model: every registered modifier is addable, editable,
+ * reorderable and removable in a context where it is legal — the registry-driven proof the
+ * phase's acceptance asks for — and legality (policy, scopes, the align rule) is decided
+ * before any composable renders. Duplicates are addressed by index throughout, unknown
+ * entries survive unrelated writes verbatim, and what the pane writes is the record a
+ * gesture writes.
+ */
+class ModifierCatalogModelTest {
+    private val schema = BuiltinEngine.schema()
+
+    private fun documentWith(
+        parentType: String,
+        slot: String = "children",
+        leafModifiers: List<ModifierEntry> = emptyList(),
+    ): UiDocument {
+        val leaf =
+            Node(
+                id = LEAF,
+                type = ComponentType("m3.Text"),
+                props = mapOf(TEXT to HELLO),
+                modifiers = leafModifiers,
+            )
+        val root =
+            Node(
+                id = ROOT,
+                type = ComponentType(parentType),
+                slots = mapOf(SlotName(slot) to listOf(LEAF)),
+            )
+        return UiDocument(
+            meta = DocumentMeta("Catalog"),
+            app = AppSpec("com.example.catalog", HOME),
+            pages = mapOf(HOME to Page(id = HOME, name = "Home", route = "/home", root = ROOT)),
+            components = emptyMap(),
+            nodes = NodeTable.EMPTY.with(root).with(leaf),
+        )
+    }
+
+    private fun seededValue(row: PropertyRow): Value? =
+        when (val state = row.state) {
+            is PropertyRowState.Literal -> state.value
+            is PropertyRowState.AbsentDefault -> state.value
+            else -> null
+        }
+
+    private fun chain(
+        session: EditorSession,
+        at: NodeId = LEAF,
+    ): List<ModifierEntry> = session.document.nodes.require(at).modifiers
+
+    @Test
+    fun `every registered modifier can be added edited reordered and removed where it is legal`() {
+        for (spec in schema.modifiers.all()) {
+            val type = spec.type
+            // A legal context: Row opens the weight scope and every align scopeEntry.
+            val doc = documentWith("core.Row")
+            val session = EditorSession.open(doc, schema)
+            val model = assertNotNull(Inspector.of(doc, schema, LEAF), "model for $type")
+            val entry = model.modifierCatalog.single { it.type == type }
+            assertTrue(entry.available, "$type should be available in a Row: ${entry.unavailableReason}")
+
+            val seededArgs =
+                entry.args
+                    .mapNotNull { row -> seededValue(row)?.let { row.key to PropertyValue.Const(it) } }
+                    .toMap()
+            assertTrue(
+                session.addModifier(LEAF, ModifierEntry(type, seededArgs)) is PropertyWrite.Applied,
+                "adding $type",
+            )
+            assertEquals(type, chain(session).last().type)
+
+            val index = chain(session).lastIndex
+            for (row in entry.args) {
+                val seeded = seededValue(row) ?: continue
+                assertTrue(
+                    session.setModifierArgAt(LEAF, index, row.key, PropertyValue.Const(seeded)) is PropertyWrite.Applied,
+                    "editing ${type}.${row.key.value}",
+                )
+                assertEquals(
+                    PropertyValue.Const(seeded),
+                    chain(session)[index].args[row.key],
+                    "edit ${type}.${row.key.value}",
+                )
+            }
+
+            val other =
+                if (type == ModifierType("layout.fillMaxSize")) {
+                    ModifierEntry(ModifierType("layout.padding"), mapOf(PropertyKey("all") to PropertyValue.Const(Value.Dp(8f))))
+                } else {
+                    ModifierEntry(ModifierType("layout.fillMaxSize"), emptyMap())
+                }
+            assertTrue(session.addModifier(LEAF, other) is PropertyWrite.Applied, "second entry for $type")
+            assertTrue(session.moveModifier(LEAF, 0, 1) is PropertyWrite.Applied, "reordering $type")
+            assertEquals(other.type, chain(session)[0].type)
+            assertEquals(type, chain(session)[1].type)
+
+            assertTrue(session.removeModifierAt(LEAF, 1) is PropertyWrite.Applied, "removing $type")
+            assertEquals(listOf(other.type), chain(session).map { it.type })
+        }
+    }
+
+    @Test
+    fun `a Dialog offers no addable modifier and says why`() {
+        val doc =
+            UiDocument(
+                meta = DocumentMeta("Dialog"),
+                app = AppSpec("com.example.catalog", HOME),
+                pages = mapOf(HOME to Page(id = HOME, name = "Home", route = "/home", root = ROOT)),
+                components = emptyMap(),
+                nodes =
+                    NodeTable.EMPTY.with(
+                        Node(id = ROOT, type = ComponentType("m3.Dialog"), props = mapOf(TEXT to HELLO)),
+                    ),
+            )
+        val model = assertNotNull(Inspector.of(doc, schema, ROOT))
+        assertTrue(!model.acceptsModifiers)
+        assertTrue(model.modifierCatalog.isNotEmpty())
+        assertTrue(model.modifierCatalog.none { it.available })
+        assertTrue(model.modifierCatalog.all { it.unavailableReason == "Not allowed on Dialog" })
+    }
+
+    @Test
+    fun `Only and Except policies gate the catalog on a synthetic spec`() {
+        fun synthetic(policy: ModifierPolicy) =
+            Schema.build<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> {
+                component(
+                    componentSpec(LABEL, 1) {
+                        metadata("Label", Category.Basic)
+                        property(prop<String>(TEXT.value, TypeRef.Str, required = true))
+                        modifiers(policy)
+                        intrinsic()
+                    },
+                )
+                modifier(
+                    ModifierSpec(
+                        type = PADDING,
+                        metadata = ModifierMetadata("Padding"),
+                        params = listOf(prop<Float>(ALL.value, TypeRef.Dp)),
+                        emit = ModifierEmit(KotlinSymbol("androidx.compose.foundation.layout", "padding")),
+                    ),
+                )
+                modifier(
+                    ModifierSpec(
+                        type = ModifierType("layout.fillMaxSize"),
+                        metadata = ModifierMetadata("Fill"),
+                        params = emptyList(),
+                        emit = ModifierEmit(KotlinSymbol("androidx.compose.foundation.layout", "fillMaxSize")),
+                    ),
+                )
+            }
+
+        val onlyDoc = editorDocument()
+        val onlyModel =
+            assertNotNull(Inspector.of(onlyDoc, synthetic(ModifierPolicy.Only(setOf(PADDING))), LEAF))
+        assertTrue(onlyModel.modifierCatalog.single { it.type == PADDING }.available)
+        assertTrue(!onlyModel.modifierCatalog.single { it.type.value == "layout.fillMaxSize" }.available)
+
+        val exceptModel =
+            assertNotNull(Inspector.of(onlyDoc, synthetic(ModifierPolicy.Except(setOf(PADDING))), LEAF))
+        assertTrue(!exceptModel.modifierCatalog.single { it.type == PADDING }.available)
+        assertTrue(exceptModel.modifierCatalog.single { it.type.value == "layout.fillMaxSize" }.available)
+    }
+
+    @Test
+    fun `weight needs a Row parent and align needs an aligning ancestor`() {
+        val weight = ModifierType("layout.weight")
+        val align = ModifierType("layout.align")
+
+        val inColumn = assertNotNull(Inspector.of(documentWith("core.Column"), schema, LEAF))
+        assertTrue(!inColumn.modifierCatalog.single { it.type == weight }.available)
+        assertEquals(
+            "Needs a Row parent",
+            inColumn.modifierCatalog.single { it.type == weight }.unavailableReason,
+        )
+        assertTrue(inColumn.modifierCatalog.single { it.type == align }.available)
+
+        val inRow = assertNotNull(Inspector.of(documentWith("core.Row"), schema, LEAF))
+        assertTrue(inRow.modifierCatalog.single { it.type == weight }.available)
+
+        val inFlowRow = assertNotNull(Inspector.of(documentWith("core.FlowRow"), schema, LEAF))
+        assertTrue(inFlowRow.modifierCatalog.single { it.type == weight }.available)
+
+        val rootDoc =
+            UiDocument(
+                meta = DocumentMeta("Root"),
+                app = AppSpec("com.example.catalog", HOME),
+                pages = mapOf(HOME to Page(id = HOME, name = "Home", route = "/home", root = ROOT)),
+                components = emptyMap(),
+                nodes =
+                    NodeTable.EMPTY.with(
+                        Node(id = ROOT, type = ComponentType("m3.Text"), props = mapOf(TEXT to HELLO)),
+                    ),
+            )
+        val atRoot = assertNotNull(Inspector.of(rootDoc, schema, ROOT))
+        assertTrue(!atRoot.modifierCatalog.single { it.type == align }.available)
+
+        val inCard =
+            assertNotNull(
+                Inspector.of(documentWith("m3.Card", slot = "content"), schema, LEAF),
+            )
+        assertTrue(inCard.modifierCatalog.single { it.type == align }.available)
+
+        val inBox = assertNotNull(Inspector.of(documentWith("core.Box"), schema, LEAF))
+        assertTrue(inBox.modifierCatalog.single { it.type == align }.available)
+
+        val inBoxWithConstraints =
+            assertNotNull(
+                Inspector.of(documentWith("core.BoxWithConstraints", slot = "content"), schema, LEAF),
+            )
+        assertTrue(inBoxWithConstraints.modifierCatalog.single { it.type == align }.available)
+    }
+
+    @Test
+    fun `catalog search filters and groups in prefix order`() {
+        val doc = documentWith("core.Row")
+        val model = assertNotNull(Inspector.of(doc, schema, LEAF))
+        val groups = model.modifierCatalog.map { it.group }.distinct()
+        assertEquals(listOf("layout", "decoration", "interaction"), groups)
+
+        assertEquals(
+            listOf(ModifierType("layout.padding")),
+            Inspector.filterCatalog(model.modifierCatalog, "pad").map { it.type },
+        )
+        assertTrue(Inspector.filterCatalog(model.modifierCatalog, "zzz").isEmpty())
+        assertEquals(model.modifierCatalog.size, Inspector.filterCatalog(model.modifierCatalog, "  ").size)
+        assertTrue(
+            Inspector.filterCatalog(model.modifierCatalog, "width").any {
+                it.type == ModifierType("layout.size")
+            },
+        )
+    }
+
+    @Test
+    fun `the second of two same-type entries edits removes moves and duplicates independently`() {
+        val first =
+            ModifierEntry(PADDING, mapOf(ALL to PropertyValue.Const(Value.Dp(8f))))
+        val second =
+            ModifierEntry(PADDING, mapOf(ALL to PropertyValue.Const(Value.Dp(16f))))
+        val session =
+            EditorSession.open(
+                documentWith("core.Column", leafModifiers = listOf(first, second)),
+                schema,
+            )
+
+        assertEquals(2, assertNotNull(Inspector.of(session.document, schema, LEAF)).modifierCatalog.single { it.type == PADDING }.inChain)
+
+        assertTrue(
+            session.setModifierArgAt(LEAF, 1, ALL, PropertyValue.Const(Value.Dp(24f))) is PropertyWrite.Applied,
+        )
+        assertEquals(PropertyValue.Const(Value.Dp(8f)), chain(session)[0].args[ALL])
+        assertEquals(PropertyValue.Const(Value.Dp(24f)), chain(session)[1].args[ALL])
+
+        assertTrue(session.duplicateModifierAt(LEAF, 1) is PropertyWrite.Applied)
+        assertEquals(3, chain(session).size)
+        assertEquals(chain(session)[1], chain(session)[2])
+
+        assertTrue(session.moveModifier(LEAF, 2, 0) is PropertyWrite.Applied)
+        assertEquals(PropertyValue.Const(Value.Dp(24f)), chain(session)[0].args[ALL])
+
+        assertTrue(session.removeModifierAt(LEAF, 0) is PropertyWrite.Applied)
+        assertEquals(
+            listOf(
+                ModifierEntry(PADDING, mapOf(ALL to PropertyValue.Const(Value.Dp(8f)))),
+                ModifierEntry(PADDING, mapOf(ALL to PropertyValue.Const(Value.Dp(24f)))),
+            ),
+            chain(session),
+        )
+    }
+
+    @Test
+    fun `an unknown entry renders as expressions and survives unrelated chain writes verbatim`() {
+        val unknownType = ModifierType("plugin.customGlow")
+        val computed =
+            PropertyValue.Computed(
+                Expr.Binary(
+                    op = BinaryOp.Add,
+                    left = Expr.Ref(RefTarget.State(dev.rotalex.lutter.model.ids.StateId("s_glow"))),
+                    right = Expr.Const(Value.Int32(1)),
+                ),
+            )
+        val unknown = ModifierEntry(unknownType, mapOf(PropertyKey("strength") to computed))
+        val padding = ModifierEntry(PADDING, mapOf(ALL to PropertyValue.Const(Value.Dp(8f))))
+        val session =
+            EditorSession.open(
+                documentWith("core.Column", leafModifiers = listOf(unknown, padding)),
+                schema,
+            )
+
+        val model = assertNotNull(Inspector.of(session.document, schema, LEAF))
+        val row = model.modifiers.single { it.type == unknownType }
+        assertTrue(!row.known)
+        assertEquals(listOf("strength"), row.args.map { it.key.value })
+
+        assertTrue(session.setModifierArgAt(LEAF, 1, ALL, PropertyValue.Const(Value.Dp(12f))) is PropertyWrite.Applied)
+        assertEquals(unknown, chain(session)[0])
+
+        assertTrue(session.moveModifier(LEAF, 1, 0) is PropertyWrite.Applied)
+        assertEquals(unknown, chain(session)[1])
+
+        assertTrue(session.removeModifierAt(LEAF, 0) is PropertyWrite.Applied)
+        assertEquals(listOf(unknown), chain(session))
+    }
+
+    @Test
+    fun `a pane-written offset is the record a gesture writes`() {
+        val offset = ModifierType("layout.offset")
+        val x = PropertyKey("x")
+        val y = PropertyKey("y")
+        val gestureArgs =
+            mapOf<PropertyKey, PropertyValue>(
+                x to PropertyValue.Const(Value.Dp(3f)),
+                y to PropertyValue.Const(Value.Dp(4f)),
+            )
+
+        val gestureSession = EditorSession.open(documentWith("core.Column"), schema)
+        assertTrue(gestureSession.setModifierArgs(LEAF, offset, gestureArgs) is PropertyWrite.Applied)
+        val gestureEntry = chain(gestureSession).single()
+
+        val gestureModel = assertNotNull(Inspector.of(gestureSession.document, schema, LEAF))
+        val paneRow = gestureModel.modifiers.single { it.type == offset }
+        assertEquals(
+            Value.Dp(3f),
+            (paneRow.args.single { it.key == x }.state as PropertyRowState.Literal).value,
+        )
+
+        val paneSession = EditorSession.open(documentWith("core.Column"), schema)
+        assertTrue(paneSession.addModifier(LEAF, ModifierEntry(offset, gestureArgs)) is PropertyWrite.Applied)
+        assertEquals(gestureEntry, chain(paneSession).single())
+
+        assertTrue(
+            paneSession.setModifierArgAt(LEAF, 0, x, PropertyValue.Const(Value.Dp(9f))) is PropertyWrite.Applied,
+        )
+        assertEquals(
+            ModifierEntry(offset, gestureArgs + (x to PropertyValue.Const(Value.Dp(9f)))),
+            chain(paneSession).single(),
+        )
+    }
+
+    @Test
+    fun `a UI-built chain generates and resolves like the hand-built document`() {
+        val built = ModifierEntry(PADDING, mapOf(ALL to PropertyValue.Const(Value.Dp(12f))))
+        val filled = ModifierEntry(ModifierType("layout.fillMaxWidth"), emptyMap())
+        val handBuilt = documentWith("core.Column", leafModifiers = listOf(built, filled))
+
+        val session = EditorSession.open(documentWith("core.Column"), schema)
+        assertTrue(
+            session.addModifier(
+                LEAF,
+                ModifierEntry(PADDING, mapOf(ALL to PropertyValue.Const(Value.Dp(8f)))),
+            ) is PropertyWrite.Applied,
+        )
+        assertTrue(
+            session.setModifierArgAt(LEAF, 0, ALL, PropertyValue.Const(Value.Dp(12f))) is PropertyWrite.Applied,
+        )
+        assertTrue(session.addModifier(LEAF, filled) is PropertyWrite.Applied)
+        assertEquals(handBuilt, session.document)
+
+        fun resolved(document: UiDocument) =
+            assertNotNull(Analyzer(schema).analyze(document).resolved)
+
+        val typedFiles =
+            generatedCode(schema, resolved(session.document), "com.example.catalog").files.map { it.path to it.content }
+        val handFiles =
+            generatedCode(schema, resolved(handBuilt), "com.example.catalog").files.map { it.path to it.content }
+        assertEquals(handFiles, typedFiles)
+
+        val handResolved = resolved(handBuilt)
+        assertEquals(
+            handResolved,
+            resolved(session.document).copy(schemaRevision = handResolved.schemaRevision),
+        )
+    }
+
+    @Test
+    fun `one completed chain operation is one undo step`() {
+        val session = EditorSession.open(documentWith("core.Column"), schema)
+        assertTrue(
+            session.addModifier(
+                LEAF,
+                ModifierEntry(PADDING, mapOf(ALL to PropertyValue.Const(Value.Dp(8f)))),
+            ) is PropertyWrite.Applied,
+        )
+        assertEquals(1, chain(session).size)
+        assertTrue(session.undo())
+        assertTrue(chain(session).isEmpty())
+    }
+}
