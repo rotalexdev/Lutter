@@ -214,8 +214,10 @@ class TypedInspectorModelTest {
         val model = assertNotNull(Inspector.of(editorDocument(leaf = leaf), schema, LEAF))
 
         val arrangementId =
-            ((model.properties.single { it.key == PropertyKey("verticalArrangement") }.type as TypeRef.Nullable)
-                .inner as TypeRef.Enum).id
+            (
+                (model.properties.single { it.key == PropertyKey("verticalArrangement") }.type as TypeRef.Nullable)
+                    .inner as TypeRef.Enum
+            ).id
         val expected = (schema.types[arrangementId] as EnumTypeSpec).entries.map { it.name }
         val row = model.properties.single { it.key == PropertyKey("verticalArrangement") }
 
