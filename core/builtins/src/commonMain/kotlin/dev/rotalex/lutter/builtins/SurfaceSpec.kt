@@ -7,6 +7,7 @@ import dev.rotalex.lutter.model.value.ColorArgb
 import dev.rotalex.lutter.schema.component.Cardinality
 import dev.rotalex.lutter.schema.component.Category
 import dev.rotalex.lutter.schema.component.ComponentSpec
+import dev.rotalex.lutter.schema.component.EditorHints
 import dev.rotalex.lutter.schema.component.KotlinSymbol
 import dev.rotalex.lutter.schema.component.LambdaTarget
 import dev.rotalex.lutter.schema.component.PropertySpec
@@ -27,29 +28,56 @@ import dev.rotalex.lutter.schema.component.prop
  */
 public object SurfaceSpec {
     /** The container color; absent reads Material's surface color. */
-    public val color: PropertySpec<ColorArgb> = prop("color", TypeRef.Color)
+    public val color: PropertySpec<ColorArgb> = prop("color", TypeRef.Color, editor = EditorHints.Color())
 
     /** The tonal elevation, in dp; absent reads Material's default. */
-    public val tonalElevation: PropertySpec<Float> = prop("tonalElevation", TypeRef.Dp)
+    public val tonalElevation: PropertySpec<Float> =
+        prop(
+            "tonalElevation",
+            TypeRef.Dp,
+            editor =
+                EditorHints.Numeric(
+                    min = 0.0,
+                    max = 24.0,
+                    step = 1.0,
+                    slider = true,
+                    unit = EditorHints.Numeric.Unit.Dp,
+                    hardRange = true,
+                ),
+        )
 
     /** The shadow elevation, in dp; absent reads Material's default. */
-    public val shadowElevation: PropertySpec<Float> = prop("shadowElevation", TypeRef.Dp)
+    public val shadowElevation: PropertySpec<Float> =
+        prop(
+            "shadowElevation",
+            TypeRef.Dp,
+            editor =
+                EditorHints.Numeric(
+                    min = 0.0,
+                    max = 24.0,
+                    step = 1.0,
+                    slider = true,
+                    unit = EditorHints.Numeric.Unit.Dp,
+                    hardRange = true,
+                ),
+        )
 
     /** The content, one child deep: a surface is a container, not a layout. */
     public val content: SlotSpec = SlotSpec(SlotName("content"), Cardinality.ExactlyOne)
 
     /** The spec renderers, validation and codegen share. */
-    public val spec: ComponentSpec = componentSpec(ComponentType("m3.Surface"), version = 1) {
-        metadata(displayName = "Surface", category = Category.Layout)
-        property(color)
-        property(tonalElevation)
-        property(shadowElevation)
-        slot(content)
-        composeCall(KotlinSymbol("androidx.compose.material3", "Surface")) {
-            param("color", from = color)
-            param("tonalElevation", from = tonalElevation)
-            param("shadowElevation", from = shadowElevation)
-            slot("content", LambdaTarget.Trailing)
+    public val spec: ComponentSpec =
+        componentSpec(ComponentType("m3.Surface"), version = 1) {
+            metadata(displayName = "Surface", category = Category.Layout)
+            property(color)
+            property(tonalElevation)
+            property(shadowElevation)
+            slot(content)
+            composeCall(KotlinSymbol("androidx.compose.material3", "Surface")) {
+                param("color", from = color)
+                param("tonalElevation", from = tonalElevation)
+                param("shadowElevation", from = shadowElevation)
+                slot("content", LambdaTarget.Trailing)
+            }
         }
-    }
 }

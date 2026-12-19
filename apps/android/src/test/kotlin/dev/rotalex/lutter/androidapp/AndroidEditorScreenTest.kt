@@ -124,7 +124,7 @@ class AndroidEditorScreenTest {
     }
 
     @Test
-    fun the_inspector_sheet_applies_an_edited_expression() {
+    fun the_inspector_sheet_applies_an_edited_text() {
         val session = session()
         val editorPreview = preview(session)
         val node: NodeId =
@@ -147,10 +147,10 @@ class AndroidEditorScreenTest {
         compose.onNodeWithText("Properties").performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithTag("inspector:text").performTextClearance()
-        compose.onNodeWithTag("inspector:text").performTextInput("\"Edited\"")
+        compose.onNodeWithTag("inspector-control:text").performTextClearance()
+        compose.onNodeWithTag("inspector-control:text").performTextInput("Edited")
 
-        compose.onNodeWithTag("inspector:text").performImeAction()
+        compose.onNodeWithTag("inspector-control:text").performImeAction()
         compose.waitForIdle()
 
         val edited =
@@ -184,8 +184,8 @@ class AndroidEditorScreenTest {
 
         compose.onNodeWithText("Properties").performClick()
         compose.waitForIdle()
-        compose.onNodeWithTag("inspector:text").performTextClearance()
-        compose.onNodeWithTag("inspector:text").performTextInput("\"Outside\"")
+        compose.onNodeWithTag("inspector-control:text").performTextClearance()
+        compose.onNodeWithTag("inspector-control:text").performTextInput("Outside")
         compose.waitForIdle()
 
         session.select(EditorSelection.None)

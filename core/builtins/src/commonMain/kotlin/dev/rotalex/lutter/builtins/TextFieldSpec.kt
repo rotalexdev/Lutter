@@ -6,6 +6,7 @@ import dev.rotalex.lutter.model.type.TypeRef
 import dev.rotalex.lutter.schema.component.Category
 import dev.rotalex.lutter.schema.component.CodegenBinding
 import dev.rotalex.lutter.schema.component.ComponentSpec
+import dev.rotalex.lutter.schema.component.EditorHints
 import dev.rotalex.lutter.schema.component.EventArgSpec
 import dev.rotalex.lutter.schema.component.EventBinding
 import dev.rotalex.lutter.schema.component.EventSpec
@@ -23,28 +24,30 @@ import dev.rotalex.lutter.schema.component.prop
  */
 public object TextFieldSpec {
     /** The text. Required, because a field with nothing in it has nothing to render. */
-    public val value: PropertySpec<String> = prop("value", TypeRef.Str, required = true)
+    public val value: PropertySpec<String> = prop("value", TypeRef.Str, required = true, editor = EditorHints.Text())
 
     /** The edit, carrying the new text as its one handler argument. */
-    public val onValueChange: EventSpec = EventSpec(
-        EventKey("onValueChange"),
-        listOf(EventArgSpec("value", TypeRef.Str)),
-    )
+    public val onValueChange: EventSpec =
+        EventSpec(
+            EventKey("onValueChange"),
+            listOf(EventArgSpec("value", TypeRef.Str)),
+        )
 
     /** The spec renderers, validation and codegen share. */
-    public val spec: ComponentSpec = componentSpec(ComponentType("m3.TextField"), version = 1) {
-        metadata(displayName = "TextField", category = Category.Input)
-        property(value)
-        property(AccessibilitySpecs.label)
-        property(AccessibilitySpecs.role(null))
-        property(AccessibilitySpecs.hidden)
-        property(AccessibilitySpecs.focusOrder)
+    public val spec: ComponentSpec =
+        componentSpec(ComponentType("m3.TextField"), version = 1) {
+            metadata(displayName = "TextField", category = Category.Input)
+            property(value)
+            property(AccessibilitySpecs.label)
+            property(AccessibilitySpecs.role(null))
+            property(AccessibilitySpecs.hidden)
+            property(AccessibilitySpecs.focusOrder)
 
-        event(onValueChange)
-        composeCall(KotlinSymbol("androidx.compose.material3", "TextField")) {
-            param("value", from = value)
+            event(onValueChange)
+            composeCall(KotlinSymbol("androidx.compose.material3", "TextField")) {
+                param("value", from = value)
 
-            event(onValueChange, param = "onValueChange", lambdaParams = listOf("value"))
+                event(onValueChange, param = "onValueChange", lambdaParams = listOf("value"))
+            }
         }
-    }
 }
