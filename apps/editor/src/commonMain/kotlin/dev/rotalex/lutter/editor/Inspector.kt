@@ -1,6 +1,5 @@
 package dev.rotalex.lutter.editor
 
-import dev.rotalex.lutter.model.doc.ResourceDecl
 import dev.rotalex.lutter.model.doc.ResourceKind
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.expr.PropertyValue
@@ -10,6 +9,7 @@ import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.model.ids.ResourceId
 import dev.rotalex.lutter.model.type.RefKind
+import dev.rotalex.lutter.model.type.TokenKind
 import dev.rotalex.lutter.model.type.TypeRef
 import dev.rotalex.lutter.model.value.Value
 import dev.rotalex.lutter.schema.SchemaView
@@ -17,6 +17,7 @@ import dev.rotalex.lutter.schema.component.ComponentSpec
 import dev.rotalex.lutter.schema.component.EditorHints
 import dev.rotalex.lutter.schema.component.PropertySpec
 import dev.rotalex.lutter.schema.modifier.ModifierSpec
+import dev.rotalex.lutter.schema.types.EnumTypeSpec
 
 /**
  * One editable row of the inspector: a declared property, and what the document currently says
@@ -63,6 +64,84 @@ public class PropertyRow(
 
     /** The id the current value references, or `null` when it is not a resource reference. */
     public val selectedResourceId: String? = null,
+
+    /** The resolved hint: the declared hint, or the one derived from the type when the declared hint is [EditorHints.None]. */
+    public val hint: EditorHints = EditorHints.None,
+
+    /** The value state the document currently holds for this key. */
+    public val state: PropertyRowState = PropertyRowState.AbsentNoDefault,
+
+    /** Whether a computed expression may bind here. */
+    public val bindable: Boolean = true,
+
+    /** Human-readable declared type, e.g. `Color`, `Dp?`, `Enum<ContentScale>`. */
+    public val typeLabel: String = "",
+
+    /** Enum entries for a Choice control, from the schema's type registry. */
+    public val enumOptions: List<EnumOption> = emptyList(),
+
+    /** Icon options for an IconPicker control. */
+    public val iconOptions: List<IconOption> = emptyList(),
+
+    /** Token options for a TokenPicker control, each carrying its source label. */
+    public val tokenOptions: List<TokenOption> = emptyList(),
+)
+
+/**
+ * What the document currently holds for one property key.
+ *
+ * Absent-with-default and absent-without-default are spelled apart because the engine reads
+ * a default the user never wrote; explicit null is its own state again, distinct from both.
+ */
+public sealed interface PropertyRowState {
+
+    /** Absent, but the spec carries a default the control can show ghosted. */
+    public data class AbsentDefault(public val value: Value) : PropertyRowState
+
+    /** Absent and defaultless: nothing is set, and a nullable adds a Set affordance. */
+    public data object AbsentNoDefault : PropertyRowState
+
+    /** Present and null; only meaningful under a nullable type. */
+    public data object ExplicitNull : PropertyRowState
+
+    /** A literal value is written. */
+    public data class Literal(public val value: Value) : PropertyRowState
+
+    /** A computed expression is written; [expressionText] is its canonical spelling. */
+    public data class Computed(public val expressionText: String) : PropertyRowState
+
+    /** A resource reference is written; [id] is the declaration it names. */
+    public data class ResourceRef(public val id: ResourceId) : PropertyRowState
+}
+
+/** One enum entry a Choice control offers: the name the document writes, and its label. */
+public class EnumOption(
+
+    /** The entry name, as documents write it. */
+    public val name: String,
+
+    /** The label the control shows; the entry name today. */
+    public val label: String,
+)
+
+/** One icon an IconPicker control offers: its set and its name inside that set. */
+public class IconOption(
+
+    /** The registered set the icon resolves through. */
+    public val set: String,
+
+    /** The icon's name inside [set], as documents write it. */
+    public val name: String,
+)
+
+/** One token a TokenPicker control offers, with the source that declared it. */
+public class TokenOption(
+
+    /** The token name, as documents write it. */
+    public val name: String,
+
+    /** Where it was declared: `Theme`, `Custom` or `Material`. */
+    public val source: String,
 )
 
 /** One resource a reference property can point at: its id and its label. */
@@ -86,6 +165,12 @@ public class ModifierRow(
 
     /** The declared arguments, in the spec's declaration order; empty when no spec describes it. */
     public val args: List<PropertyRow>,
+
+    /** Position in the node's modifier chain; reorder and duplicate are index-addressed edits. */
+    public val index: Int = 0,
+
+    /** The spec's description, empty when it says nothing or the type is not in the schema. */
+    public val description: String = "",
 )
 
 /** The inspector's answer for one node: its identity and its property rows. */
@@ -138,17 +223,19 @@ public object Inspector {
             displayName = spec.metadata.displayName.ifBlank { spec.type.value },
             description = spec.metadata.description,
             properties = spec.properties.map { property ->
-                propertyRow(property, row.props[property.key], document.resources.values)
+                propertyRow(property, row.props[property.key], document, schema, spec.type, row.props, node)
             },
-            modifiers = row.modifiers.map { entry ->
+            modifiers = row.modifiers.mapIndexed { index, entry ->
                 val modifierSpec: ModifierSpec? = schema.modifiers[entry.type]
                 ModifierRow(
                     type = entry.type,
                     displayName = modifierSpec?.metadata?.displayName?.ifBlank { entry.type.value }
                         ?: entry.type.value,
                     args = modifierSpec?.params.orEmpty().map { param ->
-                        propertyRow(param, entry.args[param.key], document.resources.values)
+                        propertyRow(param, entry.args[param.key], document, schema, spec.type, entry.args, node)
                     },
+                    index = index,
+                    description = modifierSpec?.metadata?.description.orEmpty(),
                 )
             },
         )
@@ -157,7 +244,11 @@ public object Inspector {
     private fun propertyRow(
         spec: PropertySpec<*>,
         current: PropertyValue?,
-        resources: Collection<ResourceDecl>,
+        document: UiDocument,
+        schema: SchemaView<ComponentSpec, ModifierSpec, *, *, *>,
+        componentType: ComponentType,
+        nodeProps: Map<PropertyKey, PropertyValue>,
+        nodeId: NodeId,
     ): PropertyRow = PropertyRow(
         key = spec.key,
         type = spec.type,
@@ -168,12 +259,108 @@ public object Inspector {
         editor = spec.editor,
         resourceKind = spec.resourceKind,
         resourceOptions = spec.resourceKind?.let { kind ->
-            resources.filter { it.kind == kind }.map { ResourceOption(it.id, it.name) }
+            document.resources.values.filter { it.kind == kind }.map { ResourceOption(it.id, it.name) }
         }.orEmpty(),
         selectedResourceId = ((current as? PropertyValue.Const)?.value as? Value.Ref)
             ?.takeIf { it.kind == RefKind.Resource }
             ?.id,
+        hint = resolveHint(spec),
+        state = valueState(spec, current),
+        bindable = spec.bindable,
+        typeLabel = typeLabel(spec.type),
+        enumOptions = enumOptionsFor(spec, schema, document, componentType, nodeId),
+        iconOptions = iconOptionsFor(spec, schema, nodeProps),
+        tokenOptions = tokenOptionsFor(document, spec.type),
     )
+
+    private fun valueState(spec: PropertySpec<*>, current: PropertyValue?): PropertyRowState = when (current) {
+        null -> spec.default?.let { PropertyRowState.AbsentDefault(it) } ?: PropertyRowState.AbsentNoDefault
+        is PropertyValue.Computed -> PropertyRowState.Computed(spell(current))
+        is PropertyValue.Const -> when (val value = current.value) {
+            is Value.Null -> PropertyRowState.ExplicitNull
+            is Value.Ref -> if (value.kind == RefKind.Resource) {
+                PropertyRowState.ResourceRef(ResourceId(value.id))
+            } else {
+                PropertyRowState.Literal(value)
+            }
+            else -> PropertyRowState.Literal(value)
+        }
+    }
+
+    private fun enumOptionsFor(
+        spec: PropertySpec<*>,
+        schema: SchemaView<ComponentSpec, ModifierSpec, *, *, *>,
+        document: UiDocument,
+        componentType: ComponentType,
+        nodeId: NodeId,
+    ): List<EnumOption> {
+        val inner = (spec.type as? TypeRef.Nullable)?.inner ?: spec.type
+        return when {
+            inner is TypeRef.Enum -> (schema.types[inner.id] as? EnumTypeSpec)
+                ?.entries?.map { EnumOption(it.name, it.name) }.orEmpty()
+            componentType == ComponentType("m3.Icon") && spec.key == PropertyKey("set") ->
+                schema.icons.all().map { EnumOption(it.name, it.name) }
+            componentType == ComponentType("core.SlotOutlet") && spec.key == PropertyKey("slot") ->
+                enclosingSlotNames(document, nodeId).map { EnumOption(it, it) }
+            else -> emptyList()
+        }
+    }
+
+    private fun enclosingSlotNames(document: UiDocument, nodeId: NodeId): List<String> {
+        for (decl in document.components.values) {
+            val seen = mutableSetOf<NodeId>()
+            val stack = mutableListOf(decl.root)
+            while (stack.isNotEmpty()) {
+                val current = stack.removeAt(stack.lastIndex)
+                if (current == nodeId) return decl.slots.map { it.name.value }
+                if (!seen.add(current)) continue
+                val node = document.nodes[current] ?: continue
+                for (children in node.slots.values) stack.addAll(children)
+            }
+        }
+        return emptyList()
+    }
+
+    private fun iconOptionsFor(
+        spec: PropertySpec<*>,
+        schema: SchemaView<ComponentSpec, ModifierSpec, *, *, *>,
+        nodeProps: Map<PropertyKey, PropertyValue>,
+    ): List<IconOption> {
+        if (resolveHint(spec) !is EditorHints.IconPicker) return emptyList()
+        val inner = (spec.type as? TypeRef.Nullable)?.inner ?: spec.type
+        val setName = when (inner) {
+            is TypeRef.Icon -> inner.set ?: singleIconSet(schema)
+            else -> (nodeProps[PropertyKey("set")] as? PropertyValue.Const)?.value as? Value.Str
+                ?.let { it.v } ?: singleIconSet(schema)
+        } ?: return emptyList()
+        return schema.icons[setName]?.icons?.keys?.map { IconOption(setName, it) }.orEmpty()
+    }
+
+    private fun singleIconSet(schema: SchemaView<ComponentSpec, ModifierSpec, *, *, *>): String? =
+        schema.icons.all().singleOrNull()?.name
+
+    private fun tokenOptionsFor(document: UiDocument, type: TypeRef): List<TokenOption> {
+        val kind = ((type as? TypeRef.Nullable)?.inner ?: type as? TypeRef.Token)?.let { (it as TypeRef.Token).kind }
+            ?: return emptyList()
+        val theme = document.theme?.let { document.themes[it] }
+            ?: if (document.themes.size == 1) document.themes.values.single() else null
+        if (theme != null) {
+            val roleNames = when (kind) {
+                TokenKind.Color -> theme.colors.keys.map { it.value }
+                TokenKind.Typography -> theme.typography.keys.map { it.value }
+                TokenKind.Shape -> theme.shapes.keys.map { it.value }
+                TokenKind.Dimension -> theme.dimensions.keys.map { it.value }
+            }
+            return roleNames.map { TokenOption(it, "Theme") } +
+                theme.custom.keys.map { TokenOption(it.value, "Custom") }
+        }
+        return when (kind) {
+            TokenKind.Color -> MATERIAL_COLOR_ROLES.map { TokenOption("md.color.$it", "Material") }
+            TokenKind.Typography -> MATERIAL_TEXT_ROLES.map { TokenOption("md.typography.$it", "Material") }
+            TokenKind.Shape -> MATERIAL_SHAPE_ROLES.map { TokenOption("md.shape.$it", "Material") }
+            TokenKind.Dimension -> emptyList()
+        }
+    }
 
     /**
  * The row's initial text, or empty when the text view cannot spell the value.
@@ -193,4 +380,94 @@ public object Inspector {
             ""
         }
     }
+}
+
+/** The Material colour roles `md.color.*` names address, in `MaterialTheme.colorScheme` order. */
+private val MATERIAL_COLOR_ROLES: List<String> = listOf(
+    "primary", "onPrimary", "primaryContainer", "onPrimaryContainer", "inversePrimary",
+    "secondary", "onSecondary", "secondaryContainer", "onSecondaryContainer",
+    "tertiary", "onTertiary", "tertiaryContainer", "onTertiaryContainer",
+    "background", "onBackground", "surface", "onSurface", "surfaceVariant", "onSurfaceVariant",
+    "surfaceTint", "inverseSurface", "inverseOnSurface",
+    "error", "onError", "errorContainer", "onErrorContainer",
+    "outline", "outlineVariant", "scrim",
+    "surfaceBright", "surfaceContainer", "surfaceContainerHigh", "surfaceContainerHighest",
+    "surfaceContainerLow", "surfaceContainerLowest", "surfaceDim",
+)
+
+/** The Material typography roles `md.typography.*` names address. */
+private val MATERIAL_TEXT_ROLES: List<String> = listOf(
+    "displayLarge", "displayMedium", "displaySmall",
+    "headlineLarge", "headlineMedium", "headlineSmall",
+    "titleLarge", "titleMedium", "titleSmall",
+    "bodyLarge", "bodyMedium", "bodySmall",
+    "labelLarge", "labelMedium", "labelSmall",
+)
+
+/** The Material shape roles `md.shape.*` names address. */
+private val MATERIAL_SHAPE_ROLES: List<String> = listOf("extraSmall", "small", "medium", "large", "extraLarge")
+
+/** The declared hint, or the one derived from the type when the declared hint is [EditorHints.None]. */
+internal fun resolveHint(spec: PropertySpec<*>): EditorHints =
+    if (spec.editor == EditorHints.None) deriveHint(spec.type) else spec.editor
+
+/** The control a property with no declared hint gets, decided by its type alone. */
+internal fun deriveHint(type: TypeRef): EditorHints {
+    val inner = (type as? TypeRef.Nullable)?.inner ?: type
+    return when (inner) {
+        is TypeRef.Bool -> EditorHints.Toggle
+        is TypeRef.Color -> EditorHints.Color()
+        is TypeRef.Enum -> EditorHints.Choice()
+        is TypeRef.Int32, is TypeRef.Int64 -> EditorHints.Numeric(step = 1.0)
+        is TypeRef.Float32, is TypeRef.Float64 -> EditorHints.Numeric(step = 0.01)
+        is TypeRef.Dp -> EditorHints.Numeric(step = 1.0, unit = EditorHints.Numeric.Unit.Dp)
+        is TypeRef.Sp -> EditorHints.Numeric(step = 1.0, unit = EditorHints.Numeric.Unit.Sp)
+        is TypeRef.Str, is TypeRef.Url -> EditorHints.Text()
+        is TypeRef.Token -> EditorHints.TokenPicker
+        is TypeRef.Icon -> EditorHints.IconPicker
+        is TypeRef.ListOf -> if (inner.element is TypeRef.Str) EditorHints.StringList else EditorHints.Expression
+        else -> EditorHints.Expression
+    }
+}
+
+/** Whether this hint can present values of [type]; a mismatch renders the expression editor. */
+internal fun EditorHints.isCompatibleWith(type: TypeRef, resourceKind: ResourceKind?): Boolean {
+    val inner = (type as? TypeRef.Nullable)?.inner ?: type
+    return when (this) {
+        is EditorHints.None, is EditorHints.Expression -> true
+        is EditorHints.Color -> inner is TypeRef.Color
+        is EditorHints.Toggle -> inner is TypeRef.Bool
+        is EditorHints.Choice -> inner is TypeRef.Enum || inner is TypeRef.Str
+        is EditorHints.Numeric -> inner is TypeRef.Int32 || inner is TypeRef.Int64 ||
+            inner is TypeRef.Float32 || inner is TypeRef.Float64 || inner is TypeRef.Dp || inner is TypeRef.Sp
+        is EditorHints.Text -> inner is TypeRef.Str || inner is TypeRef.Url
+        is EditorHints.ResourcePicker -> resourceKind != null
+        is EditorHints.IconPicker -> inner is TypeRef.Icon ||
+            (inner is TypeRef.Str && resourceKind == ResourceKind.Icon)
+        is EditorHints.TokenPicker -> inner is TypeRef.Token
+        is EditorHints.StringList -> inner is TypeRef.ListOf && inner.element is TypeRef.Str
+    }
+}
+
+/** The declared type as a person reads it: `Color`, `Dp?`, `Enum<ContentScale>`, `List<String>`. */
+internal fun typeLabel(type: TypeRef): String = when (type) {
+    is TypeRef.Bool -> "Bool"
+    is TypeRef.Int32 -> "Int32"
+    is TypeRef.Int64 -> "Int64"
+    is TypeRef.Float32 -> "Float32"
+    is TypeRef.Float64 -> "Float64"
+    is TypeRef.Str -> "Str"
+    is TypeRef.Color -> "Color"
+    is TypeRef.Dp -> "Dp"
+    is TypeRef.Sp -> "Sp"
+    is TypeRef.Url -> "Url"
+    is TypeRef.Nullable -> typeLabel(type.inner) + "?"
+    is TypeRef.ListOf -> "List<${typeLabel(type.element)}>"
+    is TypeRef.MapOf -> "Map<String, ${typeLabel(type.value)}>"
+    is TypeRef.Enum -> "Enum<${type.id.value}>"
+    is TypeRef.Object -> "Object<${type.id.value}>"
+    is TypeRef.Ref -> "Ref<${type.kind.name}>"
+    is TypeRef.Token -> "Token<${type.kind.name}>"
+    is TypeRef.Icon -> "Icon"
+    is TypeRef.Dimension -> "Dimension"
 }

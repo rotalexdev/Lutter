@@ -740,6 +740,35 @@ public class EditorSession(
     }
 
     /**
+     * One property written whole from a typed value: the commit a typed control makes.
+     *
+     * The text twin is [setProperty]; this one never parses, so a value the expression
+     * grammar cannot spell (a colour, a token) round-trips exactly. A null [value] clears
+     * the key through the same command the row menu's Clear dispatches.
+     */
+    public fun setPropertyValue(node: NodeId, key: PropertyKey, value: PropertyValue?): PropertyWrite =
+        when (val result = dispatch(Command.SetProperty(node, key, value))) {
+            is CommandResult.Ok -> PropertyWrite.Applied(result.patch)
+            is CommandResult.Rejected -> PropertyWrite.Refused(result.reasons)
+        }
+
+    /**
+     * One modifier argument written whole from a typed value, merged into the entry the node
+     * already carries: the typed twin of [setModifierArg], with a null [value] removing the
+     * argument instead of writing it.
+     */
+    public fun setModifierArgValue(
+        node: NodeId,
+        type: ModifierType,
+        key: PropertyKey,
+        value: PropertyValue?,
+    ): PropertyWrite {
+        val current = document.nodes[node]?.modifiers?.firstOrNull { it.type == type }?.args.orEmpty()
+        val updated = if (value == null) current - key else current + (key to value)
+        return setModifierArgs(node, type, updated)
+    }
+
+    /**
  * The argument editor's commit: parse one step argument's text, then dispatch.
  *
  * The parse is [PropertyText.apply], the same one a property field uses, because an argument
