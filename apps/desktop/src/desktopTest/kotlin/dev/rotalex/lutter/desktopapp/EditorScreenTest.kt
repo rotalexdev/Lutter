@@ -176,10 +176,10 @@ class EditorScreenTest {
             LutterTheme { EditorShell(session, preview, BuiltinEngine.runtime(schema), save = null) }
         }
 
-        onNodeWithTag("inspector:text").performTextClearance()
-        onNodeWithTag("inspector:text").performTextInput("\"Edited\"")
+        onNodeWithTag("inspector-control:text").performTextClearance()
+        onNodeWithTag("inspector-control:text").performTextInput("\"Edited\"")
 
-        onNodeWithTag("inspector:text").performImeAction()
+        onNodeWithTag("inspector-control:text").performImeAction()
         waitForIdle()
 
         val edited = session.document.nodes.require(node).props[text]
@@ -565,14 +565,12 @@ class EditorScreenTest {
 
         onNodeWithTag("code-toggle").performClick()
         waitForIdle()
-        onNode(
-            hasText("if (true)", substring = true) and hasAnyAncestor(hasTestTag("code-pane")),
-            useUnmergedTree = true,
-        ).assertExists()
-        onNode(
-            hasText("navigator.back()", substring = true) and hasAnyAncestor(hasTestTag("code-pane")),
-            useUnmergedTree = true,
-        ).assertExists()
+        val inCodePane = hasAnyAncestor(hasTestTag("code-pane"))
+        val ifCall = hasText("if (true)", substring = true) and inCodePane
+        onNode(ifCall, useUnmergedTree = true).assertExists()
+
+        val backCall = hasText("navigator.back()", substring = true) and inCodePane
+        onNode(backCall, useUnmergedTree = true).assertExists()
     }
 
     /**

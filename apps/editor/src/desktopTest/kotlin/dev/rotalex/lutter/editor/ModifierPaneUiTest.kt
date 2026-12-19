@@ -18,60 +18,76 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class ModifierPaneUiTest {
-
     @Test
-    fun `editing a modifier argument field writes through the session`() = runComposeUiTest {
-        val leaf = Node(
-            id = LEAF,
-            type = LABEL,
-            props = mapOf(TEXT to HELLO),
-            modifiers = listOf(
-                ModifierEntry(PADDING, mapOf(ALL to PropertyValue.Const(Value.Dp(8f)))),
-            ),
-        )
-        val session = session(
-            document = editorDocument(leaf = leaf),
-            schema = editorSchema(withPadding = true),
-        )
-        session.select(EditorSelection.Node(LEAF))
+    fun `editing a modifier argument field writes through the session`() =
+        runComposeUiTest {
+            val leaf =
+                Node(
+                    id = LEAF,
+                    type = LABEL,
+                    props = mapOf(TEXT to HELLO),
+                    modifiers =
+                        listOf(
+                            ModifierEntry(PADDING, mapOf(ALL to PropertyValue.Const(Value.Dp(8f)))),
+                        ),
+                )
+            val session =
+                session(
+                    document = editorDocument(leaf = leaf),
+                    schema = editorSchema(withPadding = true),
+                )
+            session.select(EditorSelection.Node(LEAF))
 
-        setContent {
-            MaterialTheme {
-                InspectorPane(session, session.selection.value)
+            setContent {
+                MaterialTheme {
+                    InspectorPane(session, session.selection.value)
+                }
             }
+
+            onNodeWithTag("inspector-control:all").performTextReplacement("12.dp")
+            onNodeWithText("Padding").performClick()
+
+            val entry =
+                session.document.nodes
+                    .require(LEAF)
+                    .modifiers
+                    .single { it.type == PADDING }
+            assertEquals(PropertyValue.Const(Value.Dp(12f)), entry.args[ALL])
         }
 
-        onNodeWithTag("modifier:layout.padding:all").performTextReplacement("12.dp")
-        onNodeWithText("Padding").performClick()
-
-        val entry = session.document.nodes.require(LEAF).modifiers.single { it.type == PADDING }
-        assertEquals(PropertyValue.Const(Value.Dp(12f)), entry.args[ALL])
-    }
-
     @Test
-    fun `removing a modifier from the pane takes it off the chain`() = runComposeUiTest {
-        val leaf = Node(
-            id = LEAF,
-            type = LABEL,
-            props = mapOf(TEXT to HELLO),
-            modifiers = listOf(
-                ModifierEntry(PADDING, mapOf(ALL to PropertyValue.Const(Value.Dp(8f)))),
-            ),
-        )
-        val session = session(
-            document = editorDocument(leaf = leaf),
-            schema = editorSchema(withPadding = true),
-        )
-        session.select(EditorSelection.Node(LEAF))
+    fun `removing a modifier from the pane takes it off the chain`() =
+        runComposeUiTest {
+            val leaf =
+                Node(
+                    id = LEAF,
+                    type = LABEL,
+                    props = mapOf(TEXT to HELLO),
+                    modifiers =
+                        listOf(
+                            ModifierEntry(PADDING, mapOf(ALL to PropertyValue.Const(Value.Dp(8f)))),
+                        ),
+                )
+            val session =
+                session(
+                    document = editorDocument(leaf = leaf),
+                    schema = editorSchema(withPadding = true),
+                )
+            session.select(EditorSelection.Node(LEAF))
 
-        setContent {
-            MaterialTheme {
-                InspectorPane(session, session.selection.value)
+            setContent {
+                MaterialTheme {
+                    InspectorPane(session, session.selection.value)
+                }
             }
+
+            onNodeWithText("Remove Padding").performClick()
+
+            assertTrue(
+                session.document.nodes
+                    .require(LEAF)
+                    .modifiers
+                    .none { it.type == PADDING },
+            )
         }
-
-        onNodeWithText("Remove Padding").performClick()
-
-        assertTrue(session.document.nodes.require(LEAF).modifiers.none { it.type == PADDING })
-    }
 }
