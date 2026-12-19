@@ -1,11 +1,5 @@
 package dev.rotalex.lutter.editor.ui
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,8 +12,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -31,11 +25,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -49,14 +49,14 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -81,20 +81,20 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import dev.rotalex.lutter.analysis.resolved.ResolvedDocument
+import dev.rotalex.lutter.editing.policy.DropTarget
+import dev.rotalex.lutter.editor.CanvasBox
 import dev.rotalex.lutter.editor.CommandRegistry
 import dev.rotalex.lutter.editor.EditorClipboard
 import dev.rotalex.lutter.editor.EditorCommand
 import dev.rotalex.lutter.editor.EditorCommandState
-import dev.rotalex.lutter.editing.policy.DropTarget
 import dev.rotalex.lutter.editor.EditorPreview
 import dev.rotalex.lutter.editor.EditorSelection
 import dev.rotalex.lutter.editor.EditorSession
-import dev.rotalex.lutter.editor.EditorWindowClass
-import dev.rotalex.lutter.editor.CanvasBox
 import dev.rotalex.lutter.editor.EditorViewport
+import dev.rotalex.lutter.editor.EditorWindowClass
 import dev.rotalex.lutter.editor.Gap
 import dev.rotalex.lutter.editor.Guide
 import dev.rotalex.lutter.editor.Handle
@@ -103,36 +103,35 @@ import dev.rotalex.lutter.editor.PaletteEntry
 import dev.rotalex.lutter.editor.PaletteSection
 import dev.rotalex.lutter.editor.Physics
 import dev.rotalex.lutter.editor.PreviewState
-import dev.rotalex.lutter.editor.Resize
-import dev.rotalex.lutter.editor.Resizing
-import dev.rotalex.lutter.editor.Snap
-import dev.rotalex.lutter.editor.subtreeOf
-import dev.rotalex.lutter.editor.Snapping
-import dev.rotalex.lutter.editor.ViewPoint
 import dev.rotalex.lutter.editor.PropertyEdit
 import dev.rotalex.lutter.editor.PropertyRow
 import dev.rotalex.lutter.editor.PropertyText
 import dev.rotalex.lutter.editor.PropertyWrite
+import dev.rotalex.lutter.editor.Resize
+import dev.rotalex.lutter.editor.Resizing
+import dev.rotalex.lutter.editor.Snap
+import dev.rotalex.lutter.editor.Snapping
+import dev.rotalex.lutter.editor.ViewPoint
+import dev.rotalex.lutter.editor.subtreeOf
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.ModifierType
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.runtime.BackStackNavigator
+import dev.rotalex.lutter.runtime.PlatformHost
+import dev.rotalex.lutter.runtime.ResourceProvider
 import dev.rotalex.lutter.runtime.RuntimeEnvironment
 import dev.rotalex.lutter.runtime.UiApp
 import dev.rotalex.lutter.runtime.UiRuntime
-import dev.rotalex.lutter.runtime.ResourceProvider
-import dev.rotalex.lutter.runtime.PlatformHost
-import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /** Keeps the preview following [preview]'s session for the life of the composition. */
 @Composable
 public fun FollowPreview(preview: EditorPreview) {
     LaunchedEffect(preview) {
-
         preview.follow()
     }
 }
@@ -208,32 +207,32 @@ public fun PalettePane(
 
                 var rowOrigin: Offset by remember(entry.type) { mutableStateOf(Offset.Zero) }
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .onGloballyPositioned { rowOrigin = it.positionInRoot() }
-                        .clickable { onInsert(entry) }
-                        .pointerInput(entry.type, onDrop != null) {
-                            if (onDrop != null) {
-                                detectDragGesturesAfterLongPress(
-                                    onDragStart = { down: Offset ->
-                                        dragEntry = entry
-                                        dragPoint = rowOrigin + down
-                                    },
-                                    onDrag = { change, dragAmount: Offset ->
-                                        change.consume()
-                                        dragPoint += dragAmount
-                                    },
-                                    onDragEnd = {
-                                        onDrop(entry, dragPoint)
-                                        dragEntry = null
-                                    },
-                                    onDragCancel = { dragEntry = null },
-                                )
-                            }
-                        }
-                        .padding(horizontal = 8.dp, vertical = 8.dp)
-                        .testTag("palette:${entry.type.value}"),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .onGloballyPositioned { rowOrigin = it.positionInRoot() }
+                            .clickable { onInsert(entry) }
+                            .pointerInput(entry.type, onDrop != null) {
+                                if (onDrop != null) {
+                                    detectDragGesturesAfterLongPress(
+                                        onDragStart = { down: Offset ->
+                                            dragEntry = entry
+                                            dragPoint = rowOrigin + down
+                                        },
+                                        onDrag = { change, dragAmount: Offset ->
+                                            change.consume()
+                                            dragPoint += dragAmount
+                                        },
+                                        onDragEnd = {
+                                            onDrop(entry, dragPoint)
+                                            dragEntry = null
+                                        },
+                                        onDragCancel = { dragEntry = null },
+                                    )
+                                }
+                            }.padding(horizontal = 8.dp, vertical = 8.dp)
+                            .testTag("palette:${entry.type.value}"),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
@@ -254,10 +253,11 @@ public fun PalettePane(
     if (carried != null && onDrop != null) {
         Popup(
             alignment = Alignment.TopStart,
-            offset = IntOffset(
-                x = (dragPoint.x - paneOrigin.x).roundToInt(),
-                y = (dragPoint.y - paneOrigin.y).roundToInt(),
-            ),
+            offset =
+                IntOffset(
+                    x = (dragPoint.x - paneOrigin.x).roundToInt(),
+                    y = (dragPoint.y - paneOrigin.y).roundToInt(),
+                ),
             properties = PopupProperties(focusable = false),
         ) {
             Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
@@ -317,12 +317,19 @@ internal fun CanvasPane(
     val theme = MaterialTheme.colorScheme
     Column(modifier.background(theme.surfaceVariant).padding(12.dp)) {
         when (state) {
-            PreviewState.Empty -> PaneMessage("Nothing resolved yet.", isError = false)
-            is PreviewState.Refused -> PaneMessage(
-                text = state.reason
-                    ?: state.diagnostics.joinToString("\n") { "${it.code.value}: ${it.message}" },
-                isError = true,
-            )
+            PreviewState.Empty -> {
+                PaneMessage("Nothing resolved yet.", isError = false)
+            }
+
+            is PreviewState.Refused -> {
+                PaneMessage(
+                    text =
+                        state.reason
+                            ?: state.diagnostics.joinToString("\n") { "${it.code.value}: ${it.message}" },
+                    isError = true,
+                )
+            }
+
             is PreviewState.Rendered -> {
                 val document: UiDocument = state.document
                 if (document.nodes.size == 0) {
@@ -334,17 +341,17 @@ internal fun CanvasPane(
                     val navigator = remember(document) { BackStackNavigator(document.app.startPage) }
 
                     val bounds = remember(document) { NodeBounds() }
-                    val environment = remember(document, navigator, bounds, pinnedWindowClass, platform, locale) {
-                        RuntimeEnvironment(
-                            navigator = navigator,
-                            hooks = bounds,
-                            resources = resources(document),
-
-                            forcedWidthDp = pinnedWindowClass?.previewWidthDp(),
-                            platform = platform,
-                            locale = locale,
-                        )
-                    }
+                    val environment =
+                        remember(document, navigator, bounds, pinnedWindowClass, platform, locale) {
+                            RuntimeEnvironment(
+                                navigator = navigator,
+                                hooks = bounds,
+                                resources = resources(document),
+                                forcedWidthDp = pinnedWindowClass?.previewWidthDp(),
+                                platform = platform,
+                                locale = locale,
+                            )
+                        }
                     Surface(
                         modifier = Modifier.fillMaxSize(),
                         color = theme.surface,
@@ -368,11 +375,12 @@ internal fun CanvasPane(
 }
 
 /** The width a pinned class previews at: its Material threshold, the width its row answers for. */
-private fun EditorWindowClass.previewWidthDp(): Int = when (this) {
-    EditorWindowClass.Compact -> 0
-    EditorWindowClass.Medium -> EditorWindowClass.MediumWidthDp
-    EditorWindowClass.Expanded -> EditorWindowClass.ExpandedWidthDp
-}
+private fun EditorWindowClass.previewWidthDp(): Int =
+    when (this) {
+        EditorWindowClass.Compact -> 0
+        EditorWindowClass.Medium -> EditorWindowClass.MediumWidthDp
+        EditorWindowClass.Expanded -> EditorWindowClass.ExpandedWidthDp
+    }
 
 /**
  * The page, plus the two things an editor owes it: a selection you can see and a drag that moves.
@@ -426,38 +434,43 @@ private fun EditorCanvas(
     fun fling(velocity: Offset) {
         cancelMotion()
         if (velocity.getDistance() < FLING_THRESHOLD) return
-        motion = scope.launch {
-            val duration: Float = Physics.decayDuration()
-            val start: Long = withFrameNanos { it }
-            var travelledX: Float = 0f
-            var travelledY: Float = 0f
-            while (true) {
-                val seconds: Float = (withFrameNanos { it } - start) / NANOS_PER_SECOND
-                val x: Float = Physics.decay(velocity.x, seconds)
-                val y: Float = Physics.decay(velocity.y, seconds)
-                viewport = viewport.panned(x - travelledX, y - travelledY)
-                travelledX = x
-                travelledY = y
-                if (seconds >= duration) break
+        motion =
+            scope.launch {
+                val duration: Float = Physics.decayDuration()
+                val start: Long = withFrameNanos { it }
+                var travelledX: Float = 0f
+                var travelledY: Float = 0f
+                while (true) {
+                    val seconds: Float = (withFrameNanos { it } - start) / NANOS_PER_SECOND
+                    val x: Float = Physics.decay(velocity.x, seconds)
+                    val y: Float = Physics.decay(velocity.y, seconds)
+                    viewport = viewport.panned(x - travelledX, y - travelledY)
+                    travelledX = x
+                    travelledY = y
+                    if (seconds >= duration) break
+                }
             }
-        }
     }
 
-    fun zoom(anchor: ViewPoint, factor: Float) {
+    fun zoom(
+        anchor: ViewPoint,
+        factor: Float,
+    ) {
         cancelMotion()
         val from: Float = viewport.scale
         val target: Float = (from * factor).coerceIn(EditorViewport.MinScale, EditorViewport.MaxScale)
         if (target == from) return
-        motion = scope.launch {
-            val duration: Float = Physics.springDuration(from, target, velocity = 0f, tolerance = 0.001f)
-            val start: Long = withFrameNanos { it }
-            while (true) {
-                val seconds: Float = (withFrameNanos { it } - start) / NANOS_PER_SECOND
-                viewport = viewport.scaledTo(anchor, Physics.spring(from, target, 0f, seconds))
-                if (seconds >= duration) break
+        motion =
+            scope.launch {
+                val duration: Float = Physics.springDuration(from, target, velocity = 0f, tolerance = 0.001f)
+                val start: Long = withFrameNanos { it }
+                while (true) {
+                    val seconds: Float = (withFrameNanos { it } - start) / NANOS_PER_SECOND
+                    viewport = viewport.scaledTo(anchor, Physics.spring(from, target, 0f, seconds))
+                    if (seconds >= duration) break
+                }
+                viewport = viewport.scaledTo(anchor, target)
             }
-            viewport = viewport.scaledTo(anchor, target)
-        }
     }
 
     fun snapOf(move: Drag.Move): Snap {
@@ -500,279 +513,282 @@ private fun EditorCanvas(
      */
     fun onKey(event: KeyEvent): Boolean {
         if (event.type != KeyEventType.KeyDown) return false
-        val command: EditorCommand = CommandRegistry.binding(
-            key = event.key,
-            shift = event.isShiftPressed,
-            alt = event.isAltPressed,
-            ctrl = event.isCtrlPressed,
-            meta = event.isMetaPressed,
-        ) ?: return false
-        val state = EditorCommandState(
-            session = session,
-            boxes = bounds.mapValues { (_, box) -> box.toBox() },
-            pxToDp = 1f / density.density,
-            clipboard = clipboard,
-        )
+        val command: EditorCommand =
+            CommandRegistry.binding(
+                key = event.key,
+                shift = event.isShiftPressed,
+                alt = event.isAltPressed,
+                ctrl = event.isCtrlPressed,
+                meta = event.isMetaPressed,
+            ) ?: return false
+        val state =
+            EditorCommandState(
+                session = session,
+                boxes = bounds.mapValues { (_, box) -> box.toBox() },
+                pxToDp = 1f / density.density,
+                clipboard = clipboard,
+            )
         if (!command.enabled(state)) return false
         return command.run(state)
     }
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .onGloballyPositioned { originInRoot = it.boundsInRoot().topLeft }
-            .focusRequester(keyboardFocus)
-            .focusable()
-            .onPreviewKeyEvent { event -> onKey(event) },
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .onGloballyPositioned { originInRoot = it.boundsInRoot().topLeft }
+                .focusRequester(keyboardFocus)
+                .focusable()
+                .onPreviewKeyEvent { event -> onKey(event) },
     ) {
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    scaleX = viewport.scale
-                    scaleY = viewport.scale
-                    translationX = viewport.translationX
-                    translationY = viewport.translationY
-                    transformOrigin = TransformOrigin(0f, 0f)
-                },
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = viewport.scale
+                        scaleY = viewport.scale
+                        translationX = viewport.translationX
+                        translationY = viewport.translationY
+                        transformOrigin = TransformOrigin(0f, 0f)
+                    },
         ) {
             key(document) {
                 UiApp(runtime, resolved, environment)
             }
         }
         Box(
-            modifier = Modifier
-                .matchParentSize()
-                .testTag("canvas-surface")
-                .pointerInput(Unit) {
-                    awaitPointerEventScope {
-                        var panning = false
-                        var last: Offset? = null
-                        val tracker = VelocityTracker()
-                        while (true) {
-                            val event = awaitPointerEvent(PointerEventPass.Initial)
-                            val change = event.changes.firstOrNull() ?: continue
-                            if (!panning) {
-                                if (event.type == PointerEventType.Press && event.buttons.isTertiaryPressed) {
-                                    panning = true
+            modifier =
+                Modifier
+                    .matchParentSize()
+                    .testTag("canvas-surface")
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            var panning = false
+                            var last: Offset? = null
+                            val tracker = VelocityTracker()
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                val change = event.changes.firstOrNull() ?: continue
+                                if (!panning) {
+                                    if (event.type == PointerEventType.Press && event.buttons.isTertiaryPressed) {
+                                        panning = true
+                                        last = change.position
+                                        tracker.resetTracking()
+                                        tracker.addPosition(change.uptimeMillis, change.position)
+                                        change.consume()
+                                    }
+                                    continue
+                                }
+                                change.consume()
+                                val previous = last
+                                if (previous != null) {
+                                    val delta = change.position - previous
+                                    if (delta != Offset.Zero) {
+                                        viewport = viewport.panned(delta.x, delta.y)
+                                        tracker.addPosition(change.uptimeMillis, change.position)
+                                    }
                                     last = change.position
-                                    tracker.resetTracking()
-                                    tracker.addPosition(change.uptimeMillis, change.position)
-                                    change.consume()
                                 }
-                                continue
-                            }
-                            change.consume()
-                            val previous = last
-                            if (previous != null) {
-                                val delta = change.position - previous
-                                if (delta != Offset.Zero) {
-                                    viewport = viewport.panned(delta.x, delta.y)
-                                    tracker.addPosition(change.uptimeMillis, change.position)
-                                }
-                                last = change.position
-                            }
-                            if (event.type == PointerEventType.Release || !change.pressed) {
-                                panning = false
-                                last = null
-                                val velocity = tracker.calculateVelocity()
-                                fling(Offset(velocity.x, velocity.y))
-                            }
-                        }
-                    }
-                }
-                .pointerInput(Unit) {
-
-                    awaitPointerEventScope {
-
-                        var tracker: VelocityTracker? = null
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val pressed = event.changes.filter { it.pressed }
-                            if (pressed.size >= 2) {
-                                cancelMotion()
-
-                                val total: Offset = pressed.fold(Offset.Zero) { sum, change ->
-                                    sum + (change.position - change.previousPosition)
-                                }
-                                val count: Float = pressed.size.toFloat()
-                                val centre: Offset = pressed.fold(Offset.Zero) { sum, change ->
-                                    sum + change.position
-                                } / count
-                                val track: VelocityTracker = tracker ?: VelocityTracker().also {
-                                    tracker = it
-                                }
-                                track.addPosition(event.changes.first().uptimeMillis, centre)
-                                if (total != Offset.Zero) {
-                                    pressed.forEach { it.consume() }
-                                    viewport = viewport.panned(total.x / count, total.y / count)
-                                }
-                                continue
-                            }
-                            if (pressed.isEmpty()) {
-
-                                val track: VelocityTracker? = tracker
-                                if (track != null) {
-                                    tracker = null
-                                    val velocity = track.calculateVelocity()
+                                if (event.type == PointerEventType.Release || !change.pressed) {
+                                    panning = false
+                                    last = null
+                                    val velocity = tracker.calculateVelocity()
                                     fling(Offset(velocity.x, velocity.y))
                                 }
                             }
-                            val change = event.changes.firstOrNull() ?: continue
-                            val scroll = change.scrollDelta
-                            if (scroll.y == 0f) continue
-                            change.consume()
-                            zoom(
-                                anchor = ViewPoint(change.position.x, change.position.y),
-                                factor = if (scroll.y < 0f) {
-                                    EditorViewport.Step
-                                } else {
-                                    1f / EditorViewport.Step
-                                },
+                        }
+                    }.pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            var tracker: VelocityTracker? = null
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val pressed = event.changes.filter { it.pressed }
+                                if (pressed.size >= 2) {
+                                    cancelMotion()
+
+                                    val total: Offset =
+                                        pressed.fold(Offset.Zero) { sum, change ->
+                                            sum + (change.position - change.previousPosition)
+                                        }
+                                    val count: Float = pressed.size.toFloat()
+                                    val centre: Offset =
+                                        pressed.fold(Offset.Zero) { sum, change ->
+                                            sum + change.position
+                                        } / count
+                                    val track: VelocityTracker =
+                                        tracker ?: VelocityTracker().also {
+                                            tracker = it
+                                        }
+                                    track.addPosition(event.changes.first().uptimeMillis, centre)
+                                    if (total != Offset.Zero) {
+                                        pressed.forEach { it.consume() }
+                                        viewport = viewport.panned(total.x / count, total.y / count)
+                                    }
+                                    continue
+                                }
+                                if (pressed.isEmpty()) {
+                                    val track: VelocityTracker? = tracker
+                                    if (track != null) {
+                                        tracker = null
+                                        val velocity = track.calculateVelocity()
+                                        fling(Offset(velocity.x, velocity.y))
+                                    }
+                                }
+                                val change = event.changes.firstOrNull() ?: continue
+                                val scroll = change.scrollDelta
+                                if (scroll.y == 0f) continue
+                                change.consume()
+                                zoom(
+                                    anchor = ViewPoint(change.position.x, change.position.y),
+                                    factor =
+                                        if (scroll.y < 0f) {
+                                            EditorViewport.Step
+                                        } else {
+                                            1f / EditorViewport.Step
+                                        },
+                                )
+                            }
+                        }
+                    }.pointerInput(document) {
+                        var marquee: Drag.Marquee? = null
+                        detectDragGestures(
+                            onDragStart = { start ->
+                                cancelMotion()
+                                if (deepestNodeAt(document, bounds, start + originInRoot) == null) {
+                                    marquee = Drag.Marquee(start = start, current = start)
+                                    drag = marquee ?: Drag.None
+                                }
+                            },
+                            onDrag = { change, _ ->
+                                val current: Drag.Marquee? = marquee
+                                if (current != null) {
+                                    change.consume()
+                                    marquee = current.copy(current = change.position)
+                                    drag = marquee ?: Drag.None
+                                }
+                            },
+                            onDragEnd = {
+                                val current: Drag.Marquee? = marquee
+                                if (current != null) {
+                                    session.selectNodes(
+                                        marqueeSelection(current, originInRoot, document, bounds),
+                                    )
+                                }
+                                marquee = null
+                                drag = Drag.None
+                            },
+                            onDragCancel = {
+                                marquee = null
+                                drag = Drag.None
+                            },
+                        )
+                    }.pointerInput(document) {
+                        detectTapGestures { position ->
+                            cancelMotion()
+                            runCatching { keyboardFocus.requestFocus() }
+                            val hit = deepestNodeAt(document, bounds, position + originInRoot)
+
+                            session.select(
+                                if (hit == null) EditorSelection.None else EditorSelection.Node(hit),
                             )
                         }
-                    }
-                }
-                .pointerInput(document) {
+                    }.pointerInput(document) {
+                        val density: Density = this
+                        var moving: Drag.Move? = null
+                        detectDragGestures(
+                            onDragStart = { start ->
+                                cancelMotion()
+                                val id = deepestNodeAt(document, bounds, start + originInRoot)
 
-                    var marquee: Drag.Marquee? = null
-                    detectDragGestures(
-                        onDragStart = { start ->
-                            cancelMotion()
-                            if (deepestNodeAt(document, bounds, start + originInRoot) == null) {
-                                marquee = Drag.Marquee(start = start, current = start)
-                                drag = marquee ?: Drag.None
-                            }
-                        },
-                        onDrag = { change, _ ->
-                            val current: Drag.Marquee? = marquee
-                            if (current != null) {
-                                change.consume()
-                                marquee = current.copy(current = change.position)
-                                drag = marquee ?: Drag.None
-                            }
-                        },
-                        onDragEnd = {
-                            val current: Drag.Marquee? = marquee
-                            if (current != null) {
-                                session.selectNodes(
-                                    marqueeSelection(current, originInRoot, document, bounds),
-                                )
-                            }
-                            marquee = null
-                            drag = Drag.None
-                        },
-                        onDragCancel = {
-                            marquee = null
-                            drag = Drag.None
-                        },
-                    )
-                }
-                .pointerInput(document) {
-                    detectTapGestures { position ->
-                        cancelMotion()
-                        runCatching { keyboardFocus.requestFocus() }
-                        val hit = deepestNodeAt(document, bounds, position + originInRoot)
-
-                        session.select(
-                            if (hit == null) EditorSelection.None else EditorSelection.Node(hit),
-                        )
-                    }
-                }
-                .pointerInput(document) {
-
-                    val density: Density = this
-                    var moving: Drag.Move? = null
-                    detectDragGestures(
-                        onDragStart = { start ->
-                            cancelMotion()
-                            val id = deepestNodeAt(document, bounds, start + originInRoot)
-
-                            val chosen: Set<NodeId> = when (val current = session.selection.value) {
-                                is EditorSelection.Node -> setOf(current.id)
-                                is EditorSelection.Nodes -> current.ids
-                                else -> emptySet()
-                            }
-                            moving = id?.let {
-                                Drag.Move(
-                                    ids = if (it in chosen) chosen else setOf(it),
-                                    primary = it,
-                                    delta = Offset.Zero,
-                                )
-                            }
-                            drag = moving ?: Drag.None
-                        },
-                        onDrag = { change, amount ->
-                            val current = moving
-                            if (current != null) {
-                                change.consume()
-                                moving = current.copy(delta = current.delta + amount)
+                                val chosen: Set<NodeId> =
+                                    when (val current = session.selection.value) {
+                                        is EditorSelection.Node -> setOf(current.id)
+                                        is EditorSelection.Nodes -> current.ids
+                                        else -> emptySet()
+                                    }
+                                moving =
+                                    id?.let {
+                                        Drag.Move(
+                                            ids = if (it in chosen) chosen else setOf(it),
+                                            primary = it,
+                                            delta = Offset.Zero,
+                                        )
+                                    }
                                 drag = moving ?: Drag.None
-                            }
-                        },
-                        onDragEnd = {
-                            val current = moving
-                            if (current != null && (current.delta.x != 0f || current.delta.y != 0f)) {
-                                val snap = snapOf(current)
-                                session.moveBy(
-                                    nodes = current.ids,
-                                    dx = with(density) { snap.dx.toDp().value },
-                                    dy = with(density) { snap.dy.toDp().value },
-                                )
-                            }
-                            moving = null
-                            drag = Drag.None
-                        },
-                        onDragCancel = {
-                            moving = null
-                            drag = Drag.None
-                        },
-                    )
-                }
-                .pointerInput(document) {
+                            },
+                            onDrag = { change, amount ->
+                                val current = moving
+                                if (current != null) {
+                                    change.consume()
+                                    moving = current.copy(delta = current.delta + amount)
+                                    drag = moving ?: Drag.None
+                                }
+                            },
+                            onDragEnd = {
+                                val current = moving
+                                if (current != null && (current.delta.x != 0f || current.delta.y != 0f)) {
+                                    val snap = snapOf(current)
+                                    session.moveBy(
+                                        nodes = current.ids,
+                                        dx = with(density) { snap.dx.toDp().value },
+                                        dy = with(density) { snap.dy.toDp().value },
+                                    )
+                                }
+                                moving = null
+                                drag = Drag.None
+                            },
+                            onDragCancel = {
+                                moving = null
+                                drag = Drag.None
+                            },
+                        )
+                    }.pointerInput(document) {
+                        var targets: List<DropTarget> = emptyList()
 
-                    var targets: List<DropTarget> = emptyList()
-
-                    detectDragGesturesAfterLongPress(
-                        onDragStart = { position ->
-                            cancelMotion()
-                            val point = position + originInRoot
-                            val id = deepestNodeAt(document, bounds, point)
-                            val type: ComponentType? = id?.let { document.nodes[it]?.type }
-                            if (id != null && type != null) {
-                                val own = subtreeOf(document, id)
-                                targets = session.dropTargets(type).filterNot { it.parent in own }
-                                drag = Drag.Reorder(
-                                    node = id,
-                                    target = dropTargetAt(document, bounds, targets, point),
-                                )
-                            }
-                        },
-                        onDrag = { change, _ ->
-                            change.consume()
-                            val current = drag
-                            if (current is Drag.Reorder) {
-                                drag = current.copy(
-                                    target = dropTargetAt(
-                                        document = document,
-                                        bounds = bounds,
-                                        targets = targets,
-                                        point = change.position + originInRoot,
-                                    ),
-                                )
-                            }
-                        },
-                        onDragEnd = {
-                            val current = drag
-                            if (current is Drag.Reorder) {
-                                val target = current.target
-                                if (target != null) session.move(current.node, target)
-                            }
-                            drag = Drag.None
-                        },
-                        onDragCancel = { drag = Drag.None },
-                    )
-                },
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = { position ->
+                                cancelMotion()
+                                val point = position + originInRoot
+                                val id = deepestNodeAt(document, bounds, point)
+                                val type: ComponentType? = id?.let { document.nodes[it]?.type }
+                                if (id != null && type != null) {
+                                    val own = subtreeOf(document, id)
+                                    targets = session.dropTargets(type).filterNot { it.parent in own }
+                                    drag =
+                                        Drag.Reorder(
+                                            node = id,
+                                            target = dropTargetAt(document, bounds, targets, point),
+                                        )
+                                }
+                            },
+                            onDrag = { change, _ ->
+                                change.consume()
+                                val current = drag
+                                if (current is Drag.Reorder) {
+                                    drag =
+                                        current.copy(
+                                            target =
+                                                dropTargetAt(
+                                                    document = document,
+                                                    bounds = bounds,
+                                                    targets = targets,
+                                                    point = change.position + originInRoot,
+                                                ),
+                                        )
+                                }
+                            },
+                            onDragEnd = {
+                                val current = drag
+                                if (current is Drag.Reorder) {
+                                    val target = current.target
+                                    if (target != null) session.move(current.node, target)
+                                }
+                                drag = Drag.None
+                            },
+                            onDragCancel = { drag = Drag.None },
+                        )
+                    },
         )
 
         (drag as? Drag.Reorder)?.target?.let { target ->
@@ -804,12 +820,13 @@ private fun EditorCanvas(
         }
         (drag as? Drag.Marquee)?.let { marquee ->
             Outline(
-                box = Rect(
-                    left = minOf(marquee.start.x, marquee.current.x),
-                    top = minOf(marquee.start.y, marquee.current.y),
-                    right = maxOf(marquee.start.x, marquee.current.x),
-                    bottom = maxOf(marquee.start.y, marquee.current.y),
-                ),
+                box =
+                    Rect(
+                        left = minOf(marquee.start.x, marquee.current.x),
+                        top = minOf(marquee.start.y, marquee.current.y),
+                        right = maxOf(marquee.start.x, marquee.current.x),
+                        bottom = maxOf(marquee.start.y, marquee.current.y),
+                    ),
                 originInRoot = originInRoot,
                 color = theme.primary,
                 fill = theme.primary.copy(alpha = 0.08f),
@@ -832,16 +849,18 @@ private fun EditorCanvas(
                 )
             }
         }
-        val selectedIds: Set<NodeId> = when (val current = selection) {
-            is EditorSelection.Node -> setOf(current.id)
-            is EditorSelection.Nodes -> current.ids
-            else -> emptySet()
-        }
-        val primary: NodeId? = when (val current = selection) {
-            is EditorSelection.Node -> current.id
-            is EditorSelection.Nodes -> current.primary
-            else -> null
-        }
+        val selectedIds: Set<NodeId> =
+            when (val current = selection) {
+                is EditorSelection.Node -> setOf(current.id)
+                is EditorSelection.Nodes -> current.ids
+                else -> emptySet()
+            }
+        val primary: NodeId? =
+            when (val current = selection) {
+                is EditorSelection.Node -> current.id
+                is EditorSelection.Nodes -> current.primary
+                else -> null
+            }
         selectedIds.forEach { id ->
             Outline(
                 box = bounds[id],
@@ -896,21 +915,35 @@ private sealed interface Drag {
     data object None : Drag
 
     /** A long-press drag, choosing the container the node will land in. */
-    data class Reorder(val node: NodeId, val target: DropTarget?) : Drag
+    data class Reorder(
+        val node: NodeId,
+        val target: DropTarget?,
+    ) : Drag
 
     /**
- * A plain drag, moving every node in [ids] by a screen-pixel delta it commits on release.
- *
- * [primary] is the node the finger started on: the snap is measured against its box, and the
- * rest of the group follows the correction it earns so the arrangement does not deform.
- */
-    data class Move(val ids: Set<NodeId>, val primary: NodeId, val delta: Offset) : Drag
+     * A plain drag, moving every node in [ids] by a screen-pixel delta it commits on release.
+     *
+     * [primary] is the node the finger started on: the snap is measured against its box, and the
+     * rest of the group follows the correction it earns so the arrangement does not deform.
+     */
+    data class Move(
+        val ids: Set<NodeId>,
+        val primary: NodeId,
+        val delta: Offset,
+    ) : Drag
 
     /** A drag on one of the eight grips, in screen pixels until the release turns it into dp. */
-    data class Resize(val node: NodeId, val handle: Handle, val delta: Offset) : Drag
+    data class Resize(
+        val node: NodeId,
+        val handle: Handle,
+        val delta: Offset,
+    ) : Drag
 
     /** A drag that started on the page's margin: a selection rectangle, in screen pixels. */
-    data class Marquee(val start: Offset, val current: Offset) : Drag
+    data class Marquee(
+        val start: Offset,
+        val current: Offset,
+    ) : Drag
 }
 
 /**
@@ -927,21 +960,27 @@ private fun marqueeSelection(
     document: UiDocument,
     bounds: Map<NodeId, Rect>,
 ): Set<NodeId> {
-    val area: Rect = Rect(
-        left = minOf(marquee.start.x, marquee.current.x) + originInRoot.x,
-        top = minOf(marquee.start.y, marquee.current.y) + originInRoot.y,
-        right = maxOf(marquee.start.x, marquee.current.x) + originInRoot.x,
-        bottom = maxOf(marquee.start.y, marquee.current.y) + originInRoot.y,
-    )
-    val roots: Set<NodeId> = document.pages.values.map { it.root }.toSet()
-    val hits: List<NodeId> = bounds
-        .filterKeys { it !in roots }
-        .filterValues { it.overlaps(area) }
-        .keys
-        .toList()
-    return hits.filter { id ->
-        hits.none { other -> other != id && other in subtreeOf(document, id) }
-    }.toSet()
+    val area: Rect =
+        Rect(
+            left = minOf(marquee.start.x, marquee.current.x) + originInRoot.x,
+            top = minOf(marquee.start.y, marquee.current.y) + originInRoot.y,
+            right = maxOf(marquee.start.x, marquee.current.x) + originInRoot.x,
+            bottom = maxOf(marquee.start.y, marquee.current.y) + originInRoot.y,
+        )
+    val roots: Set<NodeId> =
+        document.pages.values
+            .map { it.root }
+            .toSet()
+    val hits: List<NodeId> =
+        bounds
+            .filterKeys { it !in roots }
+            .filterValues { it.overlaps(area) }
+            .keys
+            .toList()
+    return hits
+        .filter { id ->
+            hits.none { other -> other != id && other in subtreeOf(document, id) }
+        }.toSet()
 }
 
 /** How large a grip is drawn, in dp. Small enough not to cover the edge it grabs. */
@@ -965,34 +1004,40 @@ private fun ResizeHandleGrip(
 ) {
     val density: Density = LocalDensity.current
     val half: Float = with(density) { HANDLE_SIZE.toPx() } / 2f
-    val x: Float = (when {
-        handle.left -> box.left
-        handle.right -> box.right
-        else -> box.center.x
-    } - originInRoot.x) - half
-    val y: Float = (when {
-        handle.top -> box.top
-        handle.bottom -> box.bottom
-        else -> box.center.y
-    } - originInRoot.y) - half
+    val x: Float =
+        (
+            when {
+                handle.left -> box.left
+                handle.right -> box.right
+                else -> box.center.x
+            } - originInRoot.x
+        ) - half
+    val y: Float =
+        (
+            when {
+                handle.top -> box.top
+                handle.bottom -> box.bottom
+                else -> box.center.y
+            } - originInRoot.y
+        ) - half
     Box(
-        modifier = Modifier
-            .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
-            .size(HANDLE_SIZE)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.primary)
-            .pointerInput(handle, box) {
-                detectDragGestures(
-                    onDragStart = { onStart() },
-                    onDrag = { change, amount ->
-                        change.consume()
-                        onDrag(amount)
-                    },
-                    onDragEnd = { onEnd() },
-                    onDragCancel = { onEnd() },
-                )
-            }
-            .testTag("canvas-handle-${handle.tag}"),
+        modifier =
+            Modifier
+                .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
+                .size(HANDLE_SIZE)
+                .background(MaterialTheme.colorScheme.surface)
+                .border(1.dp, MaterialTheme.colorScheme.primary)
+                .pointerInput(handle, box) {
+                    detectDragGestures(
+                        onDragStart = { onStart() },
+                        onDrag = { change, amount ->
+                            change.consume()
+                            onDrag(amount)
+                        },
+                        onDragEnd = { onEnd() },
+                        onDragCancel = { onEnd() },
+                    )
+                }.testTag("canvas-handle-${handle.tag}"),
     )
 }
 
@@ -1014,15 +1059,15 @@ private fun Outline(
     val density: Density = LocalDensity.current
     val local: Rect = box.translate(-originInRoot.x, -originInRoot.y)
     Box(
-        modifier = Modifier
-            .offset { IntOffset(local.left.roundToInt(), local.top.roundToInt()) }
-            .size(
-                width = with(density) { local.width.toDp() },
-                height = with(density) { local.height.toDp() },
-            )
-            .background(fill)
-            .border(2.dp, color, MaterialTheme.shapes.extraSmall)
-            .testTag(tag),
+        modifier =
+            Modifier
+                .offset { IntOffset(local.left.roundToInt(), local.top.roundToInt()) }
+                .size(
+                    width = with(density) { local.width.toDp() },
+                    height = with(density) { local.height.toDp() },
+                ).background(fill)
+                .border(2.dp, color, MaterialTheme.shapes.extraSmall)
+                .testTag(tag),
     )
 }
 
@@ -1033,23 +1078,27 @@ private fun Outline(
  * never competes with the node being dragged.
  */
 @Composable
-private fun GuideLine(guide: Guide, originInRoot: Offset, color: Color) {
+private fun GuideLine(
+    guide: Guide,
+    originInRoot: Offset,
+    color: Color,
+) {
     val length: Float = guide.to - guide.from
     if (length <= 0f) return
     val start: Float = guide.at - if (guide.vertical) originInRoot.x else originInRoot.y
     val from: Float = guide.from - if (guide.vertical) originInRoot.y else originInRoot.x
     Box(
-        modifier = Modifier
-            .offset { IntOffset(start.roundToInt(), from.roundToInt()) }
-            .then(if (guide.vertical) Modifier.width(1.dp) else Modifier.height(1.dp))
-            .then(
-                if (guide.vertical) {
-                    Modifier.height(with(LocalDensity.current) { length.toDp() })
-                } else {
-                    Modifier.width(with(LocalDensity.current) { length.toDp() })
-                },
-            )
-            .background(color.copy(alpha = 0.7f)),
+        modifier =
+            Modifier
+                .offset { IntOffset(start.roundToInt(), from.roundToInt()) }
+                .then(if (guide.vertical) Modifier.width(1.dp) else Modifier.height(1.dp))
+                .then(
+                    if (guide.vertical) {
+                        Modifier.height(with(LocalDensity.current) { length.toDp() })
+                    } else {
+                        Modifier.width(with(LocalDensity.current) { length.toDp() })
+                    },
+                ).background(color.copy(alpha = 0.7f)),
     )
 }
 
@@ -1060,21 +1109,31 @@ private fun GuideLine(guide: Guide, originInRoot: Offset, color: Color) {
  * dp, which is the unit the document stores and the inspector shows.
  */
 @Composable
-private fun GapLabel(gap: Gap, originInRoot: Offset, density: Density) {
+private fun GapLabel(
+    gap: Gap,
+    originInRoot: Offset,
+    density: Density,
+) {
     val at: Float = gap.at - if (gap.vertical) originInRoot.x else originInRoot.y
     val along: Float = gap.along - if (gap.vertical) originInRoot.y else originInRoot.x
-    val text: String = with(density) { gap.size.toDp().value.roundToInt() }.toString()
+    val text: String =
+        with(density) {
+            gap.size
+                .toDp()
+                .value
+                .roundToInt()
+        }.toString()
     Box(
-        modifier = Modifier
-            .offset {
-                if (gap.vertical) {
-                    IntOffset(at.roundToInt() - 12, along.roundToInt() - 8)
-                } else {
-                    IntOffset(along.roundToInt() - 12, at.roundToInt() - 8)
-                }
-            }
-            .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.extraSmall)
-            .padding(horizontal = 4.dp, vertical = 1.dp),
+        modifier =
+            Modifier
+                .offset {
+                    if (gap.vertical) {
+                        IntOffset(at.roundToInt() - 12, along.roundToInt() - 8)
+                    } else {
+                        IntOffset(along.roundToInt() - 12, at.roundToInt() - 8)
+                    }
+                }.background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.extraSmall)
+                .padding(horizontal = 4.dp, vertical = 1.dp),
     ) {
         Text(
             text = text,
@@ -1089,7 +1148,10 @@ private fun Rect.toBox(): CanvasBox = CanvasBox(left, top, right, bottom)
 
 /** A line in the canvas when there is nothing to draw: what is missing, and in what colour. */
 @Composable
-private fun PaneMessage(text: String, isError: Boolean) {
+private fun PaneMessage(
+    text: String,
+    isError: Boolean,
+) {
     Text(
         text = text,
         color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1107,7 +1169,10 @@ private fun PaneMessage(text: String, isError: Boolean) {
  * What the rule protects is history — a field that gains and loses focus without being typed in
  * adds no command.
  */
-internal fun isNewEdit(sent: String, draft: String): Boolean = sent != draft
+internal fun isNewEdit(
+    sent: String,
+    draft: String,
+): Boolean = sent != draft
 
 /**
  * The selected node's properties, each committed when its field is left.
@@ -1164,10 +1229,15 @@ public fun InspectorPane(
 
 /** One property's field: a local draft, and the two ways it stops being local. */
 @Composable
-private fun PropertyField(session: EditorSession, node: NodeId, row: PropertyRow) {
+private fun PropertyField(
+    session: EditorSession,
+    node: NodeId,
+    row: PropertyRow,
+) {
     val document = session.document
-    val theme = document.theme?.let { document.themes[it] }
-        ?: if (document.themes.size == 1) document.themes.values.single() else null
+    val theme =
+        document.theme?.let { document.themes[it] }
+            ?: if (document.themes.size == 1) document.themes.values.single() else null
     TypedRowField(
         row = row,
         commitValue = { session.setPropertyValue(node, row.key, it) },
@@ -1203,7 +1273,11 @@ private fun ModifierArgField(
  * modifier-argument fields differ only in which write that is.
  */
 @Composable
-internal fun EditableField(row: PropertyRow, testTag: String, commitWrite: (String) -> PropertyWrite) {
+internal fun EditableField(
+    row: PropertyRow,
+    testTag: String,
+    commitWrite: (String) -> PropertyWrite,
+) {
     val theme = MaterialTheme.colorScheme
 
     val focus = remember(testTag) { mutableStateOf(false) }
@@ -1222,8 +1296,14 @@ internal fun EditableField(row: PropertyRow, testTag: String, commitWrite: (Stri
     fun commit() {
         if (!isNewEdit(sent, text)) return
         when (val write = commitWrite(text)) {
-            is PropertyWrite.Unparseable -> refusal = write.message
-            is PropertyWrite.Refused -> refusal = write.reasons.joinToString("; ") { it.message }
+            is PropertyWrite.Unparseable -> {
+                refusal = write.message
+            }
+
+            is PropertyWrite.Refused -> {
+                refusal = write.reasons.joinToString("; ") { it.message }
+            }
+
             is PropertyWrite.Applied -> {
                 sent = text
                 refusal = null
@@ -1239,17 +1319,18 @@ internal fun EditableField(row: PropertyRow, testTag: String, commitWrite: (Stri
                 refusal = null
             },
             label = { Text(row.key.value + if (row.required) " *" else "") },
-            isError = refusal != null ||
-                (row.isExpression && PropertyText.apply(text) is PropertyEdit.Unparseable),
+            isError =
+                refusal != null ||
+                    (row.isExpression && PropertyText.apply(text) is PropertyEdit.Unparseable),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { commit() }),
-            modifier = Modifier
-                .fillMaxWidth()
-                .onFocusChanged {
-                    focus.value = it.isFocused
-                    if (!it.isFocused) commit()
-                }
-                .testTag(testTag),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged {
+                        focus.value = it.isFocused
+                        if (!it.isFocused) commit()
+                    }.testTag(testTag),
         )
 
         refusal?.let {
@@ -1266,12 +1347,18 @@ internal fun EditableField(row: PropertyRow, testTag: String, commitWrite: (Stri
  * and the add chip is the only way to grow that list without leaving the editor.
  */
 @Composable
-public fun PageBar(session: EditorSession, modifier: Modifier = Modifier) {
+public fun PageBar(
+    session: EditorSession,
+    modifier: Modifier = Modifier,
+) {
     val document = session.document
     val selected: EditorSelection by session.selection.collectAsState()
     Row(
-        modifier = modifier.fillMaxWidth().testTag("page-bar")
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .testTag("page-bar")
+                .padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1280,11 +1367,12 @@ public fun PageBar(session: EditorSession, modifier: Modifier = Modifier) {
             Surface(
                 onClick = { session.select(EditorSelection.Page(page.id)) },
                 shape = RoundedCornerShape(8.dp),
-                color = if (isSelected) {
-                    MaterialTheme.colorScheme.secondaryContainer
-                } else {
-                    MaterialTheme.colorScheme.surfaceVariant
-                },
+                color =
+                    if (isSelected) {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant
+                    },
                 modifier = Modifier.testTag("page:${page.id.value}"),
             ) {
                 Text(
@@ -1313,7 +1401,10 @@ public fun PageBar(session: EditorSession, modifier: Modifier = Modifier) {
 
 /** Adds the next numbered page whose route no page holds yet. */
 private fun addPageFromBar(session: EditorSession) {
-    val routes = session.document.pages.values.map { it.route }.toSet()
+    val routes =
+        session.document.pages.values
+            .map { it.route }
+            .toSet()
     var n = session.document.pages.size + 1
     var route = "/page-$n"
     while (route in routes) {

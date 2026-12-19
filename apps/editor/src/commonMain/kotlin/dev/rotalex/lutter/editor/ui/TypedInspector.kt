@@ -91,12 +91,21 @@ internal fun TypedRowField(
     var pendingConflict by remember(row.key) { mutableStateOf<Value?>(null) }
 
     fun report(write: PropertyWrite) {
-        refusal = when (write) {
-            is PropertyWrite.Unparseable -> write.message
-            is PropertyWrite.Refused -> write.reasons.takeIf { it.isNotEmpty() }?.joinToString("; ") { it.message }
-                ?: "The editor refused this edit."
-            is PropertyWrite.Applied -> null
-        }
+        refusal =
+            when (write) {
+                is PropertyWrite.Unparseable -> {
+                    write.message
+                }
+
+                is PropertyWrite.Refused -> {
+                    write.reasons.takeIf { it.isNotEmpty() }?.joinToString("; ") { it.message }
+                        ?: "The editor refused this edit."
+                }
+
+                is PropertyWrite.Applied -> {
+                    null
+                }
+            }
     }
 
     fun tryCommit(value: Value?) {
@@ -112,9 +121,10 @@ internal fun TypedRowField(
         report(commitValue(propertyValue))
     }
 
-    val showExpression = expressionForced || (row.state is PropertyRowState.Computed && !replacing) ||
-        row.hint is EditorHints.Expression ||
-        (row.hint != EditorHints.None && !row.hint.isCompatibleWith(row.type, row.resourceKind))
+    val showExpression =
+        expressionForced || (row.state is PropertyRowState.Computed && !replacing) ||
+            row.hint is EditorHints.Expression ||
+            (row.hint != EditorHints.None && !row.hint.isCompatibleWith(row.type, row.resourceKind))
 
     Column(
         modifier.testTag(rootTag),
@@ -162,8 +172,9 @@ internal fun TypedRowField(
                     }
                     DropdownMenuItem(
                         text = { Text(if (row.required) "Clear (required)" else "Clear") },
-                        enabled = !row.required && row.state !is PropertyRowState.AbsentNoDefault &&
-                            row.state !is PropertyRowState.AbsentDefault,
+                        enabled =
+                            !row.required && row.state !is PropertyRowState.AbsentNoDefault &&
+                                row.state !is PropertyRowState.AbsentDefault,
                         onClick = {
                             menuOpen = false
                             report(commitValue(null))
@@ -228,14 +239,15 @@ internal fun TypedRowField(
     }
 }
 
-private fun stateChip(state: PropertyRowState): String = when (state) {
-    is PropertyRowState.AbsentDefault -> "Default"
-    is PropertyRowState.AbsentNoDefault -> "None"
-    is PropertyRowState.ExplicitNull -> "None (set)"
-    is PropertyRowState.Literal -> "Set"
-    is PropertyRowState.Computed -> "Expression"
-    is PropertyRowState.ResourceRef -> "Resource"
-}
+private fun stateChip(state: PropertyRowState): String =
+    when (state) {
+        is PropertyRowState.AbsentDefault -> "Default"
+        is PropertyRowState.AbsentNoDefault -> "None"
+        is PropertyRowState.ExplicitNull -> "None (set)"
+        is PropertyRowState.Literal -> "Set"
+        is PropertyRowState.Computed -> "Expression"
+        is PropertyRowState.ResourceRef -> "Resource"
+    }
 
 @Composable
 private fun TypedControl(
@@ -262,34 +274,81 @@ private fun TypedKindControl(
 ) {
     val hint = row.hint
     when {
-        hint is EditorHints.Toggle -> ToggleControl(row, onCommit)
-        hint is EditorHints.Choice -> ChoiceControl(row, hint, onCommit)
-        hint is EditorHints.Numeric -> NumericControl(row, hint, onCommit, onRefusal)
-        hint is EditorHints.Text -> TextControl(row, hint, onCommit, onRefusal)
-        hint is EditorHints.Color -> ColorControl(row, hint, onCommit, onRefusal, colorSwatches)
-        hint is EditorHints.IconPicker -> IconPickerControl(row, onCommit, onPickResource)
-        hint is EditorHints.TokenPicker -> TokenPickerControl(row, onCommit)
-        hint is EditorHints.StringList -> StringListControl(row, onCommit)
-        hint is EditorHints.ResourcePicker -> ResourceModeControl(
-            row = row,
-            onCommit = onCommit,
-            onPickResource = onPickResource,
-            onRefusal = onRefusal,
-        )
-        else -> TextControl(row, EditorHints.Text(), onCommit, onRefusal)
+        hint is EditorHints.Toggle -> {
+            ToggleControl(row, onCommit)
+        }
+
+        hint is EditorHints.Choice -> {
+            ChoiceControl(row, hint, onCommit)
+        }
+
+        hint is EditorHints.Numeric -> {
+            NumericControl(row, hint, onCommit, onRefusal)
+        }
+
+        hint is EditorHints.Text -> {
+            TextControl(row, hint, onCommit, onRefusal)
+        }
+
+        hint is EditorHints.Color -> {
+            ColorControl(row, hint, onCommit, onRefusal, colorSwatches)
+        }
+
+        hint is EditorHints.IconPicker -> {
+            IconPickerControl(row, onCommit, onPickResource)
+        }
+
+        hint is EditorHints.TokenPicker -> {
+            TokenPickerControl(row, onCommit)
+        }
+
+        hint is EditorHints.StringList -> {
+            StringListControl(row, onCommit)
+        }
+
+        hint is EditorHints.ResourcePicker -> {
+            ResourceModeControl(
+                row = row,
+                onCommit = onCommit,
+                onPickResource = onPickResource,
+                onRefusal = onRefusal,
+            )
+        }
+
+        else -> {
+            TextControl(row, EditorHints.Text(), onCommit, onRefusal)
+        }
     }
 }
 
 @Composable
-private fun ToggleControl(row: PropertyRow, onCommit: (Value?) -> Unit) {
+private fun ToggleControl(
+    row: PropertyRow,
+    onCommit: (Value?) -> Unit,
+) {
     val literal = (row.state as? PropertyRowState.Literal)?.value as? Value.Bool
     val effective = literal?.v ?: (row.state as? PropertyRowState.AbsentDefault)?.value as? Value.Bool
     if ((row.type as? TypeRef.Nullable) != null) {
-        val selected = when (row.state) {
-            is PropertyRowState.AbsentDefault, is PropertyRowState.AbsentNoDefault -> 0
-            is PropertyRowState.Literal -> if ((row.state as PropertyRowState.Literal).value == Value.Bool(true)) 1 else 2
-            else -> -1
-        }
+        val selected =
+            when (row.state) {
+                is PropertyRowState.AbsentDefault, is PropertyRowState.AbsentNoDefault -> {
+                    0
+                }
+
+                is PropertyRowState.Literal -> {
+                    if ((row.state as PropertyRowState.Literal).value ==
+                        Value.Bool(true)
+                    ) {
+                        1
+                    } else {
+                        2
+                    }
+                }
+
+                else -> {
+                    -1
+                }
+            }
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             listOf("Default", "On", "Off").forEachIndexed { index, label ->
                 SegmentedButton(
@@ -324,11 +383,17 @@ private fun ToggleControl(row: PropertyRow, onCommit: (Value?) -> Unit) {
 }
 
 @Composable
-private fun ChoiceControl(row: PropertyRow, hint: EditorHints.Choice, onCommit: (Value?) -> Unit) {
+private fun ChoiceControl(
+    row: PropertyRow,
+    hint: EditorHints.Choice,
+    onCommit: (Value?) -> Unit,
+) {
     val current = currentLiteralText(row)
     when (hint.presentation) {
-        EditorHints.Choice.Presentation.AlignmentGrid ->
+        EditorHints.Choice.Presentation.AlignmentGrid -> {
             AlignmentGridControl(row, current, onCommit)
+        }
+
         EditorHints.Choice.Presentation.Segmented -> {
             val fits = row.enumOptions.size * 48 <= 320
             if (fits && row.enumOptions.isNotEmpty()) {
@@ -338,8 +403,11 @@ private fun ChoiceControl(row: PropertyRow, hint: EditorHints.Choice, onCommit: 
                             selected = option.name == current,
                             onClick = { onCommit(Value.Str(option.name)) },
                             shape = SegmentedButtonDefaults.itemShape(index = index, count = row.enumOptions.size),
-                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                                .testTag("inspector-control:${row.key.value}"),
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("inspector-control:${row.key.value}"),
                         ) {
                             Text(option.label)
                         }
@@ -349,18 +417,28 @@ private fun ChoiceControl(row: PropertyRow, hint: EditorHints.Choice, onCommit: 
                 ChoiceDropdownControl(row, current, onCommit)
             }
         }
-        EditorHints.Choice.Presentation.Dropdown -> ChoiceDropdownControl(row, current, onCommit)
+
+        EditorHints.Choice.Presentation.Dropdown -> {
+            ChoiceDropdownControl(row, current, onCommit)
+        }
     }
 }
 
 @Composable
-private fun ChoiceDropdownControl(row: PropertyRow, current: String?, onCommit: (Value?) -> Unit) {
+private fun ChoiceDropdownControl(
+    row: PropertyRow,
+    current: String?,
+    onCommit: (Value?) -> Unit,
+) {
     var expanded by remember(row.key) { mutableStateOf(false) }
     Box {
         OutlinedButton(
             onClick = { expanded = true },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                .testTag("inspector-control:${row.key.value}"),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("inspector-control:${row.key.value}"),
         ) {
             Text(current ?: "Choose…")
         }
@@ -390,7 +468,11 @@ private fun ChoiceDropdownControl(row: PropertyRow, current: String?, onCommit: 
 }
 
 @Composable
-private fun AlignmentGridControl(row: PropertyRow, current: String?, onCommit: (Value?) -> Unit) {
+private fun AlignmentGridControl(
+    row: PropertyRow,
+    current: String?,
+    onCommit: (Value?) -> Unit,
+) {
     val entries = row.enumOptions.map { it.name }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         entries.chunked(3).forEachIndexed { rowIndex, cells ->
@@ -400,30 +482,35 @@ private fun AlignmentGridControl(row: PropertyRow, current: String?, onCommit: (
                     val selected = name == current
                     val theme = MaterialTheme.colorScheme
                     Box(
-                        Modifier.size(48.dp)
+                        Modifier
+                            .size(48.dp)
                             .border(
                                 width = if (selected) 2.dp else 1.dp,
                                 color = if (selected) theme.primary else theme.outline,
                                 shape = RoundedCornerShape(8.dp),
-                            )
-                            .background(if (selected) theme.primaryContainer else theme.surface, RoundedCornerShape(8.dp))
-                            .clickable { onCommit(Value.Str(name)) }
+                            ).background(
+                                if (selected) theme.primaryContainer else theme.surface,
+                                RoundedCornerShape(8.dp),
+                            ).clickable { onCommit(Value.Str(name)) }
                             .semantics { contentDescription = name }
                             .testTag("inspector-control:${row.key.value}"),
-                        contentAlignment = when {
-                            rowIndex == 0 && colIndex == 0 -> Alignment.TopStart
-                            rowIndex == 0 && colIndex == 2 -> Alignment.TopEnd
-                            rowIndex == 2 && colIndex == 0 -> Alignment.BottomStart
-                            rowIndex == 2 && colIndex == 2 -> Alignment.BottomEnd
-                            rowIndex == 0 -> Alignment.TopCenter
-                            rowIndex == 2 -> Alignment.BottomCenter
-                            colIndex == 0 -> Alignment.CenterStart
-                            colIndex == 2 -> Alignment.CenterEnd
-                            else -> Alignment.Center
-                        },
+                        contentAlignment =
+                            when {
+                                rowIndex == 0 && colIndex == 0 -> Alignment.TopStart
+                                rowIndex == 0 && colIndex == 2 -> Alignment.TopEnd
+                                rowIndex == 2 && colIndex == 0 -> Alignment.BottomStart
+                                rowIndex == 2 && colIndex == 2 -> Alignment.BottomEnd
+                                rowIndex == 0 -> Alignment.TopCenter
+                                rowIndex == 2 -> Alignment.BottomCenter
+                                colIndex == 0 -> Alignment.CenterStart
+                                colIndex == 2 -> Alignment.CenterEnd
+                                else -> Alignment.Center
+                            },
                     ) {
                         Box(
-                            Modifier.padding(10.dp).size(8.dp)
+                            Modifier
+                                .padding(10.dp)
+                                .size(8.dp)
                                 .background(theme.onSurface, RoundedCornerShape(4.dp)),
                         )
                     }
@@ -434,69 +521,109 @@ private fun AlignmentGridControl(row: PropertyRow, current: String?, onCommit: (
     }
 }
 
-internal fun currentLiteralText(row: PropertyRow): String? = when (val state = row.state) {
-    is PropertyRowState.Literal -> (state.value as? Value.Str)?.v
-    is PropertyRowState.AbsentDefault -> (state.value as? Value.Str)?.v
-    else -> null
-}
-
-internal fun effectiveLiteral(row: PropertyRow): Value? = when (val state = row.state) {
-    is PropertyRowState.Literal -> state.value
-    is PropertyRowState.AbsentDefault -> state.value
-    else -> null
-}
-
-internal fun seedValue(row: PropertyRow, hint: EditorHints): Value? {
-    val inner = (row.type as? TypeRef.Nullable)?.inner ?: row.type
-    return when (hint) {
-        is EditorHints.Toggle -> Value.Bool(false)
-        is EditorHints.Numeric -> numericValue(inner, hint.min ?: 0.0)
-        is EditorHints.Color -> Value.Color(dev.rotalex.lutter.model.value.ColorArgb.parse("#FF000000"))
-        is EditorHints.Choice -> row.enumOptions.firstOrNull()?.name?.let { Value.Str(it) }
+internal fun currentLiteralText(row: PropertyRow): String? =
+    when (val state = row.state) {
+        is PropertyRowState.Literal -> (state.value as? Value.Str)?.v
+        is PropertyRowState.AbsentDefault -> (state.value as? Value.Str)?.v
         else -> null
     }
+
+internal fun effectiveLiteral(row: PropertyRow): Value? =
+    when (val state = row.state) {
+        is PropertyRowState.Literal -> state.value
+        is PropertyRowState.AbsentDefault -> state.value
+        else -> null
+    }
+
+internal fun seedValue(
+    row: PropertyRow,
+    hint: EditorHints,
+): Value? {
+    val inner = (row.type as? TypeRef.Nullable)?.inner ?: row.type
+    return when (hint) {
+        is EditorHints.Toggle -> {
+            Value.Bool(false)
+        }
+
+        is EditorHints.Numeric -> {
+            numericValue(inner, hint.min ?: 0.0)
+        }
+
+        is EditorHints.Color -> {
+            Value.Color(
+                dev.rotalex.lutter.model.value.ColorArgb
+                    .parse("#FF000000"),
+            )
+        }
+
+        is EditorHints.Choice -> {
+            row.enumOptions
+                .firstOrNull()
+                ?.name
+                ?.let { Value.Str(it) }
+        }
+
+        else -> {
+            null
+        }
+    }
 }
 
-internal fun numericValue(type: TypeRef, amount: Double): Value = when (type) {
-    is TypeRef.Int64 -> Value.Int64(amount.roundToLong())
-    is TypeRef.Float32 -> Value.Float32(amount.toFloat())
-    is TypeRef.Float64 -> Value.Float64(amount)
-    is TypeRef.Dp -> Value.Dp(amount.toFloat())
-    is TypeRef.Sp -> Value.Sp(amount.toFloat())
-    else -> Value.Int32(amount.toInt())
-}
+internal fun numericValue(
+    type: TypeRef,
+    amount: Double,
+): Value =
+    when (type) {
+        is TypeRef.Int64 -> Value.Int64(amount.roundToLong())
+        is TypeRef.Float32 -> Value.Float32(amount.toFloat())
+        is TypeRef.Float64 -> Value.Float64(amount)
+        is TypeRef.Dp -> Value.Dp(amount.toFloat())
+        is TypeRef.Sp -> Value.Sp(amount.toFloat())
+        else -> Value.Int32(amount.toInt())
+    }
 
-internal fun numericAmount(value: Value?): Double? = when (value) {
-    is Value.Int32 -> value.v.toDouble()
-    is Value.Int64 -> value.v.toDouble()
-    is Value.Float32 -> value.v.toDouble()
-    is Value.Float64 -> value.v
-    is Value.Dp -> value.v.toDouble()
-    is Value.Sp -> value.v.toDouble()
-    else -> null
-}
+internal fun numericAmount(value: Value?): Double? =
+    when (value) {
+        is Value.Int32 -> value.v.toDouble()
+        is Value.Int64 -> value.v.toDouble()
+        is Value.Float32 -> value.v.toDouble()
+        is Value.Float64 -> value.v
+        is Value.Dp -> value.v.toDouble()
+        is Value.Sp -> value.v.toDouble()
+        else -> null
+    }
 
-internal fun formatNumeric(amount: Double, hint: EditorHints.Numeric): String {
+internal fun formatNumeric(
+    amount: Double,
+    hint: EditorHints.Numeric,
+): String {
     val shown = if (hint.unit == EditorHints.Numeric.Unit.Percent) amount * 100.0 else amount
-    val trimmed = if (shown == shown.toLong().toDouble()) {
-        shown.toLong().toString()
-    } else {
-        shown.toString().trimEnd('0').trimEnd('.')
-    }
-    return trimmed + when (hint.unit) {
-        EditorHints.Numeric.Unit.Dp -> "dp"
-        EditorHints.Numeric.Unit.Sp -> "sp"
-        EditorHints.Numeric.Unit.Percent -> "%"
-        EditorHints.Numeric.Unit.Plain -> ""
-    }
+    val trimmed =
+        if (shown == shown.toLong().toDouble()) {
+            shown.toLong().toString()
+        } else {
+            shown.toString().trimEnd('0').trimEnd('.')
+        }
+    return trimmed +
+        when (hint.unit) {
+            EditorHints.Numeric.Unit.Dp -> "dp"
+            EditorHints.Numeric.Unit.Sp -> "sp"
+            EditorHints.Numeric.Unit.Percent -> "%"
+            EditorHints.Numeric.Unit.Plain -> ""
+        }
 }
 
-internal fun parseNumeric(text: String, hint: EditorHints.Numeric): Double? {
-    val cleaned = text.trim()
-        .removeSuffix("%")
-        .removeSuffix("dp")
-        .removeSuffix("sp")
-        .trim()
+internal fun parseNumeric(
+    text: String,
+    hint: EditorHints.Numeric,
+): Double? {
+    val cleaned =
+        text
+            .trim()
+            .removeSuffix("%")
+            .removeSuffix("dp")
+            .removeSuffix("sp")
+            .trim()
     val amount = cleaned.toDoubleOrNull() ?: return null
     if (!amount.isFinite()) return null
     return if (hint.unit == EditorHints.Numeric.Unit.Percent) amount / 100.0 else amount
@@ -565,55 +692,60 @@ private fun NumericControl(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { commitDraft() }),
                 suffix = {
-                    val unitLabel = when (hint.unit) {
-                        EditorHints.Numeric.Unit.Dp -> "dp"
-                        EditorHints.Numeric.Unit.Sp -> "sp"
-                        EditorHints.Numeric.Unit.Percent -> "%"
-                        EditorHints.Numeric.Unit.Plain -> "↔"
-                    }
+                    val unitLabel =
+                        when (hint.unit) {
+                            EditorHints.Numeric.Unit.Dp -> "dp"
+                            EditorHints.Numeric.Unit.Sp -> "sp"
+                            EditorHints.Numeric.Unit.Percent -> "%"
+                            EditorHints.Numeric.Unit.Plain -> "↔"
+                        }
                     Text(
                         unitLabel,
-                        modifier = Modifier
-                            .onPreviewKeyEvent { event ->
-                                shiftDown = event.isShiftPressed
-                                false
-                            }
-                            .pointerInput(row.key, hint) {
-                                var accumulated = 0f
-                                detectHorizontalDragGestures(
-                                    onDragEnd = { commitDraft() },
-                                ) { change, dragAmount ->
-                                    change.consume()
-                                    accumulated += dragAmount
-                                    val steps = (accumulated / 16f).toInt()
-                                    if (steps != 0) {
-                                        accumulated -= steps * 16f
-                                        val base = parseNumeric(draft, hint) ?: effective
-                                        val multiplier = if (shiftDown) 10.0 else 1.0
-                                        draft = formatNumeric(base + steps * hint.step * multiplier, hint)
+                        modifier =
+                            Modifier
+                                .onPreviewKeyEvent { event ->
+                                    shiftDown = event.isShiftPressed
+                                    false
+                                }.pointerInput(row.key, hint) {
+                                    var accumulated = 0f
+                                    detectHorizontalDragGestures(
+                                        onDragEnd = { commitDraft() },
+                                    ) { change, dragAmount ->
+                                        change.consume()
+                                        accumulated += dragAmount
+                                        val steps = (accumulated / 16f).toInt()
+                                        if (steps != 0) {
+                                            accumulated -= steps * 16f
+                                            val base = parseNumeric(draft, hint) ?: effective
+                                            val multiplier = if (shiftDown) 10.0 else 1.0
+                                            draft = formatNumeric(base + steps * hint.step * multiplier, hint)
+                                        }
                                     }
-                                }
-                            },
+                                },
                     )
                 },
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .onFocusChanged { if (!it.isFocused) commitDraft() }
-                    .onPreviewKeyEvent { event ->
-                        when (event.key) {
-                            Key.DirectionUp -> {
-                                stepBy(1)
-                                true
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .onFocusChanged { if (!it.isFocused) commitDraft() }
+                        .onPreviewKeyEvent { event ->
+                            when (event.key) {
+                                Key.DirectionUp -> {
+                                    stepBy(1)
+                                    true
+                                }
+
+                                Key.DirectionDown -> {
+                                    stepBy(-1)
+                                    true
+                                }
+
+                                else -> {
+                                    false
+                                }
                             }
-                            Key.DirectionDown -> {
-                                stepBy(-1)
-                                true
-                            }
-                            else -> false
-                        }
-                    }
-                    .testTag("inspector-control:${row.key.value}"),
+                        }.testTag("inspector-control:${row.key.value}"),
             )
             StepperButton(label = "−", onStep = { stepBy(-1) })
             StepperButton(label = "+", onStep = { stepBy(1) })
@@ -622,11 +754,12 @@ private fun NumericControl(
         val max = hint.max
         if (hint.slider && min != null && max != null) {
             val sliderValue = (parseNumeric(draft, hint) ?: effective).coerceIn(min, max)
-            val steps = if (hint.step > 0) {
-                ((max - min) / hint.step).toInt().coerceIn(0, 10_000) - 1
-            } else {
-                0
-            }
+            val steps =
+                if (hint.step > 0) {
+                    ((max - min) / hint.step).toInt().coerceIn(0, 10_000) - 1
+                } else {
+                    0
+                }
             Slider(
                 value = sliderValue.toFloat(),
                 onValueChange = { draft = formatNumeric(it.toDouble(), hint) },
@@ -640,7 +773,10 @@ private fun NumericControl(
 }
 
 @Composable
-private fun StepperButton(label: String, onStep: () -> Unit) {
+private fun StepperButton(
+    label: String,
+    onStep: () -> Unit,
+) {
     Box(
         Modifier
             .size(48.dp)
@@ -648,12 +784,13 @@ private fun StepperButton(label: String, onStep: () -> Unit) {
                 detectTapGestures(
                     onPress = {
                         onStep()
-                        val job = launch {
-                            while (true) {
-                                kotlinx.coroutines.delay(120)
-                                onStep()
+                        val job =
+                            launch {
+                                while (true) {
+                                    kotlinx.coroutines.delay(120)
+                                    onStep()
+                                }
                             }
-                        }
                         tryAwaitRelease()
                         job.cancel()
                     },
@@ -694,20 +831,23 @@ private fun TextControl(
             },
             label = { Text(row.key.value + if (row.required) " *" else "") },
             singleLine = !hint.multiline,
-            supportingText = hint.maxLength?.let { max ->
-                {
-                    Text("${draft.length}/$max")
-                }
-            },
-            keyboardOptions = KeyboardOptions(
-                imeAction = if (hint.multiline) ImeAction.Default else ImeAction.Done,
-            ),
+            supportingText =
+                hint.maxLength?.let { max ->
+                    {
+                        Text("${draft.length}/$max")
+                    }
+                },
+            keyboardOptions =
+                KeyboardOptions(
+                    imeAction = if (hint.multiline) ImeAction.Default else ImeAction.Done,
+                ),
             keyboardActions = KeyboardActions(onDone = { if (!hint.multiline) commit() }),
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .onFocusChanged { if (!it.isFocused) commit() }
-                .testTag("inspector-control:${row.key.value}"),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .onFocusChanged { if (!it.isFocused) commit() }
+                    .testTag("inspector-control:${row.key.value}"),
         )
         if (hint.multiline) {
             OutlinedButton(
@@ -738,8 +878,11 @@ private fun ResourceModeControl(
                 selected = (index == 1) == resourceMode,
                 onClick = { resourceMode = index == 1 },
                 shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                    .testTag("inspector-mode:${row.key.value}"),
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("inspector-mode:${row.key.value}"),
             ) {
                 Text(label)
             }
@@ -749,11 +892,12 @@ private fun ResourceModeControl(
         TypedKindControl(row, onCommit, onPickResource, onRefusal, colorSwatches)
         return
     }
-    val options = if (row.resourceOptions.size > 8) {
-        row.resourceOptions.filter { it.name.contains(query, ignoreCase = true) }
-    } else {
-        row.resourceOptions
-    }
+    val options =
+        if (row.resourceOptions.size > 8) {
+            row.resourceOptions.filter { it.name.contains(query, ignoreCase = true) }
+        } else {
+            row.resourceOptions
+        }
     if (row.resourceOptions.size > 8) {
         OutlinedTextField(
             value = query,
@@ -775,11 +919,12 @@ private fun ResourceModeControl(
         options.forEach { option ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .clickable { onPickResource(option.id) }
-                    .testTag("resource-option:${row.key.value}:${option.id.value}"),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clickable { onPickResource(option.id) }
+                        .testTag("resource-option:${row.key.value}:${option.id.value}"),
             ) {
                 Text(option.name, modifier = Modifier.weight(1f))
                 if (option.id.value == row.selectedResourceId) {
@@ -801,9 +946,13 @@ private fun ColorControl(
     onRefusal: (String?) -> Unit,
     themeSwatches: List<Pair<String, Value.Color>>,
 ) {
-    val current = (effectiveLiteral(row) as? Value.Color)
-        ?: (row.state as? PropertyRowState.AbsentDefault)?.value as? Value.Color
-        ?: Value.Color(dev.rotalex.lutter.model.value.ColorArgb.parse("#FF000000"))
+    val current =
+        (effectiveLiteral(row) as? Value.Color)
+            ?: (row.state as? PropertyRowState.AbsentDefault)?.value as? Value.Color
+            ?: Value.Color(
+                dev.rotalex.lutter.model.value.ColorArgb
+                    .parse("#FF000000"),
+            )
     var showPicker by remember(row.key) { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -869,7 +1018,10 @@ private fun ColorPickerContent(
 
     fun selected(): Value.Color {
         val argb = hsvToArgb(hsv[0], hsv[1], hsv[2], (alpha * 255).roundToInt())
-        return Value.Color(dev.rotalex.lutter.model.value.ColorArgb(argb))
+        return Value.Color(
+            dev.rotalex.lutter.model.value
+                .ColorArgb(argb),
+        )
     }
 
     fun syncHex() {
@@ -899,22 +1051,33 @@ private fun ColorPickerContent(
                         }
                     },
             ) {
-                val hueColor = androidx.compose.ui.graphics.Color.hsvToColor(floatArrayOf(hsv[0], 1f, 1f))
+                val hueColor =
+                    androidx.compose.ui.graphics.Color
+                        .hsvToColor(floatArrayOf(hsv[0], 1f, 1f))
                 drawRect(
-                    brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
-                        listOf(androidx.compose.ui.graphics.Color.White, hueColor),
-                    ),
+                    brush =
+                        androidx.compose.ui.graphics.Brush.horizontalGradient(
+                            listOf(androidx.compose.ui.graphics.Color.White, hueColor),
+                        ),
                 )
                 drawRect(
-                    brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(androidx.compose.ui.graphics.Color.Transparent, androidx.compose.ui.graphics.Color.Black),
-                    ),
+                    brush =
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            listOf(
+                                androidx.compose.ui.graphics.Color.Transparent,
+                                androidx.compose.ui.graphics.Color.Black,
+                            ),
+                        ),
                 )
                 drawCircle(
                     color = androidx.compose.ui.graphics.Color.White,
                     radius = 10f,
-                    center = androidx.compose.ui.geometry.Offset(hsv[1] * size.width, (1f - hsv[2]) * size.height),
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3f),
+                    center =
+                        androidx.compose.ui.geometry
+                            .Offset(hsv[1] * size.width, (1f - hsv[2]) * size.height),
+                    style =
+                        androidx.compose.ui.graphics.drawscope
+                            .Stroke(width = 3f),
                 )
             }
             Text("Hue", style = MaterialTheme.typography.labelMedium)
@@ -947,16 +1110,17 @@ private fun ColorPickerContent(
                 supportingText = hexError?.let { message -> { Text(message) } },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(
-                    onDone = {
-                        val parsed = parseHexColor(hexText, hint.allowAlpha)
-                        if (parsed == null) {
-                            hexError = "Expected #RRGGBB or #AARRGGBB"
-                        } else {
-                            onApply(parsed)
-                        }
-                    },
-                ),
+                keyboardActions =
+                    KeyboardActions(
+                        onDone = {
+                            val parsed = parseHexColor(hexText, hint.allowAlpha)
+                            if (parsed == null) {
+                                hexError = "Expected #RRGGBB or #AARRGGBB"
+                            } else {
+                                onApply(parsed)
+                            }
+                        },
+                    ),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             )
             if (themeSwatches.isNotEmpty()) {
@@ -1001,7 +1165,10 @@ private fun ColorPickerContent(
 }
 
 @Composable
-private fun SwatchRow(swatches: List<Pair<String, Value.Color>>, onPick: (Value.Color) -> Unit) {
+private fun SwatchRow(
+    swatches: List<Pair<String, Value.Color>>,
+    onPick: (Value.Color) -> Unit,
+) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         swatches.take(8).forEach { (name, color) ->
             Box(
@@ -1019,8 +1186,16 @@ private fun SwatchRow(swatches: List<Pair<String, Value.Color>>, onPick: (Value.
 @Composable
 private fun materialBaselineSwatches(): List<Pair<String, Value.Color>> {
     val scheme = MaterialTheme.colorScheme
-    fun wrap(name: String, color: androidx.compose.ui.graphics.Color): Pair<String, Value.Color> =
-        name to Value.Color(dev.rotalex.lutter.model.value.ColorArgb(color.toArgb()))
+
+    fun wrap(
+        name: String,
+        color: androidx.compose.ui.graphics.Color,
+    ): Pair<String, Value.Color> =
+        name to
+            Value.Color(
+                dev.rotalex.lutter.model.value
+                    .ColorArgb(color.toArgb()),
+            )
     return listOf(
         wrap("primary", scheme.primary),
         wrap("secondary", scheme.secondary),
@@ -1035,24 +1210,35 @@ private fun materialBaselineSwatches(): List<Pair<String, Value.Color>> {
 
 internal fun androidx.compose.ui.graphics.Color.toArgb(): Int = (this.value shr 32).toInt()
 
-private fun parseHexColor(text: String, allowAlpha: Boolean): Value.Color? {
+private fun parseHexColor(
+    text: String,
+    allowAlpha: Boolean,
+): Value.Color? {
     val cleaned = text.trim().removePrefix("#")
-    val argb = when (cleaned.length) {
-        6 -> {
-            val rgb = cleaned.toIntOrNull(16) ?: return null
-            if (!allowAlpha) {
-                (0xFF shl 24) or rgb
-            } else {
-                (0xFF shl 24) or rgb
+    val argb =
+        when (cleaned.length) {
+            6 -> {
+                val rgb = cleaned.toIntOrNull(16) ?: return null
+                if (!allowAlpha) {
+                    (0xFF shl 24) or rgb
+                } else {
+                    (0xFF shl 24) or rgb
+                }
+            }
+
+            8 -> {
+                val parsed = cleaned.toIntOrNull(16) ?: return null
+                if (!allowAlpha) (0xFF shl 24) or (parsed and 0x00FFFFFF) else parsed
+            }
+
+            else -> {
+                return null
             }
         }
-        8 -> {
-            val parsed = cleaned.toIntOrNull(16) ?: return null
-            if (!allowAlpha) (0xFF shl 24) or (parsed and 0x00FFFFFF) else parsed
-        }
-        else -> return null
-    }
-    return Value.Color(dev.rotalex.lutter.model.value.ColorArgb(argb))
+    return Value.Color(
+        dev.rotalex.lutter.model.value
+            .ColorArgb(argb),
+    )
 }
 
 private fun rgbToHsv(color: dev.rotalex.lutter.model.value.ColorArgb): FloatArray {
@@ -1074,18 +1260,24 @@ private fun rgbToHsv(color: dev.rotalex.lutter.model.value.ColorArgb): FloatArra
     return floatArrayOf(h, s, max)
 }
 
-private fun hsvToArgb(h: Float, s: Float, v: Float, alpha: Int): Int {
+private fun hsvToArgb(
+    h: Float,
+    s: Float,
+    v: Float,
+    alpha: Int,
+): Int {
     val c = v * s
     val x = c * (1f - kotlin.math.abs((h / 60f) % 2f - 1f))
     val m = v - c
-    val (r, g, b) = when {
-        h < 60f -> Triple(c, x, 0f)
-        h < 120f -> Triple(x, c, 0f)
-        h < 180f -> Triple(0f, c, x)
-        h < 240f -> Triple(0f, x, c)
-        h < 300f -> Triple(x, 0f, c)
-        else -> Triple(c, 0f, x)
-    }
+    val (r, g, b) =
+        when {
+            h < 60f -> Triple(c, x, 0f)
+            h < 120f -> Triple(x, c, 0f)
+            h < 180f -> Triple(0f, c, x)
+            h < 240f -> Triple(0f, x, c)
+            h < 300f -> Triple(x, 0f, c)
+            else -> Triple(c, 0f, x)
+        }
     val ri = ((r + m) * 255).roundToInt().coerceIn(0, 255)
     val gi = ((g + m) * 255).roundToInt().coerceIn(0, 255)
     val bi = ((b + m) * 255).roundToInt().coerceIn(0, 255)
@@ -1099,9 +1291,10 @@ private fun IconPickerControl(
     onPickResource: (ResourceId) -> Unit,
 ) {
     var query by remember(row.key) { mutableStateOf("") }
-    val filtered = row.iconOptions.filter {
-        query.isBlank() || it.name.contains(query, ignoreCase = true)
-    }
+    val filtered =
+        row.iconOptions.filter {
+            query.isBlank() || it.name.contains(query, ignoreCase = true)
+        }
     val currentName = currentLiteralText(row)
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         OutlinedTextField(
@@ -1109,8 +1302,11 @@ private fun IconPickerControl(
             onValueChange = { query = it },
             label = { Text("Search icons") },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                .testTag("inspector-control:${row.key.value}"),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("inspector-control:${row.key.value}"),
         )
         if (currentName != null && row.iconOptions.none { it.name == currentName }) {
             Text(
@@ -1120,17 +1316,20 @@ private fun IconPickerControl(
             )
         }
         androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-            columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(minSize = 72.dp),
+            columns =
+                androidx.compose.foundation.lazy.grid.GridCells
+                    .Adaptive(minSize = 72.dp),
             modifier = Modifier.heightIn(max = 320.dp),
         ) {
             items(filtered.size) { index ->
                 val option = filtered[index]
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .clickable { onCommit(Value.Str(option.name)) }
-                        .semantics { contentDescription = option.name },
+                    modifier =
+                        Modifier
+                            .heightIn(min = 48.dp)
+                            .clickable { onCommit(Value.Str(option.name)) }
+                            .semantics { contentDescription = option.name },
                 ) {
                     val glyph = materialGlyph(option.name)
                     if (glyph != null) {
@@ -1147,11 +1346,12 @@ private fun IconPickerControl(
             row.resourceOptions.forEach { option ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .clickable { onPickResource(option.id) }
-                        .testTag("resource-option:${row.key.value}:${option.id.value}"),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .clickable { onPickResource(option.id) }
+                            .testTag("resource-option:${row.key.value}:${option.id.value}"),
                 ) {
                     Text(option.name)
                 }
@@ -1160,34 +1360,42 @@ private fun IconPickerControl(
     }
 }
 
-private fun materialGlyph(name: String): androidx.compose.ui.graphics.vector.ImageVector? = when (name) {
-    "home" -> androidx.compose.material.icons.Icons.Filled.Home
-    "search" -> androidx.compose.material.icons.Icons.Filled.Search
-    "settings" -> androidx.compose.material.icons.Icons.Filled.Settings
-    "close" -> androidx.compose.material.icons.Icons.Filled.Close
-    "add" -> androidx.compose.material.icons.Icons.Filled.Add
-    "check" -> androidx.compose.material.icons.Icons.Filled.Check
-    "delete" -> androidx.compose.material.icons.Icons.Filled.Delete
-    "menu" -> androidx.compose.material.icons.Icons.Filled.Menu
-    "arrow_back" -> androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack
-    "favorite" -> androidx.compose.material.icons.Icons.Filled.Favorite
-    "star" -> androidx.compose.material.icons.Icons.Filled.Star
-    "share" -> androidx.compose.material.icons.Icons.Filled.Share
-    else -> null
-}
+private fun materialGlyph(name: String): androidx.compose.ui.graphics.vector.ImageVector? =
+    when (name) {
+        "home" -> androidx.compose.material.icons.Icons.Filled.Home
+        "search" -> androidx.compose.material.icons.Icons.Filled.Search
+        "settings" -> androidx.compose.material.icons.Icons.Filled.Settings
+        "close" -> androidx.compose.material.icons.Icons.Filled.Close
+        "add" -> androidx.compose.material.icons.Icons.Filled.Add
+        "check" -> androidx.compose.material.icons.Icons.Filled.Check
+        "delete" -> androidx.compose.material.icons.Icons.Filled.Delete
+        "menu" -> androidx.compose.material.icons.Icons.Filled.Menu
+        "arrow_back" -> androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack
+        "favorite" -> androidx.compose.material.icons.Icons.Filled.Favorite
+        "star" -> androidx.compose.material.icons.Icons.Filled.Star
+        "share" -> androidx.compose.material.icons.Icons.Filled.Share
+        else -> null
+    }
 
 @Composable
-private fun TokenPickerControl(row: PropertyRow, onCommit: (Value?) -> Unit) {
-    val kind = ((row.type as? TypeRef.Nullable)?.inner ?: row.type as? TypeRef.Token)
-        ?.let { (it as TypeRef.Token).kind }
+private fun TokenPickerControl(
+    row: PropertyRow,
+    onCommit: (Value?) -> Unit,
+) {
+    val kind =
+        ((row.type as? TypeRef.Nullable)?.inner ?: row.type as? TypeRef.Token)
+            ?.let { (it as TypeRef.Token).kind }
     var show by remember(row.key) { mutableStateOf(false) }
     var query by remember(row.key) { mutableStateOf("") }
     val current = (effectiveLiteral(row) as? Value.Token)?.name
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         OutlinedButton(
             onClick = { show = true },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                .testTag("inspector-control:${row.key.value}"),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("inspector-control:${row.key.value}"),
         ) {
             Text(current ?: "Choose token…")
         }
@@ -1199,9 +1407,10 @@ private fun TokenPickerControl(row: PropertyRow, onCommit: (Value?) -> Unit) {
             )
         }
         if (show) {
-            val filtered = row.tokenOptions.filter {
-                query.isBlank() || it.name.contains(query, ignoreCase = true)
-            }
+            val filtered =
+                row.tokenOptions.filter {
+                    query.isBlank() || it.name.contains(query, ignoreCase = true)
+                }
             val picker: @Composable () -> Unit = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (row.tokenOptions.size > 8) {
@@ -1223,15 +1432,16 @@ private fun TokenPickerControl(row: PropertyRow, onCommit: (Value?) -> Unit) {
                                 group.forEach { option ->
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .heightIn(min = 48.dp)
-                                            .clickable {
-                                                if (kind != null) {
-                                                    onCommit(Value.Token(kind, option.name))
-                                                    show = false
-                                                }
-                                            },
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .heightIn(min = 48.dp)
+                                                .clickable {
+                                                    if (kind != null) {
+                                                        onCommit(Value.Token(kind, option.name))
+                                                        show = false
+                                                    }
+                                                },
                                     ) {
                                         Text(option.name, modifier = Modifier.weight(1f))
                                         if (option.name == current) {
@@ -1269,9 +1479,13 @@ private fun TokenPickerControl(row: PropertyRow, onCommit: (Value?) -> Unit) {
 }
 
 @Composable
-private fun StringListControl(row: PropertyRow, onCommit: (Value?) -> Unit) {
-    val initial = ((effectiveLiteral(row) as? Value.ListOf)?.items?.mapNotNull { (it as? Value.Str)?.v })
-        ?: emptyList()
+private fun StringListControl(
+    row: PropertyRow,
+    onCommit: (Value?) -> Unit,
+) {
+    val initial =
+        ((effectiveLiteral(row) as? Value.ListOf)?.items?.mapNotNull { (it as? Value.Str)?.v })
+            ?: emptyList()
     var items by remember(row.key, row.state) { mutableStateOf(initial) }
 
     fun commitList(list: List<String>) {
@@ -1288,19 +1502,21 @@ private fun StringListControl(row: PropertyRow, onCommit: (Value?) -> Unit) {
                     },
                     singleLine = true,
                     label = { Text(row.key.value) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .onFocusChanged { if (!it.isFocused) commitList(items) }
-                        .testTag("inspector-control:${row.key.value}"),
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .onFocusChanged { if (!it.isFocused) commitList(items) }
+                            .testTag("inspector-control:${row.key.value}"),
                 )
                 IconButton(
                     onClick = {
                         if (index > 0) {
-                            val moved = items.toMutableList().also {
-                                val element = it.removeAt(index)
-                                it.add(index - 1, element)
-                            }
+                            val moved =
+                                items.toMutableList().also {
+                                    val element = it.removeAt(index)
+                                    it.add(index - 1, element)
+                                }
                             items = moved
                             commitList(moved)
                         }
@@ -1313,10 +1529,11 @@ private fun StringListControl(row: PropertyRow, onCommit: (Value?) -> Unit) {
                 IconButton(
                     onClick = {
                         if (index < items.lastIndex) {
-                            val moved = items.toMutableList().also {
-                                val element = it.removeAt(index)
-                                it.add(index + 1, element)
-                            }
+                            val moved =
+                                items.toMutableList().also {
+                                    val element = it.removeAt(index)
+                                    it.add(index + 1, element)
+                                }
                             items = moved
                             commitList(moved)
                         }
