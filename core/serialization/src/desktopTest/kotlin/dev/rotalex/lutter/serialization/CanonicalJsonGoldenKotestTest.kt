@@ -110,9 +110,6 @@ class CanonicalJsonGoldenKotestTest :
                     }
                 }
 
-                is JsonPrimitive -> {
-                    Unit
-                }
             }
 
             return violations
