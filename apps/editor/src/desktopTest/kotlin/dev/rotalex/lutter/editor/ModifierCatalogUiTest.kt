@@ -88,7 +88,10 @@ class ModifierCatalogUiTest {
                 "DIAG-AFTER-ADD chain=" + chain(session) +
                     " rowCount=" + onAllNodesWithTag("modifier:0:layout.fillMaxSize").fetchSemanticsNodes().size +
                     " rowCountUnmerged=" +
-                    onAllNodesWithTag("modifier:0:layout.fillMaxSize", useUnmergedTree = true).fetchSemanticsNodes().size,
+                    onAllNodesWithTag(
+                        "modifier:0:layout.fillMaxSize",
+                        useUnmergedTree = true,
+                    ).fetchSemanticsNodes().size,
             )
             assertEquals(listOf(ModifierEntry(fillMaxSize, emptyMap())), chain(session))
             onNodeWithTag("modifier:0:layout.fillMaxSize").assertExists()
