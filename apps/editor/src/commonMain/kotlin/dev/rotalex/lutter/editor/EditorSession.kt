@@ -315,7 +315,12 @@ public class EditorSession(
         val target: DropTarget = pasteTarget(root.type)
             ?: return clipboardRefusal("There is nowhere in this document to paste '${root.type}'.")
         val result: CommandResult = dispatch(
-            Command.InsertNode(parent = target.parent, slot = target.slot, index = target.index, subtree = remapped),
+            Command.InsertNode(
+                parent = target.parent,
+                slot = target.slot,
+                index = target.index,
+                subtree = remapped,
+            ),
         )
         if (result is CommandResult.Ok) {
             val inserted: NodeId? = result.patch.ops

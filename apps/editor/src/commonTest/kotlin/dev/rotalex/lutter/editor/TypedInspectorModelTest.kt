@@ -239,13 +239,9 @@ class TypedInspectorModelTest {
             "${themedRow.tokenOptions}",
         )
 
-        val plainModel = assertNotNull(
-            Inspector.of(
-                editorDocument(leaf = Node(id = LEAF, type = ComponentType("m3.Text"), props = mapOf(TEXT to HELLO))),
-                BuiltinEngine.schema(),
-                LEAF,
-            ),
-        )
+        val plainDocument =
+            editorDocument(leaf = Node(id = LEAF, type = ComponentType("m3.Text"), props = mapOf(TEXT to HELLO)))
+        val plainModel = assertNotNull(Inspector.of(plainDocument, BuiltinEngine.schema(), LEAF))
         val plainRow = plainModel.properties.single { it.key == PropertyKey("style") }
 
         assertTrue(

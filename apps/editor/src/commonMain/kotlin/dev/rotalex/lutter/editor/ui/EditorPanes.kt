@@ -425,14 +425,14 @@ private fun EditorCanvas(
 
     fun fling(velocity: Offset) {
         cancelMotion()
-        if (velocity.getDistance() < FlingThreshold) return
+        if (velocity.getDistance() < FLING_THRESHOLD) return
         motion = scope.launch {
             val duration: Float = Physics.decayDuration()
             val start: Long = withFrameNanos { it }
             var travelledX: Float = 0f
             var travelledY: Float = 0f
             while (true) {
-                val seconds: Float = (withFrameNanos { it } - start) / NanosPerSecond
+                val seconds: Float = (withFrameNanos { it } - start) / NANOS_PER_SECOND
                 val x: Float = Physics.decay(velocity.x, seconds)
                 val y: Float = Physics.decay(velocity.y, seconds)
                 viewport = viewport.panned(x - travelledX, y - travelledY)
@@ -452,7 +452,7 @@ private fun EditorCanvas(
             val duration: Float = Physics.springDuration(from, target, velocity = 0f, tolerance = 0.001f)
             val start: Long = withFrameNanos { it }
             while (true) {
-                val seconds: Float = (withFrameNanos { it } - start) / NanosPerSecond
+                val seconds: Float = (withFrameNanos { it } - start) / NANOS_PER_SECOND
                 viewport = viewport.scaledTo(anchor, Physics.spring(from, target, 0f, seconds))
                 if (seconds >= duration) break
             }
@@ -1371,7 +1371,7 @@ public fun OpenDocumentMenu(
 }
 
 /** Below this speed, in pixels per second, a release is a stop rather than a fling. */
-private const val FlingThreshold: Float = 240f
+private const val FLING_THRESHOLD: Float = 240f
 
 /** `withFrameNanos` counts nanoseconds; the physics counts seconds. */
-private const val NanosPerSecond: Float = 1_000_000_000f
+private const val NANOS_PER_SECOND: Float = 1_000_000_000f

@@ -66,7 +66,8 @@ public class PropertyRow(
     /** The id the current value references, or `null` when it is not a resource reference. */
     public val selectedResourceId: String? = null,
 
-    /** The resolved hint: the declared hint, or the one derived from the type when the declared hint is [EditorHints.None]. */
+    /** The resolved hint: the declared hint, or the one derived from the type
+     * when the declared hint is [EditorHints.None]. */
     public val hint: EditorHints = EditorHints.None,
 
     /** The value state the document currently holds for this key. */
