@@ -334,7 +334,8 @@ public object Inspector {
         node: NodeId,
     ): Set<ScopeId> {
         val parents = mutableMapOf<NodeId, Pair<NodeId, SlotName>>()
-        for ((id, owner) in document.nodes) {
+        for (id in document.nodes.ids()) {
+            val owner = document.nodes[id] ?: continue
             for ((slot, children) in owner.slots) {
                 children.forEach { parents[it] = id to slot }
             }
