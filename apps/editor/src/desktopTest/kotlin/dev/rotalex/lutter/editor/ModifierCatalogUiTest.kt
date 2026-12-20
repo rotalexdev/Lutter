@@ -9,12 +9,15 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
@@ -225,6 +228,8 @@ class ModifierCatalogUiTest {
             assertEquals(PropertyValue.Const(Value.Dp(8f)), chain(session)[0].args[ALL])
             assertEquals(PropertyValue.Const(Value.Dp(24f)), chain(session)[1].args[ALL])
 
+            onRoot().performScrollToNode(hasTestTag("modifier-menu:0:layout.padding"))
+            waitForIdle()
             onNodeWithTag("modifier-menu:0:layout.padding").performClick()
             waitForIdle()
             waitUntil(timeoutMillis = 5_000L) { onAllNodesWithText("Duplicate").fetchSemanticsNodes().isNotEmpty() }
@@ -233,6 +238,8 @@ class ModifierCatalogUiTest {
             assertEquals(3, chain(session).size)
             assertEquals(chain(session)[0], chain(session)[1])
 
+            onRoot().performScrollToNode(hasTestTag("modifier-menu:2:layout.padding"))
+            waitForIdle()
             onNodeWithTag("modifier-menu:2:layout.padding").performClick()
             waitForIdle()
             waitUntil(timeoutMillis = 5_000L) { onAllNodesWithText("Remove").fetchSemanticsNodes().isNotEmpty() }
@@ -253,6 +260,8 @@ class ModifierCatalogUiTest {
                 )
             setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
 
+            onRoot().performScrollToNode(hasTestTag("modifier-menu:0:layout.padding"))
+            waitForIdle()
             onNodeWithTag("modifier-menu:0:layout.padding").performClick()
             waitForIdle()
             waitUntil(timeoutMillis = 5_000L) { onAllNodesWithText("Move down").fetchSemanticsNodes().isNotEmpty() }
@@ -291,6 +300,8 @@ class ModifierCatalogUiTest {
             onNodeWithTag("modifier:0:plugin.customGlow").assertExists()
             onNodeWithText("Not in the installed catalog", substring = true).assertExists()
 
+            onRoot().performScrollToNode(hasTestTag("modifier-menu:0:plugin.customGlow"))
+            waitForIdle()
             onNodeWithTag("modifier-menu:0:plugin.customGlow").performClick()
             waitForIdle()
             waitUntil(timeoutMillis = 5_000L) { onAllNodesWithText("Remove").fetchSemanticsNodes().isNotEmpty() }
