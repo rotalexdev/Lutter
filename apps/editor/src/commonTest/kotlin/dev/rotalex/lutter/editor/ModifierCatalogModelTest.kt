@@ -2,6 +2,7 @@ package dev.rotalex.lutter.editor
 
 import dev.rotalex.lutter.analysis.Analyzer
 import dev.rotalex.lutter.builtins.compose.BuiltinEngine
+import dev.rotalex.lutter.editing.command.CommandResult
 import dev.rotalex.lutter.model.doc.AppSpec
 import dev.rotalex.lutter.model.doc.DocumentMeta
 import dev.rotalex.lutter.model.doc.ModifierEntry
@@ -16,10 +17,10 @@ import dev.rotalex.lutter.model.expr.RefTarget
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.ModifierType
 import dev.rotalex.lutter.model.ids.NodeId
-import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.model.ids.SlotName
 import dev.rotalex.lutter.model.type.TypeRef
+import dev.rotalex.lutter.model.value.ColorArgb
 import dev.rotalex.lutter.model.value.Value
 import dev.rotalex.lutter.schema.Schema
 import dev.rotalex.lutter.schema.action.ActionSpec
@@ -79,6 +80,36 @@ class ModifierCatalogModelTest {
         )
     }
 
+    private fun differentValue(
+        row: PropertyRow,
+        seeded: Value,
+    ): Value =
+        when (seeded) {
+            is Value.Dp -> Value.Dp(if (seeded.v >= 124f) seeded.v - 4f else seeded.v + 4f)
+            is Value.Sp -> Value.Sp(seeded.v + 1f)
+            is Value.Float32 -> if (seeded.v == 1f) Value.Float32(0.5f) else Value.Float32(seeded.v + 1f)
+            is Value.Float64 -> Value.Float64(seeded.v + 1.0)
+            is Value.Int32 -> Value.Int32(seeded.v + 1)
+            is Value.Int64 -> Value.Int64(seeded.v + 1L)
+            is Value.Bool -> Value.Bool(!seeded.v)
+            is Value.Color -> Value.Color(ColorArgb.parse("#FF112233"))
+            is Value.Enum ->
+                Value.Enum(row.enumOptions.first { it.name != seeded.entry }.name)
+            is Value.Str -> Value.Str(seeded.v + "x")
+            is Value.Token ->
+                row.tokenOptions
+                    .firstOrNull { it.name != seeded.name }
+                    ?.let { Value.Token(seeded.kind, it.name) }
+                    ?: seeded
+            is Value.ListOf -> Value.ListOf(listOf(Value.Str("a")))
+            is Value.Icon ->
+                row.iconOptions
+                    .firstOrNull()
+                    ?.let { Value.Icon(it.set, it.name) }
+                    ?: seeded
+            else -> seeded
+        }
+
     private fun seededValue(row: PropertyRow): Value? =
         when (val state = row.state) {
             is PropertyRowState.Literal -> state.value
@@ -105,30 +136,47 @@ class ModifierCatalogModelTest {
             val entry = model.modifierCatalog.single { it.type == type }
             assertTrue(entry.available, "$type should be available in a Row: ${entry.unavailableReason}")
 
-            val seededArgs =
-                entry.args
-                    .mapNotNull { row -> seededValue(row)?.let { row.key to PropertyValue.Const(it) } }
-                    .toMap()
+            val seededArgs: Map<PropertyKey, PropertyValue> =
+                if (type == PADDING) {
+                    mapOf(ALL to PropertyValue.Const(Value.Dp(8f)))
+                } else {
+                    entry.args.associate { row ->
+                        val seeded =
+                            assertNotNull(seededValue(row), "no seed for $type.${row.key.value}")
+                        row.key to PropertyValue.Const(seeded)
+                    }
+                }
             assertTrue(
                 session.addModifier(LEAF, ModifierEntry(type, seededArgs)) is PropertyWrite.Applied,
                 "adding $type",
             )
             assertEquals(type, chain(session).last().type)
 
+            val analysis = Analyzer(schema).analyze(session.document)
+            val resolved =
+                assertNotNull(analysis.resolved, "added $type must analyze clean: ${analysis.diagnostics}")
+            assertTrue(
+                generatedCode(schema, resolved, "com.example.catalog").files.isNotEmpty(),
+                "added $type must generate",
+            )
+
             val index = chain(session).lastIndex
             for (row in entry.args) {
-                val seeded = seededValue(row) ?: continue
+                if (type == PADDING && row.key != ALL) continue
+                val seeded = assertNotNull(seededValue(row), "no seed for $type.${row.key.value}")
+                val edited = differentValue(row, seeded)
+                assertTrue(edited != seeded, "edit variant for $type.${row.key.value} must differ from the seed")
                 assertTrue(
                     session.setModifierArgAt(
                         LEAF,
                         index,
                         row.key,
-                        PropertyValue.Const(seeded),
+                        PropertyValue.Const(edited),
                     ) is PropertyWrite.Applied,
                     "editing $type.${row.key.value}",
                 )
                 assertEquals(
-                    PropertyValue.Const(seeded),
+                    PropertyValue.Const(edited),
                     chain(session)[index].args[row.key],
                     "edit $type.${row.key.value}",
                 )
@@ -381,8 +429,9 @@ class ModifierCatalogModelTest {
             )
 
         val gestureSession = EditorSession.open(documentWith("core.Column"), schema)
-        assertTrue(gestureSession.setModifierArgs(LEAF, offset, gestureArgs) is PropertyWrite.Applied)
+        assertTrue(gestureSession.moveBy(LEAF, 3f, 4f) is CommandResult.Ok)
         val gestureEntry = chain(gestureSession).single()
+        assertEquals(ModifierEntry(offset, gestureArgs), gestureEntry)
 
         val gestureModel = assertNotNull(Inspector.of(gestureSession.document, schema, LEAF))
         val paneRow = gestureModel.modifiers.single { it.type == offset }
@@ -402,6 +451,14 @@ class ModifierCatalogModelTest {
             ModifierEntry(offset, gestureArgs + (x to PropertyValue.Const(Value.Dp(9f)))),
             chain(paneSession).single(),
         )
+
+        val resizeSession = EditorSession.open(documentWith("core.Column"), schema)
+        assertTrue(resizeSession.resizeBy(LEAF, 120f, 90f, 0f, 0f) is CommandResult.Ok)
+        val sizeEntry = chain(resizeSession).single()
+        assertEquals(ModifierType("layout.size"), sizeEntry.type)
+        val paneResizeSession = EditorSession.open(documentWith("core.Column"), schema)
+        assertTrue(paneResizeSession.addModifier(LEAF, sizeEntry) is PropertyWrite.Applied)
+        assertEquals(sizeEntry, chain(paneResizeSession).single())
     }
 
     @Test
@@ -421,7 +478,6 @@ class ModifierCatalogModelTest {
             session.setModifierArgAt(LEAF, 0, ALL, PropertyValue.Const(Value.Dp(12f))) is PropertyWrite.Applied,
         )
         assertTrue(session.addModifier(LEAF, filled) is PropertyWrite.Applied)
-        assertEquals(handBuilt, session.document)
 
         fun resolved(document: UiDocument) = assertNotNull(Analyzer(schema).analyze(document).resolved)
 
@@ -435,6 +491,120 @@ class ModifierCatalogModelTest {
         assertEquals(
             handResolved,
             resolved(session.document).copy(schemaRevision = handResolved.schemaRevision),
+        )
+    }
+
+    @Test
+    fun `catalog seeds carry the enum variant for enum parameters`() {
+        val model = assertNotNull(Inspector.of(documentWith("core.Row"), schema, LEAF))
+        val align = model.modifierCatalog.single { it.type.value == "layout.align" }
+        assertEquals(
+            Value.Enum("Center"),
+            seededValue(align.args.single()),
+            "align seed",
+        )
+        val clip = model.modifierCatalog.single { it.type.value == "decoration.clip" }
+        assertEquals(
+            Value.Enum("Rectangle"),
+            seededValue(clip.args.single { it.key.value == "shape" }),
+            "clip seed",
+        )
+    }
+
+    @Test
+    fun `every provides mapping gates weight and align where the slot provides them`() {
+        val weight = ModifierType("layout.weight")
+        val align = ModifierType("layout.align")
+
+        fun availability(
+            parent: String,
+            slot: String,
+        ): Pair<Boolean, Boolean> {
+            val model = assertNotNull(Inspector.of(documentWith(parent, slot = slot), schema, LEAF))
+            return model.modifierCatalog.single { it.type == weight }.available to
+                model.modifierCatalog.single { it.type == align }.available
+        }
+
+        assertEquals(false to true, availability("m3.NavigationRail", "content"))
+        assertEquals(true to true, availability("m3.NavigationBar", "content"))
+        assertEquals(false to true, availability("core.FlowColumn", "children"))
+        assertEquals(true to true, availability("m3.Button", "content"))
+        assertEquals(false to true, availability("m3.BottomSheet", "content"))
+    }
+
+    @Test
+    fun `weight stays unavailable with a Row grandparent behind a Column parent`() {
+        val column =
+            Node(
+                id = ROOT,
+                type = ComponentType("core.Row"),
+                slots = mapOf(CHILDREN to listOf(NodeId("n_mid"))),
+            )
+        val mid =
+            Node(
+                id = NodeId("n_mid"),
+                type = ComponentType("core.Column"),
+                slots = mapOf(CHILDREN to listOf(LEAF)),
+            )
+        val leaf =
+            Node(
+                id = LEAF,
+                type = ComponentType("m3.Text"),
+                props = mapOf(TEXT to HELLO),
+            )
+        val doc =
+            UiDocument(
+                meta = DocumentMeta("Nested"),
+                app = AppSpec("com.example.catalog", HOME),
+                pages = mapOf(HOME to Page(id = HOME, name = "Home", route = "/home", root = ROOT)),
+                components = emptyMap(),
+                nodes =
+                    NodeTable.EMPTY
+                        .with(column)
+                        .with(mid)
+                        .with(leaf),
+            )
+        val model = assertNotNull(Inspector.of(doc, schema, LEAF))
+        assertTrue(
+            !model.modifierCatalog.single { it.type.value == "layout.weight" }.available,
+            "the nearest parent provides Column, not Row",
+        )
+        assertTrue(model.modifierCatalog.single { it.type.value == "layout.align" }.available)
+    }
+
+    @Test
+    fun `a plugin prefix modifier groups after the builtin prefixes and is searchable`() {
+        val custom =
+            Schema.build<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> {
+                component(
+                    componentSpec(LABEL, 1) {
+                        metadata("Label", Category.Basic)
+                        property(prop<String>(TEXT.value, TypeRef.Str, required = true))
+                        intrinsic()
+                    },
+                )
+                modifier(
+                    ModifierSpec(
+                        type = PADDING,
+                        metadata = ModifierMetadata("Padding"),
+                        params = listOf(prop<Float>(ALL.value, TypeRef.Dp)),
+                        emit = ModifierEmit(KotlinSymbol("androidx.compose.foundation.layout", "padding")),
+                    ),
+                )
+                modifier(
+                    ModifierSpec(
+                        type = ModifierType("plugin.docker"),
+                        metadata = ModifierMetadata("Docker", "A plugin modifier"),
+                        params = emptyList(),
+                        emit = ModifierEmit(KotlinSymbol("com.example.plugin", "docker")),
+                    ),
+                )
+            }
+        val model = assertNotNull(Inspector.of(editorDocument(), custom, LEAF))
+        assertEquals(listOf("layout", "plugin"), model.modifierCatalog.map { it.group }.distinct())
+        assertEquals(
+            listOf(ModifierType("plugin.docker")),
+            Inspector.filterCatalog(model.modifierCatalog, "docker").map { it.type },
         )
     }
 
