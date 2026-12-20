@@ -290,7 +290,7 @@ class EditorShellGoldenTest {
                     }
                 }
             }
-            onRoot().performScrollToNode(hasTestTag("modifier:0:layout.padding"))
+            onRoot().performScrollToNode(hasTestTag("modifier:1:layout.padding"))
             waitForIdle()
             onRoot().captureRoboImage(
                 "src/desktopTest/snapshots/typed-inspector-modifiers-expanded.png",
@@ -316,7 +316,7 @@ class EditorShellGoldenTest {
                     }
                 }
             }
-            onRoot().performScrollToNode(hasTestTag("modifier:0:layout.padding"))
+            onRoot().performScrollToNode(hasTestTag("modifier:1:layout.padding"))
             waitForIdle()
             onRoot().captureRoboImage(
                 "src/desktopTest/snapshots/typed-inspector-modifiers-compact.png",
