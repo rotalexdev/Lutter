@@ -447,7 +447,37 @@ internal fun PaddingShapeSelector(
     selected: PaddingShape,
     onSelect: (PaddingShape) -> Unit,
 ) {
-    val shapes = PaddingShape.entries
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        if (maxWidth < 600.dp) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                PaddingShapeRow(
+                    shapes = listOf(PaddingShape.All, PaddingShape.HorizontalVertical),
+                    selected = selected,
+                    onSelect = onSelect,
+                )
+                PaddingShapeRow(
+                    shapes = listOf(PaddingShape.Horizontal, PaddingShape.Vertical),
+                    selected = selected,
+                    onSelect = onSelect,
+                )
+            }
+        } else {
+            PaddingShapeRow(shapes = PaddingShape.entries, selected = selected, onSelect = onSelect)
+        }
+    }
+}
+
+/**
+ * One row of the padding shape selector. At compact widths the four shapes split into two
+ * rows of two so their full labels stay readable instead of wrapping mid-word; on wide
+ * windows a single row of four carries them.
+ */
+@Composable
+private fun PaddingShapeRow(
+    shapes: List<PaddingShape>,
+    selected: PaddingShape,
+    onSelect: (PaddingShape) -> Unit,
+) {
     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
         shapes.forEachIndexed { index, shape ->
             SegmentedButton(
@@ -456,7 +486,7 @@ internal fun PaddingShapeSelector(
                 shape = SegmentedButtonDefaults.itemShape(index = index, count = shapes.size),
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             ) {
-                Text(shape.label)
+                Text(shape.label, maxLines = 1)
             }
         }
     }
