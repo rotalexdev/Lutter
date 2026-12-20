@@ -227,7 +227,7 @@ class ModifierCatalogUiTest {
 
             onNodeWithTag("modifier-menu:0:layout.padding").performClick()
             waitForIdle()
-            waitUntil(5_000) { onAllNodesWithText("Duplicate").fetchSemanticsNodes().isNotEmpty() }
+            waitUntil(5_000L) { onAllNodesWithText("Duplicate").fetchSemanticsNodes().isNotEmpty() }
             onNodeWithText("Duplicate").performClick()
             waitForIdle()
             assertEquals(3, chain(session).size)
@@ -235,7 +235,7 @@ class ModifierCatalogUiTest {
 
             onNodeWithTag("modifier-menu:2:layout.padding").performClick()
             waitForIdle()
-            waitUntil(5_000) { onAllNodesWithText("Remove").fetchSemanticsNodes().isNotEmpty() }
+            waitUntil(5_000L) { onAllNodesWithText("Remove").fetchSemanticsNodes().isNotEmpty() }
             onNodeWithText("Remove").performClick()
             waitForIdle()
             assertEquals(listOf(paddingEntry(8f), paddingEntry(8f)), chain(session))
@@ -255,7 +255,7 @@ class ModifierCatalogUiTest {
 
             onNodeWithTag("modifier-menu:0:layout.padding").performClick()
             waitForIdle()
-            waitUntil(5_000) { onAllNodesWithText("Move down").fetchSemanticsNodes().isNotEmpty() }
+            waitUntil(5_000L) { onAllNodesWithText("Move down").fetchSemanticsNodes().isNotEmpty() }
             onNodeWithText("Move down").performClick()
             waitForIdle()
             assertEquals(fillMaxWidth, chain(session)[0].type)
@@ -293,7 +293,7 @@ class ModifierCatalogUiTest {
 
             onNodeWithTag("modifier-menu:0:plugin.customGlow").performClick()
             waitForIdle()
-            waitUntil(5_000) { onAllNodesWithText("Remove").fetchSemanticsNodes().isNotEmpty() }
+            waitUntil(5_000L) { onAllNodesWithText("Remove").fetchSemanticsNodes().isNotEmpty() }
             onNodeWithText("Remove").performClick()
             waitForIdle()
             assertTrue(chain(session).isEmpty())
