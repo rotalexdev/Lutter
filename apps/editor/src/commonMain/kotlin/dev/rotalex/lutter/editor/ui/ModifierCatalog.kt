@@ -2,6 +2,7 @@ package dev.rotalex.lutter.editor.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -449,17 +450,19 @@ internal fun PaddingShapeSelector(
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         if (maxWidth < 600.dp) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                PaddingShapeRow(
-                    shapes = listOf(PaddingShape.All, PaddingShape.HorizontalVertical),
-                    selected = selected,
-                    onSelect = onSelect,
-                )
-                PaddingShapeRow(
-                    shapes = listOf(PaddingShape.Horizontal, PaddingShape.Vertical),
-                    selected = selected,
-                    onSelect = onSelect,
-                )
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()).fillMaxWidth(),
+            ) {
+                PaddingShape.entries.forEachIndexed { index, shape ->
+                    SegmentedButton(
+                        selected = shape == selected,
+                        onClick = { onSelect(shape) },
+                        shape = SegmentedButtonDefaults.itemShape(index = index, count = PaddingShape.entries.size),
+                        modifier = Modifier.width(168.dp).heightIn(min = 48.dp),
+                    ) {
+                        Text(shape.label, maxLines = 1)
+                    }
+                }
             }
         } else {
             PaddingShapeRow(shapes = PaddingShape.entries, selected = selected, onSelect = onSelect)
@@ -468,9 +471,9 @@ internal fun PaddingShapeSelector(
 }
 
 /**
- * One row of the padding shape selector. At compact widths the four shapes split into two
- * rows of two so their full labels stay readable instead of wrapping mid-word; on wide
- * windows a single row of four carries them.
+ * One row of the padding shape selector on wide windows, where a single row of four
+ * carries every label. At compact widths the selector instead scrolls horizontally at
+ * full label width, so no label wraps mid-word and the last option peeks in as the cue.
  */
 @Composable
 private fun PaddingShapeRow(
