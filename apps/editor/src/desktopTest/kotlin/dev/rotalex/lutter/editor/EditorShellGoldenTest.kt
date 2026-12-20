@@ -8,12 +8,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -288,6 +290,8 @@ class EditorShellGoldenTest {
                     }
                 }
             }
+            onRoot().performScrollToNode(hasTestTag("modifier:0:layout.padding"))
+            waitForIdle()
             onRoot().captureRoboImage(
                 "src/desktopTest/snapshots/typed-inspector-modifiers-expanded.png",
                 roborazziOptions =
@@ -312,6 +316,8 @@ class EditorShellGoldenTest {
                     }
                 }
             }
+            onRoot().performScrollToNode(hasTestTag("modifier:0:layout.padding"))
+            waitForIdle()
             onRoot().captureRoboImage(
                 "src/desktopTest/snapshots/typed-inspector-modifiers-compact.png",
                 roborazziOptions =
