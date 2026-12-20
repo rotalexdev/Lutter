@@ -1,0 +1,355 @@
+package dev.rotalex.lutter.editor
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import dev.rotalex.lutter.builtins.compose.BuiltinEngine
+import dev.rotalex.lutter.editor.ui.InspectorPane
+import dev.rotalex.lutter.model.doc.ModifierEntry
+import dev.rotalex.lutter.model.doc.Node
+import dev.rotalex.lutter.model.expr.PropertyValue
+import dev.rotalex.lutter.model.ids.ComponentType
+import dev.rotalex.lutter.model.ids.ModifierType
+import dev.rotalex.lutter.model.ids.PropertyKey
+import dev.rotalex.lutter.model.value.Value
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * The modifier catalog and chain rows rendered: add (immediate and through the seeded form),
+ * cancel writing nothing, an invalid form refusing inline, padding shapes writing exactly
+ * their arguments, index-addressed duplicate handling, drag reorder committing once, an
+ * unknown entry behind its warning, and the Dialog that offers nothing — at desktop width
+ * and inside a compact 400x800dp box with 48dp targets.
+ */
+@OptIn(ExperimentalTestApi::class)
+class ModifierCatalogUiTest {
+    private val padding = ModifierType("layout.padding")
+    private val fillMaxSize = ModifierType("layout.fillMaxSize")
+    private val fillMaxWidth = ModifierType("layout.fillMaxWidth")
+
+    private fun sessionWith(
+        modifiers: List<ModifierEntry> = emptyList(),
+        leafType: String = "m3.Text",
+    ): EditorSession {
+        val leaf =
+            Node(
+                id = LEAF,
+                type = ComponentType(leafType),
+                props = mapOf(TEXT to HELLO),
+                modifiers = modifiers,
+            )
+        val session = session(document = editorDocument(leaf = leaf), schema = BuiltinEngine.schema())
+        session.select(EditorSelection.Node(LEAF))
+        return session
+    }
+
+    private fun chain(session: EditorSession): List<ModifierEntry> =
+        session.document.nodes
+            .require(LEAF)
+            .modifiers
+
+    private fun paddingEntry(dp: Float) = ModifierEntry(padding, mapOf(ALL to PropertyValue.Const(Value.Dp(dp))))
+
+    @Test
+    fun `a no-argument modifier adds from the catalog in one undo step`() =
+        runComposeUiTest {
+            val session = sessionWith()
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onNodeWithTag("modifier-add").assertIsDisplayed()
+            onNodeWithTag("modifier-add").performClick()
+            waitForIdle()
+            onNodeWithText("layout").assertExists()
+            onNodeWithText("decoration").assertExists()
+            onNodeWithTag("modifier-catalog:layout.fillMaxSize").performClick()
+            waitForIdle()
+
+            assertEquals(listOf(ModifierEntry(fillMaxSize, emptyMap())), chain(session))
+            onNodeWithTag("modifier:0:layout.fillMaxSize").assertExists()
+
+            assertTrue(session.undo())
+            assertTrue(chain(session).isEmpty())
+        }
+
+    @Test
+    fun `catalog search shows an explicit empty state`() =
+        runComposeUiTest {
+            val session = sessionWith()
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onNodeWithTag("modifier-add").performClick()
+            waitForIdle()
+            onNodeWithTag("modifier-search").performTextInput("zzzqqq")
+            waitForIdle()
+
+            onNodeWithText("No modifiers match", substring = true).assertIsDisplayed()
+            assertTrue(chain(session).isEmpty())
+        }
+
+    @Test
+    fun `the add form writes the typed width in one command`() =
+        runComposeUiTest {
+            val session = sessionWith()
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onNodeWithTag("modifier-add").performClick()
+            waitForIdle()
+            onNodeWithTag("modifier-search").performTextInput("layout.width")
+            waitForIdle()
+            onNodeWithTag("modifier-catalog:layout.width").performClick()
+            waitForIdle()
+            onNodeWithTag("inspector-control:width").performTextReplacement("42.dp")
+            onNodeWithTag("inspector-control:width").performImeAction()
+            waitForIdle()
+            onNodeWithTag("modifier-form-add").performClick()
+            waitForIdle()
+
+            assertEquals(
+                listOf(
+                    ModifierEntry(
+                        ModifierType("layout.width"),
+                        mapOf(PropertyKey("width") to PropertyValue.Const(Value.Dp(42f))),
+                    ),
+                ),
+                chain(session),
+            )
+        }
+
+    @Test
+    fun `cancelling the add form writes nothing`() =
+        runComposeUiTest {
+            val session = sessionWith()
+            val before = session.document
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onNodeWithTag("modifier-add").performClick()
+            waitForIdle()
+            onNodeWithTag("modifier-search").performTextInput("layout.size")
+            waitForIdle()
+            onNodeWithTag("modifier-catalog:layout.size").performClick()
+            waitForIdle()
+            onNodeWithTag("modifier-form-cancel").performClick()
+            waitForIdle()
+
+            onNodeWithTag("modifier-search").assertIsDisplayed()
+            assertEquals(before, session.document)
+        }
+
+    @Test
+    fun `an invalid number in the form refuses inline and writes nothing`() =
+        runComposeUiTest {
+            val session = sessionWith()
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onNodeWithTag("modifier-add").performClick()
+            waitForIdle()
+            onNodeWithTag("modifier-search").performTextInput("layout.size")
+            waitForIdle()
+            onNodeWithTag("modifier-catalog:layout.size").performClick()
+            waitForIdle()
+            onNodeWithTag("inspector-control:width").performTextReplacement("abc")
+            onNodeWithTag("inspector-control:width").performImeAction()
+            waitForIdle()
+            onNodeWithTag("modifier-form-add").performClick()
+            waitForIdle()
+
+            onNodeWithText("Not a number", substring = true).assertIsDisplayed()
+            assertTrue(chain(session).isEmpty())
+        }
+
+    @Test
+    fun `the padding form writes exactly the chosen shape`() =
+        runComposeUiTest {
+            val session = sessionWith()
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onNodeWithTag("modifier-add").performClick()
+            waitForIdle()
+            onNodeWithTag("modifier-search").performTextInput("layout.padding")
+            waitForIdle()
+            onNodeWithTag("modifier-catalog:layout.padding").performClick()
+            waitForIdle()
+            onNodeWithTag("inspector-control:all").assertIsDisplayed()
+
+            onNodeWithText("Horizontal").performClick()
+            waitForIdle()
+            onNodeWithTag("inspector-control:horizontal").performTextReplacement("20.dp")
+            onNodeWithTag("inspector-control:horizontal").performImeAction()
+            waitForIdle()
+            onNodeWithTag("modifier-form-add").performClick()
+            waitForIdle()
+
+            assertEquals(
+                listOf(
+                    ModifierEntry(
+                        padding,
+                        mapOf(PropertyKey("horizontal") to PropertyValue.Const(Value.Dp(20f))),
+                    ),
+                ),
+                chain(session),
+            )
+        }
+
+    @Test
+    fun `the second duplicate edits removes and duplicates by menu without touching the first`() =
+        runComposeUiTest {
+            val session = sessionWith(listOf(paddingEntry(8f), paddingEntry(16f)))
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onNodeWithTag("modifier:0:layout.padding").assertExists()
+            onNodeWithTag("modifier:1:layout.padding").assertExists()
+
+            onAllNodesWithTag("inspector-control:all")[1].performTextReplacement("24.dp")
+            onAllNodesWithText("Padding")[0].performClick()
+            waitForIdle()
+            assertEquals(PropertyValue.Const(Value.Dp(8f)), chain(session)[0].args[ALL])
+            assertEquals(PropertyValue.Const(Value.Dp(24f)), chain(session)[1].args[ALL])
+
+            onRoot().performScrollToNode(hasTestTag("modifier-menu:0:layout.padding"))
+            waitForIdle()
+            onNodeWithTag("modifier-menu:0:layout.padding").performClick()
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) { onAllNodesWithText("Duplicate").fetchSemanticsNodes().isNotEmpty() }
+            onNodeWithText("Duplicate").performClick()
+            waitForIdle()
+            assertEquals(3, chain(session).size)
+            assertEquals(chain(session)[0], chain(session)[1])
+
+            onRoot().performScrollToNode(hasTestTag("modifier-menu:2:layout.padding"))
+            waitForIdle()
+            onNodeWithTag("modifier-menu:2:layout.padding").performClick()
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) { onAllNodesWithText("Remove").fetchSemanticsNodes().isNotEmpty() }
+            onNodeWithText("Remove").performClick()
+            waitForIdle()
+            assertEquals(listOf(paddingEntry(8f), paddingEntry(8f)), chain(session))
+        }
+
+    @Test
+    fun `menu move and drag reorder change order only`() =
+        runComposeUiTest {
+            val session =
+                sessionWith(
+                    listOf(
+                        paddingEntry(8f),
+                        ModifierEntry(fillMaxWidth, emptyMap()),
+                    ),
+                )
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onRoot().performScrollToNode(hasTestTag("modifier-menu:0:layout.padding"))
+            waitForIdle()
+            onNodeWithTag("modifier-menu:0:layout.padding").performClick()
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) { onAllNodesWithText("Move down").fetchSemanticsNodes().isNotEmpty() }
+            onNodeWithText("Move down").performClick()
+            waitForIdle()
+            assertEquals(fillMaxWidth, chain(session)[0].type)
+            assertEquals(padding, chain(session)[1].type)
+
+            onNodeWithTag("modifier-drag:0:layout.fillMaxWidth").performTouchInput {
+                down(center)
+                advanceEventTime(100)
+                moveBy(Offset(0f, 60f))
+                advanceEventTime(100)
+                moveBy(Offset(0f, 60f))
+                advanceEventTime(100)
+                moveBy(Offset(0f, 60f))
+                advanceEventTime(100)
+                up()
+            }
+            waitForIdle()
+            assertEquals(padding, chain(session)[0].type)
+            assertEquals(fillMaxWidth, chain(session)[1].type)
+        }
+
+    @Test
+    fun `an unknown entry shows its warning and keeps its menu operations`() =
+        runComposeUiTest {
+            val unknown =
+                ModifierEntry(
+                    ModifierType("plugin.customGlow"),
+                    mapOf(PropertyKey("strength") to PropertyValue.Const(Value.Int32(3))),
+                )
+            val session = sessionWith(listOf(unknown))
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onNodeWithTag("modifier:0:plugin.customGlow").assertExists()
+            onNodeWithText("Not in the installed catalog", substring = true).assertExists()
+
+            onRoot().performScrollToNode(hasTestTag("modifier-menu:0:plugin.customGlow"))
+            waitForIdle()
+            onNodeWithTag("modifier-menu:0:plugin.customGlow").performClick()
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) { onAllNodesWithText("Remove").fetchSemanticsNodes().isNotEmpty() }
+            onNodeWithText("Remove").performClick()
+            waitForIdle()
+            assertTrue(chain(session).isEmpty())
+        }
+
+    @Test
+    fun `a Dialog disables the add button with its reason inline`() =
+        runComposeUiTest {
+            val session = sessionWith(leafType = "m3.Dialog")
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onNodeWithTag("modifier-add").assertIsNotEnabled()
+            onNodeWithText("This component does not accept modifiers").assertIsDisplayed()
+            assertTrue(chain(session).isEmpty())
+        }
+
+    @Test
+    fun `catalog and chain targets stay at least 48dp at compact width`() =
+        runComposeUiTest {
+            var density = Density(1f)
+            val session = sessionWith()
+            setContent {
+                density = LocalDensity.current
+                MaterialTheme {
+                    Box(Modifier.size(400.dp, 800.dp)) {
+                        InspectorPane(session, session.selection.value)
+                    }
+                }
+            }
+
+            val addButton = onNodeWithTag("modifier-add").fetchSemanticsNode()
+            assertTrue(
+                addButton.boundsInRoot.height >= 48f * density.density,
+                "add button is ${(addButton.boundsInRoot.height / density.density)}dp tall",
+            )
+
+            onNodeWithTag("modifier-add").performClick()
+            waitForIdle()
+            onNodeWithTag("modifier-search").performTextInput("pad")
+            waitForIdle()
+            val entry = onNodeWithTag("modifier-catalog:layout.padding").fetchSemanticsNode()
+            assertTrue(
+                entry.boundsInRoot.height >= 48f * density.density,
+                "catalog entry is ${(entry.boundsInRoot.height / density.density)}dp tall",
+            )
+            onNodeWithText("In chain", substring = true).assertDoesNotExist()
+        }
+}

@@ -1191,7 +1191,8 @@ public fun InspectorPane(
     modifier: Modifier = Modifier,
 ) {
     val theme = MaterialTheme.colorScheme
-    val model: InspectorModel? = remember(selection, session.document) { session.inspector() }
+    val documentState by session.controller.state.collectAsState()
+    val model: InspectorModel? = remember(selection, documentState.document) { session.inspector() }
     if (model == null) {
         Text(
             text = "Select a node to inspect it.",
@@ -1201,11 +1202,13 @@ public fun InspectorPane(
         )
         return
     }
+    val paneScroll = rememberScrollState()
+    val paneScope = rememberCoroutineScope()
     Column(
         modifier
             .background(theme.surface)
             .padding(12.dp)
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(paneScroll),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(model.displayName, style = MaterialTheme.typography.titleMedium)
@@ -1213,16 +1216,10 @@ public fun InspectorPane(
         model.properties.forEach { row ->
             PropertyField(session, model.node, row)
         }
-        if (model.modifiers.isNotEmpty()) {
-            Text("Modifiers", style = MaterialTheme.typography.labelLarge)
-            model.modifiers.forEach { mod ->
-                Text(mod.displayName, style = MaterialTheme.typography.titleSmall)
-                mod.args.forEach { row ->
-                    ModifierArgField(session, model.node, mod.type, row)
-                }
-                TextButton(onClick = { session.removeModifier(model.node, mod.type) }) {
-                    Text("Remove ${mod.displayName}")
-                }
+        ModifiersSection(session, model) {
+            paneScope.launch {
+                kotlinx.coroutines.delay(60)
+                paneScroll.animateScrollTo(paneScroll.maxValue)
             }
         }
     }
@@ -1246,24 +1243,6 @@ private fun PropertyField(
         pickResource = { session.setResourceProperty(node, row.key, it) },
         clearSibling = { session.setPropertyValue(node, it, null) },
         colorSwatches = theme?.colors?.map { (role, spec) -> role.value to Value.Color(spec.light) }.orEmpty(),
-    )
-}
-
-/** One modifier argument's field: the same draft discipline as a property, a different write. */
-@Composable
-private fun ModifierArgField(
-    session: EditorSession,
-    node: NodeId,
-    type: ModifierType,
-    row: PropertyRow,
-) {
-    TypedRowField(
-        row = row,
-        commitValue = { session.setModifierArgValue(node, type, row.key, it) },
-        commitText = { session.setModifierArg(node, type, row.key, it) },
-        pickResource = { session.setResourceProperty(node, row.key, it) },
-        clearSibling = { session.setModifierArgValue(node, type, it, null) },
-        rootTag = "modifier:${type.value}:${row.key.value}",
     )
 }
 

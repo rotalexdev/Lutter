@@ -336,6 +336,57 @@ gets no inspector rows rather than an empty panel. The canvas is where that diag
 already visible, so the panel says nothing instead of claiming the component has no
 properties.
 
+### Modifiers
+
+Below the properties, the inspector always shows a **Modifiers** section for the selected
+node — including a node with no modifiers yet, which is exactly the state that used to hide
+the only way in. The header carries the order note (modifiers apply in list order, top
+first) and the **Add modifier** button; on a component whose policy accepts no modifiers
+(such as a Dialog) the button is disabled with that reason written under it, not hidden.
+
+Each chain entry is a row: a drag handle, the display name, type and description, its
+argument controls (the same typed controls its properties use), and a row menu with Move
+up, Move down, Duplicate and Remove. Rows with arguments expand and collapse; a
+no-argument modifier (`fillMaxSize`, `clickable`) is a single compact row. Duplicates are
+legitimate — the same modifier twice is two rows, addressed by position, and duplicating
+inserts the copy immediately after the original.
+
+Every chain write — add, edit, reorder, duplicate, remove — replaces the whole chain in
+one command through the session's index-addressed helpers, so there is no first-match
+accident when a type appears twice, and entries the pane did not touch survive exactly,
+computed arguments included. An entry whose type the installed schema does not describe
+(a document written against another catalog) renders behind a warning that it is not in
+the installed catalog: its type and arguments stay visible and editable as expressions,
+reorder/duplicate/remove still work, and nothing is dropped or rewritten by rendering.
+
+**Add modifier** opens the catalog — a dialog on wide windows, a bottom sheet on compact
+ones — fed by the schema registry rather than a hand-kept list. Entries are grouped by
+type prefix (`layout`, `decoration`, `interaction`, then any other prefix), and each
+shows its display name, type, description and a parameter summary. The search field
+filters on name, type, description and parameter names, and says so plainly when nothing
+matches. Legality is computed in the model for the selected node: the component's modifier
+policy, the scopes its ancestors' slots actually provide (a `layout.weight` needs a Row
+parent; `layout.align` needs a Row, Column, Box or BoxWithConstraints ancestor), so an
+unavailable entry stays visible and disabled with its reason — "Needs a Row parent" beats
+a missing entry nobody can ask about. An entry already in the chain is marked `In chain
+×N` and remains addable, duplicates being legal.
+
+Tapping a no-argument entry adds it at once. Tapping a parameterized one opens a form in
+the same sheet: typed controls for each parameter, seeded from the spec's defaults or the
+obvious first values (size 100, offset 0, border 1 on black, alpha 100%, clip Rectangle).
+Nothing is written while the form is open; **Add** validates required parameters and hard
+ranges inline and only then dispatches one whole-chain command, and **Cancel** returns to
+the list having written nothing. `layout.padding` additionally gets a shape selector —
+All | Horizontal + Vertical | Horizontal | Vertical — in the form and when editing an
+existing entry, showing exactly that shape's fields and writing exactly those arguments:
+absent axes stay absent rather than being zero-filled. An entry holding both `all` and an
+axis displays as All with a note that the axis is shadowed (it wins at emission); the
+clean single shape is written only when a commit happens from the form.
+
+What the pane writes is what a gesture writes: a `layout.offset`, `layout.size` or
+`layout.padding` entry created or edited here is the same record the canvas drag writes
+for the same values, and a gesture-written entry opens in the pane showing those values.
+
 ### Actions
 
 `actionGraph(event, sequence)` flattens a handler into addressable nodes: `step0` is its first
@@ -628,9 +679,10 @@ what was being looked at and starts a fresh history.
 - **No hover.** `Enter` drills into the selected container rather than into the container under
   the pointer: `pointerMoveFilter` is a desktop-only API, so a hover target would be one host's
   behaviour wearing the editor's name.
-- **No pane for modifiers or functions.** `layout.offset` and `layout.size` are authored by the
-  canvas's own gestures and there is no list that adds a modifier by hand yet; actions have their
-  pane, functions do not.
+- **No pane for functions.** Actions have their pane, functions do not. Modifiers have one:
+  the inspector's Modifiers section adds, edits, reorders and removes chain entries from the
+  typed catalog, and entries a canvas gesture wrote (`layout.offset`, `layout.size`,
+  `layout.padding`) open in that same pane with the same values.
 - **The marquee gesture is reviewed, not tested.** Its model, the group move and the rings are
   covered headlessly; the drag-to-rectangle binding depends on where a fixture's boxes land, and a
   swipe from a guessed margin would assert on the guess.

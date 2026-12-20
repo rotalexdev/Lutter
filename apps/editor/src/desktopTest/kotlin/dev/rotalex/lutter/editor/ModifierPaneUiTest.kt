@@ -81,7 +81,8 @@ class ModifierPaneUiTest {
                 }
             }
 
-            onNodeWithText("Remove Padding").performClick()
+            onNodeWithTag("modifier-menu:0:layout.padding").performClick()
+            onNodeWithText("Remove").performClick()
 
             assertTrue(
                 session.document.nodes
