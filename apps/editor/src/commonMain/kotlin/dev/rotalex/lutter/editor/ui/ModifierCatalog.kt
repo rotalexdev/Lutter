@@ -23,6 +23,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -450,18 +451,17 @@ internal fun PaddingShapeSelector(
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         if (maxWidth < 600.dp) {
-            SingleChoiceSegmentedButtonRow(
+            Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                PaddingShape.entries.forEachIndexed { index, shape ->
-                    SegmentedButton(
+                PaddingShape.entries.forEach { shape ->
+                    FilterChip(
                         selected = shape == selected,
                         onClick = { onSelect(shape) },
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = PaddingShape.entries.size),
+                        label = { Text(shape.label, maxLines = 1) },
                         modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
-                        Text(shape.label, maxLines = 1)
-                    }
+                    )
                 }
             }
         } else {
