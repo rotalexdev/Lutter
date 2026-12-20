@@ -85,29 +85,67 @@ class ModifierCatalogModelTest {
         seeded: Value,
     ): Value =
         when (seeded) {
-            is Value.Dp -> Value.Dp(if (seeded.v >= 124f) seeded.v - 4f else seeded.v + 4f)
-            is Value.Sp -> Value.Sp(seeded.v + 1f)
-            is Value.Float32 -> if (seeded.v == 1f) Value.Float32(0.5f) else Value.Float32(seeded.v + 1f)
-            is Value.Float64 -> Value.Float64(seeded.v + 1.0)
-            is Value.Int32 -> Value.Int32(seeded.v + 1)
-            is Value.Int64 -> Value.Int64(seeded.v + 1L)
-            is Value.Bool -> Value.Bool(!seeded.v)
-            is Value.Color -> Value.Color(ColorArgb.parse("#FF112233"))
-            is Value.Enum ->
+            is Value.Dp -> {
+                Value.Dp(if (seeded.v >= 124f) seeded.v - 4f else seeded.v + 4f)
+            }
+
+            is Value.Sp -> {
+                Value.Sp(seeded.v + 1f)
+            }
+
+            is Value.Float32 -> {
+                if (seeded.v == 1f) Value.Float32(0.5f) else Value.Float32(seeded.v + 1f)
+            }
+
+            is Value.Float64 -> {
+                Value.Float64(seeded.v + 1.0)
+            }
+
+            is Value.Int32 -> {
+                Value.Int32(seeded.v + 1)
+            }
+
+            is Value.Int64 -> {
+                Value.Int64(seeded.v + 1L)
+            }
+
+            is Value.Bool -> {
+                Value.Bool(!seeded.v)
+            }
+
+            is Value.Color -> {
+                Value.Color(ColorArgb.parse("#FF112233"))
+            }
+
+            is Value.Enum -> {
                 Value.Enum(row.enumOptions.first { it.name != seeded.entry }.name)
-            is Value.Str -> Value.Str(seeded.v + "x")
-            is Value.Token ->
+            }
+
+            is Value.Str -> {
+                Value.Str(seeded.v + "x")
+            }
+
+            is Value.Token -> {
                 row.tokenOptions
                     .firstOrNull { it.name != seeded.name }
                     ?.let { Value.Token(seeded.kind, it.name) }
                     ?: seeded
-            is Value.ListOf -> Value.ListOf(listOf(Value.Str("a")))
-            is Value.Icon ->
+            }
+
+            is Value.ListOf -> {
+                Value.ListOf(listOf(Value.Str("a")))
+            }
+
+            is Value.Icon -> {
                 row.iconOptions
                     .firstOrNull()
                     ?.let { Value.Icon(it.set, it.name) }
                     ?: seeded
-            else -> seeded
+            }
+
+            else -> {
+                seeded
+            }
         }
 
     private fun seededValue(row: PropertyRow): Value? =
