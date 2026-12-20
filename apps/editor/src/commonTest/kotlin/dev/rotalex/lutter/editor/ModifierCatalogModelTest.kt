@@ -571,7 +571,7 @@ class ModifierCatalogModelTest {
     }
 
     @Test
-    fun `weight stays unavailable with a Row grandparent behind a Column parent`() {
+    fun `weight stays available with a Row grandparent behind a Column parent`() {
         val column =
             Node(
                 id = ROOT,
@@ -604,8 +604,8 @@ class ModifierCatalogModelTest {
             )
         val model = assertNotNull(Inspector.of(doc, schema, LEAF))
         assertTrue(
-            !model.modifierCatalog.single { it.type.value == "layout.weight" }.available,
-            "the nearest parent provides Column, not Row",
+            model.modifierCatalog.single { it.type.value == "layout.weight" }.available,
+            "scopes union along the ancestor chain, as ScopeAnalysis computes them",
         )
         assertTrue(model.modifierCatalog.single { it.type.value == "layout.align" }.available)
     }
@@ -644,6 +644,43 @@ class ModifierCatalogModelTest {
             listOf(ModifierType("plugin.docker")),
             Inspector.filterCatalog(model.modifierCatalog, "docker").map { it.type },
         )
+    }
+
+    @Test
+    fun `a cyclic document cannot hang the inspector scope walk`() {
+        val midId = NodeId("n_mid")
+        val root =
+            Node(
+                id = ROOT,
+                type = ComponentType("core.Row"),
+                slots = mapOf(CHILDREN to listOf(midId)),
+            )
+        val mid =
+            Node(
+                id = midId,
+                type = ComponentType("core.Column"),
+                slots = mapOf(CHILDREN to listOf(ROOT, LEAF)),
+            )
+        val leaf =
+            Node(
+                id = LEAF,
+                type = ComponentType("m3.Text"),
+                props = mapOf(TEXT to HELLO),
+            )
+        val doc =
+            UiDocument(
+                meta = DocumentMeta("Cyclic"),
+                app = AppSpec("com.example.catalog", HOME),
+                pages = mapOf(HOME to Page(id = HOME, name = "Home", route = "/home", root = ROOT)),
+                components = emptyMap(),
+                nodes =
+                    NodeTable.EMPTY
+                        .with(root)
+                        .with(mid)
+                        .with(leaf),
+            )
+        val model = assertNotNull(Inspector.of(doc, schema, LEAF))
+        assertTrue(model.modifierCatalog.single { it.type.value == "layout.weight" }.available)
     }
 
     @Test
