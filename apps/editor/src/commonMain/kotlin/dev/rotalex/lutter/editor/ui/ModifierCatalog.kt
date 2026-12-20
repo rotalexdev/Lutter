@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -458,7 +459,7 @@ internal fun PaddingShapeSelector(
                         selected = shape == selected,
                         onClick = { onSelect(shape) },
                         shape = SegmentedButtonDefaults.itemShape(index = index, count = PaddingShape.entries.size),
-                        modifier = Modifier.heightIn(min = 48.dp),
+                        modifier = Modifier.requiredWidth(200.dp).heightIn(min = 48.dp),
                     ) {
                         Text(shape.label, maxLines = 1)
                     }
