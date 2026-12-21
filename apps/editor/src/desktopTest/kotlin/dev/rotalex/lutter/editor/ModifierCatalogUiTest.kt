@@ -388,21 +388,20 @@ class ModifierCatalogUiTest {
             waitForIdle()
             onNodeWithTag("modifier-search").performTextInput("layout.align")
             waitForIdle()
-            println(
-                "DIAG-FORM roots=" + onAllNodes(isRoot()).fetchSemanticsNodes().size +
-                    " align=" +
-                    onAllNodesWithTag(
-                        "modifier-catalog:layout.align",
-                        useUnmergedTree = true,
-                    ).fetchSemanticsNodes().size,
+            assertTrue(
+                onAllNodesWithTag(
+                    "modifier-catalog:layout.align",
+                    useUnmergedTree = true,
+                ).fetchSemanticsNodes().isNotEmpty(),
+                "catalog entry must exist in the dialog tree before scroll",
             )
             onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("modifier-catalog:layout.align"))
             waitForIdle()
             onNodeWithTag("modifier-catalog:layout.align", useUnmergedTree = true).performClick()
             waitForIdle()
-            println(
-                "DIAG-FORM2 formAdd=" +
-                    onAllNodesWithTag("modifier-form-add", useUnmergedTree = true).fetchSemanticsNodes().size,
+            assertTrue(
+                onAllNodesWithTag("modifier-form-add", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty(),
+                "the add form must mount after picking the align entry",
             )
 
             waitUntil(timeoutMillis = 5_000L) {
