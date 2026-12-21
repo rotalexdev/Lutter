@@ -359,7 +359,14 @@ class ModifierCatalogUiTest {
 
             assertEquals(
                 PropertyValue.Const(Value.Ref(dev.rotalex.lutter.model.type.RefKind.Resource, "r_hero")),
-                chain(resourceSession)[0].args[PropertyKey("source")],
+                resourceSession.document.nodes
+                    .require(LEAF)
+                    .props[PropertyKey("source")],
+            )
+            assertEquals(
+                PropertyValue.Const(Value.Dp(8f)),
+                chain(resourceSession)[0].args[PropertyKey("all")],
+                "the modifier chain is untouched by a node-property resource pick",
             )
             assertTrue(
                 resourceSession.document.nodes
@@ -381,6 +388,8 @@ class ModifierCatalogUiTest {
             onNodeWithTag("modifier-catalog:layout.align").performClick()
             waitForIdle()
 
+            onRoot().performScrollToNode(hasTestTag("modifier-form-add"))
+            waitForIdle()
             onNodeWithContentDescription("Center", useUnmergedTree = true).assertExists()
             onNodeWithContentDescription("BottomLeft", useUnmergedTree = true).performClick()
             waitForIdle()
