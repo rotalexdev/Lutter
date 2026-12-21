@@ -226,6 +226,8 @@ class ModifierCatalogUiTest {
             onNodeWithTag("modifier:0:layout.padding").assertExists()
             onNodeWithTag("modifier:1:layout.padding").assertExists()
 
+            onRoot().performScrollToNode(hasTestTag("modifier:1:layout.padding:all"))
+            waitForIdle()
             onNodeWithTag("modifier:1:layout.padding:all").performTextReplacement("24.dp")
             onAllNodesWithText("Padding")[0].performClick()
             waitForIdle()
@@ -376,7 +378,7 @@ class ModifierCatalogUiTest {
             onNodeWithTag("modifier-catalog:layout.align").performClick()
             waitForIdle()
 
-            onNodeWithText("Center").assertExists()
+            onNodeWithContentDescription("Center").assertExists()
             onNodeWithContentDescription("BottomLeft").performClick()
             waitForIdle()
             onNodeWithContentDescription("BottomLeft").assertIsSelected()
