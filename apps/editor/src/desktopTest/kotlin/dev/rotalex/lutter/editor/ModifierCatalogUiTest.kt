@@ -129,7 +129,7 @@ class ModifierCatalogUiTest {
             onNodeWithTag("inspector-control:width").performTextReplacement("42.dp")
             onNodeWithTag("inspector-control:width").performImeAction()
             waitForIdle()
-            onNodeWithTag("modifier-form-add").performClick()
+            onNodeWithTag("modifier-form-add", useUnmergedTree = true).performClick()
             waitForIdle()
 
             assertEquals(
@@ -178,7 +178,7 @@ class ModifierCatalogUiTest {
             onNodeWithTag("inspector-control:width").performTextReplacement("abc")
             onNodeWithTag("inspector-control:width").performImeAction()
             waitForIdle()
-            onNodeWithTag("modifier-form-add").performClick()
+            onNodeWithTag("modifier-form-add", useUnmergedTree = true).performClick()
             waitForIdle()
 
             onNodeWithText("Not a number", substring = true).assertIsDisplayed()
@@ -204,7 +204,7 @@ class ModifierCatalogUiTest {
             onNodeWithTag("inspector-control:horizontal").performTextReplacement("20.dp")
             onNodeWithTag("inspector-control:horizontal").performImeAction()
             waitForIdle()
-            onNodeWithTag("modifier-form-add").performClick()
+            onNodeWithTag("modifier-form-add", useUnmergedTree = true).performClick()
             waitForIdle()
 
             assertEquals(
@@ -399,7 +399,7 @@ class ModifierCatalogUiTest {
             waitForIdle()
             onNodeWithContentDescription("BottomLeft", useUnmergedTree = true).assertIsSelected()
 
-            onNodeWithTag("modifier-form-add").performClick()
+            onNodeWithTag("modifier-form-add", useUnmergedTree = true).performClick()
             waitForIdle()
 
             assertEquals(
