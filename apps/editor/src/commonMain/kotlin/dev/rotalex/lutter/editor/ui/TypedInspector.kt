@@ -74,6 +74,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import dev.rotalex.lutter.editor.PropertyRow
 import dev.rotalex.lutter.editor.PropertyRowState
+import dev.rotalex.lutter.editor.PropertyText
 import dev.rotalex.lutter.editor.PropertyWrite
 import dev.rotalex.lutter.editor.isCompatibleWith
 import dev.rotalex.lutter.model.expr.PropertyValue
@@ -485,7 +486,10 @@ private fun ChoiceControl(
             val density = LocalDensity.current
             val fits =
                 with(density) {
-                    row.enumOptions.sumOf { 88.dp.toPx() } <= 320.dp.toPx()
+                    val optionWidth = 88.dp.toPx()
+                    var total = 0f
+                    row.enumOptions.forEach { total += optionWidth }
+                    total <= 320.dp.toPx()
                 }
             if (fits && row.enumOptions.isNotEmpty()) {
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -784,7 +788,11 @@ private fun NumericControl(
         val multiplier = if (shiftDown) 10.0 else 1.0
         val next = base + steps * hint.step * multiplier
         draft = formatNumeric(next, hint)
-        commitAmount(next)
+    }
+
+    fun stepByAndCommit(steps: Int) {
+        stepBy(steps)
+        commitDraft()
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
