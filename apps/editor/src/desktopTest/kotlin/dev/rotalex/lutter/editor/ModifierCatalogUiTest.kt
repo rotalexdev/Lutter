@@ -389,8 +389,9 @@ class ModifierCatalogUiTest {
             waitUntil(timeoutMillis = 5_000L) {
                 onAllNodesWithTag("modifier-search", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
             }
-            onNodeWithTag("modifier-search", useUnmergedTree = true).performTextReplacement("layout.align")
+            onNodeWithTag("modifier-search").performTextInput("layout.align")
             waitForIdle()
+            onNodeWithText("layout.align").assertExists()
             waitUntil(timeoutMillis = 5_000L) {
                 onAllNodesWithTag(
                     "modifier-catalog:layout.align",
