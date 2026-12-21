@@ -3,6 +3,7 @@ package dev.rotalex.lutter.editor.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -57,17 +58,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import dev.rotalex.lutter.editor.EnumOption
 import dev.rotalex.lutter.editor.PropertyRow
 import dev.rotalex.lutter.editor.PropertyRowState
 import dev.rotalex.lutter.editor.PropertyWrite
@@ -98,13 +102,18 @@ internal fun TypedRowField(
     modifier: Modifier = Modifier,
     rootTag: String = "inspector:${row.key.value}",
     colorSwatches: List<Pair<String, Value.Color>> = emptyList(),
+    commitClearing: (PropertyValue?, List<PropertyKey>) -> PropertyWrite =
+        { value, _ -> commitValue(value) },
+    commitResourceClearing: (ResourceId, List<PropertyKey>) -> PropertyWrite =
+        { id, _ -> pickResource(id) },
 ) {
     val theme = MaterialTheme.colorScheme
     var refusal by remember(row.key) { mutableStateOf<String?>(null) }
     var menuOpen by remember(row.key) { mutableStateOf(false) }
     var replacing by remember(row.key) { mutableStateOf(false) }
     var expressionForced by remember(row.key) { mutableStateOf(false) }
-    var pendingConflict by remember(row.key) { mutableStateOf<Value?>(null) }
+    var pendingConflict by remember(row.key) { mutableStateOf<PropertyValue?>(null) }
+    var pendingWrite by remember(row.key) { mutableStateOf<((List<PropertyKey>) -> PropertyWrite)?>(null) }
 
     fun report(write: PropertyWrite) {
         refusal =
@@ -124,23 +133,37 @@ internal fun TypedRowField(
             }
     }
 
-    fun tryCommit(value: Value?) {
-        val propertyValue = value?.let { PropertyValue.Const(it) }
+    fun explicitLiteral(): Value? = (row.state as? PropertyRowState.Literal)?.value
+
+    fun commitWithConflicts(
+        propertyValue: PropertyValue?,
+        write: (List<PropertyKey>) -> PropertyWrite,
+    ) {
         if (propertyValue is PropertyValue.Const) {
-            val current = effectiveLiteral(row)
+            val current = explicitLiteral()
             if (current != null && current == propertyValue.value) return
         }
-        if (value != null && row.presentConflicts.isNotEmpty()) {
-            pendingConflict = value
+        if (propertyValue != null && row.presentConflicts.isNotEmpty()) {
+            pendingConflict = propertyValue
+            pendingWrite = write
             return
         }
-        report(commitValue(propertyValue))
+        report(write(emptyList()))
+    }
+
+    fun tryCommit(value: Value?) {
+        val propertyValue = value?.let { PropertyValue.Const(it) }
+        commitWithConflicts(propertyValue) { clear ->
+            if (clear.isEmpty()) commitValue(propertyValue) else commitClearing(propertyValue, clear)
+        }
     }
 
     val showExpression =
-        expressionForced || (row.state is PropertyRowState.Computed && !replacing) ||
+        expressionForced ||
+            (row.state is PropertyRowState.Computed && !replacing) ||
             row.hint is EditorHints.Expression ||
             (row.hint != EditorHints.None && !row.hint.isCompatibleWith(row.type, row.resourceKind))
+    val isRequiredAbsent = row.required && row.state is PropertyRowState.AbsentNoDefault
 
     Column(
         modifier.testTag(rootTag),
@@ -189,14 +212,15 @@ internal fun TypedRowField(
                     DropdownMenuItem(
                         text = { Text(if (row.required) "Clear (required)" else "Clear") },
                         enabled =
-                            !row.required && row.state !is PropertyRowState.AbsentNoDefault &&
+                            !row.required &&
+                                row.state !is PropertyRowState.AbsentNoDefault &&
                                 row.state !is PropertyRowState.AbsentDefault,
                         onClick = {
                             menuOpen = false
                             report(commitValue(null))
                         },
                     )
-                    if (row.defaultValue != null && row.state !is PropertyRowState.AbsentDefault) {
+                    if (!row.required && row.defaultValue != null && row.state !is PropertyRowState.AbsentDefault) {
                         DropdownMenuItem(
                             text = { Text("Reset to default") },
                             onClick = {
@@ -211,7 +235,8 @@ internal fun TypedRowField(
         if (row.doc.isNotBlank()) {
             Text(row.doc, style = MaterialTheme.typography.bodySmall, color = theme.onSurfaceVariant)
         }
-        if (row.hint != EditorHints.None && !row.hint.isCompatibleWith(row.type, row.resourceKind) &&
+        if (row.hint != EditorHints.None &&
+            !row.hint.isCompatibleWith(row.type, row.resourceKind) &&
             showExpression
         ) {
             Text(
@@ -220,33 +245,68 @@ internal fun TypedRowField(
                 color = theme.error,
             )
         }
+        if (row.state is PropertyRowState.AbsentDefault && !showExpression) {
+            Text(
+                "Showing the spec default; committing writes an explicit value.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+            )
+        }
+        if (isRequiredAbsent) {
+            Text(
+                "Required value is missing.",
+                style = MaterialTheme.typography.labelSmall,
+                color = theme.error,
+            )
+        }
+        if (row.state is PropertyRowState.Computed && !row.bindable && !replacing) {
+            Text(
+                (row.state as PropertyRowState.Computed).expressionText,
+                style = MaterialTheme.typography.bodySmall,
+                color = theme.onSurfaceVariant,
+            )
+        }
         if (showExpression) {
-            EditableField(row, "inspector-control:${row.key.value}") { text -> commitText(text) }
+            EditableField(row, "$rootTag-control:${row.key.value}") { text -> commitText(text) }
+            if (expressionForced && row.state !is PropertyRowState.Computed) {
+                TextButton(onClick = { expressionForced = false }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text("Back to typed control")
+                }
+            }
         } else {
             TypedControl(
                 row = row,
                 onCommit = { value -> tryCommit(value) },
+                onCommitText = { text -> commitWithConflicts(text) },
+                tagPrefix = rootTag,
                 onPickResource = { id -> report(pickResource(id)) },
                 onRefusal = { refusal = it },
                 colorSwatches = colorSwatches,
             )
         }
         if (pendingConflict != null) {
-            val other = row.presentConflicts.first()
+            val others = row.presentConflicts
             Text(
-                "'${row.key.value}' cannot be set while '${other.value}' is set.",
+                "'${row.key.value}' cannot be set while ${others.joinToString(", ") { "'${it.value}'" }} is set.",
                 style = MaterialTheme.typography.labelSmall,
                 color = theme.error,
             )
             OutlinedButton(
                 onClick = {
-                    val value = pendingConflict
+                    val write = pendingWrite
                     pendingConflict = null
-                    clearSibling(other)
-                    report(commitValue(value?.let { PropertyValue.Const(it) }))
+                    pendingWrite = null
+                    report(write?.invoke(others) ?: PropertyWrite.Refused(emptyList()))
                 },
+                modifier = Modifier.heightIn(min = 48.dp),
             ) {
-                Text("Clear ${other.value} and set")
+                Text("Clear ${others.joinToString(", ") { it.value }} and set")
+            }
+            TextButton(onClick = {
+                pendingConflict = null
+                pendingWrite = null
+            }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text("Cancel")
             }
         }
         refusal?.let {
@@ -272,12 +332,20 @@ private fun TypedControl(
     onPickResource: (ResourceId) -> Unit,
     onRefusal: (String?) -> Unit,
     colorSwatches: List<Pair<String, Value.Color>> = emptyList(),
+    tagPrefix: String = "inspector",
 ) {
     if (row.resourceKind != null) {
-        ResourceModeControl(row = row, onCommit = onCommit, onPickResource = onPickResource, onRefusal = onRefusal)
+        ResourceModeControl(
+            row = row,
+            onCommit = onCommit,
+            onPickResource = onPickResource,
+            onRefusal = onRefusal,
+            colorSwatches = colorSwatches,
+            tagPrefix = tagPrefix,
+        )
         return
     }
-    TypedKindControl(row, onCommit, onPickResource, onRefusal, colorSwatches)
+    TypedKindControl(row, onCommit, onPickResource, onRefusal, colorSwatches, tagPrefix)
 }
 
 @Composable
@@ -287,47 +355,52 @@ internal fun TypedKindControl(
     onPickResource: (ResourceId) -> Unit,
     onRefusal: (String?) -> Unit,
     colorSwatches: List<Pair<String, Value.Color>> = emptyList(),
+    tagPrefix: String = "inspector",
 ) {
     val hint = row.hint
     when {
         hint is EditorHints.Toggle -> {
-            ToggleControl(row, onCommit)
+            ToggleControl(row, onCommit, tagPrefix)
         }
 
         hint is EditorHints.Choice -> {
-            ChoiceControl(row, hint, onCommit)
+            ChoiceControl(row, hint, onCommit, tagPrefix)
         }
 
         hint is EditorHints.Numeric -> {
-            NumericControl(row, hint, onCommit, onRefusal)
+            NumericControl(row, hint, onCommit, onRefusal, tagPrefix)
         }
 
         hint is EditorHints.Text -> {
-            TextControl(row, hint, onCommit, onRefusal)
+            TextControl(row, hint, onCommit, onRefusal, tagPrefix)
         }
 
         hint is EditorHints.Color -> {
-            ColorControl(row, hint, onCommit, onRefusal, colorSwatches)
+            ColorControl(row, hint, onCommit, onRefusal, colorSwatches, tagPrefix)
         }
 
         hint is EditorHints.IconPicker -> {
-            IconPickerControl(row, onCommit, onPickResource)
+            IconPickerControl(row, onCommit, onPickResource, tagPrefix)
         }
 
         hint is EditorHints.TokenPicker -> {
-            TokenPickerControl(row, onCommit)
+            TokenPickerControl(row, onCommit, tagPrefix)
         }
 
         hint is EditorHints.StringList -> {
-            StringListControl(row, onCommit)
+            StringListControl(row, onCommit, tagPrefix)
         }
 
         hint is EditorHints.ResourcePicker -> {
-            TextControl(row, EditorHints.Text(), onCommit, onRefusal)
+            TextControl(row, EditorHints.Text(), onCommit, onRefusal, tagPrefix)
+        }
+
+        (row.type as? TypeRef.Nullable)?.inner is TypeRef.Dimension || row.type is TypeRef.Dimension -> {
+            Text("Not yet supported for ${row.typeLabel}.", style = MaterialTheme.typography.bodySmall)
         }
 
         else -> {
-            TextControl(row, EditorHints.Text(), onCommit, onRefusal)
+            TextControl(row, EditorHints.Text(), onCommit, onRefusal, tagPrefix)
         }
     }
 }
@@ -388,7 +461,7 @@ private fun ToggleControl(
         Switch(
             checked = effectiveBool,
             onCheckedChange = { onCommit(Value.Bool(it)) },
-            modifier = Modifier.size(48.dp).testTag("inspector-control:${row.key.value}"),
+            modifier = Modifier.size(48.dp).testTag("$tagPrefix-control:${row.key.value}"),
         )
         Spacer(Modifier.width(8.dp))
         Text(if (effectiveBool) "On" else "Off")
@@ -408,19 +481,23 @@ private fun ChoiceControl(
         }
 
         EditorHints.Choice.Presentation.Segmented -> {
-            val fits = row.enumOptions.size * 48 <= 320
+            val density = LocalDensity.current
+            val fits =
+                with(density) {
+                    row.enumOptions.sumOf { 88.dp.toPx() } <= 320.dp.toPx()
+                }
             if (fits && row.enumOptions.isNotEmpty()) {
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                     row.enumOptions.forEachIndexed { index, option ->
                         SegmentedButton(
                             selected = option.name == current,
-                            onClick = { onCommit(Value.Str(option.name)) },
+                            onClick = { onCommit(choiceValue(row, option.name)) },
                             shape = SegmentedButtonDefaults.itemShape(index = index, count = row.enumOptions.size),
                             modifier =
                                 Modifier
                                     .weight(1f)
                                     .heightIn(min = 48.dp)
-                                    .testTag("inspector-control:${row.key.value}"),
+                                    .testTag("$tagPrefix-control:${row.key.value}"),
                         ) {
                             Text(option.label)
                         }
@@ -451,7 +528,7 @@ private fun ChoiceDropdownControl(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .testTag("inspector-control:${row.key.value}"),
+                    .testTag("$tagPrefix-control:${row.key.value}"),
         ) {
             Text(current ?: "Choose…")
         }
@@ -464,7 +541,7 @@ private fun ChoiceDropdownControl(
                     },
                     onClick = {
                         expanded = false
-                        onCommit(Value.Str(option.name))
+                        onCommit(choiceValue(row, option.name))
                     },
                     modifier = Modifier.heightIn(min = 48.dp),
                 )
@@ -506,7 +583,7 @@ private fun AlignmentGridControl(
                                 RoundedCornerShape(8.dp),
                             ).clickable { onCommit(Value.Str(name)) }
                             .semantics { contentDescription = name }
-                            .testTag("inspector-control:${row.key.value}"),
+                            .testTag("$tagPrefix-control:${row.key.value}"),
                         contentAlignment =
                             when {
                                 rowIndex == 0 && colIndex == 0 -> Alignment.TopStart
@@ -534,10 +611,41 @@ private fun AlignmentGridControl(
     }
 }
 
+/** The enum entry name a literal carries, in the frozen contract's reading variants. */
+internal fun literalEntryName(value: Value?): String? =
+    when (value) {
+        is Value.Enum -> value.entry
+        is Value.Str -> value.v
+        else -> null
+    }
+
+/** Whether [value] is the right text in the wrong variant for its type. */
+internal fun hasVariantNote(
+    row: PropertyRow,
+    value: Value?,
+): Boolean {
+    val inner = (row.type as? TypeRef.Nullable)?.inner ?: row.type
+    return when {
+        inner is TypeRef.Enum -> value is Value.Str
+        inner is TypeRef.Icon -> value is Value.Str
+        inner is TypeRef.Url -> value is Value.Str
+        else -> false
+    }
+}
+
+/** The `Value` a choice writes for [name] under the row's declared type (frozen contract). */
+internal fun choiceValue(
+    row: PropertyRow,
+    name: String,
+): Value {
+    val inner = (row.type as? TypeRef.Nullable)?.inner ?: row.type
+    return if (inner is TypeRef.Enum) Value.Enum(name) else Value.Str(name)
+}
+
 internal fun currentLiteralText(row: PropertyRow): String? =
     when (val state = row.state) {
-        is PropertyRowState.Literal -> (state.value as? Value.Str)?.v
-        is PropertyRowState.AbsentDefault -> (state.value as? Value.Str)?.v
+        is PropertyRowState.Literal -> literalEntryName(state.value)
+        is PropertyRowState.AbsentDefault -> literalEntryName(state.value)
         else -> null
     }
 
@@ -548,39 +656,19 @@ internal fun effectiveLiteral(row: PropertyRow): Value? =
         else -> null
     }
 
-internal fun seedValue(
-    row: PropertyRow,
-    hint: EditorHints,
-): Value? {
+internal fun explicitLiteralValue(row: PropertyRow): Value? = (row.state as? PropertyRowState.Literal)?.value
+
+internal fun variantName(row: PropertyRow): String {
     val inner = (row.type as? TypeRef.Nullable)?.inner ?: row.type
-    return when (hint) {
-        is EditorHints.Toggle -> {
-            Value.Bool(false)
-        }
-
-        is EditorHints.Numeric -> {
-            numericValue(inner, hint.min ?: 0.0)
-        }
-
-        is EditorHints.Color -> {
-            Value.Color(
-                dev.rotalex.lutter.model.value.ColorArgb
-                    .parse("#FF000000"),
-            )
-        }
-
-        is EditorHints.Choice -> {
-            row.enumOptions
-                .firstOrNull()
-                ?.name
-                ?.let { Value.Str(it) }
-        }
-
-        else -> {
-            null
-        }
+    return when (inner) {
+        is TypeRef.Enum -> "Value.Enum"
+        is TypeRef.Icon -> "Value.Icon"
+        is TypeRef.Url -> "Value.Url"
+        else -> "the typed value"
     }
 }
+
+internal fun iconSetName(row: PropertyRow): String = ""
 
 internal fun numericValue(
     type: TypeRef,
@@ -615,7 +703,7 @@ internal fun formatNumeric(
         if (shown == shown.toLong().toDouble()) {
             shown.toLong().toString()
         } else {
-            shown.toString().trimEnd('0').trimEnd('.')
+            "%.4f".format(shown).trimEnd('0').trimEnd('.')
         }
     return trimmed +
         when (hint.unit) {
@@ -719,6 +807,7 @@ private fun NumericControl(
                         unitLabel,
                         modifier =
                             Modifier
+                                .focusable()
                                 .onPreviewKeyEvent { event ->
                                     shiftDown = event.isShiftPressed
                                     false
@@ -746,14 +835,17 @@ private fun NumericControl(
                         .heightIn(min = 48.dp)
                         .onFocusChanged { if (!it.isFocused) commitDraft() }
                         .onPreviewKeyEvent { event ->
+                            if (event.type != KeyEventType.KeyDown) {
+                                return@onPreviewKeyEvent false
+                            }
                             when (event.key) {
                                 Key.DirectionUp -> {
-                                    stepBy(1)
+                                    stepByAndCommit(1)
                                     true
                                 }
 
                                 Key.DirectionDown -> {
-                                    stepBy(-1)
+                                    stepByAndCommit(-1)
                                     true
                                 }
 
@@ -761,10 +853,20 @@ private fun NumericControl(
                                     false
                                 }
                             }
-                        }.testTag("inspector-control:${row.key.value}"),
+                        }.testTag("$tagPrefix-control:${row.key.value}"),
             )
-            StepperButton(label = "−", onStep = { stepBy(-1) })
-            StepperButton(label = "+", onStep = { stepBy(1) })
+            StepperButton(
+                label = "−",
+                onStep = { stepBy(-1) },
+                onRelease = { commitDraft() },
+                tag = "$tagPrefix-stepper-minus:${row.key.value}",
+            )
+            StepperButton(
+                label = "+",
+                onStep = { stepBy(1) },
+                onRelease = { commitDraft() },
+                tag = "$tagPrefix-stepper-plus:${row.key.value}",
+            )
         }
         val min = hint.min
         val max = hint.max
@@ -782,7 +884,7 @@ private fun NumericControl(
                 onValueChangeFinished = { commitDraft() },
                 valueRange = min.toFloat()..max.toFloat(),
                 steps = steps,
-                modifier = Modifier.fillMaxWidth().testTag("inspector-slider:${row.key.value}"),
+                modifier = Modifier.fillMaxWidth().testTag("$tagPrefix-slider:${row.key.value}"),
             )
         }
     }
@@ -792,11 +894,16 @@ private fun NumericControl(
 private fun StepperButton(
     label: String,
     onStep: () -> Unit,
+    onRelease: () -> Unit,
+    tag: String,
 ) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     Box(
         Modifier
             .size(48.dp)
+            .focusable()
+            .semantics { contentDescription = if (label == "+") "Increase" else "Decrease" }
+            .testTag(tag)
             .pointerInput(label) {
                 detectTapGestures(
                     onPress = {
@@ -810,6 +917,7 @@ private fun StepperButton(
                             }
                         tryAwaitRelease()
                         job.cancel()
+                        onRelease()
                     },
                 )
             },
@@ -825,8 +933,15 @@ private fun TextControl(
     hint: EditorHints.Text,
     onCommit: (Value?) -> Unit,
     onRefusal: (String?) -> Unit,
+    tagPrefix: String = "inspector",
 ) {
-    val initial = (effectiveLiteral(row) as? Value.Str)?.v ?: ""
+    val isUrl = ((row.type as? TypeRef.Nullable)?.inner ?: row.type) is TypeRef.Url
+    val initial =
+        when (val eff = effectiveLiteral(row)) {
+            is Value.Str -> eff.v
+            is Value.Url -> eff.v
+            else -> ""
+        }
     var draft by remember(row.key, row.state) { mutableStateOf(initial) }
     var sent by remember(row.key, row.state) { mutableStateOf(initial) }
 
@@ -839,7 +954,7 @@ private fun TextControl(
         }
         onRefusal(null)
         sent = draft
-        onCommit(Value.Str(draft))
+        onCommit(if (isUrl) Value.Url(draft) else Value.Str(draft))
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -864,7 +979,7 @@ private fun TextControl(
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
                     .onFocusChanged { if (!it.isFocused) commit() }
-                    .testTag("inspector-control:${row.key.value}"),
+                    .testTag("$tagPrefix-control:${row.key.value}"),
         )
         if (hint.multiline) {
             OutlinedButton(
@@ -981,7 +1096,7 @@ private fun ColorControl(
                     .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
                     .background(current.argb.toCompose(), RoundedCornerShape(8.dp))
                     .clickable { showPicker = true }
-                    .testTag("inspector-control:${row.key.value}"),
+                    .testTag("$tagPrefix-control:${row.key.value}"),
             )
             Spacer(Modifier.width(8.dp))
             Text("#%08X".format(current.argb.argb))
@@ -1237,7 +1352,7 @@ private fun parseHexColor(
     val argb =
         when (cleaned.length) {
             6 -> {
-                val rgb = cleaned.toIntOrNull(16) ?: return null
+                val rgb = cleaned.toLongOrNull(16)?.toInt() ?: return null
                 if (!allowAlpha) {
                     (0xFF shl 24) or rgb
                 } else {
@@ -1246,8 +1361,9 @@ private fun parseHexColor(
             }
 
             8 -> {
-                val parsed = cleaned.toIntOrNull(16) ?: return null
-                if (!allowAlpha) (0xFF shl 24) or (parsed and 0x00FFFFFF) else parsed
+                val parsed = cleaned.toLongOrNull(16) ?: return null
+                val argb = parsed.toInt()
+                if (!allowAlpha) (0xFF shl 24) or (argb and 0x00FFFFFF) else argb
             }
 
             else -> {
@@ -1325,7 +1441,7 @@ private fun IconPickerControl(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .testTag("inspector-control:${row.key.value}"),
+                    .testTag("$tagPrefix-control:${row.key.value}"),
         )
         if (currentName != null && row.iconOptions.none { it.name == currentName }) {
             Text(
@@ -1347,7 +1463,7 @@ private fun IconPickerControl(
                     modifier =
                         Modifier
                             .heightIn(min = 48.dp)
-                            .clickable { onCommit(Value.Str(option.name)) }
+                            .clickable { onCommit(Value.Icon(iconSetName(row), option.name)) }
                             .semantics { contentDescription = option.name },
                 ) {
                     val glyph = materialGlyph(option.name)
@@ -1415,7 +1531,7 @@ private fun TokenPickerControl(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .testTag("inspector-control:${row.key.value}"),
+                    .testTag("$tagPrefix-control:${row.key.value}"),
         ) {
             Text(current ?: "Choose token…")
         }
@@ -1530,7 +1646,7 @@ private fun StringListControl(
                             .weight(1f)
                             .heightIn(min = 48.dp)
                             .onFocusChanged { if (!it.isFocused) commitList(items) }
-                            .testTag("inspector-control:${row.key.value}"),
+                            .testTag("$tagPrefix-control:${row.key.value}"),
                 )
                 IconButton(
                     onClick = {
