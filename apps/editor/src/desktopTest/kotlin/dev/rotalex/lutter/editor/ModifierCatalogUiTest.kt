@@ -9,8 +9,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -402,6 +404,140 @@ class ModifierCatalogUiTest {
                 ),
                 chain(session).single().args,
             )
+        }
+
+    @Test
+    fun `dragging after switching selection reorders only the new node's chain`() =
+        runComposeUiTest {
+            val otherId =
+                dev.rotalex.lutter.model.ids
+                    .NodeId("n_other")
+            val chainA =
+                listOf(
+                    paddingEntry(8f),
+                    ModifierEntry(fillMaxWidth, emptyMap()),
+                )
+            val chainB =
+                listOf(
+                    ModifierEntry(fillMaxWidth, emptyMap()),
+                    paddingEntry(24f),
+                )
+            val document =
+                editorDocument(
+                    leaf =
+                        Node(
+                            id = LEAF,
+                            type = ComponentType("m3.Text"),
+                            props = mapOf(TEXT to HELLO),
+                            modifiers = chainA,
+                        ),
+                )
+            val withOther =
+                document.copy(
+                    nodes =
+                        document.nodes
+                            .with(
+                                Node(
+                                    id = otherId,
+                                    type = ComponentType("m3.Text"),
+                                    props = mapOf(TEXT to HELLO),
+                                    modifiers = chainB,
+                                ),
+                            ),
+                )
+            val session = EditorSession.open(withOther, BuiltinEngine.schema())
+            session.select(EditorSelection.Node(LEAF))
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+            waitForIdle()
+
+            session.select(EditorSelection.Node(otherId))
+            waitForIdle()
+            onRoot().performScrollToNode(hasTestTag("modifier:0:layout.fillMaxWidth"))
+            waitForIdle()
+            onNodeWithTag("modifier-drag:0:layout.fillMaxWidth").performTouchInput {
+                down(center)
+                advanceEventTime(100)
+                moveBy(Offset(0f, 60f))
+                advanceEventTime(100)
+                moveBy(Offset(0f, 60f))
+                advanceEventTime(100)
+                up()
+            }
+            waitForIdle()
+
+            assertEquals(
+                chainA,
+                session.document.nodes
+                    .require(LEAF)
+                    .modifiers,
+                "node A untouched",
+            )
+            assertEquals(
+                listOf(paddingEntry(24f), ModifierEntry(fillMaxWidth, emptyMap())),
+                session.document.nodes
+                    .require(otherId)
+                    .modifiers,
+                "node B reordered",
+            )
+            assertTrue(session.undo())
+            assertEquals(
+                chainB,
+                session.document.nodes
+                    .require(otherId)
+                    .modifiers,
+            )
+        }
+
+    @Test
+    fun `duplicate of an entry illegal in this scope is disabled with its reason`() =
+        runComposeUiTest {
+            val session =
+                sessionWith(
+                    listOf(
+                        ModifierEntry(
+                            dev.rotalex.lutter.model.ids
+                                .ModifierType("layout.weight"),
+                            mapOf(PropertyKey("weight") to PropertyValue.Const(Value.Float32(2f))),
+                        ),
+                    ),
+                )
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onRoot().performScrollToNode(hasTestTag("modifier-menu:0:layout.weight"))
+            waitForIdle()
+            onNodeWithTag("modifier-menu:0:layout.weight").performClick()
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) { onAllNodesWithText("Duplicate").fetchSemanticsNodes().isNotEmpty() }
+            onNodeWithText("Duplicate").assertIsNotEnabled()
+            onNodeWithText("Needs a Row", substring = true).assertExists()
+        }
+
+    @Test
+    fun `the add form shows the picked icon and resource before adding`() =
+        runComposeUiTest {
+            val hero = ResourceDecl(ResourceId("r_hero"), "Hero", ResourceKind.Image, emptyList())
+            val base = sessionWith()
+            val session =
+                EditorSession.open(
+                    base.document.copy(resources = mapOf(hero.id to hero)),
+                    BuiltinEngine.schema(),
+                )
+            session.select(EditorSelection.Node(LEAF))
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onNodeWithTag("modifier-add").performClick()
+            waitForIdle()
+            onNodeWithTag("modifier-search").performTextInput("layout.align")
+            waitForIdle()
+            onNodeWithTag("modifier-catalog:layout.align").performClick()
+            waitForIdle()
+            onNodeWithContentDescription("BottomLeft").performClick()
+            waitForIdle()
+            onNodeWithContentDescription("BottomLeft").assertIsSelected()
+            onNodeWithTag("modifier-form-cancel").performClick()
+            waitForIdle()
+            assertTrue(chain(session).isEmpty(), "cancel after picking writes nothing")
+            assertTrue(session.undo() == false, "cancel dispatches zero commands")
         }
 
     @Test

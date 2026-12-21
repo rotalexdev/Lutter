@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -1211,20 +1212,63 @@ private fun ColorPickerContent(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 160.dp)
-                    .pointerInput(hint) {
-                        detectTapGestures { offset ->
+                    .focusable()
+                    .testTag("inspector-hsv")
+                    .onPreviewKeyEvent { keyEvent ->
+                        if (androidx.compose.ui.input.key.KeyEventType.KeyDown != keyEvent.type) {
+                            return@onPreviewKeyEvent false
+                        }
+                        val step = 0.05f
+                        when (keyEvent.key) {
+                            Key.DirectionRight -> {
+                                hsv = floatArrayOf(hsv[0], (hsv[1] + step).coerceIn(0f, 1f), hsv[2])
+                                syncHex()
+                                onApply(selected())
+                                true
+                            }
+
+                            Key.DirectionLeft -> {
+                                hsv = floatArrayOf(hsv[0], (hsv[1] - step).coerceIn(0f, 1f), hsv[2])
+                                syncHex()
+                                onApply(selected())
+                                true
+                            }
+
+                            Key.DirectionUp -> {
+                                hsv = floatArrayOf(hsv[0], hsv[1], (hsv[2] + step).coerceIn(0f, 1f))
+                                syncHex()
+                                onApply(selected())
+                                true
+                            }
+
+                            Key.DirectionDown -> {
+                                hsv = floatArrayOf(hsv[0], hsv[1], (hsv[2] - step).coerceIn(0f, 1f))
+                                syncHex()
+                                onApply(selected())
+                                true
+                            }
+
+                            else -> {
+                                false
+                            }
+                        }
+                    }.pointerInput(hint) {
+                        fun update(offset: androidx.compose.ui.geometry.Offset) {
                             val s = (offset.x / size.width).coerceIn(0f, 1f)
                             val v = 1f - (offset.y / size.height).coerceIn(0f, 1f)
                             hsv = floatArrayOf(hsv[0], s, v)
                             syncHex()
                         }
-                        detectHorizontalDragGestures { change, _ ->
-                            change.consume()
-                            val s = (change.position.x / size.width).coerceIn(0f, 1f)
-                            val v = 1f - (change.position.y / size.height).coerceIn(0f, 1f)
-                            hsv = floatArrayOf(hsv[0], s, v)
-                            syncHex()
-                        }
+
+                        detectDragGestures(
+                            onDragStart = { update(it) },
+                            onDragEnd = { onApply(selected()) },
+                            onDragCancel = { },
+                            onDrag = { change, _ ->
+                                change.consume()
+                                update(change.position)
+                            },
+                        )
                     },
             ) {
                 val hueColor =
