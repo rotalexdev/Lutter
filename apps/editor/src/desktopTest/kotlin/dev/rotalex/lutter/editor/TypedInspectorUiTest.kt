@@ -526,7 +526,7 @@ class TypedInspectorUiTest {
         }
 
     @Test
-    fun `a document already holding Value.Enum renders selected and keeps it`() =
+    fun `a document already holding an enum value renders selected and keeps it`() =
         runComposeUiTest {
             val arrangement = PropertyKey("verticalArrangement")
             val session =
