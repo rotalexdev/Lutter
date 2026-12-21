@@ -62,8 +62,6 @@ import dev.rotalex.lutter.editor.PropertyEdit
 import dev.rotalex.lutter.editor.PropertyRow
 import dev.rotalex.lutter.editor.PropertyText
 import dev.rotalex.lutter.editor.PropertyWrite
-import dev.rotalex.lutter.editor.formatNumeric
-import dev.rotalex.lutter.editor.numericAmount
 import dev.rotalex.lutter.model.doc.ModifierEntry
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.NodeId
@@ -733,16 +731,14 @@ private fun validateBuffer(
         if (value == null) continue
         val hint = row.hint
         if (hint is dev.rotalex.lutter.schema.component.EditorHints.Numeric) {
-            val amount =
-                dev.rotalex.lutter.editor
-                    .numericAmount(value)
+            val amount = numericAmount(value)
             if (amount != null && hint.hardRange) {
                 hint.min?.let {
                     if (amount <
                         it
                     ) {
                         problems +=
-                            "${row.key.value} must be at least ${dev.rotalex.lutter.editor.formatNumeric(it, hint)}"
+                            "${row.key.value} must be at least ${formatNumeric(it, hint)}"
                     }
                 }
                 hint.max?.let {
@@ -750,7 +746,7 @@ private fun validateBuffer(
                         it
                     ) {
                         problems +=
-                            "${row.key.value} must be at most ${dev.rotalex.lutter.editor.formatNumeric(it, hint)}"
+                            "${row.key.value} must be at most ${formatNumeric(it, hint)}"
                     }
                 }
             }
