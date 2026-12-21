@@ -1624,8 +1624,7 @@ private fun StringListControl(
     tagPrefix: String = "inspector",
 ) {
     val rawItems = (effectiveLiteral(row) as? Value.ListOf)?.items.orEmpty()
-    val initial =
-            ?: emptyList()
+    val initial = rawItems.map { (it as? Value.Str)?.v ?: PropertyText.of(it) }
     var items by remember(row.key, row.state) { mutableStateOf(initial) }
     var sent by remember(row.key, row.state) { mutableStateOf(initial) }
 
