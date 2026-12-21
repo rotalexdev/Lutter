@@ -73,6 +73,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import dev.rotalex.lutter.editor.IconOption
 import dev.rotalex.lutter.editor.PropertyRow
 import dev.rotalex.lutter.editor.PropertyRowState
 import dev.rotalex.lutter.editor.PropertyText
@@ -104,11 +105,20 @@ internal fun TypedRowField(
     modifier: Modifier = Modifier,
     rootTag: String = "inspector:${row.key.value}",
     colorSwatches: List<Pair<String, Value.Color>> = emptyList(),
+    tagPrefix: String = "inspector",
     commitClearing: (PropertyValue?, List<PropertyKey>) -> PropertyWrite =
         { value, _ -> commitValue(value) },
     commitResourceClearing: (ResourceId, List<PropertyKey>) -> PropertyWrite =
         { id, _ -> pickResource(id) },
 ) {
+    val effectiveTagPrefix =
+        if (tagPrefix == "inspector" &&
+            rootTag != "inspector:${row.key.value}"
+        ) {
+            rootTag.substringBeforeLast(":")
+        } else {
+            tagPrefix
+        }
     val theme = MaterialTheme.colorScheme
     var refusal by remember(row.key) { mutableStateOf<String?>(null) }
     var menuOpen by remember(row.key) { mutableStateOf(false) }
@@ -280,7 +290,7 @@ internal fun TypedRowField(
             TypedControl(
                 row = row,
                 onCommit = { value -> tryCommit(value) },
-                tagPrefix = rootTag,
+                tagPrefix = effectiveTagPrefix,
                 onPickResource = { id -> report(pickResource(id)) },
                 onRefusal = { refusal = it },
                 colorSwatches = colorSwatches,
@@ -590,7 +600,7 @@ private fun AlignmentGridControl(
                             ).background(
                                 if (selected) theme.primaryContainer else theme.surface,
                                 RoundedCornerShape(8.dp),
-                            ).clickable { onCommit(Value.Str(name)) }
+                            ).clickable { onCommit(choiceValue(row, name)) }
                             .semantics { contentDescription = name }
                             .testTag("$tagPrefix-control:${row.key.value}"),
                         contentAlignment =
@@ -677,7 +687,13 @@ internal fun variantName(row: PropertyRow): String {
     }
 }
 
-internal fun iconSetName(row: PropertyRow): String = ""
+internal fun iconWriteValue(
+    row: PropertyRow,
+    option: IconOption,
+): Value {
+    val inner = (row.type as? TypeRef.Nullable)?.inner ?: row.type
+    return if (inner is TypeRef.Icon) Value.Icon(option.set, option.name) else Value.Str(option.name)
+}
 
 internal fun numericValue(
     type: TypeRef,
@@ -1480,7 +1496,7 @@ private fun IconPickerControl(
                     modifier =
                         Modifier
                             .heightIn(min = 48.dp)
-                            .clickable { onCommit(Value.Icon(iconSetName(row), option.name)) }
+                            .clickable { onCommit(iconWriteValue(row, option)) }
                             .semantics { contentDescription = option.name },
                 ) {
                     val glyph = materialGlyph(option.name)
