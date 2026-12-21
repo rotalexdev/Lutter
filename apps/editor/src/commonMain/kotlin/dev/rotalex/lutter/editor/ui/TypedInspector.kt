@@ -261,9 +261,10 @@ internal fun TypedRowField(
                 color = theme.error,
             )
         }
-        if (row.state is PropertyRowState.Computed && !row.bindable && !replacing) {
+        val computedState = row.state as? PropertyRowState.Computed
+        if (computedState != null && !row.bindable && !replacing) {
             Text(
-                (row.state as PropertyRowState.Computed).expressionText,
+                computedState.expressionText,
                 style = MaterialTheme.typography.bodySmall,
                 color = theme.onSurfaceVariant,
             )
