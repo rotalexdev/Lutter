@@ -539,8 +539,9 @@ class ModifierCatalogUiTest {
             waitForIdle()
             onNodeWithTag("modifier-catalog:layout.align").performClick()
             waitForIdle()
-            onAllNodes(isRoot())[onAllNodes(isRoot()).fetchSemanticsNodes().size - 1]
-                .performScrollToNode(hasContentDescription("BottomLeft"))
+            val roots = onAllNodes(isRoot()).fetchSemanticsNodes()
+            check(roots.isNotEmpty()) { "at least the main window root must exist" }
+            onAllNodes(isRoot())[roots.size - 1].performScrollToNode(hasContentDescription("BottomLeft"))
             waitForIdle()
             onNodeWithContentDescription("BottomLeft").performClick()
             waitForIdle()

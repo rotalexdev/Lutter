@@ -724,9 +724,9 @@ class TypedInspectorUiTest {
             onNodeWithTag("inspector-hsv", useUnmergedTree = true).performTouchInput {
                 down(Offset(w * 0.1f, h * 0.9f))
                 advanceEventTime(50)
-                moveBy(Offset(w * 0.5f, -h * 0.5f))
+                moveTo(Offset(w * 0.6f, h * 0.4f))
                 advanceEventTime(50)
-                moveBy(Offset(w * 0.2f, -h * 0.3f))
+                moveTo(Offset(w * 0.8f, h * 0.1f))
                 advanceEventTime(50)
                 up()
             }
