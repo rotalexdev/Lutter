@@ -386,8 +386,17 @@ class ModifierCatalogUiTest {
 
             onNodeWithTag("modifier-add").performClick()
             waitForIdle()
-            onNodeWithTag("modifier-search").performTextInput("layout.align")
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithTag("modifier-search", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+            }
+            onNodeWithTag("modifier-search", useUnmergedTree = true).performTextReplacement("layout.align")
             waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithTag(
+                    "modifier-catalog:layout.align",
+                    useUnmergedTree = true,
+                ).fetchSemanticsNodes().isNotEmpty()
+            }
             assertTrue(
                 onAllNodesWithTag(
                     "modifier-catalog:layout.align",
