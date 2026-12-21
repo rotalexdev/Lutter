@@ -388,10 +388,22 @@ class ModifierCatalogUiTest {
             waitForIdle()
             onNodeWithTag("modifier-search").performTextInput("layout.align")
             waitForIdle()
+            println(
+                "DIAG-FORM roots=" + onAllNodes(isRoot()).fetchSemanticsNodes().size +
+                    " align=" +
+                    onAllNodesWithTag(
+                        "modifier-catalog:layout.align",
+                        useUnmergedTree = true,
+                    ).fetchSemanticsNodes().size,
+            )
             onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("modifier-catalog:layout.align"))
             waitForIdle()
             onNodeWithTag("modifier-catalog:layout.align", useUnmergedTree = true).performClick()
             waitForIdle()
+            println(
+                "DIAG-FORM2 formAdd=" +
+                    onAllNodesWithTag("modifier-form-add", useUnmergedTree = true).fetchSemanticsNodes().size,
+            )
 
             waitUntil(timeoutMillis = 5_000L) {
                 onAllNodesWithTag("modifier-form-add", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
