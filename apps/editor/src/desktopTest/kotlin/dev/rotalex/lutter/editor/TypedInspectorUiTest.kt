@@ -715,10 +715,13 @@ class TypedInspectorUiTest {
             onNodeWithText("Pick colour").performClick()
             waitForIdle()
             val before = session.document
-            val square = onNodeWithTag("inspector-hsv").fetchSemanticsNode()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithTag("inspector-hsv", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+            }
+            val square = onNodeWithTag("inspector-hsv", useUnmergedTree = true).fetchSemanticsNode()
             val w = square.boundsInRoot.width
             val h = square.boundsInRoot.height
-            onNodeWithTag("inspector-hsv").performTouchInput {
+            onNodeWithTag("inspector-hsv", useUnmergedTree = true).performTouchInput {
                 down(Offset(w * 0.1f, h * 0.9f))
                 advanceEventTime(50)
                 moveBy(Offset(w * 0.5f, -h * 0.5f))
