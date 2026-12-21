@@ -341,9 +341,11 @@ public object Inspector {
             }
         }
         val scopes = mutableSetOf<ScopeId>()
+        val seen = mutableSetOf(node)
         var cursor = node
         while (true) {
             val (parentId, slot) = parents[cursor] ?: break
+            if (!seen.add(parentId)) break
             val parentSpec = document.nodes[parentId]?.let { schema.components[it.type] }
             val slotSpec = parentSpec?.slots?.firstOrNull { it.name == slot }
             scopes += slotSpec?.provides.orEmpty()
@@ -510,7 +512,7 @@ public object Inspector {
                 }
 
                 modifierType == "layout.align" && key == "alignment" -> {
-                    Value.Str("Center")
+                    Value.Enum("Center")
                 }
 
                 modifierType == "decoration.border" && key == "width" -> {
@@ -530,7 +532,7 @@ public object Inspector {
                 }
 
                 modifierType == "decoration.clip" && key == "shape" -> {
-                    Value.Str("Rectangle")
+                    Value.Enum("Rectangle")
                 }
 
                 else -> {
@@ -576,7 +578,7 @@ public object Inspector {
                 val entries =
                     (schema.types[inner.id] as? EnumTypeSpec)?.entries?.map { it.name }.orEmpty()
                 val pick = if ("Center" in entries) "Center" else entries.firstOrNull()
-                pick?.let { Value.Str(it) }
+                pick?.let { Value.Enum(it) }
             }
 
             is TypeRef.Token -> {
@@ -692,7 +694,18 @@ public object Inspector {
                 ((current as? PropertyValue.Const)?.value as? Value.Ref)
                     ?.takeIf { it.kind == RefKind.Resource }
                     ?.id,
-            hint = resolveHint(spec),
+            hint =
+                resolveHint(spec).let { resolved ->
+                    val inner = (spec.type as? TypeRef.Nullable)?.inner ?: spec.type
+                    val choiceOnStr =
+                        resolved is EditorHints.Choice &&
+                            inner is TypeRef.Str &&
+                            !(
+                                (componentType == ComponentType("m3.Icon") && spec.key.value == "set") ||
+                                    (componentType == ComponentType("core.SlotOutlet") && spec.key.value == "slot")
+                            )
+                    if (choiceOnStr) EditorHints.Expression else resolved
+                },
             state = valueState(spec, current),
             bindable = spec.bindable,
             typeLabel = typeLabel(spec.type),
@@ -971,8 +984,12 @@ internal fun EditorHints.isCompatibleWith(
         }
 
         is EditorHints.Numeric -> {
-            inner is TypeRef.Int32 || inner is TypeRef.Int64 ||
-                inner is TypeRef.Float32 || inner is TypeRef.Float64 || inner is TypeRef.Dp || inner is TypeRef.Sp
+            inner is TypeRef.Int32 ||
+                inner is TypeRef.Int64 ||
+                inner is TypeRef.Float32 ||
+                inner is TypeRef.Float64 ||
+                inner is TypeRef.Dp ||
+                inner is TypeRef.Sp
         }
 
         is EditorHints.Text -> {

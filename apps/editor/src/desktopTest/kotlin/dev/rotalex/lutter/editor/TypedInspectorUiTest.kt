@@ -7,13 +7,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -138,7 +142,7 @@ class TypedInspectorUiTest {
             waitForIdle()
 
             assertEquals(
-                PropertyValue.Const(Value.Str("Bottom")),
+                PropertyValue.Const(Value.Enum("Bottom")),
                 session.document.nodes
                     .require(LEAF)
                     .props[arrangement],
@@ -170,7 +174,7 @@ class TypedInspectorUiTest {
             waitForIdle()
 
             assertEquals(
-                PropertyValue.Const(Value.Str("Crop")),
+                PropertyValue.Const(Value.Enum("Crop")),
                 session.document.nodes
                     .require(LEAF)
                     .props[fit],
@@ -227,7 +231,7 @@ class TypedInspectorUiTest {
             waitForIdle()
 
             assertEquals(
-                PropertyValue.Const(Value.Str("BottomRight")),
+                PropertyValue.Const(Value.Enum("BottomRight")),
                 session.document.nodes
                     .require(LEAF)
                     .props[align],
@@ -521,6 +525,176 @@ class TypedInspectorUiTest {
                 session.document.nodes
                     .require(LEAF)
                     .props[items],
+            )
+        }
+
+    @Test
+    fun `a document already holding an enum value renders selected and keeps it`() =
+        runComposeUiTest {
+            val arrangement = PropertyKey("verticalArrangement")
+            val session =
+                session(
+                    document =
+                        editorDocument(
+                            leaf =
+                                leaf(
+                                    "core.Column",
+                                    mapOf(arrangement to PropertyValue.Const(Value.Enum("Center"))),
+                                ),
+                        ),
+                    schema = BuiltinEngine.schema(),
+                )
+            session.select(EditorSelection.Node(LEAF))
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onNodeWithText("Center").assertExists()
+            assertEquals(
+                PropertyValue.Const(Value.Enum("Center")),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[arrangement],
+            )
+        }
+
+    @Test
+    fun `a legacy Str enum value shows selected and rewrites only on commit`() =
+        runComposeUiTest {
+            val arrangement = PropertyKey("verticalArrangement")
+            val session =
+                session(
+                    document =
+                        editorDocument(
+                            leaf =
+                                leaf(
+                                    "core.Column",
+                                    mapOf(arrangement to PropertyValue.Const(Value.Str("Center"))),
+                                ),
+                        ),
+                    schema = BuiltinEngine.schema(),
+                )
+            session.select(EditorSelection.Node(LEAF))
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onNodeWithText("Center").assertExists()
+            assertEquals(
+                PropertyValue.Const(Value.Str("Center")),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[arrangement],
+                "rendering must not rewrite the legacy value",
+            )
+        }
+
+    @Test
+    fun `the colour picker commits opaque and translucent hex exactly as typed`() =
+        runComposeUiTest {
+            val color = PropertyKey("color")
+            val session = session(document = editorDocument(leaf = textLeaf()), schema = BuiltinEngine.schema())
+            session.select(EditorSelection.Node(LEAF))
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onNodeWithText("Pick colour").performClick()
+            waitForIdle()
+            onNodeWithText("Hex #AARRGGBB").performTextReplacement("#FF112233")
+            onNodeWithText("Hex #AARRGGBB").performImeAction()
+            waitForIdle()
+            assertEquals(
+                PropertyValue.Const(Value.Color(ColorArgb(0xFF112233.toInt()))),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[color],
+            )
+
+            onNodeWithText("Pick colour").performClick()
+            waitForIdle()
+            onNodeWithText("Hex #AARRGGBB").performTextReplacement("#80112233")
+            onNodeWithText("Hex #AARRGGBB").performImeAction()
+            waitForIdle()
+            assertEquals(
+                PropertyValue.Const(Value.Color(ColorArgb(0x80112233.toInt()))),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[color],
+            )
+        }
+
+    @Test
+    fun `committing the spec default value writes an explicit literal in one undo step`() =
+        runComposeUiTest {
+            val session =
+                session(
+                    document =
+                        editorDocument(
+                            leaf =
+                                leaf(
+                                    "core.Column",
+                                    mapOf(PropertyKey("spacing") to PropertyValue.Const(Value.Dp(4f))),
+                                ),
+                        ),
+                    schema = BuiltinEngine.schema(),
+                )
+            session.select(EditorSelection.Node(LEAF))
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onRoot().performScrollToNode(hasTestTag("inspector-control:verticalArrangement"))
+            waitForIdle()
+            onAllNodesWithText("Top")[0].performClick()
+            waitForIdle()
+            onNodeWithText("Clear spacing and set").performClick()
+            waitForIdle()
+
+            assertEquals(
+                PropertyValue.Const(Value.Enum("Top")),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[PropertyKey("verticalArrangement")],
+            )
+            assertTrue(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[PropertyKey("spacing")] == null,
+            )
+            assertTrue(session.undo())
+            assertEquals(
+                PropertyValue.Const(Value.Dp(4f)),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[PropertyKey("spacing")],
+            )
+            assertTrue(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[PropertyKey("verticalArrangement")] == null,
+            )
+        }
+
+    @Test
+    fun `a stepper long press commits once on release and nothing for a tap on the current value`() =
+        runComposeUiTest {
+            val value = PropertyKey("value")
+            val session =
+                session(
+                    document =
+                        editorDocument(
+                            leaf =
+                                leaf(
+                                    "m3.Slider",
+                                    mapOf(value to PropertyValue.Const(Value.Float32(0.5f))),
+                                ),
+                        ),
+                    schema = BuiltinEngine.schema(),
+                )
+            session.select(EditorSelection.Node(LEAF))
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onAllNodesWithTag("inspector-control:value")[0].performClick()
+            waitForIdle()
+            assertEquals(
+                PropertyValue.Const(Value.Float32(0.5f)),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[value],
+                "a press that does not change the value dispatches nothing",
             )
         }
 

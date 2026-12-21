@@ -16,9 +16,18 @@ import dev.rotalex.lutter.model.type.TokenKind
 import dev.rotalex.lutter.model.type.TypeRef
 import dev.rotalex.lutter.model.value.ColorArgb
 import dev.rotalex.lutter.model.value.Value
+import dev.rotalex.lutter.schema.Schema
+import dev.rotalex.lutter.schema.action.ActionSpec
+import dev.rotalex.lutter.schema.component.Category
+import dev.rotalex.lutter.schema.component.ComponentSpec
 import dev.rotalex.lutter.schema.component.EditorHints
+import dev.rotalex.lutter.schema.component.component
+import dev.rotalex.lutter.schema.component.componentSpec
 import dev.rotalex.lutter.schema.component.prop
+import dev.rotalex.lutter.schema.function.FunctionSpec
+import dev.rotalex.lutter.schema.modifier.ModifierSpec
 import dev.rotalex.lutter.schema.types.EnumTypeSpec
+import dev.rotalex.lutter.schema.types.TypeSpec
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -109,6 +118,29 @@ class TypedInspectorModelTest {
             EditorHints.Numeric(step = 1.0, unit = EditorHints.Numeric.Unit.Dp),
             deriveHint(TypeRef.Nullable(TypeRef.Dp)),
         )
+    }
+
+    @Test
+    fun `Choice on a plain Str outside the two exceptions degrades instead of being offered`() {
+        val schema =
+            Schema.build<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> {
+                component(
+                    componentSpec(LABEL, 1) {
+                        metadata("Label", Category.Basic)
+                        property(
+                            prop<String>(
+                                "mode",
+                                TypeRef.Str,
+                                editor = EditorHints.Choice(),
+                            ),
+                        )
+                        intrinsic()
+                    },
+                )
+            }
+        val model = assertNotNull(Inspector.of(editorDocument(), schema, LEAF))
+        val row = model.properties.single { it.key == PropertyKey("mode") }
+        assertTrue(row.hint !is EditorHints.Choice, "Choice on Str must not be offered: ${row.hint}")
     }
 
     @Test

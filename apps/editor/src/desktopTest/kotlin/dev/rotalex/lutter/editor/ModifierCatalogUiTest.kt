@@ -10,7 +10,6 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -28,10 +27,13 @@ import dev.rotalex.lutter.builtins.compose.BuiltinEngine
 import dev.rotalex.lutter.editor.ui.InspectorPane
 import dev.rotalex.lutter.model.doc.ModifierEntry
 import dev.rotalex.lutter.model.doc.Node
+import dev.rotalex.lutter.model.doc.ResourceDecl
+import dev.rotalex.lutter.model.doc.ResourceKind
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.ModifierType
 import dev.rotalex.lutter.model.ids.PropertyKey
+import dev.rotalex.lutter.model.ids.ResourceId
 import dev.rotalex.lutter.model.value.Value
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -124,7 +126,7 @@ class ModifierCatalogUiTest {
             onNodeWithTag("inspector-control:width").performTextReplacement("42.dp")
             onNodeWithTag("inspector-control:width").performImeAction()
             waitForIdle()
-            onNodeWithTag("modifier-form-add").performClick()
+            onNodeWithTag("modifier-form-add", useUnmergedTree = true).performClick()
             waitForIdle()
 
             assertEquals(
@@ -173,7 +175,7 @@ class ModifierCatalogUiTest {
             onNodeWithTag("inspector-control:width").performTextReplacement("abc")
             onNodeWithTag("inspector-control:width").performImeAction()
             waitForIdle()
-            onNodeWithTag("modifier-form-add").performClick()
+            onNodeWithTag("modifier-form-add", useUnmergedTree = true).performClick()
             waitForIdle()
 
             onNodeWithText("Not a number", substring = true).assertIsDisplayed()
@@ -199,7 +201,7 @@ class ModifierCatalogUiTest {
             onNodeWithTag("inspector-control:horizontal").performTextReplacement("20.dp")
             onNodeWithTag("inspector-control:horizontal").performImeAction()
             waitForIdle()
-            onNodeWithTag("modifier-form-add").performClick()
+            onNodeWithTag("modifier-form-add", useUnmergedTree = true).performClick()
             waitForIdle()
 
             assertEquals(
@@ -222,7 +224,12 @@ class ModifierCatalogUiTest {
             onNodeWithTag("modifier:0:layout.padding").assertExists()
             onNodeWithTag("modifier:1:layout.padding").assertExists()
 
-            onAllNodesWithTag("inspector-control:all")[1].performTextReplacement("24.dp")
+            onRoot().performScrollToNode(hasTestTag("modifier:1:layout.padding-control:all"))
+            waitForIdle()
+            onNodeWithTag(
+                "modifier:1:layout.padding-control:all",
+                useUnmergedTree = true,
+            ).performTextReplacement("24.dp")
             onAllNodesWithText("Padding")[0].performClick()
             waitForIdle()
             assertEquals(PropertyValue.Const(Value.Dp(8f)), chain(session)[0].args[ALL])
@@ -319,6 +326,82 @@ class ModifierCatalogUiTest {
             onNodeWithTag("modifier-add").assertIsNotEnabled()
             onNodeWithText("This component does not accept modifiers").assertIsDisplayed()
             assertTrue(chain(session).isEmpty())
+        }
+
+    @Test
+    fun `picking a resource for a modifier argument writes the chain and never the node props`() =
+        runComposeUiTest {
+            val hero = ResourceDecl(ResourceId("r_hero"), "Hero", ResourceKind.Image, emptyList())
+            val paddingEntry =
+                ModifierEntry(
+                    padding,
+                    mapOf(PropertyKey("all") to PropertyValue.Const(Value.Dp(8f))),
+                )
+            val session =
+                sessionWith(
+                    modifiers = listOf(paddingEntry),
+                    leafType = "m3.Image",
+                )
+            val withResources =
+                session.document.copy(resources = mapOf(hero.id to hero))
+            val resourceSession = EditorSession.open(withResources, BuiltinEngine.schema())
+            resourceSession.select(EditorSelection.Node(LEAF))
+            setContent { MaterialTheme { InspectorPane(resourceSession, resourceSession.selection.value) } }
+
+            onRoot().performScrollToNode(hasTestTag("modifier:0:layout.padding"))
+            waitForIdle()
+            onNodeWithText("Resource").performClick()
+            waitForIdle()
+            onNodeWithTag("resource-option:source:r_hero").performClick()
+            waitForIdle()
+
+            assertEquals(
+                PropertyValue.Const(Value.Ref(dev.rotalex.lutter.model.type.RefKind.Resource, "r_hero")),
+                resourceSession.document.nodes
+                    .require(LEAF)
+                    .props[PropertyKey("source")],
+            )
+            assertEquals(
+                PropertyValue.Const(Value.Dp(8f)),
+                chain(resourceSession)[0].args[PropertyKey("all")],
+                "the modifier chain is untouched by a node-property resource pick",
+            )
+            assertEquals(
+                PropertyValue.Const(Value.Dp(8f)),
+                chain(resourceSession)[0].args[PropertyKey("all")],
+                "the modifier chain itself is untouched by the node-property pick",
+            )
+            assertTrue(chain(resourceSession).size == 1)
+        }
+
+    @Test
+    fun `padding shape editing writes exactly the chosen shape including a seeded axis`() =
+        runComposeUiTest {
+            val session =
+                sessionWith(
+                    listOf(
+                        ModifierEntry(
+                            padding,
+                            mapOf(PropertyKey("horizontal") to PropertyValue.Const(Value.Dp(20f))),
+                        ),
+                    ),
+                )
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onRoot().performScrollToNode(hasTestTag("modifier:0:layout.padding"))
+            waitForIdle()
+            onNodeWithText("Horizontal + Vertical").performClick()
+            waitForIdle()
+            onNodeWithTag("modifier:0:layout.padding:vertical").performClick()
+            waitForIdle()
+
+            assertEquals(
+                mapOf(
+                    PropertyKey("horizontal") to PropertyValue.Const(Value.Dp(20f)),
+                    PropertyKey("vertical") to PropertyValue.Const(Value.Dp(8f)),
+                ),
+                chain(session).single().args,
+            )
         }
 
     @Test

@@ -44,7 +44,7 @@ class ModifierPaneUiTest {
                 }
             }
 
-            onNodeWithTag("inspector-control:all").performTextReplacement("12.dp")
+            onNodeWithTag("modifier:0:layout.padding-control:all").performTextReplacement("12.dp")
             onNodeWithText("Padding").performClick()
 
             val entry =

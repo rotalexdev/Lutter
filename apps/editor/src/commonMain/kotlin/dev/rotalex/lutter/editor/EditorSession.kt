@@ -838,6 +838,80 @@ public class EditorSession(
         }
 
     /**
+     * [value] written to [key] while every [clear] sibling is removed, as one transaction:
+     * the spacing/arrangement exclusion commits together or not at all, and one undo
+     * restores both keys. A refusal anywhere applies nothing.
+     */
+    public fun setPropertyValueClearing(
+        node: NodeId,
+        key: PropertyKey,
+        value: PropertyValue?,
+        clear: List<PropertyKey>,
+    ): PropertyWrite {
+        var refused: List<dev.rotalex.lutter.model.diagnostic.Diagnostic> = emptyList()
+        val patch =
+            controller.transaction("Set property") {
+                for (sibling in clear) {
+                    val cleared = dispatch(Command.SetProperty(node, sibling, null))
+                    if (cleared is CommandResult.Rejected) {
+                        refused = cleared.reasons
+                        return@transaction null
+                    }
+                }
+                val written = dispatch(Command.SetProperty(node, key, value))
+                if (written is CommandResult.Rejected) {
+                    refused = written.reasons
+                    return@transaction null
+                }
+                (written as CommandResult.Ok).patch
+            }
+        return if (patch != null) {
+            reconcile()
+            PropertyWrite.Applied(patch)
+        } else {
+            PropertyWrite.Refused(refused)
+        }
+    }
+
+    /**
+     * The resource [resourceId] written to [key] while every [clear] sibling is removed, as
+     * one transaction: the resource path runs the same conflict check as the typed path.
+     */
+    public fun setResourcePropertyClearing(
+        node: NodeId,
+        key: PropertyKey,
+        resourceId: ResourceId,
+        clear: List<PropertyKey>,
+    ): PropertyWrite {
+        val decl = document.resources[resourceId] ?: return PropertyWrite.Refused(emptyList())
+        val value =
+            PropertyValue.Const(Value.Ref(RefKind.Resource, decl.id.value))
+        var refused: List<dev.rotalex.lutter.model.diagnostic.Diagnostic> = emptyList()
+        val patch =
+            controller.transaction("Set property") {
+                for (sibling in clear) {
+                    val cleared = dispatch(Command.SetProperty(node, sibling, null))
+                    if (cleared is CommandResult.Rejected) {
+                        refused = cleared.reasons
+                        return@transaction null
+                    }
+                }
+                val written = dispatch(Command.SetProperty(node, key, value))
+                if (written is CommandResult.Rejected) {
+                    refused = written.reasons
+                    return@transaction null
+                }
+                (written as CommandResult.Ok).patch
+            }
+        return if (patch != null) {
+            reconcile()
+            PropertyWrite.Applied(patch)
+        } else {
+            PropertyWrite.Refused(refused)
+        }
+    }
+
+    /**
      * One modifier argument written whole from a typed value, merged into the entry the node
      * already carries: the typed twin of [setModifierArg], with a null [value] removing the
      * argument instead of writing it.

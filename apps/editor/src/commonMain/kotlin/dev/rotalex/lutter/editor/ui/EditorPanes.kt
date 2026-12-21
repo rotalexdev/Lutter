@@ -35,7 +35,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -57,7 +56,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isAltPressed
@@ -115,7 +113,6 @@ import dev.rotalex.lutter.editor.ViewPoint
 import dev.rotalex.lutter.editor.subtreeOf
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.ids.ComponentType
-import dev.rotalex.lutter.model.ids.ModifierType
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.value.Value
 import dev.rotalex.lutter.runtime.BackStackNavigator
@@ -1243,6 +1240,8 @@ private fun PropertyField(
         pickResource = { session.setResourceProperty(node, row.key, it) },
         clearSibling = { session.setPropertyValue(node, it, null) },
         colorSwatches = theme?.colors?.map { (role, spec) -> role.value to Value.Color(spec.light) }.orEmpty(),
+        commitClearing = { value, clear -> session.setPropertyValueClearing(node, row.key, value, clear) },
+        commitResourceClearing = { id, clear -> session.setResourcePropertyClearing(node, row.key, id, clear) },
     )
 }
 
