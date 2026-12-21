@@ -175,6 +175,31 @@ internal fun ModifiersSection(
 }
 
 /**
+ * Why duplicating an entry of [type] would be illegal for [node] right now, or null when
+ * it is legal: the catalog entry's own availability for this node (policy, scopes, align).
+ */
+private fun duplicateUnavailableReason(
+    catalog: List<dev.rotalex.lutter.editor.ModifierCatalogEntry>,
+    type: dev.rotalex.lutter.model.ids.ModifierType,
+): String? {
+    val entry = catalog.firstOrNull { it.type == type } ?: return null
+    return if (entry.available) {
+        null
+    } else {
+        "Duplicate unavailable: ${entry.unavailableReason ?: "not allowed here"}"
+    }
+}
+
+private fun catalogEntriesFor(
+    session: EditorSession,
+    node: NodeId,
+): List<dev.rotalex.lutter.editor.ModifierCatalogEntry> =
+    dev.rotalex.lutter.editor.Inspector
+        .of(session.document, session.schema, node)
+        ?.modifierCatalog
+        .orEmpty()
+
+/**
  * One chain entry: drag handle, names, its typed argument controls, and the row menu. Every
  * write is index-addressed through the session's whole-chain helpers, so a second entry of
  * the same type is never edited by accident. Unknown entries show their arguments as
@@ -188,9 +213,9 @@ private fun ModifierEntryRow(
     isFirst: Boolean,
     isLast: Boolean,
 ) {
-    var expanded by remember(mod.index, mod.type) { mutableStateOf(true) }
-    var menuOpen by remember(mod.index, mod.type) { mutableStateOf(false) }
-    var dragOffset by remember(mod.index, mod.type) { mutableFloatStateOf(0f) }
+    var expanded by remember(node, mod.index, mod.type) { mutableStateOf(true) }
+    var menuOpen by remember(node, mod.index, mod.type) { mutableStateOf(false) }
+    var dragOffset by remember(node, mod.index, mod.type) { mutableFloatStateOf(0f) }
     val hasArgs = mod.args.isNotEmpty()
     val theme = MaterialTheme.colorScheme
     Column(
@@ -208,7 +233,7 @@ private fun ModifierEntryRow(
                         .size(48.dp)
                         .semantics { contentDescription = "Drag ${mod.displayName} to reorder" }
                         .testTag("modifier-drag:${mod.index}:${mod.type.value}")
-                        .pointerInput(mod.index, isFirst, isLast) {
+                        .pointerInput(node, mod.index, mod.type, isFirst, isLast) {
                             var accumulated = 0f
                             detectVerticalDragGestures(
                                 onDragEnd = {
@@ -318,14 +343,25 @@ private fun ModifierEntryRow(
                         },
                         modifier = Modifier.heightIn(min = 48.dp),
                     )
+                    val duplicateReason =
+                        duplicateUnavailableReason(catalogEntriesFor(session, node), mod.type)
                     DropdownMenuItem(
                         text = { Text("Duplicate") },
+                        enabled = duplicateReason == null,
                         onClick = {
                             menuOpen = false
                             session.duplicateModifierAt(node, mod.index)
                         },
                         modifier = Modifier.heightIn(min = 48.dp),
                     )
+                    if (duplicateReason != null) {
+                        DropdownMenuItem(
+                            text = { Text(duplicateReason) },
+                            enabled = false,
+                            onClick = { },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text("Remove") },
                         onClick = {
