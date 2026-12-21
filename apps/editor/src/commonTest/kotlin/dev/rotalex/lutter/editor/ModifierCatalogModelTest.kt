@@ -169,6 +169,15 @@ class ModifierCatalogModelTest {
                 fun axisValue(axis: String): PropertyValue =
                     current.args[PropertyKey(axis)]
                         ?: current.args[PropertyKey("all")]
+                        ?: current.args.entries
+                            .firstOrNull {
+                                it.key.value in
+                                    setOf(
+                                        "all",
+                                        "horizontal",
+                                        "vertical",
+                                    )
+                            }?.value
                         ?: PropertyValue.Const(Value.Dp(8f))
                 for (axis in shape.keys) {
                     put(PropertyKey(axis), axisValue(axis))
