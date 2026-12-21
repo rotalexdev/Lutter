@@ -315,9 +315,10 @@ internal fun TypedRowField(
                 onClick = {
                     val write = pendingWrite
                     val conflicts = row.presentConflicts
+                    val pending = pendingConflict
                     pendingConflict = null
                     pendingWrite = null
-                    report(write?.invoke(conflicts) ?: PropertyWrite.Refused(emptyList()))
+                    report(write?.invoke(conflicts) ?: commitClearing(pending, conflicts))
                 },
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
@@ -610,7 +611,7 @@ private fun AlignmentGridControl(
                                 if (selected) theme.primaryContainer else theme.surface,
                                 RoundedCornerShape(8.dp),
                             ).clickable { onCommit(choiceValue(row, name)) }
-                            .semantics { contentDescription = name }
+                            .semantics(mergeDescendants = true) { contentDescription = name }
                             .testTag("$tagPrefix-control:${row.key.value}"),
                         contentAlignment =
                             when {

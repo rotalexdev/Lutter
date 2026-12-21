@@ -640,6 +640,8 @@ class TypedInspectorUiTest {
             waitForIdle()
             onAllNodesWithText("Top")[0].performClick()
             waitForIdle()
+            onNodeWithText("Clear spacing and set").performClick()
+            waitForIdle()
 
             assertEquals(
                 PropertyValue.Const(Value.Enum("Top")),
