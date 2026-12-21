@@ -66,8 +66,6 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
-import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -1261,32 +1259,15 @@ private fun ColorPickerContent(
                             syncHex()
                         }
 
-                        awaitPointerEventScope {
-                            while (true) {
-                                var down: androidx.compose.ui.input.pointer.PointerInputChange? = null
-                                while (down == null) {
-                                    val event = awaitPointerEvent()
-                                    down =
-                                        event.changes.firstOrNull { change ->
-                                            change.changedToDownIgnoreConsumed()
-                                        }
-                                }
-                                down.consume()
-                                update(down.position)
-                                var released = false
-                                while (!released) {
-                                    val event = awaitPointerEvent()
-                                    val change = event.changes.firstOrNull() ?: break
-                                    change.consume()
-                                    if (change.changedToUpIgnoreConsumed()) {
-                                        released = true
-                                        onApply(selected())
-                                    } else {
-                                        update(change.position)
-                                    }
-                                }
-                            }
-                        }
+                        detectDragGestures(
+                            onDragStart = { offset -> update(offset) },
+                            onDragEnd = { onApply(selected()) },
+                            onDragCancel = { },
+                            onDrag = { change, _ ->
+                                change.consume()
+                                update(change.position)
+                            },
+                        )
                     },
             ) {
                 val hueColor =
