@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -17,9 +19,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -695,6 +700,72 @@ class TypedInspectorUiTest {
                     .require(LEAF)
                     .props[value],
                 "a press that does not change the value dispatches nothing",
+            )
+        }
+
+    @Test
+    fun `dragging the HSV square previews without commands and commits once on release`() =
+        runComposeUiTest {
+            val color = PropertyKey("color")
+            val session = session(document = editorDocument(leaf = textLeaf()), schema = BuiltinEngine.schema())
+            session.select(EditorSelection.Node(LEAF))
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onNodeWithText("Pick colour").performClick()
+            waitForIdle()
+            val before = session.document
+            val square = onNodeWithTag("inspector-hsv").fetchSemanticsNode()
+            val w = square.boundsInRoot.width
+            val h = square.boundsInRoot.height
+            onNodeWithTag("inspector-hsv").performTouchInput {
+                down(Offset(0f, h))
+                advanceEventTime(50)
+                moveBy(Offset(w * 0.5f, -h * 0.5f))
+                advanceEventTime(50)
+                moveBy(Offset(w * 0.2f, -h * 0.3f))
+            }
+            waitForIdle()
+            assertEquals(before, session.document, "mid-drag preview must dispatch nothing")
+            // release: the drag ends -> exactly one commit
+            onNodeWithTag("inspector-hsv").performTouchInput { up() }
+            waitForIdle()
+            val written =
+                session.document.nodes
+                    .require(LEAF)
+                    .props[color]
+            assertTrue(written is PropertyValue.Const, "release writes exactly one value: $written")
+            assertTrue(session.undo())
+            assertTrue(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[color] == null,
+                "one undo removes the drag commit",
+            )
+        }
+
+    @Test
+    fun `keyboard arrows move saturation and value with one commit per press`() =
+        runComposeUiTest {
+            val color = PropertyKey("color")
+            val session = session(document = editorDocument(leaf = textLeaf()), schema = BuiltinEngine.schema())
+            session.select(EditorSelection.Node(LEAF))
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onNodeWithText("Pick colour").performClick()
+            waitForIdle()
+            onNodeWithTag("inspector-hsv").requestFocus()
+            performKeyInput { press(Key.DirectionRight) }
+            waitForIdle()
+            val afterRight =
+                session.document.nodes
+                    .require(LEAF)
+                    .props[color]
+            assertTrue(afterRight is PropertyValue.Const, "one arrow press commits once: $afterRight")
+            assertTrue(session.undo())
+            assertTrue(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[color] == null,
             )
         }
 
