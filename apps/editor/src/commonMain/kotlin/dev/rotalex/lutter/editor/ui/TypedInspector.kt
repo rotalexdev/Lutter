@@ -1248,7 +1248,9 @@ private fun ColorPickerContent(
                                 true
                             }
 
-                            else -> false
+                            else -> {
+                                false
+                            }
                         }
                     }.pointerInput(hint) {
                         fun update(offset: androidx.compose.ui.geometry.Offset) {
