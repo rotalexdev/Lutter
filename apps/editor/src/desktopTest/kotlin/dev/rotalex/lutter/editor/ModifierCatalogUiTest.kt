@@ -10,6 +10,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -536,6 +537,8 @@ class ModifierCatalogUiTest {
             onNodeWithTag("modifier-search").performTextInput("layout.align")
             waitForIdle()
             onNodeWithTag("modifier-catalog:layout.align").performClick()
+            waitForIdle()
+            onAllNodes(isRoot())[1].performScrollToNode(hasContentDescription("BottomLeft"))
             waitForIdle()
             onNodeWithContentDescription("BottomLeft").performClick()
             waitForIdle()

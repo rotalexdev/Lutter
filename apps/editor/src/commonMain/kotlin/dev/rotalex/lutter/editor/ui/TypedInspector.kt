@@ -1280,11 +1280,11 @@ private fun ColorPickerContent(
                                     change.consume()
                                     if (change.changedToUpIgnoreConsumed()) {
                                         released = true
+                                        onApply(selected())
                                     } else {
                                         update(change.position)
                                     }
                                 }
-                                onApply(selected())
                             }
                         }
                     },
