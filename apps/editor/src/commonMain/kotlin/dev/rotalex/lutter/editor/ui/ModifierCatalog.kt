@@ -481,7 +481,9 @@ private fun PaddingRowFields(
                 for ((axisKey, axisValue2) in shaped) {
                     put(axisKey, current[axisKey] ?: axisValue2)
                 }
-                if (value == null) remove(key) else put(key, value)
+                if (key in shaped) {
+                    if (value == null) remove(key) else put(key, value)
+                }
             }
         return session.replaceModifierAt(node, mod.index, ModifierEntry(mod.type, updated))
     }

@@ -304,9 +304,10 @@ internal fun TypedRowField(
             OutlinedButton(
                 onClick = {
                     val write = pendingWrite
+                    val conflicts = row.presentConflicts
                     pendingConflict = null
                     pendingWrite = null
-                    report(write?.invoke(others) ?: PropertyWrite.Refused(emptyList()))
+                    report(write?.invoke(conflicts) ?: PropertyWrite.Refused(emptyList()))
                 },
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
@@ -861,6 +862,7 @@ private fun NumericControl(
                     Modifier
                         .weight(1f)
                         .heightIn(min = 48.dp)
+                        .focusable()
                         .onFocusChanged { if (!it.isFocused) commitDraft() }
                         .onPreviewKeyEvent { keyEvent ->
                             if (androidx.compose.ui.input.key.KeyEventType.KeyDown != keyEvent.type) {
