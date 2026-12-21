@@ -486,6 +486,12 @@ private fun PaddingRowFields(
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         PaddingShapeSelector(shape) { picked ->
             shape = picked
+            if (!present.containsAll(picked.keys)) {
+                val seedRow = mod.args.firstOrNull { it.key.value in picked.keys }
+                if (seedRow != null) {
+                    shapeCommit(seedRow.key, null)
+                }
+            }
         }
         if (shadowed) {
             Text(

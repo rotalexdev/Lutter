@@ -633,7 +633,7 @@ class TypedInspectorUiTest {
             session.select(EditorSelection.Node(LEAF))
             setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
 
-            onNodeWithText("Top").performClick()
+            onAllNodesWithText("Top")[0].performClick()
             waitForIdle()
 
             assertEquals(
