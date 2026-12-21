@@ -65,6 +65,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -820,8 +821,8 @@ private fun NumericControl(
                         modifier =
                             Modifier
                                 .focusable()
-                                .onPreviewKeyEvent { event ->
-                                    shiftDown = event.isShiftPressed
+                                .onPreviewKeyEvent { keyEvent ->
+                                    shiftDown = keyEvent.isShiftPressed
                                     false
                                 }.pointerInput(row.key, hint) {
                                     var accumulated = 0f
