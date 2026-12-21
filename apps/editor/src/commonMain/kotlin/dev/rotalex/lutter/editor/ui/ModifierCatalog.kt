@@ -46,8 +46,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -73,6 +75,16 @@ import kotlin.math.roundToInt
  * emitted call, so the selector shows exactly the fields of the chosen shape and a commit
  * writes exactly those arguments — absent axes stay absent, never zero-filled.
  */
+private val ALL_PADDING_KEYS = setOf("all", "horizontal", "vertical")
+
+/** The value a shape switch seeds a missing axis with, read off the row's shown value. */
+private fun seededValueForWrite(row: PropertyRow): PropertyValue? =
+    when (val state = row.state) {
+        is dev.rotalex.lutter.editor.PropertyRowState.Literal -> PropertyValue.Const(state.value)
+        is dev.rotalex.lutter.editor.PropertyRowState.AbsentDefault -> PropertyValue.Const(state.value)
+        else -> null
+    }
+
 internal enum class PaddingShape(
     val label: String,
     val keys: List<String>,
@@ -320,6 +332,14 @@ private fun ModifierEntryRow(
                         },
                         modifier = Modifier.heightIn(min = 48.dp),
                     )
+                    if (mod.args.any { it.required }) {
+                        DropdownMenuItem(
+                            text = { Text("Required arguments cannot be cleared; remove the modifier instead") },
+                            enabled = false,
+                            onClick = { },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        )
+                    }
                 }
             }
         }
@@ -406,7 +426,15 @@ private fun PaddingRowFields(
         return session.replaceModifierAt(node, mod.index, ModifierEntry(mod.type, updated))
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        PaddingShapeSelector(shape) { shape = it }
+        PaddingShapeSelector(shape) { picked ->
+            shape = picked
+            if (!present.containsAll(picked.keys)) {
+                val seedRow = mod.args.firstOrNull { it.key.value in picked.keys }
+                if (seedRow != null) {
+                    shapeCommit(seedRow.key, seededValueForWrite(seedRow))
+                }
+            }
+        }
         if (shadowed) {
             Text(
                 "Axis arguments are present but shadowed by all; committing writes a clean shape.",
@@ -555,8 +583,13 @@ internal fun ModifierCatalogSheet(
                         groupEntries.forEach { entry ->
                             CatalogEntryRow(entry) {
                                 if (entry.args.isEmpty()) {
-                                    session.addModifier(model.node, ModifierEntry(entry.type, emptyMap()))
-                                    onAdded()
+                                    val write =
+                                        session.addModifier(model.node, ModifierEntry(entry.type, emptyMap()))
+                                    if (write is PropertyWrite.Applied) {
+                                        onAdded()
+                                    } else {
+                                        formEntry = entry
+                                    }
                                 } else {
                                     formEntry = entry
                                 }
@@ -576,7 +609,7 @@ internal fun ModifierCatalogSheet(
                     model = model,
                     entry = editing,
                     onCancel = { formEntry = null },
-                    onDismiss = onDismiss,
+                    onDismiss = { formEntry = null },
                     onAdded = onAdded,
                 )
             }
@@ -613,7 +646,8 @@ private fun CatalogEntryRow(
                     } else {
                         Modifier.semantics { disabled() }
                     },
-                ).testTag("modifier-catalog:${entry.type.value}")
+                ).semantics { role = Role.Button }
+                .testTag("modifier-catalog:${entry.type.value}")
                 .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -636,6 +670,111 @@ private fun CatalogEntryRow(
             }
         }
     }
+}
+
+/**
+ * The form row for [buffered]: the seeded row re-pointed at the buffered literal, so what
+ * the form shows is what Add will write. A cleared buffer entry reverts to the seed.
+ */
+private fun bufferedRow(
+    seeded: PropertyRow,
+    buffered: PropertyValue?,
+): PropertyRow {
+    val value = (buffered as? PropertyValue.Const)?.value ?: return seeded
+    return PropertyRow(
+        key = seeded.key,
+        type = seeded.type,
+        required = seeded.required,
+        doc = seeded.doc,
+        text = seeded.text,
+        isExpression = seeded.isExpression,
+        editor = seeded.editor,
+        resourceKind = seeded.resourceKind,
+        resourceOptions = seeded.resourceOptions,
+        selectedResourceId = seeded.selectedResourceId,
+        hint = seeded.hint,
+        state =
+            if (seeded.state is dev.rotalex.lutter.editor.PropertyRowState.AbsentDefault) {
+                seeded.state
+            } else {
+                dev.rotalex.lutter.editor.PropertyRowState
+                    .Literal(value)
+            },
+        bindable = seeded.bindable,
+        typeLabel = seeded.typeLabel,
+        defaultValue = seeded.defaultValue,
+        presentConflicts = seeded.presentConflicts,
+        enumOptions = seeded.enumOptions,
+        iconOptions = seeded.iconOptions,
+        tokenOptions = seeded.tokenOptions,
+    )
+}
+
+/**
+ * Every way [args] still cannot be added: a missing required argument, a hard-range
+ * violation, or a value of the wrong variant family for its parameter. Empty means valid.
+ */
+private fun validateBuffer(
+    entry: ModifierCatalogEntry,
+    args: Map<PropertyKey, PropertyValue>,
+    isPadding: Boolean,
+    shape: PaddingShape,
+): List<String> {
+    val problems = mutableListOf<String>()
+    val declared = if (isPadding) entry.args.filter { it.key.value in shape.keys } else entry.args
+    for (row in declared) {
+        val value = (args[row.key] as? PropertyValue.Const)?.value
+        if (row.required && value == null) {
+            problems += "${row.key.value} is required"
+            continue
+        }
+        if (value == null) continue
+        val hint = row.hint
+        if (hint is dev.rotalex.lutter.schema.component.EditorHints.Numeric) {
+            val amount = numericAmount(value)
+            if (amount != null && hint.hardRange) {
+                hint.min?.let {
+                    if (amount <
+                        it
+                    ) {
+                        problems +=
+                            "${row.key.value} must be at least ${formatNumeric(it, hint)}"
+                    }
+                }
+                hint.max?.let {
+                    if (amount >
+                        it
+                    ) {
+                        problems +=
+                            "${row.key.value} must be at most ${formatNumeric(it, hint)}"
+                    }
+                }
+            }
+        }
+        val inner = (row.type as? dev.rotalex.lutter.model.type.TypeRef.Nullable)?.inner ?: row.type
+        val wrongVariant =
+            when (inner) {
+                is dev.rotalex.lutter.model.type.TypeRef.Enum -> {
+                    value !is Value.Enum && value !is Value.Str
+                }
+
+                is dev.rotalex.lutter.model.type.TypeRef.Url -> {
+                    value !is Value.Url && value !is Value.Str
+                }
+
+                is dev.rotalex.lutter.model.type.TypeRef.Icon -> {
+                    value !is Value.Icon && value !is Value.Str && value !is Value.Ref
+                }
+
+                else -> {
+                    false
+                }
+            }
+        if (wrongVariant) {
+            problems += "${row.key.value} has the wrong kind of value"
+        }
+    }
+    return problems
 }
 
 /**
@@ -669,7 +808,10 @@ private fun ModifierAddForm(
         document.theme?.let { document.themes[it] }
             ?: if (document.themes.size == 1) document.themes.values.single() else null
     val swatches = theme?.colors?.map { (role, spec) -> role.value to Value.Color(spec.light) }.orEmpty()
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        modifier = Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         Text("Add ${entry.displayName}", style = MaterialTheme.typography.titleMedium)
         Text(
             entry.type.value,
@@ -685,7 +827,8 @@ private fun ModifierAddForm(
             } else {
                 entry.args
             }
-        visibleArgs.forEach { row ->
+        visibleArgs.forEach { seededRow ->
+            val row = bufferedRow(seededRow, buffer[seededRow.key])
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(row.key.value, style = MaterialTheme.typography.labelLarge)
                 TypedKindControl(
@@ -697,6 +840,8 @@ private fun ModifierAddForm(
                             } else {
                                 buffer + (row.key to PropertyValue.Const(value))
                             }
+                        formError = null
+                        refusal = null
                     },
                     onPickResource = { id ->
                         buffer = buffer + (row.key to PropertyValue.Const(Value.Ref(RefKind.Resource, id.value)))
@@ -730,14 +875,14 @@ private fun ModifierAddForm(
                         } else {
                             buffer
                         }
-                    val missing = entry.args.filter { it.required && it.key !in args }
+                    val invalid = validateBuffer(entry, args, isPadding, shape)
                     when {
                         refusal != null -> {
                             formError = refusal
                         }
 
-                        missing.isNotEmpty() -> {
-                            formError = "Required: ${missing.joinToString(", ") { it.key.value }}"
+                        invalid.isNotEmpty() -> {
+                            formError = invalid.joinToString("; ")
                         }
 
                         else -> {
