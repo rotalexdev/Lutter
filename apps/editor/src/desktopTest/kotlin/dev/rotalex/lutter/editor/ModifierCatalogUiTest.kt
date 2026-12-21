@@ -11,7 +11,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -390,7 +389,10 @@ class ModifierCatalogUiTest {
             onNodeWithTag("modifier-catalog:layout.align").performClick()
             waitForIdle()
 
-            onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("modifier-form-add"))
+            onNodeWithTag(
+                "modifier-form-add",
+                useUnmergedTree = true,
+            ).performScrollToNode(hasTestTag("modifier-form-add"))
             waitForIdle()
             onNodeWithContentDescription("Center", useUnmergedTree = true).assertExists()
             onNodeWithContentDescription("BottomLeft", useUnmergedTree = true).performClick()
