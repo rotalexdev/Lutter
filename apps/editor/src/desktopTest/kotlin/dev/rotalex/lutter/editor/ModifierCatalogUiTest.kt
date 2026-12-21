@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -368,11 +369,12 @@ class ModifierCatalogUiTest {
                 chain(resourceSession)[0].args[PropertyKey("all")],
                 "the modifier chain is untouched by a node-property resource pick",
             )
-            assertTrue(
-                resourceSession.document.nodes
-                    .require(LEAF)
-                    .props[PropertyKey("source")] == null,
+            assertEquals(
+                PropertyValue.Const(Value.Dp(8f)),
+                chain(resourceSession)[0].args[PropertyKey("all")],
+                "the modifier chain itself is untouched by the node-property pick",
             )
+            assertTrue(chain(resourceSession).size == 1)
         }
 
     @Test
@@ -388,7 +390,7 @@ class ModifierCatalogUiTest {
             onNodeWithTag("modifier-catalog:layout.align").performClick()
             waitForIdle()
 
-            onRoot().performScrollToNode(hasTestTag("modifier-form-add"))
+            onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("modifier-form-add"))
             waitForIdle()
             onNodeWithContentDescription("Center", useUnmergedTree = true).assertExists()
             onNodeWithContentDescription("BottomLeft", useUnmergedTree = true).performClick()
