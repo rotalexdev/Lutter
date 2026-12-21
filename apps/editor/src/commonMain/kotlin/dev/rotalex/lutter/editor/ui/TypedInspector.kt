@@ -289,7 +289,17 @@ internal fun TypedRowField(
                 row = row,
                 onCommit = { value -> tryCommit(value) },
                 tagPrefix = effectiveTagPrefix,
-                onPickResource = { id -> report(pickResource(id)) },
+                onPickResource = { id ->
+                    if (row.selectedResourceId != id.value) {
+                        commitWithConflicts(
+                            PropertyValue.Const(
+                                Value.Ref(dev.rotalex.lutter.model.type.RefKind.Resource, id.value),
+                            ),
+                        ) { clear ->
+                            if (clear.isEmpty()) pickResource(id) else commitResourceClearing(id, clear)
+                        }
+                    }
+                },
                 onRefusal = { refusal = it },
                 colorSwatches = colorSwatches,
             )

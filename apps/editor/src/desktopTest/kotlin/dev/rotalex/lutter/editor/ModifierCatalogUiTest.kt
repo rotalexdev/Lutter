@@ -229,7 +229,7 @@ class ModifierCatalogUiTest {
             onRoot().performScrollToNode(hasTestTag("modifier:1:layout.padding-control:all"))
             waitForIdle()
             onNodeWithTag(
-                "modifier:1:layout.padding:all-control",
+                "modifier:1:layout.padding-control:all",
                 useUnmergedTree = true,
             ).performTextReplacement("24.dp")
             onAllNodesWithText("Padding")[0].performClick()
