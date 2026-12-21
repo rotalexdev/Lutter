@@ -34,14 +34,14 @@ import kotlin.test.assertNull
  * `BuiltinEngine.schema` instead means the test grows with the product and fails the moment a
  * registry entry has no surface.
  *
- * ### The two surfaces, and the three that are commands instead
+ * ### The surfaces as of Phases 50/51
  *
- * The editor reaches the registry through two *panes*: the palette lists components and the
- * inspector lists properties. Modifiers, actions and functions are not panes: they are authored
- * through `Command` variants (`SetModifierArgs` is the one that exists today), and their coverage
- * is `CommandLegalityTest`'s and `CommandPlannerRoundTripTest`'s job, where a missing arm is a
- * compile error rather than an invisible gap. This test therefore holds the panes to their own
- * registries and does not pretend a modifier has a palette entry.
+ * The editor reaches the registry through three panes — the palette lists components, the
+ * inspector lists properties, and the inspector's Modifiers section (Phase 51) lists the
+ * modifier catalog with legality per selected node — plus the actions pane for handlers.
+ * Functions still have no pane; their coverage stays with the command/planner tests. The
+ * one remaining exemption is `core.SlotOutlet` in the palette (it is placed by the graph
+ * surface, not by insertion), recorded where the exemption is declared.
  */
 class CapabilityCoverageTest {
 

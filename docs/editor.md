@@ -343,6 +343,10 @@ node — including a node with no modifiers yet, which is exactly the state that
 the only way in. The header carries the order note (modifiers apply in list order, top
 first) and the **Add modifier** button; on a component whose policy accepts no modifiers
 (such as a Dialog) the button is disabled with that reason written under it, not hidden.
+Every edit the section makes — add, argument edit, reorder, duplicate, remove — is one
+whole-chain command addressed by position, so two entries of the same type never edit
+each other by accident, and one completed edit is exactly one undo step. Dragging a row
+previews locally and commits once where it lands; cancelling the drag writes nothing.
 
 Each chain entry is a row: a drag handle, the display name, type and description, its
 argument controls (the same typed controls its properties use), and a row menu with Move
@@ -360,7 +364,9 @@ the installed catalog: its type and arguments stay visible and editable as expre
 reorder/duplicate/remove still work, and nothing is dropped or rewritten by rendering.
 
 **Add modifier** opens the catalog — a dialog on wide windows, a bottom sheet on compact
-ones — fed by the schema registry rather than a hand-kept list. Entries are grouped by
+ones, decided by the window width class rather than the pane's — fed by the schema
+registry rather than a hand-kept list. Escape or back from the add form returns to the
+catalog list, not out of the catalog, and writes nothing. Entries are grouped by
 type prefix (`layout`, `decoration`, `interaction`, then any other prefix), and each
 shows its display name, type, description and a parameter summary. The search field
 filters on name, type, description and parameter names, and says so plainly when nothing
@@ -374,9 +380,13 @@ a missing entry nobody can ask about. An entry already in the chain is marked `I
 Tapping a no-argument entry adds it at once. Tapping a parameterized one opens a form in
 the same sheet: typed controls for each parameter, seeded from the spec's defaults or the
 obvious first values (size 100, offset 0, border 1 on black, alpha 100%, clip Rectangle).
-Nothing is written while the form is open; **Add** validates required parameters and hard
-ranges inline and only then dispatches one whole-chain command, and **Cancel** returns to
-the list having written nothing. `layout.padding` additionally gets a shape selector —
+Nothing is written while the form is open — pickers preview locally and commit once on
+apply — and the form reads its own buffer, so what it shows is what **Add** writes.
+**Add** revalidates the whole buffer (required parameters, hard ranges, value kinds)
+inline and only then dispatches one whole-chain command; an invalid Add is an inline
+error with zero commands dispatched. **Cancel** returns to the list having written nothing.
+Clearing a required argument is disabled with its reason shown: removing the modifier is
+the way out. `layout.padding` additionally gets a shape selector —
 All | Horizontal + Vertical | Horizontal | Vertical — in the form and when editing an
 existing entry, showing exactly that shape's fields and writing exactly those arguments:
 absent axes stay absent rather than being zero-filled. An entry holding both `all` and an
