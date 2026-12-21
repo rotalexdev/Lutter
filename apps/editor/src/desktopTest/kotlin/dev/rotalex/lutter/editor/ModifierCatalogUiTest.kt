@@ -226,7 +226,7 @@ class ModifierCatalogUiTest {
             onNodeWithTag("modifier:0:layout.padding").assertExists()
             onNodeWithTag("modifier:1:layout.padding").assertExists()
 
-            onRoot().performScrollToNode(hasTestTag("modifier:1:layout.padding:all-control"))
+            onRoot().performScrollToNode(hasTestTag("modifier:1:layout.padding-control:all"))
             waitForIdle()
             onNodeWithTag(
                 "modifier:1:layout.padding:all-control",

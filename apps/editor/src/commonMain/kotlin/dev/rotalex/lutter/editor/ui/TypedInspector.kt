@@ -113,10 +113,11 @@ internal fun TypedRowField(
 ) {
     val effectiveTagPrefix =
         if (rootTag != "inspector:${row.key.value}") {
-            rootTag
+            rootTag.removeSuffix(":" + row.key.value)
         } else {
             tagPrefix
         }
+    val controlTag = "$effectiveTagPrefix-control:${row.key.value}"
     val theme = MaterialTheme.colorScheme
     var refusal by remember(row.key) { mutableStateOf<String?>(null) }
     var menuOpen by remember(row.key) { mutableStateOf(false) }
@@ -473,7 +474,7 @@ private fun ToggleControl(
         Switch(
             checked = effectiveBool,
             onCheckedChange = { onCommit(Value.Bool(it)) },
-            modifier = Modifier.size(48.dp).testTag("$tagPrefix-control:${row.key.value}"),
+            modifier = Modifier.size(48.dp).testTag(controlTag),
         )
         Spacer(Modifier.width(8.dp))
         Text(if (effectiveBool) "On" else "Off")
@@ -513,7 +514,7 @@ private fun ChoiceControl(
                                 Modifier
                                     .weight(1f)
                                     .heightIn(min = 48.dp)
-                                    .testTag("$tagPrefix-control:${row.key.value}"),
+                                    .testTag(controlTag),
                         ) {
                             Text(option.label)
                         }
@@ -545,7 +546,7 @@ private fun ChoiceDropdownControl(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .testTag("$tagPrefix-control:${row.key.value}"),
+                    .testTag(controlTag),
         ) {
             Text(current ?: "Choose…")
         }
@@ -601,7 +602,7 @@ private fun AlignmentGridControl(
                                 RoundedCornerShape(8.dp),
                             ).clickable { onCommit(choiceValue(row, name)) }
                             .semantics { contentDescription = name }
-                            .testTag("$tagPrefix-control:${row.key.value}"),
+                            .testTag(controlTag),
                         contentAlignment =
                             when {
                                 rowIndex == 0 && colIndex == 0 -> Alignment.TopStart
@@ -882,7 +883,7 @@ private fun NumericControl(
                                     false
                                 }
                             }
-                        }.testTag("$tagPrefix-control:${row.key.value}"),
+                        }.testTag(controlTag),
             )
             StepperButton(
                 label = "−",
@@ -1008,7 +1009,7 @@ private fun TextControl(
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
                     .onFocusChanged { if (!it.isFocused) commit() }
-                    .testTag("$tagPrefix-control:${row.key.value}"),
+                    .testTag(controlTag),
         )
         if (hint.multiline) {
             OutlinedButton(
@@ -1127,7 +1128,7 @@ private fun ColorControl(
                     .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
                     .background(current.argb.toCompose(), RoundedCornerShape(8.dp))
                     .clickable { showPicker = true }
-                    .testTag("$tagPrefix-control:${row.key.value}"),
+                    .testTag(controlTag),
             )
             Spacer(Modifier.width(8.dp))
             Text("#%08X".format(current.argb.argb))
@@ -1473,7 +1474,7 @@ private fun IconPickerControl(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .testTag("$tagPrefix-control:${row.key.value}"),
+                    .testTag(controlTag),
         )
         if (currentName != null && row.iconOptions.none { it.name == currentName }) {
             Text(
@@ -1564,7 +1565,7 @@ private fun TokenPickerControl(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .testTag("$tagPrefix-control:${row.key.value}"),
+                    .testTag(controlTag),
         ) {
             Text(current ?: "Choose token…")
         }
@@ -1679,7 +1680,7 @@ private fun StringListControl(
                             .weight(1f)
                             .heightIn(min = 48.dp)
                             .onFocusChanged { if (!it.isFocused) commitList(items) }
-                            .testTag("$tagPrefix-control:${row.key.value}"),
+                            .testTag(controlTag),
                 )
                 IconButton(
                     onClick = {
