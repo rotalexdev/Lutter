@@ -389,10 +389,9 @@ class ModifierCatalogUiTest {
             onNodeWithTag("modifier-catalog:layout.align").performClick()
             waitForIdle()
 
-            onNodeWithTag(
-                "modifier-form-add",
-                useUnmergedTree = true,
-            ).performScrollToNode(hasTestTag("modifier-form-add"))
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithTag("modifier-form-add", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+            }
             waitForIdle()
             onNodeWithContentDescription("Center", useUnmergedTree = true).assertExists()
             onNodeWithContentDescription("BottomLeft", useUnmergedTree = true).performClick()
