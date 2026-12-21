@@ -289,6 +289,7 @@ internal fun TypedRowField(
                 row = row,
                 onCommit = { value -> tryCommit(value) },
                 tagPrefix = effectiveTagPrefix,
+                tagPrefix = effectiveTagPrefix,
                 onPickResource = { id -> report(pickResource(id)) },
                 onRefusal = { refusal = it },
                 colorSwatches = colorSwatches,

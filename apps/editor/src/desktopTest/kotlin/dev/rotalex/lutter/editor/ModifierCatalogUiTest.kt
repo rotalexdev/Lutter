@@ -228,7 +228,7 @@ class ModifierCatalogUiTest {
 
             onRoot().performScrollToNode(hasTestTag("modifier:1:layout.padding:all"))
             waitForIdle()
-            onNodeWithTag("modifier:1:layout.padding:all").performTextReplacement("24.dp")
+            onNodeWithTag("modifier:1:layout.padding:all", useUnmergedTree = true).performTextReplacement("24.dp")
             onAllNodesWithText("Padding")[0].performClick()
             waitForIdle()
             assertEquals(PropertyValue.Const(Value.Dp(8f)), chain(session)[0].args[ALL])
@@ -378,10 +378,10 @@ class ModifierCatalogUiTest {
             onNodeWithTag("modifier-catalog:layout.align").performClick()
             waitForIdle()
 
-            onNodeWithContentDescription("Center").assertExists()
-            onNodeWithContentDescription("BottomLeft").performClick()
+            onNodeWithContentDescription("Center", useUnmergedTree = true).assertExists()
+            onNodeWithContentDescription("BottomLeft", useUnmergedTree = true).performClick()
             waitForIdle()
-            onNodeWithContentDescription("BottomLeft").assertIsSelected()
+            onNodeWithContentDescription("BottomLeft", useUnmergedTree = true).assertIsSelected()
 
             onNodeWithTag("modifier-form-add").performClick()
             waitForIdle()

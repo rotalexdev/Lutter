@@ -479,28 +479,15 @@ private fun PaddingRowFields(
             buildMap<PropertyKey, PropertyValue> {
                 putAll(extras)
                 for ((axisKey, axisValue2) in shaped) {
-                    if (axisKey == key && value == null) continue
-                    if (axisKey == key && value != null) {
-                        put(axisKey, value)
-                    } else {
-                        put(axisKey, current[axisKey] ?: axisValue2)
-                    }
+                    put(axisKey, current[axisKey] ?: axisValue2)
                 }
-                if (key !in shaped) {
-                    if (value == null) remove(key) else put(key, value)
-                }
+                if (value == null) remove(key) else put(key, value)
             }
         return session.replaceModifierAt(node, mod.index, ModifierEntry(mod.type, updated))
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         PaddingShapeSelector(shape) { picked ->
             shape = picked
-            if (!present.containsAll(picked.keys)) {
-                val seedRow = mod.args.firstOrNull { it.key.value in picked.keys }
-                if (seedRow != null) {
-                    shapeCommit(seedRow.key, null)
-                }
-            }
         }
         if (shadowed) {
             Text(
