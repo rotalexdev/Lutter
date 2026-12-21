@@ -11,8 +11,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.isRoot
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -388,31 +386,15 @@ class ModifierCatalogUiTest {
             waitForIdle()
             onNodeWithTag("modifier-search").performTextInput("layout.align")
             waitForIdle()
-            waitUntil(timeoutMillis = 5_000L) {
-                onAllNodesWithTag(
-                    "modifier-catalog:layout.align",
-                    useUnmergedTree = true,
-                ).fetchSemanticsNodes().isNotEmpty()
-            }
-            onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("modifier-catalog:layout.align"))
+            onNodeWithTag("modifier-catalog:layout.align").performClick()
             waitForIdle()
-            onNodeWithTag("modifier-catalog:layout.align", useUnmergedTree = true).performClick()
-            waitForIdle()
-            assertTrue(
-                onAllNodesWithTag("modifier-form-add", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty(),
-                "the add form must mount after picking the align entry",
-            )
 
-            waitUntil(timeoutMillis = 5_000L) {
-                onAllNodesWithTag("modifier-form-add", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-            }
+            onNodeWithContentDescription("Center").assertExists()
+            onNodeWithContentDescription("BottomLeft").performClick()
             waitForIdle()
-            onNodeWithContentDescription("Center", useUnmergedTree = true).assertExists()
-            onNodeWithContentDescription("BottomLeft", useUnmergedTree = true).performClick()
-            waitForIdle()
-            onNodeWithContentDescription("BottomLeft", useUnmergedTree = true).assertIsSelected()
+            onNodeWithContentDescription("BottomLeft").assertIsSelected()
 
-            onNodeWithTag("modifier-form-add", useUnmergedTree = true).performClick()
+            onNodeWithTag("modifier-form-add").performClick()
             waitForIdle()
 
             assertEquals(
