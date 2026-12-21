@@ -11,7 +11,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -227,7 +226,7 @@ class ModifierCatalogUiTest {
             onNodeWithTag("modifier:0:layout.padding").assertExists()
             onNodeWithTag("modifier:1:layout.padding").assertExists()
 
-            onAllNodesWithTag("inspector-control:all")[1].performTextReplacement("24.dp")
+            onNodeWithTag("modifier:1:layout.padding:all-control:all").performTextReplacement("24.dp")
             onAllNodesWithText("Padding")[0].performClick()
             waitForIdle()
             assertEquals(PropertyValue.Const(Value.Dp(8f)), chain(session)[0].args[ALL])

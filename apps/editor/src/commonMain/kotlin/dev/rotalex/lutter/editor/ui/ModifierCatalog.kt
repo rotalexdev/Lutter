@@ -382,7 +382,37 @@ private fun ModifierArgField(
         row = row,
         commitValue = { session.setModifierArgAt(node, index, row.key, it) },
         commitText = { session.setModifierArgTextAt(node, index, row.key, it) },
-        pickResource = { session.setResourceProperty(node, row.key, it) },
+        pickResource = { id ->
+            session.setModifierArgAt(
+                node,
+                index,
+                row.key,
+                PropertyValue.Const(Value.Ref(RefKind.Resource, id.value)),
+            )
+        },
+        commitClearing = { value, clear ->
+            val current =
+                session.document.nodes[node]
+                    ?.modifiers
+                    ?.getOrNull(index)
+                    ?.args
+                    .orEmpty()
+            val kept = current - clear.toSet()
+            val updated = if (value == null) kept else kept + (row.key to value)
+            session.replaceModifierAt(
+                node,
+                index,
+                ModifierEntry(
+                    session.document.nodes[node]
+                        ?.modifiers
+                        ?.getOrNull(index)
+                        ?.type
+                        ?: dev.rotalex.lutter.model.ids
+                            .ModifierType(type),
+                    updated,
+                ),
+            )
+        },
         clearSibling = { session.setModifierArgAt(node, index, it, null) },
         rootTag = "modifier:$index:$type:${row.key.value}",
         colorSwatches = theme?.colors?.map { (role, spec) -> role.value to Value.Color(spec.light) }.orEmpty(),
@@ -421,19 +451,37 @@ private fun PaddingRowFields(
                 ?.getOrNull(mod.index)
                 ?.args
                 .orEmpty()
-        val kept = current.filterKeys { it.value in shape.keys }
-        val updated = if (value == null) kept - key else kept + (key to value)
+        val extras = current.filterKeys { it.value !in ALL_PADDING_KEYS }
+
+        fun axisValue(axis: String): PropertyValue = current[PropertyKey(axis)] ?: PropertyValue.Const(Value.Dp(8f))
+        val shaped: Map<PropertyKey, PropertyValue> =
+            when (shape) {
+                PaddingShape.All ->
+                    mapOf(PropertyKey("all") to (current[PropertyKey("all")] ?: axisValue("horizontal")))
+
+                PaddingShape.HorizontalVertical ->
+                    mapOf(
+                        PropertyKey("horizontal") to axisValue("horizontal"),
+                        PropertyKey("vertical") to axisValue("vertical"),
+                    )
+
+                PaddingShape.Horizontal ->
+                    mapOf(PropertyKey("horizontal") to axisValue("horizontal"))
+
+                PaddingShape.Vertical ->
+                    mapOf(PropertyKey("vertical") to axisValue("vertical"))
+            }
+        val updated =
+            buildMap<PropertyKey, PropertyValue> {
+                putAll(extras)
+                putAll(shaped)
+                if (value == null) remove(key) else put(key, value)
+            }
         return session.replaceModifierAt(node, mod.index, ModifierEntry(mod.type, updated))
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         PaddingShapeSelector(shape) { picked ->
             shape = picked
-            if (!present.containsAll(picked.keys)) {
-                val seedRow = mod.args.firstOrNull { it.key.value in picked.keys }
-                if (seedRow != null) {
-                    shapeCommit(seedRow.key, seededValueForWrite(seedRow))
-                }
-            }
         }
         if (shadowed) {
             Text(
@@ -458,7 +506,12 @@ private fun PaddingRowFields(
                             is PropertyEdit.Value -> shapeCommit(row.key, parsed.value)
                         }
                     },
-                    pickResource = { session.setResourceProperty(node, row.key, it) },
+                    pickResource = { id ->
+                        shapeCommit(
+                            row.key,
+                            PropertyValue.Const(Value.Ref(RefKind.Resource, id.value)),
+                        )
+                    },
                     clearSibling = { shapeCommit(it, null) },
                     rootTag = "modifier:${mod.index}:${mod.type.value}:${row.key.value}",
                     colorSwatches =

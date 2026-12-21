@@ -112,9 +112,7 @@ internal fun TypedRowField(
         { id, _ -> pickResource(id) },
 ) {
     val effectiveTagPrefix =
-        if (tagPrefix == "inspector" &&
-            rootTag != "inspector:${row.key.value}"
-        ) {
+        if (rootTag != "inspector:${row.key.value}") {
             rootTag.substringBeforeLast(":")
         } else {
             tagPrefix
