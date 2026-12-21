@@ -387,7 +387,7 @@ class ModifierCatalogUiTest {
             waitForIdle()
             onNodeWithTag("modifier-search").performTextInput("layout.align")
             waitForIdle()
-            onNodeWithTag("modifier-catalog:layout.align").performClick()
+            onNodeWithTag("modifier-catalog:layout.align", useUnmergedTree = true).performClick()
             waitForIdle()
 
             waitUntil(timeoutMillis = 5_000L) {
