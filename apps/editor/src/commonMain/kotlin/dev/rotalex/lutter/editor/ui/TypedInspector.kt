@@ -277,7 +277,6 @@ internal fun TypedRowField(
             TypedControl(
                 row = row,
                 onCommit = { value -> tryCommit(value) },
-                onCommitText = { text -> commitWithConflicts(text) },
                 tagPrefix = rootTag,
                 onPickResource = { id -> report(pickResource(id)) },
                 onRefusal = { refusal = it },
@@ -409,6 +408,7 @@ internal fun TypedKindControl(
 private fun ToggleControl(
     row: PropertyRow,
     onCommit: (Value?) -> Unit,
+    tagPrefix: String = "inspector",
 ) {
     val effectiveBool =
         when (val state = row.state) {
@@ -473,11 +473,12 @@ private fun ChoiceControl(
     row: PropertyRow,
     hint: EditorHints.Choice,
     onCommit: (Value?) -> Unit,
+    tagPrefix: String = "inspector",
 ) {
     val current = currentLiteralText(row)
     when (hint.presentation) {
         EditorHints.Choice.Presentation.AlignmentGrid -> {
-            AlignmentGridControl(row, current, onCommit)
+            AlignmentGridControl(row, current, onCommit, tagPrefix)
         }
 
         EditorHints.Choice.Presentation.Segmented -> {
@@ -519,6 +520,7 @@ private fun ChoiceDropdownControl(
     row: PropertyRow,
     current: String?,
     onCommit: (Value?) -> Unit,
+    tagPrefix: String = "inspector",
 ) {
     var expanded by remember(row.key) { mutableStateOf(false) }
     Box {
@@ -562,6 +564,7 @@ private fun AlignmentGridControl(
     row: PropertyRow,
     current: String?,
     onCommit: (Value?) -> Unit,
+    tagPrefix: String = "inspector",
 ) {
     val entries = row.enumOptions.map { it.name }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -736,6 +739,7 @@ private fun NumericControl(
     hint: EditorHints.Numeric,
     onCommit: (Value?) -> Unit,
     onRefusal: (String?) -> Unit,
+    tagPrefix: String = "inspector",
 ) {
     val inner = (row.type as? TypeRef.Nullable)?.inner ?: row.type
     val effective = numericAmount(effectiveLiteral(row)) ?: hint.min ?: 0.0
@@ -999,6 +1003,7 @@ private fun ResourceModeControl(
     onPickResource: (ResourceId) -> Unit,
     onRefusal: (String?) -> Unit,
     colorSwatches: List<Pair<String, Value.Color>> = emptyList(),
+    tagPrefix: String = "inspector",
 ) {
     var resourceMode by remember(row.key, row.state) {
         mutableStateOf(row.state is PropertyRowState.ResourceRef)
