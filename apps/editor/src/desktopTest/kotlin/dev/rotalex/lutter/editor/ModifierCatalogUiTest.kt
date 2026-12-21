@@ -226,9 +226,12 @@ class ModifierCatalogUiTest {
             onNodeWithTag("modifier:0:layout.padding").assertExists()
             onNodeWithTag("modifier:1:layout.padding").assertExists()
 
-            onRoot().performScrollToNode(hasTestTag("modifier:1:layout.padding:all"))
+            onRoot().performScrollToNode(hasTestTag("modifier:1:layout.padding:all-control"))
             waitForIdle()
-            onNodeWithTag("modifier:1:layout.padding:all", useUnmergedTree = true).performTextReplacement("24.dp")
+            onNodeWithTag(
+                "modifier:1:layout.padding:all-control",
+                useUnmergedTree = true,
+            ).performTextReplacement("24.dp")
             onAllNodesWithText("Padding")[0].performClick()
             waitForIdle()
             assertEquals(PropertyValue.Const(Value.Dp(8f)), chain(session)[0].args[ALL])

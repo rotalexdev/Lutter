@@ -78,6 +78,8 @@ import kotlin.math.roundToInt
 private val ALL_PADDING_KEYS = setOf("all", "horizontal", "vertical")
 
 /** The value a shape switch seeds a missing axis with, read off the row's shown value. */
+private fun seedRowKey(key: PropertyKey?): PropertyKey? = key
+
 private fun seededValueForWrite(row: PropertyRow): PropertyValue? =
     when (val state = row.state) {
         is dev.rotalex.lutter.editor.PropertyRowState.Literal -> PropertyValue.Const(state.value)
@@ -490,6 +492,12 @@ private fun PaddingRowFields(
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         PaddingShapeSelector(shape) { picked ->
             shape = picked
+            if (!present.containsAll(picked.keys)) {
+                val seedKey = mod.args.firstOrNull { it.key.value in picked.keys }?.key
+                if (seedRowKey(seedKey) != null) {
+                    shapeCommit(seedKey!!, seededValueForWrite(mod.args.first { it.key == seedKey }))
+                }
+            }
         }
         if (shadowed) {
             Text(

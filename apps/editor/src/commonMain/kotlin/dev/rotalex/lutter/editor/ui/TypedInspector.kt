@@ -113,7 +113,7 @@ internal fun TypedRowField(
 ) {
     val effectiveTagPrefix =
         if (rootTag != "inspector:${row.key.value}") {
-            rootTag.substringBeforeLast(":")
+            rootTag
         } else {
             tagPrefix
         }
@@ -862,7 +862,6 @@ private fun NumericControl(
                     Modifier
                         .weight(1f)
                         .heightIn(min = 48.dp)
-                        .focusable()
                         .onFocusChanged { if (!it.isFocused) commitDraft() }
                         .onPreviewKeyEvent { keyEvent ->
                             if (androidx.compose.ui.input.key.KeyEventType.KeyDown != keyEvent.type) {
