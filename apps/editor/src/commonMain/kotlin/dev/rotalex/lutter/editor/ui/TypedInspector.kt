@@ -1078,6 +1078,7 @@ private fun ColorControl(
     onCommit: (Value?) -> Unit,
     onRefusal: (String?) -> Unit,
     themeSwatches: List<Pair<String, Value.Color>>,
+    tagPrefix: String = "inspector",
 ) {
     val current =
         (effectiveLiteral(row) as? Value.Color)
@@ -1424,6 +1425,7 @@ private fun IconPickerControl(
     row: PropertyRow,
     onCommit: (Value?) -> Unit,
     onPickResource: (ResourceId) -> Unit,
+    tagPrefix: String = "inspector",
 ) {
     var query by remember(row.key) { mutableStateOf("") }
     val filtered =
@@ -1517,6 +1519,7 @@ private fun materialGlyph(name: String): androidx.compose.ui.graphics.vector.Ima
 private fun TokenPickerControl(
     row: PropertyRow,
     onCommit: (Value?) -> Unit,
+    tagPrefix: String = "inspector",
 ) {
     val kind =
         ((row.type as? TypeRef.Nullable)?.inner ?: row.type as? TypeRef.Token)
@@ -1618,9 +1621,10 @@ private fun TokenPickerControl(
 private fun StringListControl(
     row: PropertyRow,
     onCommit: (Value?) -> Unit,
+    tagPrefix: String = "inspector",
 ) {
+    val rawItems = (effectiveLiteral(row) as? Value.ListOf)?.items.orEmpty()
     val initial =
-        ((effectiveLiteral(row) as? Value.ListOf)?.items?.mapNotNull { (it as? Value.Str)?.v })
             ?: emptyList()
     var items by remember(row.key, row.state) { mutableStateOf(initial) }
     var sent by remember(row.key, row.state) { mutableStateOf(initial) }
