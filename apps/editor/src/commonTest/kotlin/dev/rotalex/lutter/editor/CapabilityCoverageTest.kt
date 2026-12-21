@@ -1,3 +1,5 @@
+@file:Suppress("ktlint:standard:property-naming")
+
 package dev.rotalex.lutter.editor
 
 import dev.rotalex.lutter.builtins.compose.BuiltinEngine
