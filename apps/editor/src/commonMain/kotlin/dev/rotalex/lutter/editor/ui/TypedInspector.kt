@@ -846,10 +846,11 @@ private fun NumericControl(
                         .weight(1f)
                         .heightIn(min = 48.dp)
                         .onFocusChanged { if (!it.isFocused) commitDraft() }
-                        .onPreviewKeyEvent { event ->
-                            if (event.type != KeyEventType.KeyDown) {
+                        .onPreviewKeyEvent { keyEvent ->
+                            if (keyEvent.type != KeyEventType.KeyDown) {
                                 return@onPreviewKeyEvent false
                             }
+                            val event = keyEvent
                             when (event.key) {
                                 Key.DirectionUp -> {
                                     stepByAndCommit(1)
@@ -1637,7 +1638,7 @@ private fun StringListControl(
     tagPrefix: String = "inspector",
 ) {
     val rawItems = (effectiveLiteral(row) as? Value.ListOf)?.items.orEmpty()
-    val initial = rawItems.map { (it as? Value.Str)?.v ?: PropertyText.of(it) }
+    val initial = rawItems.map { item -> (item as? Value.Str)?.v ?: PropertyText.of(PropertyValue.Const(item)) }
     var items by remember(row.key, row.state) { mutableStateOf(initial) }
     var sent by remember(row.key, row.state) { mutableStateOf(initial) }
 
