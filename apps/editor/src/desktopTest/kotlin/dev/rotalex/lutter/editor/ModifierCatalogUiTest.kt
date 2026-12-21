@@ -393,7 +393,13 @@ class ModifierCatalogUiTest {
                     "modifier-catalog:layout.align",
                     useUnmergedTree = true,
                 ).fetchSemanticsNodes().isNotEmpty(),
-                "catalog entry must exist in the dialog tree before scroll",
+                "catalog entry must exist in the dialog tree before scroll; roots=" +
+                    onAllNodes(isRoot()).fetchSemanticsNodes().size +
+                    " entries=" +
+                    onAllNodesWithTag(
+                        "modifier-catalog:layout.width",
+                        useUnmergedTree = true,
+                    ).fetchSemanticsNodes().size,
             )
             onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("modifier-catalog:layout.align"))
             waitForIdle()
