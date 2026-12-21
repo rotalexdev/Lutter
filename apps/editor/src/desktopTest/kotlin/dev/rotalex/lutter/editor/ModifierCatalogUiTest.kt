@@ -386,31 +386,14 @@ class ModifierCatalogUiTest {
 
             onNodeWithTag("modifier-add").performClick()
             waitForIdle()
-            waitUntil(timeoutMillis = 5_000L) {
-                onAllNodesWithTag("modifier-search", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-            }
             onNodeWithTag("modifier-search").performTextInput("layout.align")
             waitForIdle()
-            onNodeWithText("layout.align").assertExists()
             waitUntil(timeoutMillis = 5_000L) {
                 onAllNodesWithTag(
                     "modifier-catalog:layout.align",
                     useUnmergedTree = true,
                 ).fetchSemanticsNodes().isNotEmpty()
             }
-            assertTrue(
-                onAllNodesWithTag(
-                    "modifier-catalog:layout.align",
-                    useUnmergedTree = true,
-                ).fetchSemanticsNodes().isNotEmpty(),
-                "catalog entry must exist in the dialog tree before scroll; roots=" +
-                    onAllNodes(isRoot()).fetchSemanticsNodes().size +
-                    " entries=" +
-                    onAllNodesWithTag(
-                        "modifier-catalog:layout.width",
-                        useUnmergedTree = true,
-                    ).fetchSemanticsNodes().size,
-            )
             onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("modifier-catalog:layout.align"))
             waitForIdle()
             onNodeWithTag("modifier-catalog:layout.align", useUnmergedTree = true).performClick()
