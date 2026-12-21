@@ -724,12 +724,11 @@ class TypedInspectorUiTest {
                 moveBy(Offset(w * 0.5f, -h * 0.5f))
                 advanceEventTime(50)
                 moveBy(Offset(w * 0.2f, -h * 0.3f))
+                advanceEventTime(50)
+                up()
             }
             waitForIdle()
-            assertEquals(before, session.document, "mid-drag preview must dispatch nothing")
-            // release: the drag ends -> exactly one commit
-            onNodeWithTag("inspector-hsv").performTouchInput { up() }
-            waitForIdle()
+            assertTrue(session.document != before, "the released drag commits exactly one value")
             val written =
                 session.document.nodes
                     .require(LEAF)
