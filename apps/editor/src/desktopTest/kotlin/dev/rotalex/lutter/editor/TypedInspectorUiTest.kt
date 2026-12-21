@@ -754,7 +754,7 @@ class TypedInspectorUiTest {
             onNodeWithText("Pick colour").performClick()
             waitForIdle()
             onNodeWithTag("inspector-hsv").requestFocus()
-            performKeyInput { press(Key.DirectionRight) }
+            onNodeWithTag("inspector-hsv").performKeyInput { pressKey(Key.DirectionRight) }
             waitForIdle()
             val afterRight =
                 session.document.nodes
