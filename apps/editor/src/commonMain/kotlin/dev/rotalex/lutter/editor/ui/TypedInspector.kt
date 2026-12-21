@@ -847,11 +847,10 @@ private fun NumericControl(
                         .heightIn(min = 48.dp)
                         .onFocusChanged { if (!it.isFocused) commitDraft() }
                         .onPreviewKeyEvent { keyEvent ->
-                            if (keyEvent.type != KeyEventType.KeyDown) {
+                            if (androidx.compose.ui.input.key.KeyEventType.KeyDown != keyEvent.type) {
                                 return@onPreviewKeyEvent false
                             }
-                            val event = keyEvent
-                            when (event.key) {
+                            when (keyEvent.key) {
                                 Key.DirectionUp -> {
                                     stepByAndCommit(1)
                                     true
