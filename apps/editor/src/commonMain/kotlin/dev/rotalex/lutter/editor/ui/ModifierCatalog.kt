@@ -757,12 +757,21 @@ private fun validateBuffer(
         val inner = (row.type as? dev.rotalex.lutter.model.type.TypeRef.Nullable)?.inner ?: row.type
         val wrongVariant =
             when (inner) {
-                is dev.rotalex.lutter.model.type.TypeRef.Enum -> value !is Value.Enum && value !is Value.Str
-                is dev.rotalex.lutter.model.type.TypeRef.Url -> value !is Value.Url && value !is Value.Str
-                is dev.rotalex.lutter.model.type.TypeRef.Icon ->
-                    value !is Value.Icon && value !is Value.Str && value !is Value.Ref
+                is dev.rotalex.lutter.model.type.TypeRef.Enum -> {
+                    value !is Value.Enum && value !is Value.Str
+                }
 
-                else -> false
+                is dev.rotalex.lutter.model.type.TypeRef.Url -> {
+                    value !is Value.Url && value !is Value.Str
+                }
+
+                is dev.rotalex.lutter.model.type.TypeRef.Icon -> {
+                    value !is Value.Icon && value !is Value.Str && value !is Value.Ref
+                }
+
+                else -> {
+                    false
+                }
             }
         if (wrongVariant) {
             problems += "${row.key.value} has the wrong kind of value"
