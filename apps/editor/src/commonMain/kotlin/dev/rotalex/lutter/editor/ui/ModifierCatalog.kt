@@ -62,6 +62,8 @@ import dev.rotalex.lutter.editor.PropertyEdit
 import dev.rotalex.lutter.editor.PropertyRow
 import dev.rotalex.lutter.editor.PropertyText
 import dev.rotalex.lutter.editor.PropertyWrite
+import dev.rotalex.lutter.editor.formatNumeric
+import dev.rotalex.lutter.editor.numericAmount
 import dev.rotalex.lutter.model.doc.ModifierEntry
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.NodeId
@@ -80,7 +82,6 @@ private val ALL_PADDING_KEYS = setOf("all", "horizontal", "vertical")
 /** The value a shape switch seeds a missing axis with, read off the row's shown value. */
 private fun seededValueForWrite(row: PropertyRow): PropertyValue? =
     when (val state = row.state) {
-        is dev.rotalex.lutter.editor.PropertyRowState.Resolved -> null
         is dev.rotalex.lutter.editor.PropertyRowState.Literal -> PropertyValue.Const(state.value)
         is dev.rotalex.lutter.editor.PropertyRowState.AbsentDefault -> PropertyValue.Const(state.value)
         else -> null
