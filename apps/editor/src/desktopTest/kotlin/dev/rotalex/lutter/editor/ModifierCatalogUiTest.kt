@@ -452,6 +452,9 @@ class ModifierCatalogUiTest {
 
             session.select(EditorSelection.Node(otherId))
             waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithTag("modifier:0:layout.fillMaxWidth").fetchSemanticsNodes().isNotEmpty()
+            }
             onRoot().performScrollToNode(hasTestTag("modifier:0:layout.fillMaxWidth"))
             waitForIdle()
             onNodeWithTag("modifier:0:layout.fillMaxWidth").assertExists()

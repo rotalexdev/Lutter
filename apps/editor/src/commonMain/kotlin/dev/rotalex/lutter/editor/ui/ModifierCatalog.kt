@@ -491,7 +491,11 @@ private fun PaddingRowFields(
                 .orEmpty()
         val extras = current.filterKeys { it.value !in ALL_PADDING_KEYS }
 
-        fun axisValue(axis: String): PropertyValue = current[PropertyKey(axis)] ?: PropertyValue.Const(Value.Dp(8f))
+        fun axisValue(axis: String): PropertyValue =
+            current[PropertyKey(axis)]
+                ?: current[PropertyKey("all")]
+                ?: current.entries.firstOrNull { it.key.value in ALL_PADDING_KEYS }?.value
+                ?: PropertyValue.Const(Value.Dp(8f))
         val shaped: Map<PropertyKey, PropertyValue> =
             when (shape) {
                 PaddingShape.All -> {

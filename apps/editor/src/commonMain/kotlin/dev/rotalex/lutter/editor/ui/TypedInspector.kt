@@ -66,8 +66,8 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.changedToDown
-import androidx.compose.ui.input.pointer.changedToUp
+import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -1263,21 +1263,24 @@ private fun ColorPickerContent(
 
                         awaitPointerEventScope {
                             while (true) {
-                                val down =
-                                    awaitPointerEvent().changes.firstOrNull {
-                                        it.changedToDown()
-                                    } ?: continue
+                                var down: androidx.compose.ui.input.pointer.PointerInputChange? = null
+                                while (down == null) {
+                                    val event = awaitPointerEvent()
+                                    down =
+                                        event.changes.firstOrNull { change ->
+                                            change.changedToDownIgnoreConsumed()
+                                        }
+                                }
                                 down.consume()
                                 update(down.position)
                                 var released = false
                                 while (!released) {
                                     val event = awaitPointerEvent()
                                     val change = event.changes.firstOrNull() ?: break
-                                    if (change.changedToUp()) {
-                                        change.consume()
+                                    change.consume()
+                                    if (change.changedToUpIgnoreConsumed()) {
                                         released = true
                                     } else {
-                                        change.consume()
                                         update(change.position)
                                     }
                                 }
