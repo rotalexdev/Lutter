@@ -719,7 +719,7 @@ class TypedInspectorUiTest {
             val w = square.boundsInRoot.width
             val h = square.boundsInRoot.height
             onNodeWithTag("inspector-hsv").performTouchInput {
-                down(Offset(0f, h))
+                down(Offset(w * 0.1f, h * 0.9f))
                 advanceEventTime(50)
                 moveBy(Offset(w * 0.5f, -h * 0.5f))
                 advanceEventTime(50)
