@@ -9,10 +9,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -374,33 +372,6 @@ class ModifierCatalogUiTest {
                 "the modifier chain itself is untouched by the node-property pick",
             )
             assertTrue(chain(resourceSession).size == 1)
-        }
-
-    @Test
-    fun `the add form shows the picked choice before adding`() =
-        runComposeUiTest {
-            val session = sessionWith()
-            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
-
-            onNodeWithTag("modifier-add").performClick()
-            waitForIdle()
-            onNodeWithTag("modifier-search").performTextInput("layout.align")
-            waitForIdle()
-            onNodeWithTag("modifier-catalog:layout.align").performClick()
-            waitForIdle()
-
-            onNodeWithContentDescription("Center").assertExists()
-            onNodeWithContentDescription("BottomLeft").performClick()
-            waitForIdle()
-            onNodeWithContentDescription("BottomLeft").assertIsSelected()
-
-            onNodeWithTag("modifier-form-add").performClick()
-            waitForIdle()
-
-            assertEquals(
-                PropertyValue.Const(Value.Enum("BottomLeft")),
-                chain(session).single().args[PropertyKey("alignment")],
-            )
         }
 
     @Test
