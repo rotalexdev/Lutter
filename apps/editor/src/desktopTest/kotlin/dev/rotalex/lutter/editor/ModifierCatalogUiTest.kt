@@ -454,6 +454,8 @@ class ModifierCatalogUiTest {
             waitForIdle()
             onRoot().performScrollToNode(hasTestTag("modifier:0:layout.fillMaxWidth"))
             waitForIdle()
+            onNodeWithTag("modifier:0:layout.fillMaxWidth").assertExists()
+            waitForIdle()
             onNodeWithTag("modifier-drag:0:layout.fillMaxWidth").performTouchInput {
                 down(center)
                 advanceEventTime(100)

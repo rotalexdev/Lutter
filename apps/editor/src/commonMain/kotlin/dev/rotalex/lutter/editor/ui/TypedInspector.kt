@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -67,6 +66,8 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.changedToDown
+import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -1260,15 +1261,29 @@ private fun ColorPickerContent(
                             syncHex()
                         }
 
-                        detectDragGestures(
-                            onDragStart = { update(it) },
-                            onDragEnd = { onApply(selected()) },
-                            onDragCancel = { },
-                            onDrag = { change, _ ->
-                                change.consume()
-                                update(change.position)
-                            },
-                        )
+                        awaitPointerEventScope {
+                            while (true) {
+                                val down =
+                                    awaitPointerEvent().changes.firstOrNull {
+                                        it.changedToDown()
+                                    } ?: continue
+                                down.consume()
+                                update(down.position)
+                                var released = false
+                                while (!released) {
+                                    val event = awaitPointerEvent()
+                                    val change = event.changes.firstOrNull() ?: break
+                                    if (change.changedToUp()) {
+                                        change.consume()
+                                        released = true
+                                    } else {
+                                        change.consume()
+                                        update(change.position)
+                                    }
+                                }
+                                onApply(selected())
+                            }
+                        }
                     },
             ) {
                 val hueColor =

@@ -495,7 +495,15 @@ private fun PaddingRowFields(
         val shaped: Map<PropertyKey, PropertyValue> =
             when (shape) {
                 PaddingShape.All -> {
-                    mapOf(PropertyKey("all") to (current[PropertyKey("all")] ?: axisValue("horizontal")))
+                    mapOf(
+                        PropertyKey("all") to
+                            (
+                                current[PropertyKey("all")]
+                                    ?: current[PropertyKey("horizontal")]
+                                    ?: current[PropertyKey("vertical")]
+                                    ?: PropertyValue.Const(Value.Dp(8f))
+                            ),
+                    )
                 }
 
                 PaddingShape.HorizontalVertical -> {
