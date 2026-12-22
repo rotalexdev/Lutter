@@ -544,7 +544,16 @@ class ModifierCatalogUiTest {
             waitForIdle()
             onNodeWithTag("modifier-catalog:layout.align").performClick()
             waitForIdle()
-            onRoot().performScrollToNode(hasContentDescription("BottomLeft"))
+            val formRootIndex =
+                onAllNodes(isRoot())
+                    .fetchSemanticsNodes()
+                    .indexOfFirst { root ->
+                        onAllNodesWithTag("modifier-form-add", useUnmergedTree = true)
+                            .fetchSemanticsNodes()
+                            .any { it.boundsInRoot.intersect(root.boundsInRoot) }
+                    }
+            check(formRootIndex >= 0) { "a window root must contain the add form" }
+            onAllNodes(isRoot())[formRootIndex].performScrollToNode(hasContentDescription("BottomLeft"))
             waitForIdle()
             onNodeWithContentDescription("BottomLeft").performClick()
             waitForIdle()
