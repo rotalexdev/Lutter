@@ -656,7 +656,10 @@ class ModifierCatalogUiTest {
             waitForIdle()
             onNodeWithTag("modifier-catalog:layout.align").performClick()
             waitForIdle()
-            onNodeWithTag("modifier-form-control:alignment").performTextReplacement("BottomLeft")
+            onNodeWithTag(
+                "modifier-form-control:alignment",
+                useUnmergedTree = true,
+            ).performTextReplacement("BottomLeft")
             waitForIdle()
             onNodeWithTag("modifier-form-add").performClick()
             waitForIdle()
