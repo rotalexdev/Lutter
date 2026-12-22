@@ -164,7 +164,7 @@ internal fun ModifiersSection(
             )
         }
         model.modifiers.forEach { mod ->
-            key(mod.index, mod.type) {
+            key(model.node, mod.index, mod.type) {
                 ModifierEntryRow(
                     session = session,
                     node = model.node,
@@ -489,7 +489,7 @@ private fun PaddingRowFields(
                     it.state is dev.rotalex.lutter.editor.PropertyRowState.Computed
             }.map { it.key.value }
             .toSet()
-    var shape by remember(mod.index, present) { mutableStateOf(impliedPaddingShape(present)) }
+    var shape by remember(node, mod.index, present) { mutableStateOf(impliedPaddingShape(present)) }
     val shadowed =
         shape == PaddingShape.All && present.any { it == "horizontal" || it == "vertical" }
 
@@ -550,11 +550,9 @@ private fun PaddingRowFields(
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         PaddingShapeSelector(shape) { picked ->
             shape = picked
-            if (!present.containsAll(picked.keys)) {
-                val seedKey = mod.args.firstOrNull { it.key.value in picked.keys }?.key
-                if (seedRowKey(seedKey) != null) {
-                    shapeCommit(seedKey!!, seededValueForWrite(mod.args.first { it.key == seedKey }))
-                }
+            val seedRow = mod.args.firstOrNull { it.key.value in picked.keys }
+            if (seedRow != null) {
+                shapeCommit(seedRow.key, seededValueForWrite(seedRow))
             }
         }
         if (shadowed) {
@@ -663,6 +661,7 @@ internal fun ModifierCatalogSheet(
     model: InspectorModel,
     onDismiss: () -> Unit,
     onAdded: () -> Unit,
+    windowCompact: Boolean = false,
 ) {
     var query by remember(model.node) { mutableStateOf("") }
     var formEntry by remember(model.node) { mutableStateOf<ModifierCatalogEntry?>(null) }
@@ -742,12 +741,10 @@ internal fun ModifierCatalogSheet(
             }
         }
     }
-    BoxWithConstraints {
-        if (maxWidth < 600.dp) {
-            ModalBottomSheet(onDismissRequest = onDismiss) { content() }
-        } else {
-            AlertDialog(onDismissRequest = onDismiss, confirmButton = {}, text = { content() })
-        }
+    if (windowCompact) {
+        ModalBottomSheet(onDismissRequest = onDismiss) { content() }
+    } else {
+        AlertDialog(onDismissRequest = onDismiss, confirmButton = {}, text = { content() })
     }
 }
 

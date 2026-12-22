@@ -61,6 +61,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isShiftPressed
@@ -71,6 +72,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -463,7 +465,9 @@ private fun ToggleControl(
             listOf("Default", "On", "Off").forEachIndexed { index, label ->
                 SegmentedButton(
                     selected = selected == index,
+                    enabled = !(index == 0 && row.required),
                     onClick = {
+                        if (index == 0 && row.required) return@SegmentedButton
                         onCommit(
                             when (index) {
                                 0 -> null
@@ -874,7 +878,13 @@ private fun NumericControl(
                     Modifier
                         .weight(1f)
                         .heightIn(min = 48.dp)
-                        .onFocusChanged { if (!it.isFocused) commitDraft() }
+                        .then(
+                            if (row.state is PropertyRowState.AbsentDefault) {
+                                Modifier.graphicsLayer { alpha = 0.55f }
+                            } else {
+                                Modifier
+                            },
+                        ).onFocusChanged { if (!it.isFocused) commitDraft() }
                         .onPreviewKeyEvent { keyEvent ->
                             if (androidx.compose.ui.input.key.KeyEventType.KeyDown != keyEvent.type) {
                                 return@onPreviewKeyEvent false
@@ -1223,28 +1233,24 @@ private fun ColorPickerContent(
                             Key.DirectionRight -> {
                                 hsv = floatArrayOf(hsv[0], (hsv[1] + step).coerceIn(0f, 1f), hsv[2])
                                 syncHex()
-                                onApply(selected())
                                 true
                             }
 
                             Key.DirectionLeft -> {
                                 hsv = floatArrayOf(hsv[0], (hsv[1] - step).coerceIn(0f, 1f), hsv[2])
                                 syncHex()
-                                onApply(selected())
                                 true
                             }
 
                             Key.DirectionUp -> {
                                 hsv = floatArrayOf(hsv[0], hsv[1], (hsv[2] + step).coerceIn(0f, 1f))
                                 syncHex()
-                                onApply(selected())
                                 true
                             }
 
                             Key.DirectionDown -> {
                                 hsv = floatArrayOf(hsv[0], hsv[1], (hsv[2] - step).coerceIn(0f, 1f))
                                 syncHex()
-                                onApply(selected())
                                 true
                             }
 
@@ -1260,10 +1266,29 @@ private fun ColorPickerContent(
                             syncHex()
                         }
 
+                        var dragStartHsv: FloatArray? = null
+                        detectTapGestures(
+                            onPress = {
+                                dragStartHsv = hsv.copyOf()
+                                update(it)
+                            },
+                            onTap = {
+                                update(it)
+                                onApply(selected())
+                                dragStartHsv = null
+                            },
+                        )
                         detectDragGestures(
-                            onDragStart = { offset -> update(offset) },
+                            onDragStart = { offset ->
+                                if (dragStartHsv == null) dragStartHsv = hsv.copyOf()
+                                update(offset)
+                            },
                             onDragEnd = { onApply(selected()) },
-                            onDragCancel = { },
+                            onDragCancel = {
+                                dragStartHsv?.let { hsv = it }
+                                syncHex()
+                                dragStartHsv = null
+                            },
                             onDrag = { change, _ ->
                                 change.consume()
                                 update(change.position)
@@ -1551,7 +1576,10 @@ private fun IconPickerControl(
                         Modifier
                             .heightIn(min = 48.dp)
                             .clickable { onCommit(iconWriteValue(row, option)) }
-                            .semantics { contentDescription = option.name },
+                            .semantics(mergeDescendants = true) {
+                                contentDescription = option.name
+                                selected = option.name == currentName
+                            },
                 ) {
                     val glyph = materialGlyph(option.name)
                     if (glyph != null) {
@@ -1649,27 +1677,32 @@ private fun TokenPickerControl(
                     if (filtered.isEmpty()) {
                         Text("No tokens are declared for this kind.")
                     } else {
-                        listOf("Theme", "Custom", "Material").forEach { source ->
-                            val group = filtered.filter { it.source == source }
-                            if (group.isNotEmpty()) {
-                                Text(source, style = MaterialTheme.typography.labelMedium)
-                                group.forEach { option ->
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier =
-                                            Modifier
-                                                .fillMaxWidth()
-                                                .heightIn(min = 48.dp)
-                                                .clickable {
-                                                    if (kind != null) {
-                                                        onCommit(Value.Token(kind, option.name))
-                                                        show = false
-                                                    }
-                                                },
-                                    ) {
-                                        Text(option.name, modifier = Modifier.weight(1f))
-                                        if (option.name == current) {
-                                            Icon(Icons.Filled.Check, contentDescription = "Selected")
+                        Column(
+                            modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            listOf("Theme", "Custom", "Material").forEach { source ->
+                                val group = filtered.filter { it.source == source }
+                                if (group.isNotEmpty()) {
+                                    Text(source, style = MaterialTheme.typography.labelMedium)
+                                    group.forEach { option ->
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier =
+                                                Modifier
+                                                    .fillMaxWidth()
+                                                    .heightIn(min = 48.dp)
+                                                    .clickable {
+                                                        if (kind != null) {
+                                                            onCommit(Value.Token(kind, option.name))
+                                                            show = false
+                                                        }
+                                                    },
+                                        ) {
+                                            Text(option.name, modifier = Modifier.weight(1f))
+                                            if (option.name == current) {
+                                                Icon(Icons.Filled.Check, contentDescription = "Selected")
+                                            }
                                         }
                                     }
                                 }
