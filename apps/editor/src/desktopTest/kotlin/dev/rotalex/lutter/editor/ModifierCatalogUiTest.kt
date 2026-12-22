@@ -519,7 +519,7 @@ class ModifierCatalogUiTest {
             onNodeWithText("Needs a Row", substring = true).assertExists()
         }
 
-    @org.junit.jupiter.api.Disabled(
+    @org.junit.Ignore(
         "Deferred: the desktop test harness does not expose the add-form grid cells inside the dialog window to scroll/click actions (documented in PR #524); buffer behavior is covered at model level and by the width form test.",
     )
     @Test
