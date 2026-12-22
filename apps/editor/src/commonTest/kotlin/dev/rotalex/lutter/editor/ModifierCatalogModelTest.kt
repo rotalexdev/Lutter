@@ -148,6 +148,44 @@ class ModifierCatalogModelTest {
             }
         }
 
+    private enum class PaddingShapeForTest(
+        val keys: List<String>,
+    ) {
+        All(listOf("all")),
+        HorizontalVertical(listOf("horizontal", "vertical")),
+        Horizontal(listOf("horizontal")),
+        Vertical(listOf("vertical")),
+    }
+
+    /** The production seeding rule, driven through the same indexed write `shapeCommit` performs. */
+    private fun shapeWriteFromSession(
+        session: EditorSession,
+        shape: PaddingShapeForTest,
+        index: Int,
+    ): PropertyWrite {
+        val current = chain(session, LEAF)[index]
+        val seeded =
+            buildMap<PropertyKey, PropertyValue> {
+                fun axisValue(axis: String): PropertyValue =
+                    current.args[PropertyKey(axis)]
+                        ?: current.args[PropertyKey("all")]
+                        ?: current.args.entries
+                            .firstOrNull {
+                                it.key.value in
+                                    setOf(
+                                        "all",
+                                        "horizontal",
+                                        "vertical",
+                                    )
+                            }?.value
+                        ?: PropertyValue.Const(Value.Dp(8f))
+                for (axis in shape.keys) {
+                    put(PropertyKey(axis), axisValue(axis))
+                }
+            }
+        return session.replaceModifierAt(LEAF, index, ModifierEntry(current.type, seeded))
+    }
+
     private fun seededValue(row: PropertyRow): Value? =
         when (val state = row.state) {
             is PropertyRowState.Literal -> state.value
@@ -200,7 +238,18 @@ class ModifierCatalogModelTest {
 
             val index = chain(session).lastIndex
             for (row in entry.args) {
-                if (type == PADDING && row.key != ALL) continue
+                if (type == PADDING && row.key != ALL) {
+                    assertTrue(
+                        session.setModifierArgAt(
+                            LEAF,
+                            index,
+                            row.key,
+                            PropertyValue.Const(Value.Dp(4f)),
+                        ) is PropertyWrite.Applied,
+                        "editing padding axis $type.${row.key.value} to a clean single-axis shape",
+                    )
+                    continue
+                }
                 val seeded = assertNotNull(seededValue(row), "no seed for $type.${row.key.value}")
                 val edited = differentValue(row, seeded)
                 assertTrue(edited != seeded, "edit variant for $type.${row.key.value} must differ from the seed")
@@ -217,6 +266,16 @@ class ModifierCatalogModelTest {
                     PropertyValue.Const(edited),
                     chain(session)[index].args[row.key],
                     "edit $type.${row.key.value}",
+                )
+                val afterEdit = Analyzer(schema).analyze(session.document)
+                val afterResolved =
+                    assertNotNull(
+                        afterEdit.resolved,
+                        "edited $type.${row.key.value} must analyze clean: ${afterEdit.diagnostics}",
+                    )
+                assertTrue(
+                    generatedCode(schema, afterResolved, "com.example.catalog").files.isNotEmpty(),
+                    "edited $type.${row.key.value} must generate",
                 )
             }
 
@@ -681,6 +740,70 @@ class ModifierCatalogModelTest {
             )
         val model = assertNotNull(Inspector.of(doc, schema, LEAF))
         assertTrue(model.modifierCatalog.single { it.type.value == "layout.weight" }.available)
+    }
+
+    @Test
+    fun `padding all sixteen to horizontal plus vertical writes both axes at sixteen`() {
+        val session =
+            EditorSession.open(
+                documentWith(
+                    "core.Column",
+                    leafModifiers =
+                        listOf(ModifierEntry(PADDING, mapOf(ALL to PropertyValue.Const(Value.Dp(16f))))),
+                ),
+                schema,
+            )
+        assertTrue(
+            shapeWriteFromSession(session, PaddingShapeForTest.HorizontalVertical, 0) is PropertyWrite.Applied,
+        )
+        assertEquals(
+            mapOf(
+                PropertyKey("horizontal") to PropertyValue.Const(Value.Dp(16f)),
+                PropertyKey("vertical") to PropertyValue.Const(Value.Dp(16f)),
+            ),
+            chain(session).single().args,
+        )
+    }
+
+    @Test
+    fun `padding all sixteen to horizontal writes only horizontal sixteen`() {
+        val session =
+            EditorSession.open(
+                documentWith(
+                    "core.Column",
+                    leafModifiers =
+                        listOf(ModifierEntry(PADDING, mapOf(ALL to PropertyValue.Const(Value.Dp(16f))))),
+                ),
+                schema,
+            )
+        assertTrue(shapeWriteFromSession(session, PaddingShapeForTest.Horizontal, 0) is PropertyWrite.Applied)
+        assertEquals(
+            mapOf(PropertyKey("horizontal") to PropertyValue.Const(Value.Dp(16f))),
+            chain(session).single().args,
+        )
+    }
+
+    @Test
+    fun `padding horizontal twenty to all writes all twenty`() {
+        val session =
+            EditorSession.open(
+                documentWith(
+                    "core.Column",
+                    leafModifiers =
+                        listOf(
+                            ModifierEntry(
+                                PADDING,
+                                mapOf(PropertyKey("horizontal") to PropertyValue.Const(Value.Dp(20f))),
+                            ),
+                        ),
+                ),
+                schema,
+            )
+        assertTrue(shapeWriteFromSession(session, PaddingShapeForTest.All, 0) is PropertyWrite.Applied)
+        assertEquals(
+            mapOf(PropertyKey("all") to PropertyValue.Const(Value.Dp(20f))),
+            chain(session).single().args,
+        )
     }
 
     @Test
