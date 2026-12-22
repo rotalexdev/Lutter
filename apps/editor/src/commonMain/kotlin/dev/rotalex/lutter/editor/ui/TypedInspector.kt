@@ -1269,20 +1269,9 @@ private fun ColorPickerContent(
                         }
 
                         var dragStartHsv: FloatArray? = null
-                        detectTapGestures(
-                            onPress = {
-                                dragStartHsv = hsv.copyOf()
-                                update(it)
-                            },
-                            onTap = {
-                                update(it)
-                                onApply(selected())
-                                dragStartHsv = null
-                            },
-                        )
                         detectDragGestures(
                             onDragStart = { offset ->
-                                if (dragStartHsv == null) dragStartHsv = hsv.copyOf()
+                                dragStartHsv = hsv.copyOf()
                                 update(offset)
                             },
                             onDragEnd = { onApply(selected()) },

@@ -755,28 +755,52 @@ class TypedInspectorUiTest {
         }
 
     @Test
-    fun `keyboard arrows move saturation and value with one commit per press`() =
+    fun `keyboard arrows preview without closing the picker and commit once on apply`() =
         runComposeUiTest {
             val color = PropertyKey("color")
             val session = session(document = editorDocument(leaf = textLeaf()), schema = BuiltinEngine.schema())
             session.select(EditorSelection.Node(LEAF))
-            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+            setContent {
+                MaterialTheme {
+                    androidx.compose.foundation.layout.Box(Modifier.size(400.dp, 800.dp)) {
+                        InspectorPane(session, session.selection.value)
+                    }
+                }
+            }
 
             onNodeWithText("Pick colour").performClick()
             waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithTag("inspector-hsv").fetchSemanticsNodes().isNotEmpty()
+            }
             onNodeWithTag("inspector-hsv").requestFocus()
-            onNodeWithTag("inspector-hsv").performKeyInput { pressKey(Key.DirectionRight) }
+            onNodeWithTag("inspector-hsv").performKeyInput {
+                pressKey(Key.DirectionRight)
+                pressKey(Key.DirectionRight)
+                pressKey(Key.DirectionUp)
+            }
             waitForIdle()
-            val afterRight =
+            onNodeWithTag("inspector-hsv").assertExists()
+            assertTrue(
                 session.document.nodes
                     .require(LEAF)
-                    .props[color]
-            assertTrue(afterRight is PropertyValue.Const, "one arrow press commits once: $afterRight")
+                    .props[color] == null,
+                "arrow preview dispatches nothing before Apply",
+            )
+            onNodeWithText("Apply").performClick()
+            waitForIdle()
+            assertTrue(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[color] is PropertyValue.Const,
+                "Apply commits the keyboard adjustment once",
+            )
             assertTrue(session.undo())
             assertTrue(
                 session.document.nodes
                     .require(LEAF)
                     .props[color] == null,
+                "one undo for the whole keyboard session",
             )
         }
 

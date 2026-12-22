@@ -639,7 +639,7 @@ class ModifierCatalogUiTest {
             waitForIdle()
             onNodeWithTag("modifier-form-add").performClick()
             waitForIdle()
-            onNodeWithText("width is required", substring = true).assertExists()
+            onNodeWithText("width is required", substring = true, useUnmergedTree = true).assertExists()
             assertTrue(chain(session).isEmpty(), "invalid add dispatches zero commands")
             assertTrue(session.undo() == false, "invalid add pushes no undo entry")
         }

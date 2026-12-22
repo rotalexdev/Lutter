@@ -88,7 +88,6 @@ internal fun seededPaddingAxis(
 ): PropertyValue =
     args[PropertyKey(axis)]
         ?: args[PropertyKey("all")]
-        ?: args.entries.firstOrNull { it.key.value in ALL_PADDING_KEYS }?.value
         ?: PropertyValue.Const(Value.Dp(8f))
 
 /** The value a shape switch seeds a missing axis with, read off the row's shown value. */
