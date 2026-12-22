@@ -710,7 +710,13 @@ class TypedInspectorUiTest {
             val color = PropertyKey("color")
             val session = session(document = editorDocument(leaf = textLeaf()), schema = BuiltinEngine.schema())
             session.select(EditorSelection.Node(LEAF))
-            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+            setContent {
+                MaterialTheme {
+                    androidx.compose.foundation.layout.Box(Modifier.size(400.dp, 800.dp)) {
+                        InspectorPane(session, session.selection.value)
+                    }
+                }
+            }
 
             onNodeWithText("Pick colour").performClick()
             waitForIdle()

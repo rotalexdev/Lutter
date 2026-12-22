@@ -530,7 +530,13 @@ class ModifierCatalogUiTest {
                     BuiltinEngine.schema(),
                 )
             session.select(EditorSelection.Node(LEAF))
-            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+            setContent {
+                MaterialTheme {
+                    Box(Modifier.size(400.dp, 800.dp)) {
+                        InspectorPane(session, session.selection.value)
+                    }
+                }
+            }
 
             onNodeWithTag("modifier-add").performClick()
             waitForIdle()
@@ -538,8 +544,7 @@ class ModifierCatalogUiTest {
             waitForIdle()
             onNodeWithTag("modifier-catalog:layout.align").performClick()
             waitForIdle()
-            onNodeWithTag("modifier-form-add", useUnmergedTree = true)
-                .performScrollToNode(hasContentDescription("BottomLeft"))
+            onRoot().performScrollToNode(hasContentDescription("BottomLeft"))
             waitForIdle()
             onNodeWithContentDescription("BottomLeft").performClick()
             waitForIdle()
