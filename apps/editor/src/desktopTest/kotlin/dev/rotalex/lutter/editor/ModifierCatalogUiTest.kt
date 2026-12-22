@@ -656,7 +656,7 @@ class ModifierCatalogUiTest {
             waitForIdle()
             onNodeWithTag("modifier-catalog:layout.align").performClick()
             waitForIdle()
-            onNodeWithTag("inspector-control:alignment").performTextReplacement("BottomLeft")
+            onNodeWithTag("modifier-form-control:alignment").performTextReplacement("BottomLeft")
             waitForIdle()
             onNodeWithTag("modifier-form-add").performClick()
             waitForIdle()

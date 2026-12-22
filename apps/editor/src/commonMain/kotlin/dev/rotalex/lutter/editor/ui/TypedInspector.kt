@@ -1039,7 +1039,7 @@ private fun TextControl(
                 onClick = { commit() },
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
-                Text("Apply")
+                Text("Commit text")
             }
         }
     }

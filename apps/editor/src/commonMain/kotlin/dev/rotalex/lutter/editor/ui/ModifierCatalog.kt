@@ -956,6 +956,7 @@ private fun ModifierAddForm(
                 Text(row.key.value, style = MaterialTheme.typography.labelLarge)
                 TypedKindControl(
                     row = row,
+                    tagPrefix = "modifier-form",
                     onCommit = { value ->
                         buffer =
                             if (value == null) {
