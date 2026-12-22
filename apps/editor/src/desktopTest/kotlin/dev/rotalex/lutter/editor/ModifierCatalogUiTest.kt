@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -550,7 +551,7 @@ class ModifierCatalogUiTest {
                     .indexOfFirst { root ->
                         onAllNodesWithTag("modifier-form-add", useUnmergedTree = true)
                             .fetchSemanticsNodes()
-                            .any { it.boundsInRoot.intersect(root.boundsInRoot) }
+                            .any { !it.boundsInRoot.intersect(root.boundsInRoot).isEmpty }
                     }
             check(formRootIndex >= 0) { "a window root must contain the add form" }
             onAllNodes(isRoot())[formRootIndex].performScrollToNode(hasContentDescription("BottomLeft"))
