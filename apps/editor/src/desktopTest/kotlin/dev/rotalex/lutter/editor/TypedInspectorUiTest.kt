@@ -9,6 +9,8 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -704,9 +706,6 @@ class TypedInspectorUiTest {
             )
         }
 
-    @org.junit.Ignore(
-        "Deferred: the desktop test harness does not deliver the multi-move touch sequence to the HSV square inside the picker dialog window (documented in PR #524); the square itself is covered by the keyboard test and swatch/hex tests.",
-    )
     @Test
     fun `dragging the HSV square previews without commands and commits once on release`() =
         runComposeUiTest {
@@ -778,6 +777,182 @@ class TypedInspectorUiTest {
                 session.document.nodes
                     .require(LEAF)
                     .props[color] == null,
+            )
+        }
+
+    @Test
+    fun `a simple tap on the HSV square commits exactly once`() =
+        runComposeUiTest {
+            val color = PropertyKey("color")
+            val session = session(document = editorDocument(leaf = textLeaf()), schema = BuiltinEngine.schema())
+            session.select(EditorSelection.Node(LEAF))
+            setContent {
+                MaterialTheme {
+                    androidx.compose.foundation.layout.Box(Modifier.size(400.dp, 800.dp)) {
+                        InspectorPane(session, session.selection.value)
+                    }
+                }
+            }
+            onNodeWithText("Pick colour").performClick()
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithTag("inspector-hsv").fetchSemanticsNodes().isNotEmpty()
+            }
+            val square = onNodeWithTag("inspector-hsv").fetchSemanticsNode()
+            val w = square.boundsInRoot.width
+            val h = square.boundsInRoot.height
+            onNodeWithTag("inspector-hsv").performTouchInput {
+                click(Offset(w * 0.5f, h * 0.5f))
+            }
+            waitForIdle()
+            assertTrue(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[color] is PropertyValue.Const,
+                "a tap commits without crossing touch slop",
+            )
+            assertTrue(session.undo())
+            assertTrue(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[color] == null,
+                "one undo removes the tap commit",
+            )
+        }
+
+    @Test
+    fun `arrow keys keep the picker open and commit once for the whole session`() =
+        runComposeUiTest {
+            val color = PropertyKey("color")
+            val session = session(document = editorDocument(leaf = textLeaf()), schema = BuiltinEngine.schema())
+            session.select(EditorSelection.Node(LEAF))
+            setContent {
+                MaterialTheme {
+                    androidx.compose.foundation.layout.Box(Modifier.size(400.dp, 800.dp)) {
+                        InspectorPane(session, session.selection.value)
+                    }
+                }
+            }
+            onNodeWithText("Pick colour").performClick()
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithTag("inspector-hsv").fetchSemanticsNodes().isNotEmpty()
+            }
+            onNodeWithTag("inspector-hsv").requestFocus()
+            onNodeWithTag("inspector-hsv").performKeyInput {
+                pressKey(Key.DirectionRight)
+                pressKey(Key.DirectionRight)
+                pressKey(Key.DirectionUp)
+            }
+            waitForIdle()
+            onNodeWithTag("inspector-hsv").assertExists()
+            assertTrue(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[color] == null,
+                "arrow preview dispatches nothing before Apply",
+            )
+            onNodeWithText("Apply").performClick()
+            waitForIdle()
+            assertTrue(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[color] is PropertyValue.Const,
+                "Apply commits the keyboard adjustment once",
+            )
+            assertTrue(session.undo())
+            assertTrue(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[color] == null,
+                "one undo for the whole session",
+            )
+        }
+
+    @Test
+    fun `the token list scrolls to the last token at compact width`() =
+        runComposeUiTest {
+            val style = PropertyKey("style")
+            val session = session(document = editorDocument(leaf = textLeaf()), schema = BuiltinEngine.schema())
+            session.select(EditorSelection.Node(LEAF))
+            setContent {
+                MaterialTheme {
+                    androidx.compose.foundation.layout.Box(Modifier.size(400.dp, 800.dp)) {
+                        InspectorPane(session, session.selection.value)
+                    }
+                }
+            }
+            onNodeWithTag("inspector-control:style").performClick()
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithText("md.typography.labelSmall").fetchSemanticsNodes().isNotEmpty()
+            }
+            onNodeWithText("md.typography.labelSmall").performClick()
+            waitForIdle()
+            assertEquals(
+                PropertyValue.Const(
+                    Value.Token(dev.rotalex.lutter.model.type.TokenKind.Typography, "md.typography.labelSmall"),
+                ),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[style],
+            )
+        }
+
+    @Test
+    fun `a pre-existing icon shows selected in the grid`() =
+        runComposeUiTest {
+            val name = PropertyKey("name")
+            val session =
+                session(
+                    document =
+                        editorDocument(
+                            leaf =
+                                leaf(
+                                    "m3.Icon",
+                                    mapOf(
+                                        PropertyKey("set") to PropertyValue.Const(Value.Str("material")),
+                                        name to PropertyValue.Const(Value.Str("search")),
+                                    ),
+                                ),
+                        ),
+                    schema = BuiltinEngine.schema(),
+                )
+            session.select(EditorSelection.Node(LEAF))
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onNodeWithTag("inspector-control:name").performTextInput("sea")
+            waitForIdle()
+            onNodeWithContentDescription("search").assertIsSelected()
+        }
+
+    @Test
+    fun `apply honors the typed hex over the stale HSV state`() =
+        runComposeUiTest {
+            val color = PropertyKey("color")
+            val session = session(document = editorDocument(leaf = textLeaf()), schema = BuiltinEngine.schema())
+            session.select(EditorSelection.Node(LEAF))
+            setContent {
+                MaterialTheme {
+                    androidx.compose.foundation.layout.Box(Modifier.size(400.dp, 800.dp)) {
+                        InspectorPane(session, session.selection.value)
+                    }
+                }
+            }
+            onNodeWithText("Pick colour").performClick()
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithTag("inspector-hsv").fetchSemanticsNodes().isNotEmpty()
+            }
+            onNodeWithText("Hex #AARRGGBB").performTextReplacement("#80112233")
+            waitForIdle()
+            onNodeWithText("Apply").performClick()
+            waitForIdle()
+            assertEquals(
+                PropertyValue.Const(Value.Color(ColorArgb(0x80112233.toInt()))),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[color],
             )
         }
 
