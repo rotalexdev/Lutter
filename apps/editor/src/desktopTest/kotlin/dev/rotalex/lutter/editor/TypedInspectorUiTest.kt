@@ -726,6 +726,8 @@ class TypedInspectorUiTest {
             waitUntil(timeoutMillis = 5_000L) {
                 onAllNodesWithTag("inspector-hsv", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
             }
+            onRoot().performScrollToNode(hasTestTag("inspector-hsv"))
+            waitForIdle()
             val square = onNodeWithTag("inspector-hsv").fetchSemanticsNode()
             val w = square.boundsInRoot.width
             val h = square.boundsInRoot.height
