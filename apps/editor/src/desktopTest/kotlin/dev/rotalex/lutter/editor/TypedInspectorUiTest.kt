@@ -724,10 +724,10 @@ class TypedInspectorUiTest {
             waitUntil(timeoutMillis = 5_000L) {
                 onAllNodesWithTag("inspector-hsv", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
             }
-            val square = onNodeWithTag("inspector-hsv", useUnmergedTree = true).fetchSemanticsNode()
+            val square = onNodeWithTag("inspector-hsv").fetchSemanticsNode()
             val w = square.boundsInRoot.width
             val h = square.boundsInRoot.height
-            onNodeWithTag("inspector-hsv", useUnmergedTree = true).performTouchInput {
+            onNodeWithTag("inspector-hsv").performTouchInput {
                 down(Offset(w * 0.1f, h * 0.9f))
                 advanceEventTime(50)
                 moveTo(Offset(w * 0.6f, h * 0.4f))
