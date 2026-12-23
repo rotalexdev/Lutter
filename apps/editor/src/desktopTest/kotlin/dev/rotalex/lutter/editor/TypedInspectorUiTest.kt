@@ -901,6 +901,270 @@ class TypedInspectorUiTest {
         }
 
     @Test
+    fun `committing a computed arrangement as expression with spacing set prompts clear and set in one undo`() =
+        runComposeUiTest {
+            val arrangement = PropertyKey("verticalArrangement")
+            val spacing = PropertyKey("spacing")
+            val session =
+                session(
+                    document =
+                        editorDocument(
+                            leaf =
+                                leaf(
+                                    "core.Column",
+                                    mapOf(spacing to PropertyValue.Const(Value.Dp(4f))),
+                                ),
+                        ),
+                    schema = BuiltinEngine.schema(),
+                )
+            session.select(EditorSelection.Node(LEAF))
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onRoot().performScrollToNode(hasTestTag("inspector-menu:verticalArrangement"))
+            waitForIdle()
+            onNodeWithTag("inspector-menu:verticalArrangement").performClick()
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithText("Edit as expression").fetchSemanticsNodes().isNotEmpty()
+            }
+            onNodeWithText("Edit as expression").performClick()
+            waitForIdle()
+            onNodeWithTag("inspector:verticalArrangement-control:verticalArrangement")
+                .performTextReplacement("pick()")
+            onNodeWithTag("inspector:verticalArrangement-control:verticalArrangement").performImeAction()
+            waitForIdle()
+
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithText("Clear spacing and set").fetchSemanticsNodes().isNotEmpty()
+            }
+            assertEquals(
+                PropertyValue.Const(Value.Dp(4f)),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[spacing],
+                "nothing written before the prompt is answered",
+            )
+            assertNull(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[arrangement],
+            )
+            onNodeWithText("Clear spacing and set").performClick()
+            waitForIdle()
+
+            assertTrue(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[arrangement] is PropertyValue.Computed,
+                "the computed arrangement is written after clearing spacing",
+            )
+            assertNull(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[spacing],
+            )
+            assertTrue(session.undo(), "one undo for the computed clear-and-set")
+            assertEquals(
+                PropertyValue.Const(Value.Dp(4f)),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[spacing],
+            )
+            assertNull(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[arrangement],
+            )
+            assertTrue(!session.undo(), "the computed clear-and-set was exactly one undo step")
+        }
+
+    @Test
+    fun `committing a computed spacing as expression with arrangement set prompts clear and set in one undo`() =
+        runComposeUiTest {
+            val arrangement = PropertyKey("verticalArrangement")
+            val spacing = PropertyKey("spacing")
+            val session =
+                session(
+                    document =
+                        editorDocument(
+                            leaf =
+                                leaf(
+                                    "core.Column",
+                                    mapOf(arrangement to PropertyValue.Const(Value.Enum("Top"))),
+                                ),
+                        ),
+                    schema = BuiltinEngine.schema(),
+                )
+            session.select(EditorSelection.Node(LEAF))
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onRoot().performScrollToNode(hasTestTag("inspector-menu:spacing"))
+            waitForIdle()
+            onNodeWithTag("inspector-menu:spacing").performClick()
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithText("Edit as expression").fetchSemanticsNodes().isNotEmpty()
+            }
+            onNodeWithText("Edit as expression").performClick()
+            waitForIdle()
+            onNodeWithTag("inspector:spacing-control:spacing").performTextReplacement("pick()")
+            onNodeWithTag("inspector:spacing-control:spacing").performImeAction()
+            waitForIdle()
+
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithText("Clear verticalArrangement and set").fetchSemanticsNodes().isNotEmpty()
+            }
+            assertEquals(
+                PropertyValue.Const(Value.Enum("Top")),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[arrangement],
+                "nothing written before the prompt is answered",
+            )
+            assertNull(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[spacing],
+            )
+            onNodeWithText("Clear verticalArrangement and set").performClick()
+            waitForIdle()
+
+            assertTrue(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[spacing] is PropertyValue.Computed,
+                "the computed spacing is written after clearing arrangement",
+            )
+            assertNull(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[arrangement],
+            )
+            assertTrue(session.undo(), "one undo for the computed clear-and-set")
+            assertEquals(
+                PropertyValue.Const(Value.Enum("Top")),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[arrangement],
+            )
+            assertNull(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[spacing],
+            )
+            assertTrue(!session.undo(), "the computed clear-and-set was exactly one undo step")
+        }
+
+    @Test
+    fun `declining the computed arrangement prompt writes nothing`() =
+        runComposeUiTest {
+            val arrangement = PropertyKey("verticalArrangement")
+            val spacing = PropertyKey("spacing")
+            val session =
+                session(
+                    document =
+                        editorDocument(
+                            leaf =
+                                leaf(
+                                    "core.Column",
+                                    mapOf(spacing to PropertyValue.Const(Value.Dp(4f))),
+                                ),
+                        ),
+                    schema = BuiltinEngine.schema(),
+                )
+            session.select(EditorSelection.Node(LEAF))
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onRoot().performScrollToNode(hasTestTag("inspector-menu:verticalArrangement"))
+            waitForIdle()
+            onNodeWithTag("inspector-menu:verticalArrangement").performClick()
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithText("Edit as expression").fetchSemanticsNodes().isNotEmpty()
+            }
+            onNodeWithText("Edit as expression").performClick()
+            waitForIdle()
+            onNodeWithTag("inspector:verticalArrangement-control:verticalArrangement")
+                .performTextReplacement("pick()")
+            onNodeWithTag("inspector:verticalArrangement-control:verticalArrangement").performImeAction()
+            waitForIdle()
+
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithText("Clear spacing and set").fetchSemanticsNodes().isNotEmpty()
+            }
+            onNodeWithText("Cancel").performClick()
+            waitForIdle()
+
+            assertEquals(
+                PropertyValue.Const(Value.Dp(4f)),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[spacing],
+                "declining writes nothing",
+            )
+            assertNull(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[arrangement],
+            )
+            assertTrue(!session.undo(), "declining the computed prompt dispatches zero commands")
+        }
+
+    @Test
+    fun `declining the computed spacing prompt writes nothing`() =
+        runComposeUiTest {
+            val arrangement = PropertyKey("verticalArrangement")
+            val spacing = PropertyKey("spacing")
+            val session =
+                session(
+                    document =
+                        editorDocument(
+                            leaf =
+                                leaf(
+                                    "core.Column",
+                                    mapOf(arrangement to PropertyValue.Const(Value.Enum("Top"))),
+                                ),
+                        ),
+                    schema = BuiltinEngine.schema(),
+                )
+            session.select(EditorSelection.Node(LEAF))
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onRoot().performScrollToNode(hasTestTag("inspector-menu:spacing"))
+            waitForIdle()
+            onNodeWithTag("inspector-menu:spacing").performClick()
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithText("Edit as expression").fetchSemanticsNodes().isNotEmpty()
+            }
+            onNodeWithText("Edit as expression").performClick()
+            waitForIdle()
+            onNodeWithTag("inspector:spacing-control:spacing").performTextReplacement("pick()")
+            onNodeWithTag("inspector:spacing-control:spacing").performImeAction()
+            waitForIdle()
+
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithText("Clear verticalArrangement and set").fetchSemanticsNodes().isNotEmpty()
+            }
+            onNodeWithText("Cancel").performClick()
+            waitForIdle()
+
+            assertEquals(
+                PropertyValue.Const(Value.Enum("Top")),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[arrangement],
+                "declining writes nothing",
+            )
+            assertNull(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[spacing],
+            )
+            assertTrue(!session.undo(), "declining the computed prompt dispatches zero commands")
+        }
+
+    @Test
     fun `a stepper long press commits once on release and nothing for a tap on the current value`() =
         runComposeUiTest {
             val value = PropertyKey("value")
