@@ -241,44 +241,66 @@ class ModifierCatalogModelTest {
             val index = chain(session).lastIndex
             for (row in entry.args) {
                 if (type == PADDING && row.key != ALL) {
+                    val cleaned =
+                        session.replaceModifierAt(
+                            LEAF,
+                            index,
+                            ModifierEntry(
+                                type,
+                                mapOf(row.key to PropertyValue.Const(Value.Dp(4f))),
+                            ),
+                        )
+                    assertTrue(
+                        cleaned is PropertyWrite.Applied,
+                        "editing padding axis $type.${row.key.value} to a clean single-axis shape",
+                    )
+                    assertEquals(
+                        mapOf(row.key to PropertyValue.Const(Value.Dp(4f))),
+                        chain(session)[index].args,
+                        "exact written shape for padding axis $type.${row.key.value}",
+                    )
+                    val axisAnalysis = Analyzer(schema).analyze(session.document)
+                    val axisResolved =
+                        assertNotNull(
+                            axisAnalysis.resolved,
+                            "padding axis $type.${row.key.value} must analyze clean: ${axisAnalysis.diagnostics}",
+                        )
+                    val axisFiles =
+                        generatedCode(schema, axisResolved, "com.example.catalog").files
+                    assertTrue(
+                        axisFiles.isNotEmpty() &&
+                            axisFiles.any { it.content.contains("4.dp") },
+                        "edited padding axis $type.${row.key.value} must generate 4.dp",
+                    )
+                } else {
+                    val seeded = assertNotNull(seededValue(row), "no seed for $type.${row.key.value}")
+                    val edited = differentValue(row, seeded)
+                    assertTrue(edited != seeded, "edit variant for $type.${row.key.value} must differ from the seed")
                     assertTrue(
                         session.setModifierArgAt(
                             LEAF,
                             index,
                             row.key,
-                            PropertyValue.Const(Value.Dp(4f)),
+                            PropertyValue.Const(edited),
                         ) is PropertyWrite.Applied,
-                        "editing padding axis $type.${row.key.value} to a clean single-axis shape",
+                        "editing $type.${row.key.value}",
                     )
-                    continue
-                }
-                val seeded = assertNotNull(seededValue(row), "no seed for $type.${row.key.value}")
-                val edited = differentValue(row, seeded)
-                assertTrue(edited != seeded, "edit variant for $type.${row.key.value} must differ from the seed")
-                assertTrue(
-                    session.setModifierArgAt(
-                        LEAF,
-                        index,
-                        row.key,
+                    assertEquals(
                         PropertyValue.Const(edited),
-                    ) is PropertyWrite.Applied,
-                    "editing $type.${row.key.value}",
-                )
-                assertEquals(
-                    PropertyValue.Const(edited),
-                    chain(session)[index].args[row.key],
-                    "edit $type.${row.key.value}",
-                )
-                val afterEdit = Analyzer(schema).analyze(session.document)
-                val afterResolved =
-                    assertNotNull(
-                        afterEdit.resolved,
-                        "edited $type.${row.key.value} must analyze clean: ${afterEdit.diagnostics}",
+                        chain(session)[index].args[row.key],
+                        "edit $type.${row.key.value}",
                     )
-                assertTrue(
-                    generatedCode(schema, afterResolved, "com.example.catalog").files.isNotEmpty(),
-                    "edited $type.${row.key.value} must generate",
-                )
+                    val afterEdit = Analyzer(schema).analyze(session.document)
+                    val afterResolved =
+                        assertNotNull(
+                            afterEdit.resolved,
+                            "edited $type.${row.key.value} must analyze clean: ${afterEdit.diagnostics}",
+                        )
+                    assertTrue(
+                        generatedCode(schema, afterResolved, "com.example.catalog").files.isNotEmpty(),
+                        "edited $type.${row.key.value} must generate",
+                    )
+                }
             }
 
             val other =
@@ -607,6 +629,24 @@ class ModifierCatalogModelTest {
             Value.Enum("Rectangle"),
             seededValue(clip.args.single { it.key.value == "shape" }),
             "clip seed",
+        )
+    }
+
+    @Test
+    fun `seeded padding axis falls back to the surviving axis`() {
+        assertEquals(
+            PropertyValue.Const(Value.Dp(20f)),
+            dev.rotalex.lutter.editor.ui.seededPaddingAxis(
+                mapOf(PropertyKey("horizontal") to PropertyValue.Const(Value.Dp(20f))),
+                "vertical",
+            ),
+        )
+        assertEquals(
+            PropertyValue.Const(Value.Dp(12f)),
+            dev.rotalex.lutter.editor.ui.seededPaddingAxis(
+                mapOf(PropertyKey("vertical") to PropertyValue.Const(Value.Dp(12f))),
+                "horizontal",
+            ),
         )
     }
 
