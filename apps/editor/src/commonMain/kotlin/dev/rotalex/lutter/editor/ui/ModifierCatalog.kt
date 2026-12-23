@@ -1005,7 +1005,12 @@ private fun ModifierAddForm(
                             buffer
                         }
                     val invalid = validateBuffer(entry, args, isPadding, shape)
+                    val missingRequired = invalid.firstOrNull { it.endsWith(" is required") }
                     when {
+                        missingRequired != null -> {
+                            formError = missingRequired
+                        }
+
                         refusal != null -> {
                             formError = refusal
                         }
