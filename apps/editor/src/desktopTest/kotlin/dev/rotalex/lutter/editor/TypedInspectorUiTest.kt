@@ -32,6 +32,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.rotalex.lutter.builtins.compose.BuiltinEngine
@@ -1392,7 +1393,7 @@ class TypedInspectorUiTest {
 
     @Test
     fun `the colour swatch commits at compact width in one undo step`() =
-        runComposeUiTest(width = 1024, height = 1100) {
+        runDesktopComposeUiTest(width = 1024, height = 1100) {
             val color = PropertyKey("color")
             val session = session(document = editorDocument(leaf = textLeaf()), schema = BuiltinEngine.schema())
             session.select(EditorSelection.Node(LEAF))
