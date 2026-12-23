@@ -635,12 +635,7 @@ class ModifierCatalogUiTest {
             waitForIdle()
             onNodeWithTag("modifier-catalog:layout.width").performClick()
             waitForIdle()
-            onNodeWithTag("modifier-form-menu:width").performClick()
-            waitForIdle()
-            waitUntil(timeoutMillis = 5_000L) {
-                onAllNodesWithText("Clear").fetchSemanticsNodes().isNotEmpty()
-            }
-            onNodeWithText("Clear").performClick()
+            onNodeWithTag("modifier-form-control:width", useUnmergedTree = true).performTextReplacement("")
             waitForIdle()
             onNodeWithTag("modifier-form-add", useUnmergedTree = true).performClick()
             waitForIdle()
@@ -665,7 +660,7 @@ class ModifierCatalogUiTest {
             waitForIdle()
             onNodeWithTag("modifier-catalog:layout.align").performClick()
             waitForIdle()
-            onNodeWithTag("modifier-form-menu:alignment").performClick()
+            onNodeWithTag("inspector-menu:alignment").performClick()
             waitForIdle()
             waitUntil(timeoutMillis = 5_000L) {
                 onAllNodesWithText("Edit as expression").fetchSemanticsNodes().isNotEmpty()

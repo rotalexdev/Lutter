@@ -10,7 +10,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -888,8 +887,7 @@ class TypedInspectorUiTest {
                     useUnmergedTree = true,
                 ).fetchSemanticsNodes().isNotEmpty()
             }
-            onNode(hasScrollAction() and hasAnyAncestor(hasTestTag("inspector-control:style")))
-                .performScrollToNode(hasText("md.typography.labelSmall"))
+            onAllNodes(hasScrollAction())[0].performScrollToNode(hasText("md.typography.labelSmall"))
             waitForIdle()
             onNodeWithText("md.typography.labelSmall", useUnmergedTree = true).performClick()
             waitForIdle()
