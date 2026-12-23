@@ -840,7 +840,7 @@ private fun bufferedRow(
             when {
                 value is Value.Ref && value.kind == RefKind.Resource ->
                     dev.rotalex.lutter.editor.PropertyRowState
-                        .ResourceRef(value)
+                        .ResourceRef(ResourceId(value.id))
 
                 seeded.state is dev.rotalex.lutter.editor.PropertyRowState.AbsentDefault ->
                     seeded.state
