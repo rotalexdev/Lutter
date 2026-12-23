@@ -656,7 +656,7 @@ class ModifierCatalogUiTest {
             waitForIdle()
             onNodeWithTag("modifier-catalog:layout.align").performClick()
             waitForIdle()
-            onNodeWithTag("inspector-menu:alignment").performClick()
+            onNodeWithTag("modifier-form-menu:alignment").performClick()
             waitForIdle()
             waitUntil(timeoutMillis = 5_000L) {
                 onAllNodesWithText("Edit as expression").fetchSemanticsNodes().isNotEmpty()

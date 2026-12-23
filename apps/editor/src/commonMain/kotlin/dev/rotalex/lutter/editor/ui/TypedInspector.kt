@@ -203,7 +203,7 @@ internal fun TypedRowField(
             Box {
                 IconButton(
                     onClick = { menuOpen = true },
-                    modifier = Modifier.size(48.dp).testTag("inspector-menu:${row.key.value}"),
+                    modifier = Modifier.size(48.dp).testTag("$effectiveTagPrefix-menu:${row.key.value}"),
                 ) {
                     Icon(Icons.Filled.MoreVert, contentDescription = "Row actions for ${row.key.value}")
                 }
