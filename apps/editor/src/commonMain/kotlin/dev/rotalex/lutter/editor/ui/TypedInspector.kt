@@ -813,6 +813,12 @@ private fun NumericControl(
 
     fun commitDraft() {
         if (draft == sent) return
+        if (draft.isBlank()) {
+            onRefusal(null)
+            sent = draft
+            onCommit(null)
+            return
+        }
         val amount = parseNumeric(draft, hint)
         if (amount == null) {
             onRefusal("Not a number: $draft")

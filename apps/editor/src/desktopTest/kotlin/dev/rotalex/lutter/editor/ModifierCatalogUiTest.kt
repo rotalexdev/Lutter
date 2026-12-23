@@ -641,6 +641,7 @@ class ModifierCatalogUiTest {
                     .isNotEmpty()
             }
             onNodeWithTag("modifier-form-control:width", useUnmergedTree = true).performTextReplacement("")
+            onNodeWithTag("modifier-form-control:width", useUnmergedTree = true).performImeAction()
             waitForIdle()
             onNodeWithTag("modifier-form-add", useUnmergedTree = true).performClick()
             waitForIdle()
@@ -654,30 +655,36 @@ class ModifierCatalogUiTest {
         }
 
     @Test
-    fun `a wrong variant in a typed parameter blocks adding with zero commands`() =
+    fun `a wrong variant in a typed parameter blocks editing with zero commands`() =
         runComposeUiTest {
-            val session = sessionWith()
+            val seeded =
+                listOf(
+                    ModifierEntry(
+                        ModifierType("layout.align"),
+                        mapOf(
+                            PropertyKey("alignment") to PropertyValue.Const(Value.Enum("Center")),
+                        ),
+                    ),
+                )
+            val session = sessionWith(modifiers = seeded)
             setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
 
-            onNodeWithTag("modifier-add").performClick()
+            onRoot().performScrollToNode(hasTestTag("modifier:0:layout.align-menu:alignment"))
             waitForIdle()
-            onNodeWithTag("modifier-search").performTextInput("layout.align")
-            waitForIdle()
-            onNodeWithTag("modifier-catalog:layout.align").performClick()
+            onNodeWithTag("modifier:0:layout.align-menu:alignment").performClick()
             waitForIdle()
             waitUntil(timeoutMillis = 5_000L) {
-                onAllNodesWithTag("modifier-form-control:alignment", useUnmergedTree = true)
-                    .fetchSemanticsNodes()
-                    .isNotEmpty()
+                onAllNodesWithText("Edit as expression").fetchSemanticsNodes().isNotEmpty()
             }
-            onNodeWithTag("modifier-form-control:alignment", useUnmergedTree = true)
+            onNodeWithText("Edit as expression").performClick()
+            waitForIdle()
+            onNodeWithTag("modifier:0:layout.align:alignment-control:alignment")
                 .performTextReplacement("\"BottomLeft\"")
+            onNodeWithTag("modifier:0:layout.align:alignment-control:alignment").performImeAction()
             waitForIdle()
-            onNodeWithTag("modifier-form-add").performClick()
-            waitForIdle()
-            onNodeWithText("alignment", substring = true, useUnmergedTree = true).assertExists()
-            assertTrue(chain(session).isEmpty(), "wrong-variant add dispatches zero commands")
-            assertTrue(session.undo() == false, "wrong-variant add pushes no undo entry")
+            onNodeWithText("alignment has the wrong kind of value").assertExists()
+            assertEquals(seeded, chain(session), "wrong-variant edit writes nothing")
+            assertTrue(session.undo() == false, "wrong-variant edit pushes no undo entry")
         }
 
     @Test

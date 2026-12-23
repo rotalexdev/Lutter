@@ -3,6 +3,8 @@ package dev.rotalex.lutter.editor
 import dev.rotalex.lutter.analysis.Analyzer
 import dev.rotalex.lutter.builtins.compose.BuiltinEngine
 import dev.rotalex.lutter.editing.command.CommandResult
+import dev.rotalex.lutter.editor.ui.PaddingShape
+import dev.rotalex.lutter.editor.ui.validateBuffer
 import dev.rotalex.lutter.model.doc.AppSpec
 import dev.rotalex.lutter.model.doc.DocumentMeta
 import dev.rotalex.lutter.model.doc.ModifierEntry
@@ -606,6 +608,22 @@ class ModifierCatalogModelTest {
             seededValue(clip.args.single { it.key.value == "shape" }),
             "clip seed",
         )
+    }
+
+    @Test
+    fun `add validation blocks a wrong variant in a typed parameter`() {
+        val model = assertNotNull(Inspector.of(documentWith("core.Row"), schema, LEAF))
+        val align = model.modifierCatalog.single { it.type.value == "layout.align" }
+        val problems =
+            validateBuffer(
+                align,
+                mapOf(
+                    PropertyKey("alignment") to PropertyValue.Const(Value.Str("BottomLeft")),
+                ),
+                false,
+                PaddingShape.All,
+            )
+        assertEquals(listOf("alignment has the wrong kind of value"), problems)
     }
 
     @Test

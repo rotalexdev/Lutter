@@ -837,7 +837,7 @@ private fun bufferedRow(
  * Every way [args] still cannot be added: a missing required argument, a hard-range
  * violation, or a value of the wrong variant family for its parameter. Empty means valid.
  */
-private fun validateBuffer(
+internal fun validateBuffer(
     entry: ModifierCatalogEntry,
     args: Map<PropertyKey, PropertyValue>,
     isPadding: Boolean,
