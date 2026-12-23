@@ -1219,7 +1219,10 @@ private fun ColorPickerContent(
     }
 
     val content: @Composable () -> Unit = {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            modifier = Modifier.heightIn(max = 640.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             androidx.compose.foundation.Canvas(
                 Modifier
                     .fillMaxWidth()
