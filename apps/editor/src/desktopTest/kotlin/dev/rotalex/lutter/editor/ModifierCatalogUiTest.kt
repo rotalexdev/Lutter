@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
@@ -40,7 +41,26 @@ import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.ModifierType
 import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.model.ids.ResourceId
+import dev.rotalex.lutter.model.type.RefKind
+import dev.rotalex.lutter.model.type.TypeRef
 import dev.rotalex.lutter.model.value.Value
+import dev.rotalex.lutter.schema.Schema
+import dev.rotalex.lutter.schema.action.ActionSpec
+import dev.rotalex.lutter.schema.component.Category
+import dev.rotalex.lutter.schema.component.ComponentSpec
+import dev.rotalex.lutter.schema.component.EditorHints
+import dev.rotalex.lutter.schema.component.EmitCase
+import dev.rotalex.lutter.schema.component.KotlinSymbol
+import dev.rotalex.lutter.schema.component.component
+import dev.rotalex.lutter.schema.component.componentSpec
+import dev.rotalex.lutter.schema.component.prop
+import dev.rotalex.lutter.schema.function.FunctionSpec
+import dev.rotalex.lutter.schema.modifier.ModifierEmit
+import dev.rotalex.lutter.schema.modifier.ModifierMetadata
+import dev.rotalex.lutter.schema.modifier.ModifierSpec
+import dev.rotalex.lutter.schema.modifier.modifier
+import dev.rotalex.lutter.schema.types.IconSet
+import dev.rotalex.lutter.schema.types.TypeSpec
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -404,7 +424,7 @@ class ModifierCatalogUiTest {
             assertEquals(
                 mapOf(
                     PropertyKey("horizontal") to PropertyValue.Const(Value.Dp(20f)),
-                    PropertyKey("vertical") to PropertyValue.Const(Value.Dp(8f)),
+                    PropertyKey("vertical") to PropertyValue.Const(Value.Dp(20f)),
                 ),
                 chain(session).single().args,
             )
@@ -519,6 +539,166 @@ class ModifierCatalogUiTest {
             waitUntil(timeoutMillis = 5_000L) { onAllNodesWithText("Duplicate").fetchSemanticsNodes().isNotEmpty() }
             onNodeWithText("Duplicate").assertIsNotEnabled()
             onNodeWithText("Needs a Row", substring = true).assertExists()
+        }
+
+    @Test
+    fun `the add form shows the picked icon and resource before adding`() =
+        runComposeUiTest {
+            val schema =
+                Schema.build<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> {
+                    component(
+                        componentSpec(LABEL, 1) {
+                            metadata("Label", Category.Basic)
+                            property(prop<String>(TEXT.value, TypeRef.Str, required = true))
+                            intrinsic()
+                        },
+                    )
+                    modifier(
+                        ModifierSpec(
+                            type = ModifierType("test.withIcon"),
+                            metadata = ModifierMetadata("With icon"),
+                            params =
+                                listOf(
+                                    prop<Value>(
+                                        "icon",
+                                        TypeRef.Icon("material"),
+                                        required = true,
+                                        editor = EditorHints.IconPicker,
+                                    ),
+                                ),
+                            emit =
+                                ModifierEmit(
+                                    KotlinSymbol("androidx.compose.ui", "Icon"),
+                                    listOf(EmitCase(setOf(PropertyKey("icon")), "Icon({icon})")),
+                                ),
+                        ),
+                    )
+                    modifier(
+                        ModifierSpec(
+                            type = ModifierType("test.withResource"),
+                            metadata = ModifierMetadata("With resource"),
+                            params =
+                                listOf(
+                                    prop<Value>(
+                                        "image",
+                                        TypeRef.Str,
+                                        required = true,
+                                        resourceKind = ResourceKind.Image,
+                                        editor = EditorHints.ResourcePicker,
+                                    ),
+                                ),
+                            emit =
+                                ModifierEmit(
+                                    KotlinSymbol("androidx.compose.ui", "Image"),
+                                    listOf(EmitCase(setOf(PropertyKey("image")), "Image({image})")),
+                                ),
+                        ),
+                    )
+                    iconSet(
+                        IconSet(
+                            "material",
+                            mapOf(
+                                "home" to KotlinSymbol("androidx.compose.material.icons.filled", "Home"),
+                                "search" to KotlinSymbol("androidx.compose.material.icons.filled", "Search"),
+                            ),
+                        ),
+                    )
+                }
+            val hero = ResourceDecl(ResourceId("r_hero"), "Hero", ResourceKind.Image, emptyList())
+            val session =
+                session(
+                    document =
+                        editorDocument(
+                            leaf = Node(id = LEAF, type = LABEL, props = mapOf(TEXT to HELLO)),
+                        ).copy(resources = mapOf(hero.id to hero)),
+                    schema = schema,
+                )
+            session.select(EditorSelection.Node(LEAF))
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onNodeWithTag("modifier-add").performClick()
+            waitForIdle()
+            onNodeWithTag("modifier-search").performTextInput("test.withIcon")
+            waitForIdle()
+            onNodeWithTag("modifier-catalog:test.withIcon").performClick()
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithTag("modifier-form-control:icon", useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
+            onNode(
+                hasScrollAction() and hasAnyDescendant(hasTestTag("modifier-form-control:icon")),
+                useUnmergedTree = true,
+            ).performScrollToNode(hasTestTag("modifier-form-control:icon"))
+            waitForIdle()
+            onNodeWithTag("modifier-form-control:icon", useUnmergedTree = true).performTextInput("search")
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithContentDescription("search", useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
+            onNode(
+                hasScrollAction() and hasAnyDescendant(hasContentDescription("search")),
+                useUnmergedTree = true,
+            ).performScrollToNode(hasContentDescription("search"))
+            waitForIdle()
+            onNodeWithContentDescription("search", useUnmergedTree = true).performClick()
+            waitForIdle()
+            onNodeWithContentDescription("search", useUnmergedTree = true).assertIsDisplayed()
+            onNodeWithContentDescription("search", useUnmergedTree = true).assertIsSelected()
+            assertTrue(chain(session).isEmpty(), "the picked icon is buffered in the form only until Add")
+            assertTrue(session.undo() == false, "picking the icon writes no command")
+            onNodeWithTag("modifier-form-add", useUnmergedTree = true).performClick()
+            waitForIdle()
+            assertEquals(
+                listOf(
+                    ModifierEntry(
+                        ModifierType("test.withIcon"),
+                        mapOf(
+                            PropertyKey("icon") to
+                                PropertyValue.Const(Value.Icon("material", "search")),
+                        ),
+                    ),
+                ),
+                chain(session),
+            )
+
+            onNodeWithTag("modifier-add").performClick()
+            waitForIdle()
+            onNodeWithTag("modifier-search").performTextInput("test.withResource")
+            waitForIdle()
+            onNodeWithTag("modifier-catalog:test.withResource").performClick()
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithTag("inspector-mode:image", useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
+            onNodeWithText("Resource", useUnmergedTree = true).performClick()
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithTag("resource-option:image:r_hero", useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
+            onNodeWithTag("resource-option:image:r_hero", useUnmergedTree = true).performClick()
+            waitForIdle()
+            onNodeWithContentDescription("Selected", useUnmergedTree = true).assertExists()
+            assertEquals(1, chain(session).size, "the picked resource is buffered in the form only until Add")
+            onNodeWithTag("modifier-form-add", useUnmergedTree = true).performClick()
+            waitForIdle()
+            assertEquals(
+                ModifierEntry(
+                    ModifierType("test.withResource"),
+                    mapOf(
+                        PropertyKey("image") to
+                            PropertyValue.Const(Value.Ref(RefKind.Resource, "r_hero")),
+                    ),
+                ),
+                chain(session)[1],
+            )
         }
 
     @Test

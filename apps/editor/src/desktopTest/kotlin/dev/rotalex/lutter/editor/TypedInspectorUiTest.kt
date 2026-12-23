@@ -11,6 +11,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -36,10 +37,14 @@ import androidx.compose.ui.unit.dp
 import dev.rotalex.lutter.builtins.compose.BuiltinEngine
 import dev.rotalex.lutter.editor.ui.InspectorPane
 import dev.rotalex.lutter.model.doc.Node
+import dev.rotalex.lutter.model.doc.ResourceDecl
+import dev.rotalex.lutter.model.doc.ResourceKind
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.PropertyKey
+import dev.rotalex.lutter.model.ids.ResourceId
 import dev.rotalex.lutter.model.ids.TypeId
+import dev.rotalex.lutter.model.type.RefKind
 import dev.rotalex.lutter.model.type.TokenKind
 import dev.rotalex.lutter.model.type.TypeRef
 import dev.rotalex.lutter.model.value.ColorArgb
@@ -629,7 +634,7 @@ class TypedInspectorUiTest {
         }
 
     @Test
-    fun `committing the spec default value writes an explicit literal in one undo step`() =
+    fun `the spacing arrangement exclusion prompt clears and sets in one undo step`() =
         runComposeUiTest {
             val session =
                 session(
@@ -675,6 +680,222 @@ class TypedInspectorUiTest {
                 session.document.nodes
                     .require(LEAF)
                     .props[PropertyKey("verticalArrangement")] == null,
+            )
+        }
+
+    @Test
+    fun `committing the spec default value writes an explicit literal in one undo step`() =
+        runComposeUiTest {
+            val alignId = TypeId("TestDefaultAlign")
+            val schema =
+                Schema.build<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> {
+                    type(
+                        alignId,
+                        EnumTypeSpec(
+                            alignId,
+                            listOf("Top", "Center", "Bottom").map {
+                                EnumEntrySpec(it, KotlinSymbol("androidx.compose.ui", "Alignment.$it"))
+                            },
+                        ),
+                    )
+                    component(
+                        componentSpec(LABEL, 1) {
+                            metadata("Label", Category.Basic)
+                            property(
+                                prop<String>(
+                                    "align",
+                                    TypeRef.Enum(alignId),
+                                    default = Value.Enum("Top"),
+                                    editor =
+                                        EditorHints.Choice(EditorHints.Choice.Presentation.Segmented),
+                                ),
+                            )
+                            intrinsic()
+                        },
+                    )
+                }
+            val align = PropertyKey("align")
+            val session =
+                session(
+                    document = editorDocument(leaf = Node(id = LEAF, type = LABEL)),
+                    schema = schema,
+                )
+            session.select(EditorSelection.Node(LEAF))
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            assertNull(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[align],
+            )
+            onNodeWithText("Top").performClick()
+            waitForIdle()
+
+            assertEquals(
+                PropertyValue.Const(Value.Enum("Top")),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[align],
+            )
+            assertTrue(session.undo(), "one undo for the explicit default commit")
+            assertNull(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[align],
+            )
+            assertTrue(!session.undo(), "the default commit was exactly one undo step")
+        }
+
+    @Test
+    fun `committing arrangement as expression with spacing set prompts clear and set in one undo`() =
+        runComposeUiTest {
+            val arrangement = PropertyKey("verticalArrangement")
+            val spacing = PropertyKey("spacing")
+            val session =
+                session(
+                    document =
+                        editorDocument(
+                            leaf =
+                                leaf(
+                                    "core.Column",
+                                    mapOf(spacing to PropertyValue.Const(Value.Dp(4f))),
+                                ),
+                        ),
+                    schema = BuiltinEngine.schema(),
+                )
+            session.select(EditorSelection.Node(LEAF))
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onRoot().performScrollToNode(hasTestTag("inspector-menu:verticalArrangement"))
+            waitForIdle()
+            onNodeWithTag("inspector-menu:verticalArrangement").performClick()
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithText("Edit as expression").fetchSemanticsNodes().isNotEmpty()
+            }
+            onNodeWithText("Edit as expression").performClick()
+            waitForIdle()
+            onNodeWithTag("inspector:verticalArrangement-control:verticalArrangement")
+                .performTextReplacement("Bottom")
+            onNodeWithTag("inspector:verticalArrangement-control:verticalArrangement").performImeAction()
+            waitForIdle()
+
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithText("Clear spacing and set").fetchSemanticsNodes().isNotEmpty()
+            }
+            assertEquals(
+                PropertyValue.Const(Value.Dp(4f)),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[spacing],
+                "nothing written before the prompt is answered",
+            )
+            assertNull(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[arrangement],
+            )
+            onNodeWithText("Clear spacing and set").performClick()
+            waitForIdle()
+
+            assertEquals(
+                PropertyValue.Const(Value.Enum("Bottom")),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[arrangement],
+            )
+            assertNull(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[spacing],
+            )
+            assertTrue(session.undo(), "one undo for the expression clear-and-set")
+            assertEquals(
+                PropertyValue.Const(Value.Dp(4f)),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[spacing],
+            )
+            assertNull(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[arrangement],
+            )
+        }
+
+    @Test
+    fun `committing spacing as expression with arrangement set prompts clear and set in one undo`() =
+        runComposeUiTest {
+            val arrangement = PropertyKey("verticalArrangement")
+            val spacing = PropertyKey("spacing")
+            val session =
+                session(
+                    document =
+                        editorDocument(
+                            leaf =
+                                leaf(
+                                    "core.Column",
+                                    mapOf(arrangement to PropertyValue.Const(Value.Enum("Top"))),
+                                ),
+                        ),
+                    schema = BuiltinEngine.schema(),
+                )
+            session.select(EditorSelection.Node(LEAF))
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onRoot().performScrollToNode(hasTestTag("inspector-menu:spacing"))
+            waitForIdle()
+            onNodeWithTag("inspector-menu:spacing").performClick()
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithText("Edit as expression").fetchSemanticsNodes().isNotEmpty()
+            }
+            onNodeWithText("Edit as expression").performClick()
+            waitForIdle()
+            onNodeWithTag("inspector:spacing-control:spacing").performTextReplacement("8.dp")
+            onNodeWithTag("inspector:spacing-control:spacing").performImeAction()
+            waitForIdle()
+
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithText("Clear verticalArrangement and set").fetchSemanticsNodes().isNotEmpty()
+            }
+            assertEquals(
+                PropertyValue.Const(Value.Enum("Top")),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[arrangement],
+                "nothing written before the prompt is answered",
+            )
+            assertNull(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[spacing],
+            )
+            onNodeWithText("Clear verticalArrangement and set").performClick()
+            waitForIdle()
+
+            assertEquals(
+                PropertyValue.Const(Value.Dp(8f)),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[spacing],
+            )
+            assertNull(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[arrangement],
+            )
+            assertTrue(session.undo(), "one undo for the expression clear-and-set")
+            assertEquals(
+                PropertyValue.Const(Value.Enum("Top")),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[arrangement],
+            )
+            assertNull(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[spacing],
             )
         }
 
@@ -957,7 +1178,7 @@ class TypedInspectorUiTest {
         }
 
     @Test
-    fun `the primary commit paths work at compact width with 48dp targets`() =
+    fun `the text control commits at compact width with a 48dp target`() =
         runComposeUiTest {
             var density = Density(1f)
             val session = session(document = editorDocument(leaf = textLeaf()), schema = BuiltinEngine.schema())
@@ -987,5 +1208,382 @@ class TypedInspectorUiTest {
                     .require(LEAF)
                     .props[TEXT],
             )
+        }
+
+    @Test
+    fun `the toggle commits at compact width in one undo step`() =
+        runComposeUiTest {
+            val checked = PropertyKey("checked")
+            val session =
+                session(
+                    document =
+                        editorDocument(
+                            leaf =
+                                leaf(
+                                    "m3.Switch",
+                                    mapOf(checked to PropertyValue.Const(Value.Bool(true))),
+                                ),
+                        ),
+                    schema = BuiltinEngine.schema(),
+                )
+            session.select(EditorSelection.Node(LEAF))
+            setContent {
+                MaterialTheme {
+                    Box(Modifier.size(400.dp, 800.dp)) {
+                        InspectorPane(session, session.selection.value)
+                    }
+                }
+            }
+
+            onRoot().performScrollToNode(hasTestTag("inspector-control:checked"))
+            waitForIdle()
+            onNodeWithTag("inspector-control:checked").performClick()
+            waitForIdle()
+
+            assertEquals(
+                PropertyValue.Const(Value.Bool(false)),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[checked],
+            )
+            assertTrue(session.undo(), "one undo for the compact toggle commit")
+            assertEquals(
+                PropertyValue.Const(Value.Bool(true)),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[checked],
+            )
+            assertTrue(!session.undo(), "the compact toggle commit was exactly one undo step")
+        }
+
+    @Test
+    fun `the segmented choice commits at compact width in one undo step`() =
+        runComposeUiTest {
+            val arrangement = PropertyKey("verticalArrangement")
+            val session =
+                session(
+                    document =
+                        editorDocument(
+                            leaf = leaf("core.Column", mapOf(TEXT to HELLO)),
+                        ),
+                    schema = BuiltinEngine.schema(),
+                )
+            session.select(EditorSelection.Node(LEAF))
+            setContent {
+                MaterialTheme {
+                    Box(Modifier.size(400.dp, 800.dp)) {
+                        InspectorPane(session, session.selection.value)
+                    }
+                }
+            }
+
+            onRoot().performScrollToNode(hasTestTag("inspector-control:verticalArrangement"))
+            waitForIdle()
+            onNodeWithText("Bottom").performClick()
+            waitForIdle()
+
+            assertEquals(
+                PropertyValue.Const(Value.Enum("Bottom")),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[arrangement],
+            )
+            assertTrue(session.undo(), "one undo for the compact segmented commit")
+            assertNull(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[arrangement],
+            )
+            assertTrue(!session.undo(), "the compact segmented commit was exactly one undo step")
+        }
+
+    @Test
+    fun `the dropdown choice commits at compact width in one undo step`() =
+        runComposeUiTest {
+            val fit = PropertyKey("fit")
+            val session =
+                session(
+                    document =
+                        editorDocument(
+                            leaf =
+                                leaf(
+                                    "m3.Image",
+                                    mapOf(PropertyKey("source") to PropertyValue.Const(Value.Str("hero"))),
+                                ),
+                        ),
+                    schema = BuiltinEngine.schema(),
+                )
+            session.select(EditorSelection.Node(LEAF))
+            setContent {
+                MaterialTheme {
+                    Box(Modifier.size(400.dp, 800.dp)) {
+                        InspectorPane(session, session.selection.value)
+                    }
+                }
+            }
+
+            onRoot().performScrollToNode(hasTestTag("inspector-control:fit"))
+            waitForIdle()
+            onNodeWithTag("inspector-control:fit").performClick()
+            waitForIdle()
+            onNodeWithText("Crop").performClick()
+            waitForIdle()
+
+            assertEquals(
+                PropertyValue.Const(Value.Enum("Crop")),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[fit],
+            )
+            assertTrue(session.undo(), "one undo for the compact dropdown commit")
+            assertNull(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[fit],
+            )
+            assertTrue(!session.undo(), "the compact dropdown commit was exactly one undo step")
+        }
+
+    @Test
+    fun `the numeric stepper commits at compact width in one undo step`() =
+        runComposeUiTest {
+            val value = PropertyKey("value")
+            val session =
+                session(
+                    document =
+                        editorDocument(
+                            leaf =
+                                leaf(
+                                    "m3.Slider",
+                                    mapOf(value to PropertyValue.Const(Value.Float32(0.5f))),
+                                ),
+                        ),
+                    schema = BuiltinEngine.schema(),
+                )
+            session.select(EditorSelection.Node(LEAF))
+            setContent {
+                MaterialTheme {
+                    Box(Modifier.size(400.dp, 800.dp)) {
+                        InspectorPane(session, session.selection.value)
+                    }
+                }
+            }
+
+            onRoot().performScrollToNode(hasTestTag("inspector-stepper-plus:value"))
+            waitForIdle()
+            onNodeWithTag("inspector-stepper-plus:value").performClick()
+            waitForIdle()
+
+            assertEquals(
+                PropertyValue.Const(Value.Float32(0.51f)),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[value],
+            )
+            assertTrue(session.undo(), "one undo for the compact stepper commit")
+            assertEquals(
+                PropertyValue.Const(Value.Float32(0.5f)),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[value],
+            )
+            assertTrue(!session.undo(), "the compact stepper commit was exactly one undo step")
+        }
+
+    @Test
+    fun `the colour swatch commits at compact width in one undo step`() =
+        runComposeUiTest {
+            val color = PropertyKey("color")
+            val session = session(document = editorDocument(leaf = textLeaf()), schema = BuiltinEngine.schema())
+            session.select(EditorSelection.Node(LEAF))
+            setContent {
+                MaterialTheme {
+                    Box(Modifier.size(400.dp, 800.dp)) {
+                        InspectorPane(session, session.selection.value)
+                    }
+                }
+            }
+
+            onRoot().performScrollToNode(hasTestTag("inspector-control:color"))
+            waitForIdle()
+            onNodeWithText("Pick colour").performClick()
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithContentDescription("primary", useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
+            onNode(
+                hasScrollAction() and hasAnyDescendant(hasContentDescription("primary")),
+                useUnmergedTree = true,
+            ).performScrollToNode(hasContentDescription("primary"))
+            waitForIdle()
+            onNodeWithContentDescription("primary", useUnmergedTree = true).performClick()
+            waitForIdle()
+
+            assertEquals(
+                PropertyValue.Const(Value.Color(ColorArgb.parse("#FF6750A4"))),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[color],
+            )
+            assertTrue(session.undo(), "one undo for the compact colour commit")
+            assertNull(
+                session.document.nodes
+                    .require(LEAF)
+                    .props[color],
+            )
+            assertTrue(!session.undo(), "the compact colour commit was exactly one undo step")
+        }
+
+    @Test
+    fun `the icon picker commits at compact width in one undo step`() =
+        runComposeUiTest {
+            val name = PropertyKey("name")
+            val session =
+                session(
+                    document =
+                        editorDocument(
+                            leaf =
+                                leaf(
+                                    "m3.Icon",
+                                    mapOf(
+                                        PropertyKey("set") to PropertyValue.Const(Value.Str("material")),
+                                        name to PropertyValue.Const(Value.Str("home")),
+                                    ),
+                                ),
+                        ),
+                    schema = BuiltinEngine.schema(),
+                )
+            session.select(EditorSelection.Node(LEAF))
+            setContent {
+                MaterialTheme {
+                    Box(Modifier.size(400.dp, 800.dp)) {
+                        InspectorPane(session, session.selection.value)
+                    }
+                }
+            }
+
+            onRoot().performScrollToNode(hasTestTag("inspector-control:name"))
+            waitForIdle()
+            onNodeWithTag("inspector-control:name").performTextInput("search")
+            waitForIdle()
+            onNodeWithContentDescription("search").performClick()
+            waitForIdle()
+
+            assertEquals(
+                PropertyValue.Const(Value.Str("search")),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[name],
+            )
+            assertTrue(session.undo(), "one undo for the compact icon commit")
+            assertEquals(
+                PropertyValue.Const(Value.Str("home")),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[name],
+            )
+            assertTrue(!session.undo(), "the compact icon commit was exactly one undo step")
+        }
+
+    @Test
+    fun `the string list commits at compact width with one undo per edit`() =
+        runComposeUiTest {
+            val items = PropertyKey("items")
+            val session =
+                session(
+                    document =
+                        editorDocument(
+                            leaf =
+                                leaf(
+                                    "core.LazyColumn",
+                                    mapOf(items to PropertyValue.Const(Value.ListOf(emptyList()))),
+                                ),
+                        ),
+                    schema = BuiltinEngine.schema(),
+                )
+            session.select(EditorSelection.Node(LEAF))
+            setContent {
+                MaterialTheme {
+                    Box(Modifier.size(400.dp, 800.dp)) {
+                        InspectorPane(session, session.selection.value)
+                    }
+                }
+            }
+
+            onRoot().performScrollToNode(hasText("Add item"))
+            waitForIdle()
+            onNodeWithText("Add item").performClick()
+            waitForIdle()
+            onNodeWithTag("inspector-control:items").performTextReplacement("first")
+            waitForIdle()
+            onNodeWithText("Add item").performClick()
+            waitForIdle()
+
+            assertEquals(
+                PropertyValue.Const(Value.ListOf(listOf(Value.Str("first"), Value.Str("")))),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[items],
+            )
+            assertTrue(session.undo(), "undo the add-item commit")
+            assertEquals(
+                PropertyValue.Const(Value.ListOf(listOf(Value.Str("first")))),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[items],
+            )
+            assertTrue(session.undo(), "undo the text commit")
+            assertEquals(
+                PropertyValue.Const(Value.ListOf(emptyList())),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[items],
+            )
+            assertTrue(!session.undo(), "no further undo entries from the string list edits")
+        }
+
+    @Test
+    fun `the resource picker commits at compact width in one undo step`() =
+        runComposeUiTest {
+            val greeting = ResourceDecl(ResourceId("r_string"), "Greeting", ResourceKind.String, emptyList())
+            val session =
+                session(
+                    document =
+                        editorDocument(leaf = textLeaf())
+                            .copy(resources = mapOf(greeting.id to greeting)),
+                    schema = BuiltinEngine.schema(),
+                )
+            session.select(EditorSelection.Node(LEAF))
+            setContent {
+                MaterialTheme {
+                    Box(Modifier.size(400.dp, 800.dp)) {
+                        InspectorPane(session, session.selection.value)
+                    }
+                }
+            }
+
+            onRoot().performScrollToNode(hasText("Resource"))
+            waitForIdle()
+            onAllNodesWithText("Resource")[0].performClick()
+            waitForIdle()
+            onNodeWithTag("resource-option:text:r_string").performClick()
+            waitForIdle()
+
+            assertEquals(
+                PropertyValue.Const(Value.Ref(RefKind.Resource, "r_string")),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[TEXT],
+            )
+            assertTrue(session.undo(), "one undo for the compact resource commit")
+            assertEquals(
+                PropertyValue.Const(Value.Str("Hello")),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[TEXT],
+            )
+            assertTrue(!session.undo(), "the compact resource commit was exactly one undo step")
         }
 }
