@@ -637,7 +637,7 @@ class ModifierCatalogUiTest {
             waitForIdle()
             onNodeWithTag("modifier-form-control:width").performTextReplacement("")
             waitForIdle()
-            onNodeWithTag("modifier-form-add").performClick()
+            onNodeWithTag("modifier-form-add", useUnmergedTree = true).performClick()
             waitForIdle()
             onAllNodesWithText(
                 "width is required",
