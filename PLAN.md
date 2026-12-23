@@ -1788,9 +1788,9 @@ cli → serialization, analysis, codegen, builtins
 
 ### 23.4 Enforcement
 
-1. `verifyModuleGraph` Gradle task in `build-logic` compares each module's `project(...)` dependencies against an allow-list; runs on every CI build.
-2. `tools:architecture-tests` (hand-written text scanners — Konsist was removed; see `RepositoryRoot.kt`): no `androidx.compose` imports outside allowed modules; no `java.`/`android.` in `commonMain`; every sealed subclass of persisted hierarchies has `@SerialName`; no `when` expression whose subject is `ComponentType`/`node.type` in engine code; no `Map<String, Any>`; no `object` with `var`; `Value` factories used for floats.
-3. CI matrix compiles canary targets.
+1. `verifyModuleGraph` Gradle task in `build-logic` (`VerifyModuleGraphTask.kt`) compares each module's `project(...)` dependencies against an allow-list; runs on every CI build (`gradle check verifyModuleGraph checkKotlinAbi`, `.github/workflows/check.yml:80`).
+2. `:tools:architecture-tests` (hand-written text scanners — Konsist was removed; see `RepositoryRoot.kt` in that module's tests): no `androidx.compose` imports outside allowed modules (`NoComposeInPureModulesTest`); no `java.`/`android.` in `commonMain` (`NoPlatformApisInCommonMainTest`, `NoJvmOnlyCollectionMembersTest`); every sealed subclass of persisted hierarchies has `@SerialName` (`NoImplicitSerialNameTest`); no `when` expression whose subject is `ComponentType`/`node.type` in engine code (`NoComponentWhenTest`); no `Map<String, Any>` (`NoUntypedStringMapTest`); no `object` with `var` (`NoMutableObjectStateTest`). Not covered by any scanner: `Value` factory use for floats — a code-review rule today, matching the ADR consequences record (no scanner pins it).
+3. No canary targets are declared or compiled: the `canary` job is *(not implemented)* (§28 job table) and `commonMain` purity is enforced statically instead (item 2 above).
 
 ---
 
@@ -2298,7 +2298,7 @@ Dependency order intentionally differs from the naive sequence: analysis before 
 
 Size legend: S ≤ 1 week, M 1–2 weeks, L 2–4 weeks (single senior developer).
 
-**Status vocabulary (defined here once; `AGENTS.md` §6 carries the same definition):**
+**Status vocabulary (defined here once; `AGENTS.md` §6 points here for the definition):**
 `Done` = the phase's acceptance is proven by the named tests or CI records in its body;
 `Partial` = delivered in part, with the remainder stated in the body; `Pending` = not
 delivered. Phase bodies below are planning-time records: their Objective/Tasks bullets
@@ -2743,7 +2743,7 @@ Phase numbers are stable identifiers, not an order — several phases are refere
 
 ### Phase 31 — Editor shell completion (M–L)
 
-- **Objective (historical starting point, pre-delivery):** close the wide-layout bias: on compact windows the diagnostics panel and palette drag did not exist, hover did nothing, the middle mouse button could not pan, and there was no way to open a file (CLI args only nor find text in a document.
+- **Objective (historical starting point, pre-delivery):** close the wide-layout bias: on compact windows the diagnostics panel and palette drag did not exist, hover did nothing, the middle mouse button could not pan, and there was no way to open a file (CLI args only) nor find text in a document.
 - **Tasks (slices):** compact diagnostics sheet + sheet palette drag; hover seam restoring hovered-container `Enter` (common pointer API or a scoped expect/actual per §21.3); middle-button pan; file picker + recent-documents list persisted in the session record (P27 promised recents; the store does not keep them); find-in-document command in the registry; marquee UI test. Multi-window and code editing are explicit decisions recorded in the phase, not silent scope.
 - **Tests:** compact-layout UI tests for the diagnostics sheet and palette sheet drag; mouse-pan gesture test; recent-document reopen after restart; find selects the named node.
 - **Acceptance:** a phone-width window reaches every capability a desk window has, by touch, mouse or keyboard.
