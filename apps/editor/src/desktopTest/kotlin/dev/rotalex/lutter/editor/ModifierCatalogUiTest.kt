@@ -663,6 +663,9 @@ class ModifierCatalogUiTest {
             }
             onNodeWithText("Edit as expression").performClick()
             waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithTag("modifier-form-control:alignment").fetchSemanticsNodes().isNotEmpty()
+            }
             onNodeWithTag("modifier-form-control:alignment").performTextReplacement("\"BottomLeft\"")
             waitForIdle()
             onNodeWithTag("modifier-form-add").performClick()

@@ -1221,9 +1221,9 @@ private fun ColorPickerContent(
         hexError = null
     }
 
-    val content: @Composable () -> Unit = {
+    val content: @Composable (androidx.compose.ui.unit.Dp) -> Unit = { maxHeight ->
         Column(
-            modifier = Modifier.heightIn(max = 640.dp).verticalScroll(rememberScrollState()),
+            modifier = Modifier.heightIn(max = maxHeight).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             androidx.compose.foundation.Canvas(
@@ -1429,19 +1429,14 @@ private fun ColorPickerContent(
         val sheetMaxHeight = maxHeight
         if (maxWidth < 600.dp) {
             ModalBottomSheet(onDismissRequest = onDismiss) {
-                Column(
-                    Modifier
-                        .padding(16.dp)
-                        .heightIn(max = sheetMaxHeight)
-                        .verticalScroll(rememberScrollState()),
-                ) { content() }
+                Column(Modifier.padding(16.dp)) { content(sheetMaxHeight) }
             }
         } else {
             AlertDialog(
                 onDismissRequest = onDismiss,
                 confirmButton = {},
                 dismissButton = {},
-                text = { content() },
+                text = { content(maxHeight) },
             )
         }
     }

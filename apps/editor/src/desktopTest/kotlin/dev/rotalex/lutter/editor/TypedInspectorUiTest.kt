@@ -885,6 +885,9 @@ class TypedInspectorUiTest {
                     useUnmergedTree = true,
                 ).fetchSemanticsNodes().isNotEmpty()
             }
+            onNodeWithText("md.typography.labelSmall", useUnmergedTree = true)
+                .performScrollToNode(hasTestTag("inspector-control:style"))
+            waitForIdle()
             onNodeWithText("md.typography.labelSmall", useUnmergedTree = true).performClick()
             waitForIdle()
             assertEquals(
