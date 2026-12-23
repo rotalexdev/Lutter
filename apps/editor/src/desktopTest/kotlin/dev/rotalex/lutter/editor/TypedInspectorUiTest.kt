@@ -1407,7 +1407,17 @@ class TypedInspectorUiTest {
             waitForIdle()
             onNodeWithText("Pick colour").performClick()
             waitForIdle()
-            onAllNodesWithContentDescription("primary")[0].performClick()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithContentDescription("primary", useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
+            onNode(
+                hasScrollAction() and hasAnyDescendant(hasContentDescription("primary")),
+                useUnmergedTree = true,
+            ).performScrollToNode(hasContentDescription("primary"))
+            waitForIdle()
+            onNodeWithContentDescription("primary", useUnmergedTree = true).performClick()
             waitForIdle()
 
             assertEquals(
@@ -1501,7 +1511,7 @@ class TypedInspectorUiTest {
                 }
             }
 
-            onRoot().performScrollToNode(hasTestTag("inspector-control:items"))
+            onRoot().performScrollToNode(hasText("Add item"))
             waitForIdle()
             onNodeWithText("Add item").performClick()
             waitForIdle()
