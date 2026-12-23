@@ -1,5 +1,13 @@
 # Architecture Refinements
 
+> **Historical review snapshot — not current documentation.** This strict review was
+> written against `PLAN.md` during the planning phase. Its present-tense assessments
+> (including every enforcement-mechanism claim, e.g. Konsist) describe the tree as of
+> writing. What enforces the architecture today is the module graph check plus the
+> hand-written text scanners in `:tools:architecture-tests` (see `RepositoryRoot.kt`
+> there); current truth lives in `PLAN.md` §22–§23 as amended, not here.
+
+
 **Reviewed document:** `PLAN.md`
 **Review type:** strict architectural refinement and continuation — not a redesign.
 **Default verdict unless stated otherwise: KEEP.**

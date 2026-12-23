@@ -94,7 +94,7 @@ With no argument it loads a fixture that exercises navigation, so `gradle
 
 - [The format specification](format-spec.md) — the document format: envelope, canonical
   JSON rules, the component catalog, and real wire samples.
-- [The CLI page](cli.md) — both commands, all flags, and the exit-code table.
+- [The CLI page](cli.md) — all four commands, all flags, and the exit-code table.
 - [The plugin guide](plugin-guide.md) — how to add your own components, modifiers, and
   renderers without touching engine modules.
 - [Packaging and shipping a plugin](plugin-publishing.md) — the `*.lutterplugin` container,
@@ -105,7 +105,8 @@ With no argument it loads a fixture that exercises navigation, so `gradle
 - `unsupported Gradle version` — the build pins 9.5.0; check `./gradlew --version`.
 - Resolution failures on the first build — dependency and catalog resolution needs network
   access; retry once online and the Gradle cache covers later offline runs.
-- `unknown command '…'` from the CLI — the tool currently ships exactly two commands,
-  `generate` and `check`; anything else exits with a usage message.
+- `unknown command '…'` from the CLI — the tool currently ships exactly four commands,
+  `generate`, `check`, `migrate` and `scaffold` (`Main.kt:14-19`); anything else exits
+  with a usage message naming the four known commands.
 - Stale launcher after changes — `installDist` re-runs cheaply; re-install before blaming
   the code.

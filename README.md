@@ -106,8 +106,9 @@ after that, the Gradle cache carries offline runs. See
 The desktop editor opens on a starter document; documents passed as CLI
 arguments open in tabs, and a file picker with recents lets you open others.
 On Android the editor opens the one private document it keeps on device.
-Drag components onto the canvas and watch the generated code update in the
-code view (a swappable pane on desktop, a separate screen on Android).
+On wide windows, drag components onto the canvas (on compact windows, tap a
+palette item to insert it — `docs/editor.md`); watch the generated code update
+in the code view (a swappable pane on desktop, a separate screen on Android).
 
 ## How it works
 
