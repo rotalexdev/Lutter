@@ -644,10 +644,11 @@ class ModifierCatalogUiTest {
                 useUnmergedTree = true,
             )[0].performScrollToNode(hasContentDescription("search"))
             waitForIdle()
-            onNodeWithContentDescription("search", useUnmergedTree = true).performClick()
+            // The cell carries the click and the selection; its glyph child shares the description.
+            onAllNodesWithContentDescription("search", useUnmergedTree = true)[0].performClick()
             waitForIdle()
-            onNodeWithContentDescription("search", useUnmergedTree = true).assertIsDisplayed()
-            onNodeWithContentDescription("search", useUnmergedTree = true).assertIsSelected()
+            onAllNodesWithContentDescription("search", useUnmergedTree = true)[0].assertIsDisplayed()
+            onAllNodesWithContentDescription("search", useUnmergedTree = true)[0].assertIsSelected()
             assertTrue(chain(session).isEmpty(), "the picked icon is buffered in the form only until Add")
             assertTrue(session.undo() == false, "picking the icon writes no command")
             onNodeWithTag("modifier-form-add", useUnmergedTree = true).performClick()
