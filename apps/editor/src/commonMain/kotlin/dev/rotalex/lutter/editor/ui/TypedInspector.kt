@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -13,13 +12,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -61,16 +63,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.input.pointer.isOutOfBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -463,7 +470,9 @@ private fun ToggleControl(
             listOf("Default", "On", "Off").forEachIndexed { index, label ->
                 SegmentedButton(
                     selected = selected == index,
+                    enabled = !(index == 0 && row.required),
                     onClick = {
+                        if (index == 0 && row.required) return@SegmentedButton
                         onCommit(
                             when (index) {
                                 0 -> null
@@ -874,7 +883,13 @@ private fun NumericControl(
                     Modifier
                         .weight(1f)
                         .heightIn(min = 48.dp)
-                        .onFocusChanged { if (!it.isFocused) commitDraft() }
+                        .then(
+                            if (row.state is PropertyRowState.AbsentDefault) {
+                                Modifier.graphicsLayer { alpha = 0.55f }
+                            } else {
+                                Modifier
+                            },
+                        ).onFocusChanged { if (!it.isFocused) commitDraft() }
                         .onPreviewKeyEvent { keyEvent ->
                             if (androidx.compose.ui.input.key.KeyEventType.KeyDown != keyEvent.type) {
                                 return@onPreviewKeyEvent false
@@ -1027,7 +1042,7 @@ private fun TextControl(
                 onClick = { commit() },
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
-                Text("Apply")
+                Text("Commit text")
             }
         }
     }
@@ -1206,12 +1221,15 @@ private fun ColorPickerContent(
         hexError = null
     }
 
-    val content: @Composable () -> Unit = {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val content: @Composable (androidx.compose.ui.unit.Dp) -> Unit = { maxHeight ->
+        Column(
+            modifier = Modifier.heightIn(max = maxHeight).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             androidx.compose.foundation.Canvas(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 160.dp)
+                    .height(140.dp)
                     .focusable()
                     .testTag("inspector-hsv")
                     .onPreviewKeyEvent { keyEvent ->
@@ -1223,28 +1241,24 @@ private fun ColorPickerContent(
                             Key.DirectionRight -> {
                                 hsv = floatArrayOf(hsv[0], (hsv[1] + step).coerceIn(0f, 1f), hsv[2])
                                 syncHex()
-                                onApply(selected())
                                 true
                             }
 
                             Key.DirectionLeft -> {
                                 hsv = floatArrayOf(hsv[0], (hsv[1] - step).coerceIn(0f, 1f), hsv[2])
                                 syncHex()
-                                onApply(selected())
                                 true
                             }
 
                             Key.DirectionUp -> {
                                 hsv = floatArrayOf(hsv[0], hsv[1], (hsv[2] + step).coerceIn(0f, 1f))
                                 syncHex()
-                                onApply(selected())
                                 true
                             }
 
                             Key.DirectionDown -> {
                                 hsv = floatArrayOf(hsv[0], hsv[1], (hsv[2] - step).coerceIn(0f, 1f))
                                 syncHex()
-                                onApply(selected())
                                 true
                             }
 
@@ -1260,15 +1274,51 @@ private fun ColorPickerContent(
                             syncHex()
                         }
 
-                        detectDragGestures(
-                            onDragStart = { offset -> update(offset) },
-                            onDragEnd = { onApply(selected()) },
-                            onDragCancel = { },
-                            onDrag = { change, _ ->
-                                change.consume()
-                                update(change.position)
-                            },
-                        )
+                        var dragStartHsv: FloatArray? = null
+                        awaitPointerEventScope {
+                            while (true) {
+                                var down: androidx.compose.ui.input.pointer.PointerInputChange? = null
+                                while (down == null) {
+                                    val event = awaitPointerEvent()
+                                    down =
+                                        event.changes.firstOrNull { change ->
+                                            change.changedToDownIgnoreConsumed()
+                                        }
+                                }
+                                dragStartHsv = hsv.copyOf()
+                                down.consume()
+                                update(down.position)
+                                var released = false
+                                var cancelled = false
+                                while (!released) {
+                                    val event = awaitPointerEvent()
+                                    val change = event.changes.firstOrNull() ?: break
+                                    if (change.isOutOfBounds(
+                                            size,
+                                            androidx.compose.ui.geometry
+                                                .Size(0f, 0f),
+                                        ) &&
+                                        !change.pressed
+                                    ) {
+                                        cancelled = true
+                                    }
+                                    change.consume()
+                                    if (change.changedToUpIgnoreConsumed()) {
+                                        released = true
+                                        if (!cancelled) {
+                                            update(change.position)
+                                            onApply(selected())
+                                        } else {
+                                            dragStartHsv?.let { hsv = it }
+                                            syncHex()
+                                        }
+                                    } else {
+                                        update(change.position)
+                                    }
+                                }
+                                dragStartHsv = null
+                            }
+                        }
                     },
             ) {
                 val hueColor =
@@ -1359,7 +1409,14 @@ private fun ColorPickerContent(
                 }
                 Spacer(Modifier.weight(1f))
                 OutlinedButton(
-                    onClick = { onApply(selected()) },
+                    onClick = {
+                        val parsed = parseHexColor(hexText, hint.allowAlpha)
+                        if (parsed == null && hexText.trim() != "#%08X".format(selected().argb.argb)) {
+                            hexError = "Expected #RRGGBB or #AARRGGBB"
+                        } else {
+                            onApply(parsed ?: selected())
+                        }
+                    },
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text("Apply")
@@ -1369,16 +1426,17 @@ private fun ColorPickerContent(
     }
 
     androidx.compose.foundation.layout.BoxWithConstraints {
+        val sheetMaxHeight = maxHeight
         if (maxWidth < 600.dp) {
             ModalBottomSheet(onDismissRequest = onDismiss) {
-                Column(Modifier.padding(16.dp)) { content() }
+                Column(Modifier.padding(16.dp)) { content(sheetMaxHeight) }
             }
         } else {
             AlertDialog(
                 onDismissRequest = onDismiss,
                 confirmButton = {},
                 dismissButton = {},
-                text = { content() },
+                text = { content(maxHeight) },
             )
         }
     }
@@ -1551,7 +1609,10 @@ private fun IconPickerControl(
                         Modifier
                             .heightIn(min = 48.dp)
                             .clickable { onCommit(iconWriteValue(row, option)) }
-                            .semantics { contentDescription = option.name },
+                            .semantics(mergeDescendants = true) {
+                                contentDescription = option.name
+                                selected = option.name == currentName
+                            },
                 ) {
                     val glyph = materialGlyph(option.name)
                     if (glyph != null) {
@@ -1649,27 +1710,32 @@ private fun TokenPickerControl(
                     if (filtered.isEmpty()) {
                         Text("No tokens are declared for this kind.")
                     } else {
-                        listOf("Theme", "Custom", "Material").forEach { source ->
-                            val group = filtered.filter { it.source == source }
-                            if (group.isNotEmpty()) {
-                                Text(source, style = MaterialTheme.typography.labelMedium)
-                                group.forEach { option ->
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier =
-                                            Modifier
-                                                .fillMaxWidth()
-                                                .heightIn(min = 48.dp)
-                                                .clickable {
-                                                    if (kind != null) {
-                                                        onCommit(Value.Token(kind, option.name))
-                                                        show = false
-                                                    }
-                                                },
-                                    ) {
-                                        Text(option.name, modifier = Modifier.weight(1f))
-                                        if (option.name == current) {
-                                            Icon(Icons.Filled.Check, contentDescription = "Selected")
+                        Column(
+                            modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            listOf("Theme", "Custom", "Material").forEach { source ->
+                                val group = filtered.filter { it.source == source }
+                                if (group.isNotEmpty()) {
+                                    Text(source, style = MaterialTheme.typography.labelMedium)
+                                    group.forEach { option ->
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier =
+                                                Modifier
+                                                    .fillMaxWidth()
+                                                    .heightIn(min = 48.dp)
+                                                    .clickable {
+                                                        if (kind != null) {
+                                                            onCommit(Value.Token(kind, option.name))
+                                                            show = false
+                                                        }
+                                                    },
+                                        ) {
+                                            Text(option.name, modifier = Modifier.weight(1f))
+                                            if (option.name == current) {
+                                                Icon(Icons.Filled.Check, contentDescription = "Selected")
+                                            }
                                         }
                                     }
                                 }

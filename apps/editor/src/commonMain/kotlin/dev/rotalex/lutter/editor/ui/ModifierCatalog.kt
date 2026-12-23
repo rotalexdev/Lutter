@@ -77,6 +77,19 @@ import kotlin.math.roundToInt
  */
 private val ALL_PADDING_KEYS = setOf("all", "horizontal", "vertical")
 
+/**
+ * The seeding rule for one padding axis, with no exceptions: the axis's own value if
+ * present, else `all` if present, else the surviving axis, else the documented default
+ * (8dp). Shared by the row editor, the add form, and the model tests.
+ */
+internal fun seededPaddingAxis(
+    args: Map<PropertyKey, PropertyValue>,
+    axis: String,
+): PropertyValue =
+    args[PropertyKey(axis)]
+        ?: args[PropertyKey("all")]
+        ?: PropertyValue.Const(Value.Dp(8f))
+
 /** The value a shape switch seeds a missing axis with, read off the row's shown value. */
 private fun seedRowKey(key: PropertyKey?): PropertyKey? = key
 
@@ -150,7 +163,7 @@ internal fun ModifiersSection(
             )
         }
         model.modifiers.forEach { mod ->
-            key(mod.index, mod.type) {
+            key(model.node, mod.index, mod.type) {
                 ModifierEntryRow(
                     session = session,
                     node = model.node,
@@ -475,7 +488,7 @@ private fun PaddingRowFields(
                     it.state is dev.rotalex.lutter.editor.PropertyRowState.Computed
             }.map { it.key.value }
             .toSet()
-    var shape by remember(mod.index, present) { mutableStateOf(impliedPaddingShape(present)) }
+    var shape by remember(node, mod.index, present) { mutableStateOf(impliedPaddingShape(present)) }
     val shadowed =
         shape == PaddingShape.All && present.any { it == "horizontal" || it == "vertical" }
 
@@ -491,10 +504,7 @@ private fun PaddingRowFields(
                 .orEmpty()
         val extras = current.filterKeys { it.value !in ALL_PADDING_KEYS }
 
-        fun axisValue(axis: String): PropertyValue =
-            current[PropertyKey(axis)]
-                ?: current[PropertyKey("all")]
-                ?: PropertyValue.Const(Value.Dp(8f))
+        fun axisValue(axis: String): PropertyValue = seededPaddingAxis(current, axis)
         val shaped: Map<PropertyKey, PropertyValue> =
             when (shape) {
                 PaddingShape.All -> {
@@ -539,11 +549,9 @@ private fun PaddingRowFields(
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         PaddingShapeSelector(shape) { picked ->
             shape = picked
-            if (!present.containsAll(picked.keys)) {
-                val seedKey = mod.args.firstOrNull { it.key.value in picked.keys }?.key
-                if (seedRowKey(seedKey) != null) {
-                    shapeCommit(seedKey!!, seededValueForWrite(mod.args.first { it.key == seedKey }))
-                }
+            val seedRow = mod.args.firstOrNull { it.key.value in picked.keys }
+            if (seedRow != null) {
+                shapeCommit(seedRow.key, seededValueForWrite(seedRow))
             }
         }
         if (shadowed) {
@@ -652,6 +660,7 @@ internal fun ModifierCatalogSheet(
     model: InspectorModel,
     onDismiss: () -> Unit,
     onAdded: () -> Unit,
+    windowCompact: Boolean = false,
 ) {
     var query by remember(model.node) { mutableStateOf("") }
     var formEntry by remember(model.node) { mutableStateOf<ModifierCatalogEntry?>(null) }
@@ -731,12 +740,10 @@ internal fun ModifierCatalogSheet(
             }
         }
     }
-    BoxWithConstraints {
-        if (maxWidth < 600.dp) {
-            ModalBottomSheet(onDismissRequest = onDismiss) { content() }
-        } else {
-            AlertDialog(onDismissRequest = onDismiss, confirmButton = {}, text = { content() })
-        }
+    if (windowCompact) {
+        ModalBottomSheet(onDismissRequest = onDismiss) { content() }
+    } else {
+        AlertDialog(onDismissRequest = onDismiss, confirmButton = {}, text = { content() })
     }
 }
 
@@ -871,15 +878,15 @@ private fun validateBuffer(
         val wrongVariant =
             when (inner) {
                 is dev.rotalex.lutter.model.type.TypeRef.Enum -> {
-                    value !is Value.Enum && value !is Value.Str
+                    value !is Value.Enum
                 }
 
                 is dev.rotalex.lutter.model.type.TypeRef.Url -> {
-                    value !is Value.Url && value !is Value.Str
+                    value !is Value.Url
                 }
 
                 is dev.rotalex.lutter.model.type.TypeRef.Icon -> {
-                    value !is Value.Icon && value !is Value.Str && value !is Value.Ref
+                    value !is Value.Icon && value !is Value.Ref
                 }
 
                 else -> {
@@ -949,6 +956,7 @@ private fun ModifierAddForm(
                 Text(row.key.value, style = MaterialTheme.typography.labelLarge)
                 TypedKindControl(
                     row = row,
+                    tagPrefix = "modifier-form",
                     onCommit = { value ->
                         buffer =
                             if (value == null) {
@@ -959,10 +967,15 @@ private fun ModifierAddForm(
                         formError = null
                         refusal = null
                     },
+                    onRefusal = { message ->
+                        refusal = message
+                        if (message != null) {
+                            buffer = buffer - row.key
+                        }
+                    },
                     onPickResource = { id ->
                         buffer = buffer + (row.key to PropertyValue.Const(Value.Ref(RefKind.Resource, id.value)))
                     },
-                    onRefusal = { refusal = it },
                     colorSwatches = swatches,
                 )
             }

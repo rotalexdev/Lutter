@@ -166,21 +166,21 @@ class ModifierCatalogModelTest {
         val current = chain(session, LEAF)[index]
         val seeded =
             buildMap<PropertyKey, PropertyValue> {
-                fun axisValue(axis: String): PropertyValue =
-                    current.args[PropertyKey(axis)]
-                        ?: current.args[PropertyKey("all")]
-                        ?: current.args.entries
-                            .firstOrNull {
-                                it.key.value in
-                                    setOf(
-                                        "all",
-                                        "horizontal",
-                                        "vertical",
-                                    )
-                            }?.value
-                        ?: PropertyValue.Const(Value.Dp(8f))
-                for (axis in shape.keys) {
-                    put(PropertyKey(axis), axisValue(axis))
+                if (shape == PaddingShapeForTest.All) {
+                    val value =
+                        current.args[PropertyKey("all")]
+                            ?: current.args[PropertyKey("horizontal")]
+                            ?: current.args[PropertyKey("vertical")]
+                            ?: PropertyValue.Const(Value.Dp(8f))
+                    put(PropertyKey("all"), value)
+                } else {
+                    for (axis in shape.keys) {
+                        put(
+                            PropertyKey(axis),
+                            dev.rotalex.lutter.editor.ui
+                                .seededPaddingAxis(current.args, axis),
+                        )
+                    }
                 }
             }
         return session.replaceModifierAt(LEAF, index, ModifierEntry(current.type, seeded))

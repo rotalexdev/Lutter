@@ -127,8 +127,8 @@ class ModifierCatalogUiTest {
             waitForIdle()
             onNodeWithTag("modifier-catalog:layout.width").performClick()
             waitForIdle()
-            onNodeWithTag("inspector-control:width").performTextReplacement("42.dp")
-            onNodeWithTag("inspector-control:width").performImeAction()
+            onNodeWithTag("modifier-form-control:width").performTextReplacement("42.dp")
+            onNodeWithTag("modifier-form-control:width").performImeAction()
             waitForIdle()
             onNodeWithTag("modifier-form-add", useUnmergedTree = true).performClick()
             waitForIdle()
@@ -176,8 +176,8 @@ class ModifierCatalogUiTest {
             waitForIdle()
             onNodeWithTag("modifier-catalog:layout.size").performClick()
             waitForIdle()
-            onNodeWithTag("inspector-control:width").performTextReplacement("abc")
-            onNodeWithTag("inspector-control:width").performImeAction()
+            onNodeWithTag("modifier-form-control:width").performTextReplacement("abc")
+            onNodeWithTag("modifier-form-control:width").performImeAction()
             waitForIdle()
             onNodeWithTag("modifier-form-add", useUnmergedTree = true).performClick()
             waitForIdle()
@@ -198,12 +198,12 @@ class ModifierCatalogUiTest {
             waitForIdle()
             onNodeWithTag("modifier-catalog:layout.padding").performClick()
             waitForIdle()
-            onNodeWithTag("inspector-control:all").assertIsDisplayed()
+            onNodeWithTag("modifier-form-control:all").assertIsDisplayed()
 
             onNodeWithText("Horizontal").performClick()
             waitForIdle()
-            onNodeWithTag("inspector-control:horizontal").performTextReplacement("20.dp")
-            onNodeWithTag("inspector-control:horizontal").performImeAction()
+            onNodeWithTag("modifier-form-control:horizontal").performTextReplacement("20.dp")
+            onNodeWithTag("modifier-form-control:horizontal").performImeAction()
             waitForIdle()
             onNodeWithTag("modifier-form-add", useUnmergedTree = true).performClick()
             waitForIdle()
@@ -557,6 +557,122 @@ class ModifierCatalogUiTest {
             waitForIdle()
             assertTrue(chain(session).isEmpty(), "cancel after picking writes nothing")
             assertTrue(session.undo() == false, "cancel dispatches zero commands")
+        }
+
+    @Test
+    fun `shape state does not leak between nodes with the same index and axes`() =
+        runComposeUiTest {
+            val otherId =
+                dev.rotalex.lutter.model.ids
+                    .NodeId("n_other")
+            val docA =
+                editorDocument(
+                    leaf =
+                        Node(
+                            id = LEAF,
+                            type = ComponentType("m3.Text"),
+                            props = mapOf(TEXT to HELLO),
+                            modifiers =
+                                listOf(
+                                    ModifierEntry(
+                                        padding,
+                                        mapOf(PropertyKey("horizontal") to PropertyValue.Const(Value.Dp(3f))),
+                                    ),
+                                ),
+                        ),
+                )
+            val withOther =
+                docA.copy(
+                    nodes =
+                        docA.nodes.with(
+                            Node(
+                                id = otherId,
+                                type = ComponentType("m3.Text"),
+                                props = mapOf(TEXT to HELLO),
+                                modifiers =
+                                    listOf(
+                                        ModifierEntry(
+                                            padding,
+                                            mapOf(PropertyKey("horizontal") to PropertyValue.Const(Value.Dp(9f))),
+                                        ),
+                                    ),
+                            ),
+                        ),
+                )
+            val session = EditorSession.open(withOther, BuiltinEngine.schema())
+            session.select(EditorSelection.Node(LEAF))
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+            waitForIdle()
+            onRoot().performScrollToNode(hasTestTag("modifier:0:layout.padding"))
+            waitForIdle()
+            onNodeWithText("Horizontal + Vertical").performClick()
+            waitForIdle()
+            session.select(EditorSelection.Node(otherId))
+            waitForIdle()
+            onRoot().performScrollToNode(hasTestTag("modifier:0:layout.padding"))
+            waitForIdle()
+            // The other node still shows its own implied shape (Horizontal alone), not H+V leaked from LEAF.
+            onNodeWithTag("modifier:0:layout.padding:vertical-control:vertical").assertDoesNotExist()
+            assertEquals(
+                mapOf(PropertyKey("horizontal") to PropertyValue.Const(Value.Dp(9f))),
+                session.document.nodes
+                    .require(otherId)
+                    .modifiers
+                    .single()
+                    .args,
+            )
+        }
+
+    @Test
+    fun `a cleared buffer field stays cleared in the form`() =
+        runComposeUiTest {
+            val session = sessionWith()
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onNodeWithTag("modifier-add").performClick()
+            waitForIdle()
+            onNodeWithTag("modifier-search").performTextInput("layout.width")
+            waitForIdle()
+            onNodeWithTag("modifier-catalog:layout.width").performClick()
+            waitForIdle()
+            onNodeWithTag("modifier-form-control:width").performTextReplacement("")
+            waitForIdle()
+            onNodeWithTag("modifier-form-add").performClick()
+            waitForIdle()
+            onNodeWithText("width is required", substring = true, useUnmergedTree = true).assertExists()
+            assertTrue(chain(session).isEmpty(), "invalid add dispatches zero commands")
+            assertTrue(session.undo() == false, "invalid add pushes no undo entry")
+        }
+
+    @Test
+    fun `a wrong variant in a typed parameter blocks adding with zero commands`() =
+        runComposeUiTest {
+            val session = sessionWith()
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onNodeWithTag("modifier-add").performClick()
+            waitForIdle()
+            onNodeWithTag("modifier-search").performTextInput("layout.align")
+            waitForIdle()
+            onNodeWithTag("modifier-catalog:layout.align").performClick()
+            waitForIdle()
+            onNodeWithTag("inspector-menu:alignment").performClick()
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithText("Edit as expression").fetchSemanticsNodes().isNotEmpty()
+            }
+            onNodeWithText("Edit as expression").performClick()
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithTag("modifier-form-control:alignment").fetchSemanticsNodes().isNotEmpty()
+            }
+            onNodeWithTag("modifier-form-control:alignment").performTextReplacement("\"BottomLeft\"")
+            waitForIdle()
+            onNodeWithTag("modifier-form-add").performClick()
+            waitForIdle()
+            onNodeWithText("alignment", substring = true).assertExists()
+            assertTrue(chain(session).isEmpty(), "wrong-variant add dispatches zero commands")
+            assertTrue(session.undo() == false, "wrong-variant add pushes no undo entry")
         }
 
     @Test
