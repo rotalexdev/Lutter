@@ -65,6 +65,7 @@ import dev.rotalex.lutter.model.doc.ModifierEntry
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.PropertyKey
+import dev.rotalex.lutter.model.ids.ResourceId
 import dev.rotalex.lutter.model.type.RefKind
 import dev.rotalex.lutter.model.value.Value
 import kotlin.math.roundToInt
