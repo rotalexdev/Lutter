@@ -878,15 +878,15 @@ private fun validateBuffer(
         val wrongVariant =
             when (inner) {
                 is dev.rotalex.lutter.model.type.TypeRef.Enum -> {
-                    value !is Value.Enum && value !is Value.Str
+                    value !is Value.Enum
                 }
 
                 is dev.rotalex.lutter.model.type.TypeRef.Url -> {
-                    value !is Value.Url && value !is Value.Str
+                    value !is Value.Url
                 }
 
                 is dev.rotalex.lutter.model.type.TypeRef.Icon -> {
-                    value !is Value.Icon && value !is Value.Str && value !is Value.Ref
+                    value !is Value.Icon && value !is Value.Ref
                 }
 
                 else -> {

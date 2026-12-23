@@ -10,7 +10,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -808,7 +807,9 @@ class TypedInspectorUiTest {
             val w = square.boundsInRoot.width
             val h = square.boundsInRoot.height
             onNodeWithTag("inspector-hsv").performTouchInput {
-                click(Offset(w * 0.5f, h * 0.5f))
+                down(Offset(w * 0.5f, h * 0.5f))
+                advanceEventTime(50)
+                up()
             }
             waitForIdle()
             assertTrue(

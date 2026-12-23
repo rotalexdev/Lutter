@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -1226,7 +1227,7 @@ private fun ColorPickerContent(
             androidx.compose.foundation.Canvas(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 160.dp)
+                    .height(140.dp)
                     .focusable()
                     .testTag("inspector-hsv")
                     .onPreviewKeyEvent { keyEvent ->
@@ -1378,7 +1379,14 @@ private fun ColorPickerContent(
                 }
                 Spacer(Modifier.weight(1f))
                 OutlinedButton(
-                    onClick = { onApply(selected()) },
+                    onClick = {
+                        val parsed = parseHexColor(hexText, hint.allowAlpha)
+                        if (parsed == null && hexText.trim() != "#%08X".format(selected().argb.argb)) {
+                            hexError = "Expected #RRGGBB or #AARRGGBB"
+                        } else {
+                            onApply(parsed ?: selected())
+                        }
+                    },
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text("Apply")
