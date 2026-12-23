@@ -831,14 +831,23 @@ private fun bufferedRow(
         editor = seeded.editor,
         resourceKind = seeded.resourceKind,
         resourceOptions = seeded.resourceOptions,
-        selectedResourceId = seeded.selectedResourceId,
+        selectedResourceId =
+            (value as? Value.Ref)
+                ?.takeIf { it.kind == RefKind.Resource }
+                ?.id,
         hint = seeded.hint,
         state =
-            if (seeded.state is dev.rotalex.lutter.editor.PropertyRowState.AbsentDefault) {
-                seeded.state
-            } else {
-                dev.rotalex.lutter.editor.PropertyRowState
-                    .Literal(value)
+            when {
+                value is Value.Ref && value.kind == RefKind.Resource ->
+                    dev.rotalex.lutter.editor.PropertyRowState
+                        .ResourceRef(value)
+
+                seeded.state is dev.rotalex.lutter.editor.PropertyRowState.AbsentDefault ->
+                    seeded.state
+
+                else ->
+                    dev.rotalex.lutter.editor.PropertyRowState
+                        .Literal(value)
             },
         bindable = seeded.bindable,
         typeLabel = seeded.typeLabel,
