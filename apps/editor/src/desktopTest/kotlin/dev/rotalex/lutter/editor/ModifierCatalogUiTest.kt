@@ -635,6 +635,11 @@ class ModifierCatalogUiTest {
             waitForIdle()
             onNodeWithTag("modifier-catalog:layout.width").performClick()
             waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithTag("modifier-form-control:width", useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
             onNodeWithTag("modifier-form-control:width", useUnmergedTree = true).performTextReplacement("")
             waitForIdle()
             onNodeWithTag("modifier-form-add", useUnmergedTree = true).performClick()
@@ -660,20 +665,13 @@ class ModifierCatalogUiTest {
             waitForIdle()
             onNodeWithTag("modifier-catalog:layout.align").performClick()
             waitForIdle()
-            onNodeWithTag("inspector-menu:alignment").performClick()
-            waitForIdle()
             waitUntil(timeoutMillis = 5_000L) {
-                onAllNodesWithText("Edit as expression").fetchSemanticsNodes().isNotEmpty()
+                onAllNodesWithTag("modifier-form-control:alignment", useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
             }
-            onNodeWithText("Edit as expression").performClick()
-            waitForIdle()
-            waitUntil(timeoutMillis = 5_000L) {
-                onAllNodesWithTag("modifier-form-control:alignment").fetchSemanticsNodes().isNotEmpty()
-            }
-            onNodeWithTag(
-                "modifier-form-control:alignment",
-                useUnmergedTree = true,
-            ).performTextReplacement("\"BottomLeft\"")
+            onNodeWithTag("modifier-form-control:alignment", useUnmergedTree = true)
+                .performTextReplacement("\"BottomLeft\"")
             waitForIdle()
             onNodeWithTag("modifier-form-add").performClick()
             waitForIdle()
