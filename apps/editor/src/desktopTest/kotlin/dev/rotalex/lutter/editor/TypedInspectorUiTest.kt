@@ -880,9 +880,12 @@ class TypedInspectorUiTest {
             onNodeWithTag("inspector-control:style").performClick()
             waitForIdle()
             waitUntil(timeoutMillis = 5_000L) {
-                onAllNodesWithText("md.typography.labelSmall").fetchSemanticsNodes().isNotEmpty()
+                onAllNodesWithText(
+                    "md.typography.labelSmall",
+                    useUnmergedTree = true,
+                ).fetchSemanticsNodes().isNotEmpty()
             }
-            onNodeWithText("md.typography.labelSmall").performClick()
+            onNodeWithText("md.typography.labelSmall", useUnmergedTree = true).performClick()
             waitForIdle()
             assertEquals(
                 PropertyValue.Const(

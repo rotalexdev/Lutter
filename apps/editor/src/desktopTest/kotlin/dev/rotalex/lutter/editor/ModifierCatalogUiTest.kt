@@ -656,10 +656,14 @@ class ModifierCatalogUiTest {
             waitForIdle()
             onNodeWithTag("modifier-catalog:layout.align").performClick()
             waitForIdle()
-            onNodeWithTag(
-                "modifier-form-control:alignment",
-                useUnmergedTree = true,
-            ).performTextReplacement("BottomLeft")
+            onNodeWithTag("inspector-menu:alignment").performClick()
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithText("Edit as expression").fetchSemanticsNodes().isNotEmpty()
+            }
+            onNodeWithText("Edit as expression").performClick()
+            waitForIdle()
+            onNodeWithTag("modifier-form-control:alignment").performTextReplacement("\"BottomLeft\"")
             waitForIdle()
             onNodeWithTag("modifier-form-add").performClick()
             waitForIdle()
