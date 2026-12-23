@@ -644,12 +644,10 @@ class ModifierCatalogUiTest {
             waitForIdle()
             onNodeWithTag("modifier-form-add", useUnmergedTree = true).performClick()
             waitForIdle()
-            onAllNodesWithText(
-                "width is required",
-                substring = true,
-                useUnmergedTree = true,
-            ).fetchSemanticsNodes().isNotEmpty().let {
-                assertTrue(it)
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithText("width is required", substring = true, useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
             }
             assertTrue(chain(session).isEmpty(), "invalid add dispatches zero commands")
             assertTrue(session.undo() == false, "invalid add pushes no undo entry")
