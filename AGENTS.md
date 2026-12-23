@@ -96,8 +96,25 @@ auto-commits (Spotless/ABI/goldens) land PR runs in `action_required` —
 approve them via `POST /repos/{owner}/{repo}/actions/runs/{id}/approve`.
 
 `PLAN.md` keeps phase state truthful: the §32 index carries a Status column
-(`Pending`/`Done`), and delivered work gets a dated `Delivered` record in the
-phase body. If docs and code disagree, the docs are the bug.
+(`Pending`/`Partial`/`Done`, defined once in PLAN.md §32), and delivered work gets
+a dated `Delivered` record in the phase body. If docs and code disagree, the
+docs are the bug (see the reporting rule below).
+
+### Reporting rule (permanent)
+
+- A completion report audits the code on the exact commit, line by line.
+  Summarizing PLAN.md, the docs, or green CI is not a report and must never be
+  presented as one; CI green proves the tests that exist pass, not that the
+  claims are true.
+- Every capability or coverage claim in a report or in current-state
+  documentation carries its evidence beside it: `file:line` or the named test.
+  A claim without evidence beside it is not made.
+- Deleting, renaming, or replacing a named test is prohibited unless the task
+  explicitly orders it and the report names the test, the reason, and what
+  proves the same behaviour now. Replacing a test with a different test while
+  reporting "zero `@Ignore` added" is a false report.
+- When docs and code disagree, the docs are the bug (§6 above) — this rule
+  cross-references that sentence rather than restating it differently.
 
 ## 7. Do NOT load by default
 

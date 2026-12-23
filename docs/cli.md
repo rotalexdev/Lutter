@@ -259,7 +259,7 @@ decoded and verified against their hash while scaffolding; a mismatch refuses th
 
 A document can name the plugins it was authored against in `meta.plugins`, and a component a
 plugin contributes is unknown until that plugin is installed. `--plugin` is how a container
-reaches the schema, and both commands take it:
+reaches the schema, and `check` and `generate` take it (the other two commands do not):
 
 ```
 lutter check todo-list.json --plugin ../plugins/com.acme.charts.lutterplugin

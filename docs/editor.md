@@ -647,7 +647,8 @@ and a packaged launch writes somewhere the user owns.
 
 The document is `<filesDir>/document.json` and the record `<filesDir>/session.json` — the app's
 private storage, removed with the app, no permission asked. The first run seeds it from the
-bundled `button_navigate.json`.
+bundled starter asset `default-document.json` (`DOCUMENT_ASSET`, `MainActivity.kt:159`) — the same
+starter document the desktop host opens.
 
 Turning the phone **recreates the activity**, and that is now harmless: the activity reopens its
 workspace on every creation, so a rotation lands on the document as it was last written, selection

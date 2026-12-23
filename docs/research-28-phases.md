@@ -1,5 +1,11 @@
 # Research: the 28 phases — what was built, what remains, what to improve next
 
+> **Historical snapshot (2026-12-10) — not current documentation.** Everything below
+> describes `dev` as of that date, in present tense as written then. Several gaps it
+> names as remaining have since shipped (see the §32 index and dated records in
+> `PLAN.md`); do not read any statement here as the current state of the tree.
+
+
 *Exhaustive audit of `PLAN.md` (§32, §36), git history (773 commits on `dev`), and the
 current codebase/docs surface. Written 2026-12-10. Companion to `PLAN.md`, which remains
 the only plan; this document is a snapshot, not a second source of truth.*

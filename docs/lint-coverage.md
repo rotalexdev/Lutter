@@ -1,11 +1,18 @@
 # Lint, formatting and coverage: options and decision
 
+> **Decision record.** The comparison and decision below are historical (written
+> before either tool was adopted). The paragraph under this banner states the
+> tooling state as of the 2026-12-23 documentation audit; the options analysis
+> that follows it is the record of how the decision was reached.
+
 What enforces style and complexity in this repository today: Kotlin compiler warnings
-as errors (`lutter.warningsAsErrors`), Android Lint on the Android modules, and the
+as errors (`lutter.warningsAsErrors`), Android Lint on the Android modules, Spotless
+formatting enforced in CI (root build `spotless` block, `spotless-format.yml`
+dispatch, format check in the PR gate), Kover coverage measured and verified in CI
+(`koverVerify`, aggregated at the root build over the `:core:*` modules), and the
 hand-written architecture scanners in `:tools:architecture-tests` (module graph,
-no-untyped-maps, serial-name tags and friends). Nothing enforces formatting, and
-nothing measures coverage. This page records the options that were compared before
-adopting any of them, and the decision.
+no-untyped-maps, serial-name tags and friends). This page records the options that
+were compared before adopting any of them, and the decision.
 
 ## Constraints any candidate must satisfy
 
