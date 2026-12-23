@@ -1390,7 +1390,12 @@ private fun ColorPickerContent(
     androidx.compose.foundation.layout.BoxWithConstraints {
         if (maxWidth < 600.dp) {
             ModalBottomSheet(onDismissRequest = onDismiss) {
-                Column(Modifier.padding(16.dp)) { content() }
+                Column(
+                    Modifier
+                        .padding(16.dp)
+                        .heightIn(max = maxHeight)
+                        .verticalScroll(rememberScrollState()),
+                ) { content() }
             }
         } else {
             AlertDialog(
