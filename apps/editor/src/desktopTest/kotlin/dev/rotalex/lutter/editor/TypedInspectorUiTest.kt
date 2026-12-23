@@ -776,7 +776,7 @@ class TypedInspectorUiTest {
             onNodeWithText("Edit as expression").performClick()
             waitForIdle()
             onNodeWithTag("inspector:verticalArrangement-control:verticalArrangement")
-                .performTextReplacement("\"Bottom\"")
+                .performTextReplacement("Bottom")
             onNodeWithTag("inspector:verticalArrangement-control:verticalArrangement").performImeAction()
             waitForIdle()
 

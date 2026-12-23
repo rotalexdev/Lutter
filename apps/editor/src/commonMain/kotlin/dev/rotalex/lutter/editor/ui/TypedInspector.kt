@@ -186,12 +186,14 @@ internal fun TypedRowField(
     fun commitExpression(text: String): PropertyWrite {
         val literal = (PropertyText.apply(text) as? PropertyEdit.Value)?.value as? PropertyValue.Const
         val literalValue = literal?.value
+        val spelledName = text.trim()
         val enumValue =
-            (literalValue as? Value.Str)
+            spelledName
+                .takeIf { it.matches(Regex("[A-Za-z_][A-Za-z0-9_]*")) }
                 ?.takeIf { spelled ->
                     ((row.type as? TypeRef.Nullable)?.inner ?: row.type) is TypeRef.Enum &&
-                        row.enumOptions.any { it.name == spelled.v }
-                }?.let { Value.Enum(it.v) }
+                        row.enumOptions.any { it.name == spelled }
+                }?.let { Value.Enum(it) }
         val effective = enumValue ?: literalValue
         if (effective != null && row.presentConflicts.isNotEmpty() && explicitLiteral() != effective) {
             val propValue = PropertyValue.Const(effective)

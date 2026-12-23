@@ -639,8 +639,14 @@ class ModifierCatalogUiTest {
                     .fetchSemanticsNodes()
                     .isNotEmpty()
             }
+            onNode(
+                hasScrollAction() and hasAnyDescendant(hasContentDescription("search")),
+                useUnmergedTree = true,
+            ).performScrollToNode(hasContentDescription("search"))
+            waitForIdle()
             onNodeWithContentDescription("search", useUnmergedTree = true).performClick()
             waitForIdle()
+            onNodeWithContentDescription("search", useUnmergedTree = true).assertIsDisplayed()
             onNodeWithContentDescription("search", useUnmergedTree = true).assertIsSelected()
             assertTrue(chain(session).isEmpty(), "the picked icon is buffered in the form only until Add")
             assertTrue(session.undo() == false, "picking the icon writes no command")

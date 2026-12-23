@@ -165,8 +165,13 @@ class ModifierCatalogModelTest {
         val seedKey =
             current.args.keys.firstOrNull { it.value in shape.keys }
                 ?: PropertyKey(shape.keys.first())
+        val seededValue = current.args[seedKey]
         val written =
-            paddingShapeWrite(current.args, shape, seedKey, current.args[seedKey])
+            if (seededValue != null) {
+                paddingShapeWrite(current.args, shape, seedKey, seededValue)
+            } else {
+                paddingShapeWrite(current.args, shape, PropertyKey("none"), null)
+            }
         return session.replaceModifierAt(LEAF, index, ModifierEntry(current.type, written))
     }
 
