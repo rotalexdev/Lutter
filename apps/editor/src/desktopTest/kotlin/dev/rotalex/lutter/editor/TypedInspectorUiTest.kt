@@ -930,7 +930,7 @@ class TypedInspectorUiTest {
             onNodeWithText("Edit as expression").performClick()
             waitForIdle()
             onNodeWithTag("inspector:verticalArrangement-control:verticalArrangement")
-                .performTextReplacement("pick()")
+                .performTextReplacement("test.pick()")
             onNodeWithTag("inspector:verticalArrangement-control:verticalArrangement").performImeAction()
             waitForIdle()
 
@@ -1007,7 +1007,7 @@ class TypedInspectorUiTest {
             }
             onNodeWithText("Edit as expression").performClick()
             waitForIdle()
-            onNodeWithTag("inspector:spacing-control:spacing").performTextReplacement("pick()")
+            onNodeWithTag("inspector:spacing-control:spacing").performTextReplacement("test.pick()")
             onNodeWithTag("inspector:spacing-control:spacing").performImeAction()
             waitForIdle()
 
@@ -1085,7 +1085,7 @@ class TypedInspectorUiTest {
             onNodeWithText("Edit as expression").performClick()
             waitForIdle()
             onNodeWithTag("inspector:verticalArrangement-control:verticalArrangement")
-                .performTextReplacement("pick()")
+                .performTextReplacement("test.pick()")
             onNodeWithTag("inspector:verticalArrangement-control:verticalArrangement").performImeAction()
             waitForIdle()
 
@@ -1139,7 +1139,7 @@ class TypedInspectorUiTest {
             }
             onNodeWithText("Edit as expression").performClick()
             waitForIdle()
-            onNodeWithTag("inspector:spacing-control:spacing").performTextReplacement("pick()")
+            onNodeWithTag("inspector:spacing-control:spacing").performTextReplacement("test.pick()")
             onNodeWithTag("inspector:spacing-control:spacing").performImeAction()
             waitForIdle()
 
