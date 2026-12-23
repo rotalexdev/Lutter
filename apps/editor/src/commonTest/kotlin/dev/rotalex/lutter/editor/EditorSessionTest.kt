@@ -6,9 +6,10 @@ import dev.rotalex.lutter.model.doc.HostFunctionDecl
 import dev.rotalex.lutter.model.doc.Node
 import dev.rotalex.lutter.model.doc.ResourceDecl
 import dev.rotalex.lutter.model.doc.ResourceKind
+import dev.rotalex.lutter.model.expr.PropertyValue
+import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.model.ids.ResourceId
 import dev.rotalex.lutter.model.type.RefKind
-import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.value.Value
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,7 +19,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class EditorSessionTest {
-
     @Test
     fun `findNodes matches by carried text and by type`() {
         val session = session()
@@ -49,10 +49,115 @@ class EditorSessionTest {
     }
 
     @Test
+    fun `setPropertyValueClearing clears and sets atomically in one undo step`() {
+        val spacing = PropertyKey("spacing")
+        val arrangement = PropertyKey("verticalArrangement")
+        val session =
+            session(
+                document =
+                    editorDocument(
+                        leaf =
+                            Node(
+                                id = LEAF,
+                                type = LABEL,
+                                props =
+                                    mapOf(
+                                        TEXT to HELLO,
+                                        spacing to PropertyValue.Const(Value.Dp(4f)),
+                                    ),
+                            ),
+                    ),
+                schema = editorSchema(),
+            )
+
+        val write =
+            session.setPropertyValueClearing(
+                LEAF,
+                arrangement,
+                PropertyValue.Const(Value.Enum("Top")),
+                listOf(spacing),
+            )
+
+        assertIs<PropertyWrite.Applied>(write)
+        assertEquals(
+            PropertyValue.Const(Value.Enum("Top")),
+            session.document.nodes[LEAF]
+                ?.props
+                ?.get(arrangement),
+        )
+        assertNull(
+            session.document.nodes[LEAF]
+                ?.props
+                ?.get(spacing),
+        )
+
+        assertTrue(session.undo(), "one undo for the clear-and-set")
+        assertEquals(
+            PropertyValue.Const(Value.Dp(4f)),
+            session.document.nodes[LEAF]
+                ?.props
+                ?.get(spacing),
+        )
+        assertNull(
+            session.document.nodes[LEAF]
+                ?.props
+                ?.get(arrangement),
+        )
+        assertTrue(!session.undo(), "the clear-and-set was exactly one undo step")
+    }
+
+    @Test
+    fun `setPropertyValueClearing refuses an unknown node and writes nothing`() {
+        val spacing = PropertyKey("spacing")
+        val arrangement = PropertyKey("verticalArrangement")
+        val session =
+            session(
+                document =
+                    editorDocument(
+                        leaf =
+                            Node(
+                                id = LEAF,
+                                type = LABEL,
+                                props =
+                                    mapOf(
+                                        TEXT to HELLO,
+                                        spacing to PropertyValue.Const(Value.Dp(4f)),
+                                    ),
+                            ),
+                    ),
+                schema = editorSchema(),
+            )
+
+        val write =
+            session.setPropertyValueClearing(
+                dev.rotalex.lutter.model.ids
+                    .NodeId("n_missing"),
+                arrangement,
+                PropertyValue.Const(Value.Enum("Top")),
+                listOf(spacing),
+            )
+
+        assertIs<PropertyWrite.Refused>(write)
+        assertEquals(
+            PropertyValue.Const(Value.Dp(4f)),
+            session.document.nodes[LEAF]
+                ?.props
+                ?.get(spacing),
+        )
+        assertNull(
+            session.document.nodes[LEAF]
+                ?.props
+                ?.get(arrangement),
+        )
+        assertTrue(!session.undo(), "a refused clear-and-set pushes no undo entry")
+    }
+
+    @Test
     fun `setResourceProperty writes the reference the picker chose`() {
         val hero = ResourceDecl(ResourceId("r_hero"), "Hero", ResourceKind.Image, emptyList())
-        val document = editorDocument(leaf = Node(id = LEAF, type = IMAGE))
-            .copy(resources = mapOf(hero.id to hero))
+        val document =
+            editorDocument(leaf = Node(id = LEAF, type = IMAGE))
+                .copy(resources = mapOf(hero.id to hero))
         val session = session(document = document, schema = editorSchema(withImage = true))
 
         val write = session.setResourceProperty(LEAF, SOURCE, hero.id)
@@ -60,7 +165,9 @@ class EditorSessionTest {
         assertIs<PropertyWrite.Applied>(write)
         assertEquals(
             PropertyValue.Const(Value.Ref(RefKind.Resource, "r_hero")),
-            session.document.nodes.require(LEAF).props[SOURCE],
+            session.document.nodes
+                .require(LEAF)
+                .props[SOURCE],
         )
     }
 
@@ -84,7 +191,11 @@ class EditorSessionTest {
         val second = session.setModifierArg(LEAF, PADDING, HORIZONTAL, "4.dp")
         assertIs<PropertyWrite.Applied>(second)
 
-        val entry = session.document.nodes.require(LEAF).modifiers.single { it.type == PADDING }
+        val entry =
+            session.document.nodes
+                .require(LEAF)
+                .modifiers
+                .single { it.type == PADDING }
         assertEquals(PropertyValue.Const(Value.Dp(8f)), entry.args[ALL])
         assertEquals(PropertyValue.Const(Value.Dp(4f)), entry.args[HORIZONTAL])
     }
@@ -108,9 +219,13 @@ class EditorSessionTest {
         val removed = session.removeModifier(LEAF, PADDING)
 
         assertIs<PropertyWrite.Applied>(removed)
-        assertTrue(session.document.nodes.require(LEAF).modifiers.none { it.type == PADDING })
+        assertTrue(
+            session.document.nodes
+                .require(LEAF)
+                .modifiers
+                .none { it.type == PADDING },
+        )
     }
-
 
     @Test
     fun `declareHostFunction adds the declaration and a second write replaces it`() {
@@ -120,14 +235,17 @@ class EditorSessionTest {
         assertIs<PropertyWrite.Applied>(added)
         assertEquals(listOf("ping"), session.document.hostFunctions.map { it.name })
 
-        val replaced = session.declareHostFunction(
-            HostFunctionDecl("ping", emptyList(), dev.rotalex.lutter.model.type.TypeRef.Bool),
-        )
+        val replaced =
+            session.declareHostFunction(
+                HostFunctionDecl("ping", emptyList(), dev.rotalex.lutter.model.type.TypeRef.Bool),
+            )
         assertIs<PropertyWrite.Applied>(replaced)
         assertEquals(1, session.document.hostFunctions.size)
         assertEquals(
             dev.rotalex.lutter.model.type.TypeRef.Bool,
-            session.document.hostFunctions.single().returns,
+            session.document.hostFunctions
+                .single()
+                .returns,
         )
     }
 
@@ -160,9 +278,16 @@ class EditorSessionTest {
         val result = session.addPage("Settings", "/settings")
 
         assertIs<CommandResult.Ok>(result)
-        val page = session.document.pages.values.single { it.route == "/settings" }
+        val page =
+            session.document.pages.values
+                .single { it.route == "/settings" }
         assertEquals("Settings", page.name)
-        assertEquals("core.Column", session.document.nodes.require(page.root).type.value)
+        assertEquals(
+            "core.Column",
+            session.document.nodes
+                .require(page.root)
+                .type.value,
+        )
         assertEquals(EditorSelection.Page(page.id), session.selection.value)
     }
 
@@ -174,7 +299,10 @@ class EditorSessionTest {
         val result = session.addPage("Settings", "/settings-2")
 
         assertIs<CommandResult.Ok>(result)
-        val ids = session.document.pages.keys.map { it.value }.toSet()
+        val ids =
+            session.document.pages.keys
+                .map { it.value }
+                .toSet()
         assertEquals(3, ids.size)
         assertTrue(ids.contains("settings"))
     }
@@ -220,7 +348,9 @@ class EditorSessionTest {
         assertIs<PropertyWrite.Applied>(result)
         assertEquals(
             PropertyValue.Const(Value.Str("Goodbye")),
-            session.document.nodes.require(LEAF).props[TEXT],
+            session.document.nodes
+                .require(LEAF)
+                .props[TEXT],
         )
         assertEquals(EditorSelection.Node(LEAF), session.selection.value)
     }

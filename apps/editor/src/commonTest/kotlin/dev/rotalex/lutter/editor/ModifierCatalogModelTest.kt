@@ -4,6 +4,7 @@ import dev.rotalex.lutter.analysis.Analyzer
 import dev.rotalex.lutter.builtins.compose.BuiltinEngine
 import dev.rotalex.lutter.editing.command.CommandResult
 import dev.rotalex.lutter.editor.ui.PaddingShape
+import dev.rotalex.lutter.editor.ui.paddingShapeWrite
 import dev.rotalex.lutter.editor.ui.validateBuffer
 import dev.rotalex.lutter.model.doc.AppSpec
 import dev.rotalex.lutter.model.doc.DocumentMeta
@@ -150,42 +151,28 @@ class ModifierCatalogModelTest {
             }
         }
 
-    private enum class PaddingShapeForTest(
-        val keys: List<String>,
-    ) {
-        All(listOf("all")),
-        HorizontalVertical(listOf("horizontal", "vertical")),
-        Horizontal(listOf("horizontal")),
-        Vertical(listOf("vertical")),
-    }
-
-    /** The production seeding rule, driven through the same indexed write `shapeCommit` performs. */
-    private fun shapeWriteFromSession(
+    /**
+     * Applies a padding shape through the production write (`paddingShapeWrite`, the function
+     * `shapeCommit` delegates to), seeding the committed pair the way the shape selector does:
+     * the first shaped key already present, at its current value.
+     */
+    private fun applyPaddingShape(
         session: EditorSession,
-        shape: PaddingShapeForTest,
+        shape: PaddingShape,
         index: Int,
     ): PropertyWrite {
         val current = chain(session, LEAF)[index]
-        val seeded =
-            buildMap<PropertyKey, PropertyValue> {
-                if (shape == PaddingShapeForTest.All) {
-                    val value =
-                        current.args[PropertyKey("all")]
-                            ?: current.args[PropertyKey("horizontal")]
-                            ?: current.args[PropertyKey("vertical")]
-                            ?: PropertyValue.Const(Value.Dp(8f))
-                    put(PropertyKey("all"), value)
-                } else {
-                    for (axis in shape.keys) {
-                        put(
-                            PropertyKey(axis),
-                            dev.rotalex.lutter.editor.ui
-                                .seededPaddingAxis(current.args, axis),
-                        )
-                    }
-                }
+        val seedKey =
+            current.args.keys.firstOrNull { it.value in shape.keys }
+                ?: PropertyKey(shape.keys.first())
+        val seededValue = current.args[seedKey]
+        val written =
+            if (seededValue != null) {
+                paddingShapeWrite(current.args, shape, seedKey, seededValue)
+            } else {
+                paddingShapeWrite(current.args, shape, PropertyKey("none"), null)
             }
-        return session.replaceModifierAt(LEAF, index, ModifierEntry(current.type, seeded))
+        return session.replaceModifierAt(LEAF, index, ModifierEntry(current.type, written))
     }
 
     private fun seededValue(row: PropertyRow): Value? =
@@ -241,44 +228,66 @@ class ModifierCatalogModelTest {
             val index = chain(session).lastIndex
             for (row in entry.args) {
                 if (type == PADDING && row.key != ALL) {
+                    val cleaned =
+                        session.replaceModifierAt(
+                            LEAF,
+                            index,
+                            ModifierEntry(
+                                type,
+                                mapOf(row.key to PropertyValue.Const(Value.Dp(4f))),
+                            ),
+                        )
+                    assertTrue(
+                        cleaned is PropertyWrite.Applied,
+                        "editing padding axis $type.${row.key.value} to a clean single-axis shape",
+                    )
+                    assertEquals(
+                        mapOf(row.key to PropertyValue.Const(Value.Dp(4f))),
+                        chain(session)[index].args,
+                        "exact written shape for padding axis $type.${row.key.value}",
+                    )
+                    val axisAnalysis = Analyzer(schema).analyze(session.document)
+                    val axisResolved =
+                        assertNotNull(
+                            axisAnalysis.resolved,
+                            "padding axis $type.${row.key.value} must analyze clean: ${axisAnalysis.diagnostics}",
+                        )
+                    val axisFiles =
+                        generatedCode(schema, axisResolved, "com.example.catalog").files
+                    assertTrue(
+                        axisFiles.isNotEmpty() &&
+                            axisFiles.any { it.content.contains("4.0.dp") },
+                        "edited padding axis $type.${row.key.value} must generate 4.0.dp",
+                    )
+                } else {
+                    val seeded = assertNotNull(seededValue(row), "no seed for $type.${row.key.value}")
+                    val edited = differentValue(row, seeded)
+                    assertTrue(edited != seeded, "edit variant for $type.${row.key.value} must differ from the seed")
                     assertTrue(
                         session.setModifierArgAt(
                             LEAF,
                             index,
                             row.key,
-                            PropertyValue.Const(Value.Dp(4f)),
+                            PropertyValue.Const(edited),
                         ) is PropertyWrite.Applied,
-                        "editing padding axis $type.${row.key.value} to a clean single-axis shape",
+                        "editing $type.${row.key.value}",
                     )
-                    continue
-                }
-                val seeded = assertNotNull(seededValue(row), "no seed for $type.${row.key.value}")
-                val edited = differentValue(row, seeded)
-                assertTrue(edited != seeded, "edit variant for $type.${row.key.value} must differ from the seed")
-                assertTrue(
-                    session.setModifierArgAt(
-                        LEAF,
-                        index,
-                        row.key,
+                    assertEquals(
                         PropertyValue.Const(edited),
-                    ) is PropertyWrite.Applied,
-                    "editing $type.${row.key.value}",
-                )
-                assertEquals(
-                    PropertyValue.Const(edited),
-                    chain(session)[index].args[row.key],
-                    "edit $type.${row.key.value}",
-                )
-                val afterEdit = Analyzer(schema).analyze(session.document)
-                val afterResolved =
-                    assertNotNull(
-                        afterEdit.resolved,
-                        "edited $type.${row.key.value} must analyze clean: ${afterEdit.diagnostics}",
+                        chain(session)[index].args[row.key],
+                        "edit $type.${row.key.value}",
                     )
-                assertTrue(
-                    generatedCode(schema, afterResolved, "com.example.catalog").files.isNotEmpty(),
-                    "edited $type.${row.key.value} must generate",
-                )
+                    val afterEdit = Analyzer(schema).analyze(session.document)
+                    val afterResolved =
+                        assertNotNull(
+                            afterEdit.resolved,
+                            "edited $type.${row.key.value} must analyze clean: ${afterEdit.diagnostics}",
+                        )
+                    assertTrue(
+                        generatedCode(schema, afterResolved, "com.example.catalog").files.isNotEmpty(),
+                        "edited $type.${row.key.value} must generate",
+                    )
+                }
             }
 
             val other =
@@ -611,6 +620,24 @@ class ModifierCatalogModelTest {
     }
 
     @Test
+    fun `seeded padding axis falls back to the surviving axis`() {
+        assertEquals(
+            PropertyValue.Const(Value.Dp(20f)),
+            dev.rotalex.lutter.editor.ui.seededPaddingAxis(
+                mapOf(PropertyKey("horizontal") to PropertyValue.Const(Value.Dp(20f))),
+                "vertical",
+            ),
+        )
+        assertEquals(
+            PropertyValue.Const(Value.Dp(12f)),
+            dev.rotalex.lutter.editor.ui.seededPaddingAxis(
+                mapOf(PropertyKey("vertical") to PropertyValue.Const(Value.Dp(12f))),
+                "horizontal",
+            ),
+        )
+    }
+
+    @Test
     fun `add validation blocks a wrong variant in a typed parameter`() {
         val model = assertNotNull(Inspector.of(documentWith("core.Row"), schema, LEAF))
         val align = model.modifierCatalog.single { it.type.value == "layout.align" }
@@ -772,7 +799,7 @@ class ModifierCatalogModelTest {
                 schema,
             )
         assertTrue(
-            shapeWriteFromSession(session, PaddingShapeForTest.HorizontalVertical, 0) is PropertyWrite.Applied,
+            applyPaddingShape(session, PaddingShape.HorizontalVertical, 0) is PropertyWrite.Applied,
         )
         assertEquals(
             mapOf(
@@ -794,9 +821,67 @@ class ModifierCatalogModelTest {
                 ),
                 schema,
             )
-        assertTrue(shapeWriteFromSession(session, PaddingShapeForTest.Horizontal, 0) is PropertyWrite.Applied)
+        assertTrue(
+            applyPaddingShape(session, PaddingShape.Horizontal, 0) is PropertyWrite.Applied,
+        )
         assertEquals(
             mapOf(PropertyKey("horizontal") to PropertyValue.Const(Value.Dp(16f))),
+            chain(session).single().args,
+        )
+    }
+
+    @Test
+    fun `padding horizontal twenty to horizontal plus vertical seeds vertical from the surviving axis`() {
+        val session =
+            EditorSession.open(
+                documentWith(
+                    "core.Column",
+                    leafModifiers =
+                        listOf(
+                            ModifierEntry(
+                                PADDING,
+                                mapOf(PropertyKey("horizontal") to PropertyValue.Const(Value.Dp(20f))),
+                            ),
+                        ),
+                ),
+                schema,
+            )
+        assertTrue(
+            applyPaddingShape(session, PaddingShape.HorizontalVertical, 0) is PropertyWrite.Applied,
+        )
+        assertEquals(
+            mapOf(
+                PropertyKey("horizontal") to PropertyValue.Const(Value.Dp(20f)),
+                PropertyKey("vertical") to PropertyValue.Const(Value.Dp(20f)),
+            ),
+            chain(session).single().args,
+        )
+    }
+
+    @Test
+    fun `padding vertical twelve to horizontal plus vertical seeds horizontal from the surviving axis`() {
+        val session =
+            EditorSession.open(
+                documentWith(
+                    "core.Column",
+                    leafModifiers =
+                        listOf(
+                            ModifierEntry(
+                                PADDING,
+                                mapOf(PropertyKey("vertical") to PropertyValue.Const(Value.Dp(12f))),
+                            ),
+                        ),
+                ),
+                schema,
+            )
+        assertTrue(
+            applyPaddingShape(session, PaddingShape.HorizontalVertical, 0) is PropertyWrite.Applied,
+        )
+        assertEquals(
+            mapOf(
+                PropertyKey("horizontal") to PropertyValue.Const(Value.Dp(12f)),
+                PropertyKey("vertical") to PropertyValue.Const(Value.Dp(12f)),
+            ),
             chain(session).single().args,
         )
     }
@@ -817,10 +902,42 @@ class ModifierCatalogModelTest {
                 ),
                 schema,
             )
-        assertTrue(shapeWriteFromSession(session, PaddingShapeForTest.All, 0) is PropertyWrite.Applied)
+        assertTrue(applyPaddingShape(session, PaddingShape.All, 0) is PropertyWrite.Applied)
         assertEquals(
             mapOf(PropertyKey("all") to PropertyValue.Const(Value.Dp(20f))),
             chain(session).single().args,
+        )
+    }
+
+    @Test
+    fun `padding shape commit with a shadowed all writes the exact shape and no all`() {
+        val session =
+            EditorSession.open(
+                documentWith(
+                    "core.Column",
+                    leafModifiers =
+                        listOf(
+                            ModifierEntry(
+                                PADDING,
+                                mapOf(
+                                    ALL to PropertyValue.Const(Value.Dp(16f)),
+                                    PropertyKey("horizontal") to PropertyValue.Const(Value.Dp(20f)),
+                                ),
+                            ),
+                        ),
+                ),
+                schema,
+            )
+        assertTrue(
+            applyPaddingShape(session, PaddingShape.HorizontalVertical, 0) is PropertyWrite.Applied,
+        )
+        assertEquals(
+            mapOf(
+                PropertyKey("horizontal") to PropertyValue.Const(Value.Dp(20f)),
+                PropertyKey("vertical") to PropertyValue.Const(Value.Dp(16f)),
+            ),
+            chain(session).single().args,
+            "the shadowed all is gone; vertical seeds from all before the surviving axis",
         )
     }
 

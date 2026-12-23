@@ -27,7 +27,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
@@ -66,6 +65,7 @@ import dev.rotalex.lutter.model.doc.ModifierEntry
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.PropertyKey
+import dev.rotalex.lutter.model.ids.ResourceId
 import dev.rotalex.lutter.model.type.RefKind
 import dev.rotalex.lutter.model.value.Value
 import kotlin.math.roundToInt
@@ -85,10 +85,74 @@ private val ALL_PADDING_KEYS = setOf("all", "horizontal", "vertical")
 internal fun seededPaddingAxis(
     args: Map<PropertyKey, PropertyValue>,
     axis: String,
-): PropertyValue =
-    args[PropertyKey(axis)]
+): PropertyValue {
+    val surviving =
+        when (axis) {
+            "horizontal" -> "vertical"
+            "vertical" -> "horizontal"
+            else -> null
+        }
+    return args[PropertyKey(axis)]
         ?: args[PropertyKey("all")]
+        ?: surviving?.let { args[PropertyKey(it)] }
         ?: PropertyValue.Const(Value.Dp(8f))
+}
+
+/**
+ * The exact argument map a padding shape commit writes for [key] = [value] over [current]:
+ * non-padding arguments carried verbatim, padding arguments replaced by the chosen shape
+ * seeded through [seededPaddingAxis], then the committed pair applied. This is the write
+ * `shapeCommit` performs; it lives outside the composable so tests drive the same code.
+ */
+internal fun paddingShapeWrite(
+    current: Map<PropertyKey, PropertyValue>,
+    shape: PaddingShape,
+    key: PropertyKey,
+    value: PropertyValue?,
+): Map<PropertyKey, PropertyValue> {
+    val extras = current.filterKeys { it.value !in ALL_PADDING_KEYS }
+
+    fun axisValue(axis: String): PropertyValue = seededPaddingAxis(current, axis)
+
+    val shaped: Map<PropertyKey, PropertyValue> =
+        when (shape) {
+            PaddingShape.All -> {
+                mapOf(
+                    PropertyKey("all") to
+                        (
+                            current[PropertyKey("all")]
+                                ?: current[PropertyKey("horizontal")]
+                                ?: current[PropertyKey("vertical")]
+                                ?: PropertyValue.Const(Value.Dp(8f))
+                        ),
+                )
+            }
+
+            PaddingShape.HorizontalVertical -> {
+                mapOf(
+                    PropertyKey("horizontal") to axisValue("horizontal"),
+                    PropertyKey("vertical") to axisValue("vertical"),
+                )
+            }
+
+            PaddingShape.Horizontal -> {
+                mapOf(PropertyKey("horizontal") to axisValue("horizontal"))
+            }
+
+            PaddingShape.Vertical -> {
+                mapOf(PropertyKey("vertical") to axisValue("vertical"))
+            }
+        }
+    return buildMap {
+        putAll(extras)
+        for ((axisKey, axisValue2) in shaped) {
+            put(axisKey, current[axisKey] ?: axisValue2)
+        }
+        if (key in shaped) {
+            if (value == null) remove(key) else put(key, value)
+        }
+    }
+}
 
 /** The value a shape switch seeds a missing axis with, read off the row's shown value. */
 private fun seedRowKey(key: PropertyKey?): PropertyKey? = key
@@ -502,48 +566,7 @@ private fun PaddingRowFields(
                 ?.getOrNull(mod.index)
                 ?.args
                 .orEmpty()
-        val extras = current.filterKeys { it.value !in ALL_PADDING_KEYS }
-
-        fun axisValue(axis: String): PropertyValue = seededPaddingAxis(current, axis)
-        val shaped: Map<PropertyKey, PropertyValue> =
-            when (shape) {
-                PaddingShape.All -> {
-                    mapOf(
-                        PropertyKey("all") to
-                            (
-                                current[PropertyKey("all")]
-                                    ?: current[PropertyKey("horizontal")]
-                                    ?: current[PropertyKey("vertical")]
-                                    ?: PropertyValue.Const(Value.Dp(8f))
-                            ),
-                    )
-                }
-
-                PaddingShape.HorizontalVertical -> {
-                    mapOf(
-                        PropertyKey("horizontal") to axisValue("horizontal"),
-                        PropertyKey("vertical") to axisValue("vertical"),
-                    )
-                }
-
-                PaddingShape.Horizontal -> {
-                    mapOf(PropertyKey("horizontal") to axisValue("horizontal"))
-                }
-
-                PaddingShape.Vertical -> {
-                    mapOf(PropertyKey("vertical") to axisValue("vertical"))
-                }
-            }
-        val updated =
-            buildMap<PropertyKey, PropertyValue> {
-                putAll(extras)
-                for ((axisKey, axisValue2) in shaped) {
-                    put(axisKey, current[axisKey] ?: axisValue2)
-                }
-                if (key in shaped) {
-                    if (value == null) remove(key) else put(key, value)
-                }
-            }
+        val updated = paddingShapeWrite(current, shape, key, value)
         return session.replaceModifierAt(node, mod.index, ModifierEntry(mod.type, updated))
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -660,7 +683,6 @@ internal fun ModifierCatalogSheet(
     model: InspectorModel,
     onDismiss: () -> Unit,
     onAdded: () -> Unit,
-    windowCompact: Boolean = false,
 ) {
     var query by remember(model.node) { mutableStateOf("") }
     var formEntry by remember(model.node) { mutableStateOf<ModifierCatalogEntry?>(null) }
@@ -740,11 +762,7 @@ internal fun ModifierCatalogSheet(
             }
         }
     }
-    if (windowCompact) {
-        ModalBottomSheet(onDismissRequest = onDismiss) { content() }
-    } else {
-        AlertDialog(onDismissRequest = onDismiss, confirmButton = {}, text = { content() })
-    }
+    AlertDialog(onDismissRequest = onDismiss, confirmButton = {}, text = { content() })
 }
 
 /**
@@ -814,14 +832,26 @@ private fun bufferedRow(
         editor = seeded.editor,
         resourceKind = seeded.resourceKind,
         resourceOptions = seeded.resourceOptions,
-        selectedResourceId = seeded.selectedResourceId,
+        selectedResourceId =
+            (value as? Value.Ref)
+                ?.takeIf { it.kind == RefKind.Resource }
+                ?.id,
         hint = seeded.hint,
         state =
-            if (seeded.state is dev.rotalex.lutter.editor.PropertyRowState.AbsentDefault) {
-                seeded.state
-            } else {
-                dev.rotalex.lutter.editor.PropertyRowState
-                    .Literal(value)
+            when {
+                value is Value.Ref && value.kind == RefKind.Resource -> {
+                    dev.rotalex.lutter.editor.PropertyRowState
+                        .ResourceRef(ResourceId(value.id))
+                }
+
+                seeded.state is dev.rotalex.lutter.editor.PropertyRowState.AbsentDefault -> {
+                    seeded.state
+                }
+
+                else -> {
+                    dev.rotalex.lutter.editor.PropertyRowState
+                        .Literal(value)
+                }
             },
         bindable = seeded.bindable,
         typeLabel = seeded.typeLabel,
@@ -954,7 +984,7 @@ private fun ModifierAddForm(
             val row = bufferedRow(seededRow, buffer[seededRow.key])
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(row.key.value, style = MaterialTheme.typography.labelLarge)
-                TypedKindControl(
+                TypedControl(
                     row = row,
                     tagPrefix = "modifier-form",
                     onCommit = { value ->

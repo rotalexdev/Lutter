@@ -363,10 +363,9 @@ computed arguments included. An entry whose type the installed schema does not d
 the installed catalog: its type and arguments stay visible and editable as expressions,
 reorder/duplicate/remove still work, and nothing is dropped or rewritten by rendering.
 
-**Add modifier** opens the catalog — a dialog on wide windows, a bottom sheet on compact
-ones, decided by the window width class rather than the pane's — fed by the schema
-registry rather than a hand-kept list. Escape or back from the add form returns to the
-catalog list, not out of the catalog, and writes nothing. Entries are grouped by
+**Add modifier** opens the catalog — a dialog at every window width — fed by the schema
+registry rather than a hand-kept list. Cancelling the add form returns to the
+catalog list and writes nothing. Entries are grouped by
 type prefix (`layout`, `decoration`, `interaction`, then any other prefix), and each
 shows its display name, type, description and a parameter summary. The search field
 filters on name, type, description and parameter names, and says so plainly when nothing
@@ -378,7 +377,7 @@ a missing entry nobody can ask about. An entry already in the chain is marked `I
 ×N` and remains addable, duplicates being legal.
 
 Tapping a no-argument entry adds it at once. Tapping a parameterized one opens a form in
-the same sheet: typed controls for each parameter, seeded from the spec's defaults or the
+the same dialog: typed controls for each parameter, seeded from the spec's defaults or the
 obvious first values (size 100, offset 0, border 1 on black, alpha 100%, clip Rectangle).
 Nothing is written while the form is open — pickers preview locally and commit once on
 apply — and the form reads its own buffer, so what it shows is what **Add** writes.

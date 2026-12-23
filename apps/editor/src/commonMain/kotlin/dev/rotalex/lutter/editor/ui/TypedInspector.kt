@@ -82,6 +82,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import dev.rotalex.lutter.editor.IconOption
+import dev.rotalex.lutter.editor.PropertyEdit
 import dev.rotalex.lutter.editor.PropertyRow
 import dev.rotalex.lutter.editor.PropertyRowState
 import dev.rotalex.lutter.editor.PropertyText
@@ -174,6 +175,42 @@ internal fun TypedRowField(
         commitWithConflicts(propertyValue) { clear ->
             if (clear.isEmpty()) commitValue(propertyValue) else commitClearing(propertyValue, clear)
         }
+    }
+
+    /**
+     * The expression editor's commit, held to the same exclusion rule as the typed controls:
+     * a literal that conflicts with a present sibling opens the same clear-and-set prompt
+     * instead of writing silently. A bare entry name for an enum row is the enum literal it
+     * spells, written as the enum variant. Nothing is dispatched while the prompt is open.
+     */
+    fun commitExpression(text: String): PropertyWrite {
+        val literal = (PropertyText.apply(text) as? PropertyEdit.Value)?.value as? PropertyValue.Const
+        val literalValue = literal?.value
+        val spelledName = text.trim()
+        val enumValue =
+            spelledName
+                .takeIf { it.matches(Regex("[A-Za-z_][A-Za-z0-9_]*")) }
+                ?.takeIf { spelled ->
+                    ((row.type as? TypeRef.Nullable)?.inner ?: row.type) is TypeRef.Enum &&
+                        row.enumOptions.any { it.name == spelled }
+                }?.let { Value.Enum(it) }
+        val effective = enumValue ?: literalValue
+        if (effective != null && row.presentConflicts.isNotEmpty() && explicitLiteral() != effective) {
+            val propValue = PropertyValue.Const(effective)
+            pendingConflict = propValue
+            pendingWrite = { clear ->
+                if (clear.isEmpty() && enumValue == null) {
+                    commitText(text)
+                } else {
+                    commitClearing(propValue, clear)
+                }
+            }
+            return PropertyWrite.Refused(emptyList())
+        }
+        if (enumValue != null) {
+            return commitClearing(PropertyValue.Const(enumValue), emptyList())
+        }
+        return commitText(text)
     }
 
     val showExpression =
@@ -286,7 +323,7 @@ internal fun TypedRowField(
             )
         }
         if (showExpression) {
-            EditableField(row, "$rootTag-control:${row.key.value}") { text -> commitText(text) }
+            EditableField(row, "$rootTag-control:${row.key.value}") { text -> commitExpression(text) }
             if (expressionForced && row.state !is PropertyRowState.Computed) {
                 TextButton(onClick = { expressionForced = false }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text("Back to typed control")
@@ -356,7 +393,7 @@ private fun stateChip(state: PropertyRowState): String =
     }
 
 @Composable
-private fun TypedControl(
+internal fun TypedControl(
     row: PropertyRow,
     onCommit: (Value?) -> Unit,
     onPickResource: (ResourceId) -> Unit,
@@ -655,6 +692,7 @@ internal fun literalEntryName(value: Value?): String? =
     when (value) {
         is Value.Enum -> value.entry
         is Value.Str -> value.v
+        is Value.Icon -> value.name
         else -> null
     }
 
