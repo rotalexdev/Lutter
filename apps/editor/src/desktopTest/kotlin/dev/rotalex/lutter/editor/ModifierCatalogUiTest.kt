@@ -635,7 +635,12 @@ class ModifierCatalogUiTest {
             waitForIdle()
             onNodeWithTag("modifier-catalog:layout.width").performClick()
             waitForIdle()
-            onNodeWithTag("modifier-form-control:width").performTextReplacement("")
+            onNodeWithTag("modifier-form-menu:width").performClick()
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithText("Clear").fetchSemanticsNodes().isNotEmpty()
+            }
+            onNodeWithText("Clear").performClick()
             waitForIdle()
             onNodeWithTag("modifier-form-add", useUnmergedTree = true).performClick()
             waitForIdle()
