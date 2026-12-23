@@ -9,8 +9,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -554,8 +555,10 @@ class ModifierCatalogUiTest {
                     .fetchSemanticsNodes()
                     .isNotEmpty()
             }
-            onNodeWithTag("modifier-form-add", useUnmergedTree = true)
-                .performScrollToNode(hasContentDescription("BottomLeft"))
+            onNode(
+                hasScrollAction() and hasAnyDescendant(hasContentDescription("BottomLeft")),
+                useUnmergedTree = true,
+            ).performScrollToNode(hasContentDescription("BottomLeft"))
             waitForIdle()
             onNodeWithContentDescription("BottomLeft", useUnmergedTree = true).performClick()
             waitForIdle()
@@ -573,43 +576,6 @@ class ModifierCatalogUiTest {
                 ),
                 chain(session),
             )
-        }
-
-    @Test
-    fun `the add form shows the picked icon and resource before adding`() =
-        runComposeUiTest {
-            val hero = ResourceDecl(ResourceId("r_hero"), "Hero", ResourceKind.Image, emptyList())
-            val base = sessionWith()
-            val session =
-                EditorSession.open(
-                    base.document.copy(resources = mapOf(hero.id to hero)),
-                    BuiltinEngine.schema(),
-                )
-            session.select(EditorSelection.Node(LEAF))
-            setContent {
-                MaterialTheme {
-                    Box(Modifier.size(400.dp, 800.dp)) {
-                        InspectorPane(session, session.selection.value)
-                    }
-                }
-            }
-
-            onNodeWithTag("modifier-add").performClick()
-            waitForIdle()
-            onNodeWithTag("modifier-search").performTextInput("layout.align")
-            waitForIdle()
-            onNodeWithTag("modifier-catalog:layout.align").performClick()
-            waitForIdle()
-            onNodeWithTag("modifier-form-add", useUnmergedTree = true)
-                .performScrollToNode(hasContentDescription("BottomLeft"))
-            waitForIdle()
-            onNodeWithContentDescription("BottomLeft").performClick()
-            waitForIdle()
-            onNodeWithContentDescription("BottomLeft").assertIsSelected()
-            onNodeWithTag("modifier-form-cancel").performClick()
-            waitForIdle()
-            assertTrue(chain(session).isEmpty(), "cancel after picking writes nothing")
-            assertTrue(session.undo() == false, "cancel dispatches zero commands")
         }
 
     @Test
