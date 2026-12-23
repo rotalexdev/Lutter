@@ -3,6 +3,8 @@ package dev.rotalex.lutter.editor
 import dev.rotalex.lutter.analysis.Analyzer
 import dev.rotalex.lutter.builtins.compose.BuiltinEngine
 import dev.rotalex.lutter.editing.command.CommandResult
+import dev.rotalex.lutter.editor.ui.PaddingShape
+import dev.rotalex.lutter.editor.ui.validateBuffer
 import dev.rotalex.lutter.model.doc.AppSpec
 import dev.rotalex.lutter.model.doc.DocumentMeta
 import dev.rotalex.lutter.model.doc.ModifierEntry
@@ -166,21 +168,21 @@ class ModifierCatalogModelTest {
         val current = chain(session, LEAF)[index]
         val seeded =
             buildMap<PropertyKey, PropertyValue> {
-                fun axisValue(axis: String): PropertyValue =
-                    current.args[PropertyKey(axis)]
-                        ?: current.args[PropertyKey("all")]
-                        ?: current.args.entries
-                            .firstOrNull {
-                                it.key.value in
-                                    setOf(
-                                        "all",
-                                        "horizontal",
-                                        "vertical",
-                                    )
-                            }?.value
-                        ?: PropertyValue.Const(Value.Dp(8f))
-                for (axis in shape.keys) {
-                    put(PropertyKey(axis), axisValue(axis))
+                if (shape == PaddingShapeForTest.All) {
+                    val value =
+                        current.args[PropertyKey("all")]
+                            ?: current.args[PropertyKey("horizontal")]
+                            ?: current.args[PropertyKey("vertical")]
+                            ?: PropertyValue.Const(Value.Dp(8f))
+                    put(PropertyKey("all"), value)
+                } else {
+                    for (axis in shape.keys) {
+                        put(
+                            PropertyKey(axis),
+                            dev.rotalex.lutter.editor.ui
+                                .seededPaddingAxis(current.args, axis),
+                        )
+                    }
                 }
             }
         return session.replaceModifierAt(LEAF, index, ModifierEntry(current.type, seeded))
@@ -606,6 +608,22 @@ class ModifierCatalogModelTest {
             seededValue(clip.args.single { it.key.value == "shape" }),
             "clip seed",
         )
+    }
+
+    @Test
+    fun `add validation blocks a wrong variant in a typed parameter`() {
+        val model = assertNotNull(Inspector.of(documentWith("core.Row"), schema, LEAF))
+        val align = model.modifierCatalog.single { it.type.value == "layout.align" }
+        val problems =
+            validateBuffer(
+                align,
+                mapOf(
+                    PropertyKey("alignment") to PropertyValue.Const(Value.Str("BottomLeft")),
+                ),
+                false,
+                PaddingShape.All,
+            )
+        assertEquals(listOf("alignment has the wrong kind of value"), problems)
     }
 
     @Test

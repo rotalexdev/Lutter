@@ -9,9 +9,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -127,8 +129,8 @@ class ModifierCatalogUiTest {
             waitForIdle()
             onNodeWithTag("modifier-catalog:layout.width").performClick()
             waitForIdle()
-            onNodeWithTag("inspector-control:width").performTextReplacement("42.dp")
-            onNodeWithTag("inspector-control:width").performImeAction()
+            onNodeWithTag("modifier-form-control:width").performTextReplacement("42.dp")
+            onNodeWithTag("modifier-form-control:width").performImeAction()
             waitForIdle()
             onNodeWithTag("modifier-form-add", useUnmergedTree = true).performClick()
             waitForIdle()
@@ -176,8 +178,8 @@ class ModifierCatalogUiTest {
             waitForIdle()
             onNodeWithTag("modifier-catalog:layout.size").performClick()
             waitForIdle()
-            onNodeWithTag("inspector-control:width").performTextReplacement("abc")
-            onNodeWithTag("inspector-control:width").performImeAction()
+            onNodeWithTag("modifier-form-control:width").performTextReplacement("abc")
+            onNodeWithTag("modifier-form-control:width").performImeAction()
             waitForIdle()
             onNodeWithTag("modifier-form-add", useUnmergedTree = true).performClick()
             waitForIdle()
@@ -198,12 +200,12 @@ class ModifierCatalogUiTest {
             waitForIdle()
             onNodeWithTag("modifier-catalog:layout.padding").performClick()
             waitForIdle()
-            onNodeWithTag("inspector-control:all").assertIsDisplayed()
+            onNodeWithTag("modifier-form-control:all").assertIsDisplayed()
 
             onNodeWithText("Horizontal").performClick()
             waitForIdle()
-            onNodeWithTag("inspector-control:horizontal").performTextReplacement("20.dp")
-            onNodeWithTag("inspector-control:horizontal").performImeAction()
+            onNodeWithTag("modifier-form-control:horizontal").performTextReplacement("20.dp")
+            onNodeWithTag("modifier-form-control:horizontal").performImeAction()
             waitForIdle()
             onNodeWithTag("modifier-form-add", useUnmergedTree = true).performClick()
             waitForIdle()
@@ -519,18 +521,19 @@ class ModifierCatalogUiTest {
             onNodeWithText("Needs a Row", substring = true).assertExists()
         }
 
-    @org.junit.Ignore(
-        "Deferred: the desktop test harness does not expose the add-form grid cells inside the dialog window to scroll/click actions (documented in PR #524); buffer behavior is covered at model level and by the width form test.",
-    )
     @Test
-    fun `the add form shows the picked icon and resource before adding`() =
+    fun `the add form alignment grid pick adds the picked variant`() =
         runComposeUiTest {
-            val hero = ResourceDecl(ResourceId("r_hero"), "Hero", ResourceKind.Image, emptyList())
-            val base = sessionWith()
+            val leaf =
+                Node(
+                    id = LEAF,
+                    type = ComponentType("m3.Text"),
+                    props = mapOf(TEXT to HELLO),
+                )
             val session =
-                EditorSession.open(
-                    base.document.copy(resources = mapOf(hero.id to hero)),
-                    BuiltinEngine.schema(),
+                session(
+                    document = editorDocument(rootType = ComponentType("core.Row"), leaf = leaf),
+                    schema = BuiltinEngine.schema(),
                 )
             session.select(EditorSelection.Node(LEAF))
             setContent {
@@ -547,16 +550,160 @@ class ModifierCatalogUiTest {
             waitForIdle()
             onNodeWithTag("modifier-catalog:layout.align").performClick()
             waitForIdle()
-            onNodeWithTag("modifier-form-add", useUnmergedTree = true)
-                .performScrollToNode(hasContentDescription("BottomLeft"))
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithContentDescription("BottomLeft", useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
+            onNode(
+                hasScrollAction() and hasAnyDescendant(hasContentDescription("BottomLeft")),
+                useUnmergedTree = true,
+            ).performScrollToNode(hasContentDescription("BottomLeft"))
             waitForIdle()
-            onNodeWithContentDescription("BottomLeft").performClick()
+            onNodeWithContentDescription("BottomLeft", useUnmergedTree = true).performClick()
             waitForIdle()
-            onNodeWithContentDescription("BottomLeft").assertIsSelected()
-            onNodeWithTag("modifier-form-cancel").performClick()
+            onNodeWithTag("modifier-form-add", useUnmergedTree = true).performClick()
             waitForIdle()
-            assertTrue(chain(session).isEmpty(), "cancel after picking writes nothing")
-            assertTrue(session.undo() == false, "cancel dispatches zero commands")
+            assertEquals(
+                listOf(
+                    ModifierEntry(
+                        ModifierType("layout.align"),
+                        mapOf(
+                            PropertyKey("alignment") to
+                                PropertyValue.Const(Value.Enum("BottomLeft")),
+                        ),
+                    ),
+                ),
+                chain(session),
+            )
+        }
+
+    @Test
+    fun `shape state does not leak between nodes with the same index and axes`() =
+        runComposeUiTest {
+            val otherId =
+                dev.rotalex.lutter.model.ids
+                    .NodeId("n_other")
+            val docA =
+                editorDocument(
+                    leaf =
+                        Node(
+                            id = LEAF,
+                            type = ComponentType("m3.Text"),
+                            props = mapOf(TEXT to HELLO),
+                            modifiers =
+                                listOf(
+                                    ModifierEntry(
+                                        padding,
+                                        mapOf(PropertyKey("horizontal") to PropertyValue.Const(Value.Dp(3f))),
+                                    ),
+                                ),
+                        ),
+                )
+            val withOther =
+                docA.copy(
+                    nodes =
+                        docA.nodes.with(
+                            Node(
+                                id = otherId,
+                                type = ComponentType("m3.Text"),
+                                props = mapOf(TEXT to HELLO),
+                                modifiers =
+                                    listOf(
+                                        ModifierEntry(
+                                            padding,
+                                            mapOf(PropertyKey("horizontal") to PropertyValue.Const(Value.Dp(9f))),
+                                        ),
+                                    ),
+                            ),
+                        ),
+                )
+            val session = EditorSession.open(withOther, BuiltinEngine.schema())
+            session.select(EditorSelection.Node(LEAF))
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+            waitForIdle()
+            onRoot().performScrollToNode(hasTestTag("modifier:0:layout.padding"))
+            waitForIdle()
+            onNodeWithText("Horizontal + Vertical").performClick()
+            waitForIdle()
+            session.select(EditorSelection.Node(otherId))
+            waitForIdle()
+            onRoot().performScrollToNode(hasTestTag("modifier:0:layout.padding"))
+            waitForIdle()
+            // The other node still shows its own implied shape (Horizontal alone), not H+V leaked from LEAF.
+            onNodeWithTag("modifier:0:layout.padding:vertical-control:vertical").assertDoesNotExist()
+            assertEquals(
+                mapOf(PropertyKey("horizontal") to PropertyValue.Const(Value.Dp(9f))),
+                session.document.nodes
+                    .require(otherId)
+                    .modifiers
+                    .single()
+                    .args,
+            )
+        }
+
+    @Test
+    fun `a cleared buffer field stays cleared in the form`() =
+        runComposeUiTest {
+            val session = sessionWith()
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onNodeWithTag("modifier-add").performClick()
+            waitForIdle()
+            onNodeWithTag("modifier-search").performTextInput("layout.width")
+            waitForIdle()
+            onNodeWithTag("modifier-catalog:layout.width").performClick()
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithTag("modifier-form-control:width", useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
+            onNodeWithTag("modifier-form-control:width", useUnmergedTree = true).performTextReplacement("")
+            onNodeWithTag("modifier-form-control:width", useUnmergedTree = true).performImeAction()
+            waitForIdle()
+            onNodeWithTag("modifier-form-add", useUnmergedTree = true).performClick()
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithText("width is required", substring = true, useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
+            assertTrue(chain(session).isEmpty(), "invalid add dispatches zero commands")
+            assertTrue(session.undo() == false, "invalid add pushes no undo entry")
+        }
+
+    @Test
+    fun `a wrong variant in a typed parameter blocks editing with zero commands`() =
+        runComposeUiTest {
+            val seeded =
+                listOf(
+                    ModifierEntry(
+                        ModifierType("layout.align"),
+                        mapOf(
+                            PropertyKey("alignment") to PropertyValue.Const(Value.Enum("Center")),
+                        ),
+                    ),
+                )
+            val session = sessionWith(modifiers = seeded)
+            setContent { MaterialTheme { InspectorPane(session, session.selection.value) } }
+
+            onRoot().performScrollToNode(hasTestTag("modifier:0:layout.align-menu:alignment"))
+            waitForIdle()
+            onNodeWithTag("modifier:0:layout.align-menu:alignment").performClick()
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithText("Edit as expression").fetchSemanticsNodes().isNotEmpty()
+            }
+            onNodeWithText("Edit as expression").performClick()
+            waitForIdle()
+            onNodeWithTag("modifier:0:layout.align:alignment-control:alignment")
+                .performTextReplacement("\"BottomLeft\"")
+            onNodeWithTag("modifier:0:layout.align:alignment-control:alignment").performImeAction()
+            waitForIdle()
+            onNodeWithText("alignment has the wrong kind of value").assertExists()
+            assertEquals(seeded, chain(session), "wrong-variant edit writes nothing")
+            assertTrue(session.undo() == false, "wrong-variant edit pushes no undo entry")
         }
 
     @Test

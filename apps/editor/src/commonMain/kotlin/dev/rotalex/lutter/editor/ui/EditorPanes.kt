@@ -112,6 +112,7 @@ import dev.rotalex.lutter.editor.Snapping
 import dev.rotalex.lutter.editor.ViewPoint
 import dev.rotalex.lutter.editor.subtreeOf
 import dev.rotalex.lutter.model.doc.UiDocument
+import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.value.Value
@@ -1277,6 +1278,14 @@ internal fun EditableField(
 
     fun commit() {
         if (!isNewEdit(sent, text)) return
+        val parsed = PropertyText.apply(text)
+        if (parsed is PropertyEdit.Value) {
+            val newValue = (parsed.value as? PropertyValue.Const)?.value
+            if (hasVariantNote(row, newValue)) {
+                refusal = "${row.key.value} has the wrong kind of value"
+                return
+            }
+        }
         when (val write = commitWrite(text)) {
             is PropertyWrite.Unparseable -> {
                 refusal = write.message
