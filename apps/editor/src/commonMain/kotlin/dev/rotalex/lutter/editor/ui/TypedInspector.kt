@@ -1388,12 +1388,13 @@ private fun ColorPickerContent(
     }
 
     androidx.compose.foundation.layout.BoxWithConstraints {
+        val sheetMaxHeight = maxHeight
         if (maxWidth < 600.dp) {
             ModalBottomSheet(onDismissRequest = onDismiss) {
                 Column(
                     Modifier
                         .padding(16.dp)
-                        .heightIn(max = maxHeight)
+                        .heightIn(max = sheetMaxHeight)
                         .verticalScroll(rememberScrollState()),
                 ) { content() }
             }
