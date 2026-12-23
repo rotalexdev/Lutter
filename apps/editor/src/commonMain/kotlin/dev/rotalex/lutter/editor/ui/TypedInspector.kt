@@ -179,13 +179,14 @@ internal fun TypedRowField(
 
     /**
      * The expression editor's commit, held to the same exclusion rule as the typed controls:
-     * a literal that conflicts with a present sibling opens the same clear-and-set prompt
-     * instead of writing silently. A bare entry name for an enum row is the enum literal it
-     * spells, written as the enum variant. Nothing is dispatched while the prompt is open.
+     * a literal or a computed value that conflicts with a present sibling opens the same
+     * clear-and-set prompt instead of writing silently. A bare entry name for an enum row is
+     * the enum literal it spells, written as the enum variant. Nothing is dispatched while
+     * the prompt is open, and declining it writes nothing.
      */
     fun commitExpression(text: String): PropertyWrite {
-        val literal = (PropertyText.apply(text) as? PropertyEdit.Value)?.value as? PropertyValue.Const
-        val literalValue = literal?.value
+        val parsedValue = (PropertyText.apply(text) as? PropertyEdit.Value)?.value
+        val literalValue = (parsedValue as? PropertyValue.Const)?.value
         val spelledName = text.trim()
         val enumValue =
             spelledName
@@ -195,8 +196,9 @@ internal fun TypedRowField(
                         row.enumOptions.any { it.name == spelled }
                 }?.let { Value.Enum(it) }
         val effective = enumValue ?: literalValue
-        if (effective != null && row.presentConflicts.isNotEmpty() && explicitLiteral() != effective) {
-            val propValue = PropertyValue.Const(effective)
+        val propValue: PropertyValue? = enumValue?.let { PropertyValue.Const(it) } ?: parsedValue
+        val alreadyLiteral = effective != null && explicitLiteral() == effective
+        if (propValue != null && row.presentConflicts.isNotEmpty() && !alreadyLiteral) {
             pendingConflict = propValue
             pendingWrite = { clear ->
                 if (clear.isEmpty() && enumValue == null) {
