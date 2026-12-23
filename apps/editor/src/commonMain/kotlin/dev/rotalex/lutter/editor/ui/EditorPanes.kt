@@ -115,7 +115,6 @@ import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.NodeId
-import dev.rotalex.lutter.model.type.TypeRef
 import dev.rotalex.lutter.model.value.Value
 import dev.rotalex.lutter.runtime.BackStackNavigator
 import dev.rotalex.lutter.runtime.PlatformHost
@@ -1282,12 +1281,7 @@ internal fun EditableField(
         val parsed = PropertyText.apply(text)
         if (parsed is PropertyEdit.Value) {
             val newValue = (parsed.value as? PropertyValue.Const)?.value
-            val convertibleEnumText =
-                (newValue as? Value.Str)?.v?.takeIf { spelled ->
-                    ((row.type as? TypeRef.Nullable)?.inner ?: row.type) is TypeRef.Enum &&
-                        row.enumOptions.any { it.name == spelled }
-                }
-            if (hasVariantNote(row, newValue) && convertibleEnumText == null) {
+            if (hasVariantNote(row, newValue)) {
                 refusal = "${row.key.value} has the wrong kind of value"
                 return
             }
