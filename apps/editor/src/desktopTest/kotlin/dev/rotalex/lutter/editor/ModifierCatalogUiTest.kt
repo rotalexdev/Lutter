@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -519,9 +520,61 @@ class ModifierCatalogUiTest {
             onNodeWithText("Needs a Row", substring = true).assertExists()
         }
 
-    @org.junit.Ignore(
-        "Deferred: the desktop test harness does not expose the add-form grid cells inside the dialog window to scroll/click actions (documented in PR #524); buffer behavior is covered at model level and by the width form test.",
-    )
+    @Test
+    fun `the add form alignment grid pick adds the picked variant`() =
+        runComposeUiTest {
+            val leaf =
+                Node(
+                    id = LEAF,
+                    type = ComponentType("m3.Text"),
+                    props = mapOf(TEXT to HELLO),
+                )
+            val session =
+                session(
+                    document = editorDocument(rootType = ComponentType("core.Row"), leaf = leaf),
+                    schema = BuiltinEngine.schema(),
+                )
+            session.select(EditorSelection.Node(LEAF))
+            setContent {
+                MaterialTheme {
+                    Box(Modifier.size(400.dp, 800.dp)) {
+                        InspectorPane(session, session.selection.value)
+                    }
+                }
+            }
+
+            onNodeWithTag("modifier-add").performClick()
+            waitForIdle()
+            onNodeWithTag("modifier-search").performTextInput("layout.align")
+            waitForIdle()
+            onNodeWithTag("modifier-catalog:layout.align").performClick()
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000L) {
+                onAllNodesWithContentDescription("BottomLeft", useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
+            onNodeWithTag("modifier-form-add", useUnmergedTree = true)
+                .performScrollToNode(hasContentDescription("BottomLeft"))
+            waitForIdle()
+            onNodeWithContentDescription("BottomLeft", useUnmergedTree = true).performClick()
+            waitForIdle()
+            onNodeWithTag("modifier-form-add", useUnmergedTree = true).performClick()
+            waitForIdle()
+            assertEquals(
+                listOf(
+                    ModifierEntry(
+                        ModifierType("layout.align"),
+                        mapOf(
+                            PropertyKey("alignment") to
+                                PropertyValue.Const(Value.Enum("BottomLeft")),
+                        ),
+                    ),
+                ),
+                chain(session),
+            )
+        }
+
     @Test
     fun `the add form shows the picked icon and resource before adding`() =
         runComposeUiTest {
