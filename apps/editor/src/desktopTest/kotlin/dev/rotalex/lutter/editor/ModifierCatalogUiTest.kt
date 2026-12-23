@@ -639,10 +639,10 @@ class ModifierCatalogUiTest {
                     .fetchSemanticsNodes()
                     .isNotEmpty()
             }
-            onNode(
+            onAllNodes(
                 hasScrollAction() and hasAnyDescendant(hasContentDescription("search")),
                 useUnmergedTree = true,
-            ).performScrollToNode(hasContentDescription("search"))
+            )[0].performScrollToNode(hasContentDescription("search"))
             waitForIdle()
             onNodeWithContentDescription("search", useUnmergedTree = true).performClick()
             waitForIdle()
