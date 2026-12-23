@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -1273,22 +1272,50 @@ private fun ColorPickerContent(
                         }
 
                         var dragStartHsv: FloatArray? = null
-                        detectDragGestures(
-                            onDragStart = { offset ->
+                        awaitPointerEventScope {
+                            while (true) {
+                                var down: androidx.compose.ui.input.pointer.PointerInputChange? = null
+                                while (down == null) {
+                                    val event = awaitPointerEvent()
+                                    down =
+                                        event.changes.firstOrNull { change ->
+                                            change.changedToDownIgnoreConsumed()
+                                        }
+                                }
                                 dragStartHsv = hsv.copyOf()
-                                update(offset)
-                            },
-                            onDragEnd = { onApply(selected()) },
-                            onDragCancel = {
-                                dragStartHsv?.let { hsv = it }
-                                syncHex()
+                                down.consume()
+                                update(down.position)
+                                var released = false
+                                var cancelled = false
+                                while (!released) {
+                                    val event = awaitPointerEvent()
+                                    val change = event.changes.firstOrNull() ?: break
+                                    if (change.isOutOfBounds(
+                                            size,
+                                            androidx.compose.ui.geometry
+                                                .Size(0f, 0f),
+                                        ) &&
+                                        !change.pressed
+                                    ) {
+                                        cancelled = true
+                                    }
+                                    change.consume()
+                                    if (change.changedToUpIgnoreConsumed()) {
+                                        released = true
+                                        if (!cancelled) {
+                                            update(change.position)
+                                            onApply(selected())
+                                        } else {
+                                            dragStartHsv?.let { hsv = it }
+                                            syncHex()
+                                        }
+                                    } else {
+                                        update(change.position)
+                                    }
+                                }
                                 dragStartHsv = null
-                            },
-                            onDrag = { change, _ ->
-                                change.consume()
-                                update(change.position)
-                            },
-                        )
+                            }
+                        }
                     },
             ) {
                 val hueColor =

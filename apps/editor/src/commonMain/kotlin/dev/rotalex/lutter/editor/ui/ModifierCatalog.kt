@@ -967,10 +967,15 @@ private fun ModifierAddForm(
                         formError = null
                         refusal = null
                     },
+                    onRefusal = { message ->
+                        refusal = message
+                        if (message != null) {
+                            buffer = buffer - row.key
+                        }
+                    },
                     onPickResource = { id ->
                         buffer = buffer + (row.key to PropertyValue.Const(Value.Ref(RefKind.Resource, id.value)))
                     },
-                    onRefusal = { refusal = it },
                     colorSwatches = swatches,
                 )
             }
