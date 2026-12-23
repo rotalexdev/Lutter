@@ -1392,7 +1392,7 @@ class TypedInspectorUiTest {
 
     @Test
     fun `the colour swatch commits at compact width in one undo step`() =
-        runComposeUiTest {
+        runComposeUiTest(width = 1024, height = 1100) {
             val color = PropertyKey("color")
             val session = session(document = editorDocument(leaf = textLeaf()), schema = BuiltinEngine.schema())
             session.select(EditorSelection.Node(LEAF))
@@ -1535,6 +1535,13 @@ class TypedInspectorUiTest {
                     .props[items],
             )
             assertTrue(session.undo(), "undo the text commit")
+            assertEquals(
+                PropertyValue.Const(Value.ListOf(listOf(Value.Str("")))),
+                session.document.nodes
+                    .require(LEAF)
+                    .props[items],
+            )
+            assertTrue(session.undo(), "undo the first add-item commit")
             assertEquals(
                 PropertyValue.Const(Value.ListOf(emptyList())),
                 session.document.nodes
