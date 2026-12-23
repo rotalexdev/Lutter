@@ -887,7 +887,7 @@ class TypedInspectorUiTest {
                     useUnmergedTree = true,
                 ).fetchSemanticsNodes().isNotEmpty()
             }
-            onNode(hasScrollAction()).performScrollToNode(hasText("md.typography.labelSmall"))
+            onAllNodes(hasScrollAction())[0].performScrollToNode(hasText("md.typography.labelSmall"))
             waitForIdle()
             onNodeWithText("md.typography.labelSmall", useUnmergedTree = true).performClick()
             waitForIdle()

@@ -672,11 +672,14 @@ class ModifierCatalogUiTest {
             waitUntil(timeoutMillis = 5_000L) {
                 onAllNodesWithTag("modifier-form-control:alignment").fetchSemanticsNodes().isNotEmpty()
             }
-            onNodeWithTag("modifier-form-control:alignment").performTextReplacement("\"BottomLeft\"")
+            onNodeWithTag(
+                "modifier-form-control:alignment",
+                useUnmergedTree = true,
+            ).performTextReplacement("\"BottomLeft\"")
             waitForIdle()
             onNodeWithTag("modifier-form-add").performClick()
             waitForIdle()
-            onNodeWithText("alignment", substring = true).assertExists()
+            onNodeWithText("alignment", substring = true, useUnmergedTree = true).assertExists()
             assertTrue(chain(session).isEmpty(), "wrong-variant add dispatches zero commands")
             assertTrue(session.undo() == false, "wrong-variant add pushes no undo entry")
         }
