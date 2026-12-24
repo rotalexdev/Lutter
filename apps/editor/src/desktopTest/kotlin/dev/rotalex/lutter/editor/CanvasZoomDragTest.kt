@@ -215,6 +215,13 @@ class CanvasZoomDragTest {
             val surface = onNodeWithTag("canvas-surface").fetchSemanticsNode().boundsInRoot
             val rendered = onNodeWithText("Hello").fetchSemanticsNode().boundsInRoot
             val start = rendered.center - surface.topLeft
+            onNodeWithTag("canvas-surface").performTouchInput { click(start) }
+            waitForIdle()
+            assertEquals(
+                EditorSelection.Node(LEAF),
+                session.selection.value,
+                "probe: tap at unit zoom selects; rendered=$rendered surface=$surface",
+            )
             onNodeWithTag("canvas-surface").performTouchInput {
                 down(start)
                 advanceEventTime(100)
@@ -229,7 +236,7 @@ class CanvasZoomDragTest {
             val moved = offsetX(session)
             assertTrue(
                 moved != null && moved in 98f..102f,
-                "100 screen px at unit zoom and density 1 should move 100dp, was $moved",
+                "100 screen px at unit zoom and density 1 should move 100dp, was $moved; selection=${session.selection.value}; modifiers=${session.document.nodes[LEAF]?.modifiers}",
             )
         }
 
