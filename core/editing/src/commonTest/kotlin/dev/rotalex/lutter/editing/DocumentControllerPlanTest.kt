@@ -62,13 +62,12 @@ class DocumentControllerPlanTest {
 
         assertTrue(dispatched is CommandResult.Ok, "the planned wrap refused on dispatch: $dispatched")
         assertTrue(controller.state.value.canUndo, "the real dispatch entered no history")
-        val wrappers =
-            controller.state.value.document.nodes
+        val document: UiDocument = controller.state.value.document
+        val hasWrapper: Boolean =
+            document.nodes
                 .ids()
-                .map {
-                    controller.state.value.document.nodes
-                        .require(it)
-                }.filter { it.type == CARD }
-        assertTrue(wrappers.isNotEmpty(), "no Card wrapper landed after planning then dispatching")
+                .map { document.nodes.require(it) }
+                .any { it.type == CARD }
+        assertTrue(hasWrapper, "no Card wrapper landed after planning then dispatching")
     }
 }
