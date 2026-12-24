@@ -234,7 +234,7 @@ class CanvasZoomDragTest {
                     ).fetchSemanticsNodes().size}"
             }
             assertTrue(
-                EditorSelection.Node(LEAF) in results.map { it.substringAfter("=") },
+                results.any { it.contains("Node(id=n_leaf)") },
                 "probe rendered=$rendered surface=$surface results=$results",
             )
         }
