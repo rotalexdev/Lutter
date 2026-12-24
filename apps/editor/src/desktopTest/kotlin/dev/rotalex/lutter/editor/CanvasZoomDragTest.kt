@@ -9,6 +9,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.moveBy
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performMouseInput
@@ -200,6 +201,41 @@ class CanvasZoomDragTest {
             assertTrue(
                 moved != null && moved in 175f..215f,
                 "100 screen px at ~0.5x zoom should move about 195dp, was $moved",
+            )
+        }
+
+    @Test
+    fun `probe tap points at unit zoom`() =
+        runComposeUiTest {
+            val session = offsetSession()
+            val (runtime, state) = runtimeFor(session)
+            setContent {
+                MaterialTheme { CanvasPane(session = session, runtime = runtime, state = state) }
+            }
+
+            val surface = onNodeWithTag("canvas-surface").fetchSemanticsNode().boundsInRoot
+            val rendered = onNodeWithText("Hello").fetchSemanticsNode().boundsInRoot
+            val centreLocal = rendered.center - surface.topLeft
+            val points =
+                listOf(
+                    "centre-local" to centreLocal,
+                    "centre-local-up6" to (centreLocal + Offset(0f, -6f)),
+                    "rendered-centre-as-local" to rendered.center,
+                    "origin" to Offset(2f, 2f),
+                )
+            val results = mutableListOf<String>()
+            for ((label, point) in points) {
+                session.select(EditorSelection.None)
+                onNodeWithTag("canvas-surface").performTouchInput { click(point) }
+                waitForIdle()
+                results +=
+                    "$label($point)=${session.selection.value}; selNodes=${onAllNodesWithTag(
+                        "canvas-selection",
+                    ).fetchSemanticsNodes().size}"
+            }
+            assertTrue(
+                EditorSelection.Node(LEAF) in results.map { it.substringAfter("=") },
+                "probe rendered=$rendered surface=$surface results=$results",
             )
         }
 
