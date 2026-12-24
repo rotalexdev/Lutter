@@ -240,11 +240,18 @@ internal object CommandRegistry {
 
     private fun unwrapReason(state: EditorCommandState): String =
         when {
-            state.targets.isEmpty() -> "Select a node to unwrap."
-            state.targets.size != 1 -> "Unwrap works on one node at a time."
-            else ->
+            state.targets.isEmpty() -> {
+                "Select a node to unwrap."
+            }
+
+            state.targets.size != 1 -> {
+                "Unwrap works on one node at a time."
+            }
+
+            else -> {
                 (unwrapPlan(state) as? CommandResult.Rejected)?.reasons?.firstOrNull()?.message
                     ?: "This node cannot be unwrapped."
+            }
         }
 
     private val nudgeLeft: EditorCommand = nudge("left", "Nudge left", Direction.Left, coarse = false)
