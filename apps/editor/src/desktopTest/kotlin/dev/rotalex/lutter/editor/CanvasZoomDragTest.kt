@@ -233,6 +233,16 @@ class CanvasZoomDragTest {
                         "canvas-selection",
                     ).fetchSemanticsNodes().size}"
             }
+            session.select(EditorSelection.Node(LEAF))
+            waitForIdle()
+            val outlines =
+                onAllNodesWithTag("canvas-selection")
+                    .fetchSemanticsNodes()
+                    .map { it.boundsInRoot }
+            onNodeWithText("Hello").performClick()
+            waitForIdle()
+            results += "after-programmatic-select outlines=$outlines"
+            results += "after-text-click selection=${session.selection.value}"
             assertTrue(
                 results.any { it.contains("Node(id=n_leaf)") },
                 "probe rendered=$rendered surface=$surface results=$results",
