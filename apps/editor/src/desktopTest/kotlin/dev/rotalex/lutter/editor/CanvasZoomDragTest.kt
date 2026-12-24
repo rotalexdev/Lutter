@@ -210,12 +210,24 @@ class CanvasZoomDragTest {
         runComposeUiTest {
             val session = offsetSession()
             val (runtime, state) = runtimeFor(session)
+            var measuredNow: Map<dev.rotalex.lutter.model.ids.NodeId, dev.rotalex.lutter.editor.CanvasBox> =
+                emptyMap()
             setContent {
-                MaterialTheme { CanvasPane(session = session, runtime = runtime, state = state) }
+                MaterialTheme {
+                    CanvasPane(
+                        session = session,
+                        runtime = runtime,
+                        state = state,
+                        modifier = Modifier,
+                        onMeasured = { measuredNow = it },
+                    )
+                }
             }
+            waitForIdle()
 
             val surface = onNodeWithTag("canvas-surface").fetchSemanticsNode().boundsInRoot
             val rendered = onNodeWithText("Hello").fetchSemanticsNode().boundsInRoot
+            val measuredText = measuredNow.toString()
             val centreLocal = rendered.center - surface.topLeft
             val points =
                 listOf(
@@ -246,7 +258,7 @@ class CanvasZoomDragTest {
             results += "after-text-click selection=${session.selection.value}"
             assertTrue(
                 results.any { it.contains("Node(id=n_leaf)") },
-                "probe rendered=$rendered surface=$surface results=$results",
+                "probe rendered=$rendered surface=$surface measured=$measuredText results=$results",
             )
         }
 
