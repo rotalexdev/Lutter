@@ -1,0 +1,238 @@
+package dev.rotalex.lutter.editor
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.v2.runComposeUiTest
+import dev.rotalex.lutter.analysis.Analyzer
+import dev.rotalex.lutter.analysis.resolved.ResolvedDocument
+import dev.rotalex.lutter.analysis.resolved.ResolvedNode
+import dev.rotalex.lutter.editor.ui.CanvasPane
+import dev.rotalex.lutter.model.doc.ModifierEntry
+import dev.rotalex.lutter.model.doc.Node
+import dev.rotalex.lutter.model.expr.PropertyValue
+import dev.rotalex.lutter.model.ids.ModifierType
+import dev.rotalex.lutter.model.ids.PropertyKey
+import dev.rotalex.lutter.model.type.TypeRef
+import dev.rotalex.lutter.model.value.Value
+import dev.rotalex.lutter.runtime.ComponentRenderer
+import dev.rotalex.lutter.runtime.Implementations
+import dev.rotalex.lutter.runtime.ModifierApplierRegistryBuilder
+import dev.rotalex.lutter.runtime.RenderScope
+import dev.rotalex.lutter.runtime.RendererRegistryBuilder
+import dev.rotalex.lutter.runtime.UiRuntime
+import dev.rotalex.lutter.schema.component.prop
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * The zoom transform as a user meets it: at a viewport scale other than 1, a tap must land on
+ * the node drawn under it, and a drag of N screen pixels must move the node by N/scale dp —
+ * the same distance the preview shows, because the drop commits once.
+ */
+@OptIn(ExperimentalTestApi::class)
+class CanvasZoomDragTest {
+    private object PanelRenderer : ComponentRenderer {
+        @Composable
+        override fun Render(
+            node: ResolvedNode,
+            scope: RenderScope,
+        ) {
+            Column { scope.RenderSlot(node, CHILDREN) }
+        }
+    }
+
+    private object LabelRenderer : ComponentRenderer {
+        @Composable
+        override fun Render(
+            node: ResolvedNode,
+            scope: RenderScope,
+        ) {
+            Text(scope.props(node)[TextProp] ?: "")
+        }
+    }
+
+    private fun offsetSession(): EditorSession {
+        val leaf =
+            Node(
+                id = LEAF,
+                type = LABEL,
+                props = mapOf(TEXT to HELLO),
+                modifiers =
+                    listOf(
+                        ModifierEntry(
+                            ModifierType("layout.offset"),
+                            mapOf(
+                                PropertyKey("x") to PropertyValue.Const(Value.Dp(0f)),
+                                PropertyKey("y") to PropertyValue.Const(Value.Dp(0f)),
+                            ),
+                        ),
+                    ),
+            )
+        return session(document = editorDocument(leaf = leaf), schema = editorSchema())
+    }
+
+    private fun runtimeFor(session: EditorSession): Pair<UiRuntime, PreviewState.Rendered> {
+        val schema = editorSchema()
+        val resolved: ResolvedDocument =
+            Analyzer(schema).analyze(session.document).resolved ?: error("the fixture must resolve")
+        return UiRuntime(
+            RendererRegistryBuilder()
+                .apply {
+                    register(PANEL, PanelRenderer)
+                    register(LABEL, LabelRenderer)
+                }.build(),
+            ModifierApplierRegistryBuilder().build(),
+            Implementations.None,
+            schema,
+        ) to PreviewState.Rendered(session.document, resolved, PreviewOrigin.Session)
+    }
+
+    private fun offsetX(session: EditorSession): Float? =
+        (
+            session.document.nodes[LEAF]
+                ?.modifiers
+                ?.singleOrNull()
+                ?.args
+                ?.get(PropertyKey("x"))
+                as? PropertyValue.Const
+        )?.value.let { (it as? Value.Dp)?.v }
+
+    @Test
+    fun `tapping a node at double zoom selects it`() =
+        runComposeUiTest {
+            val session = offsetSession()
+            val (runtime, state) = runtimeFor(session)
+            setContent {
+                MaterialTheme { CanvasPane(session = session, runtime = runtime, state = state) }
+            }
+
+            repeat(7) {
+                onNodeWithTag("canvas-surface").performMouseInput {
+                    moveTo(center)
+                    scroll(Offset(0f, -1f))
+                }
+                waitForIdle()
+            }
+
+            val surface = onNodeWithTag("canvas-surface").fetchSemanticsNode().boundsInRoot
+            val rendered = onNodeWithText("Hello").fetchSemanticsNode().boundsInRoot
+            val tapLocal = rendered.center - surface.topLeft
+            onNodeWithTag("canvas-surface").performMouseInput { click(tapLocal) }
+            waitForIdle()
+
+            assertEquals(
+                EditorSelection.Node(LEAF),
+                session.selection.value,
+                "a tap at the node's rendered position selects it at double zoom",
+            )
+        }
+
+    @Test
+    fun `dragging at double zoom moves by screen pixels divided by the scale`() =
+        runComposeUiTest {
+            val session = offsetSession()
+            val (runtime, state) = runtimeFor(session)
+            setContent {
+                MaterialTheme { CanvasPane(session = session, runtime = runtime, state = state) }
+            }
+
+            repeat(7) {
+                onNodeWithTag("canvas-surface").performMouseInput {
+                    moveTo(center)
+                    scroll(Offset(0f, -1f))
+                }
+                waitForIdle()
+            }
+
+            val surface = onNodeWithTag("canvas-surface").fetchSemanticsNode().boundsInRoot
+            val rendered = onNodeWithText("Hello").fetchSemanticsNode().boundsInRoot
+            val start = rendered.center - surface.topLeft
+            onNodeWithTag("canvas-surface").performMouseInput {
+                moveTo(start)
+                press()
+                moveTo(start + Offset(100f, 0f))
+                release()
+            }
+            waitForIdle()
+
+            val moved = offsetX(session)
+            assertTrue(
+                moved != null && moved in 44f..60f,
+                "100 screen px at ~2x zoom should move about 50dp, was $moved",
+            )
+        }
+
+    @Test
+    fun `dragging at half zoom moves by screen pixels divided by the scale`() =
+        runComposeUiTest {
+            val session = offsetSession()
+            val (runtime, state) = runtimeFor(session)
+            setContent {
+                MaterialTheme { CanvasPane(session = session, runtime = runtime, state = state) }
+            }
+
+            repeat(7) {
+                onNodeWithTag("canvas-surface").performMouseInput {
+                    moveTo(center)
+                    scroll(Offset(0f, 1f))
+                }
+                waitForIdle()
+            }
+
+            val surface = onNodeWithTag("canvas-surface").fetchSemanticsNode().boundsInRoot
+            val rendered = onNodeWithText("Hello").fetchSemanticsNode().boundsInRoot
+            val start = rendered.center - surface.topLeft
+            onNodeWithTag("canvas-surface").performMouseInput {
+                moveTo(start)
+                press()
+                moveTo(start + Offset(100f, 0f))
+                release()
+            }
+            waitForIdle()
+
+            val moved = offsetX(session)
+            assertTrue(
+                moved != null && moved in 175f..215f,
+                "100 screen px at ~0.5x zoom should move about 195dp, was $moved",
+            )
+        }
+
+    @Test
+    fun `dragging at unit zoom moves by screen pixels in dp`() =
+        runComposeUiTest {
+            val session = offsetSession()
+            val (runtime, state) = runtimeFor(session)
+            setContent {
+                MaterialTheme { CanvasPane(session = session, runtime = runtime, state = state) }
+            }
+
+            val surface = onNodeWithTag("canvas-surface").fetchSemanticsNode().boundsInRoot
+            val rendered = onNodeWithText("Hello").fetchSemanticsNode().boundsInRoot
+            val start = rendered.center - surface.topLeft
+            onNodeWithTag("canvas-surface").performMouseInput {
+                moveTo(start)
+                press()
+                moveTo(start + Offset(100f, 0f))
+                release()
+            }
+            waitForIdle()
+
+            val moved = offsetX(session)
+            assertTrue(
+                moved != null && moved in 98f..102f,
+                "100 screen px at unit zoom and density 1 should move 100dp, was $moved",
+            )
+        }
+
+    private companion object {
+        val TextProp = prop<String>(TEXT.value, TypeRef.Str, required = true, doc = "The line.")
+    }
+}
