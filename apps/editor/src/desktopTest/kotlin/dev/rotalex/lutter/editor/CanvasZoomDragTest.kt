@@ -15,7 +15,6 @@ import dev.rotalex.lutter.analysis.Analyzer
 import dev.rotalex.lutter.analysis.resolved.ResolvedDocument
 import dev.rotalex.lutter.analysis.resolved.ResolvedNode
 import dev.rotalex.lutter.editor.ui.CanvasPane
-import dev.rotalex.lutter.model.doc.ModifierEntry
 import dev.rotalex.lutter.model.doc.Node
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.ModifierType
@@ -66,16 +65,6 @@ class CanvasZoomDragTest {
                 id = LEAF,
                 type = LABEL,
                 props = mapOf(TEXT to HELLO),
-                modifiers =
-                    listOf(
-                        ModifierEntry(
-                            ModifierType("layout.offset"),
-                            mapOf(
-                                PropertyKey("x") to PropertyValue.Const(Value.Dp(0f)),
-                                PropertyKey("y") to PropertyValue.Const(Value.Dp(0f)),
-                            ),
-                        ),
-                    ),
             )
         return session(document = editorDocument(leaf = leaf), schema = editorSchema())
     }
@@ -96,15 +85,13 @@ class CanvasZoomDragTest {
         ) to PreviewState.Rendered(session.document, resolved, PreviewOrigin.Session)
     }
 
-    private fun offsetX(session: EditorSession): Float? =
-        (
+    private fun offsetX(session: EditorSession): Float? {
+        val offset =
             session.document.nodes[LEAF]
                 ?.modifiers
-                ?.singleOrNull()
-                ?.args
-                ?.get(PropertyKey("x"))
-                as? PropertyValue.Const
-        )?.value.let { (it as? Value.Dp)?.v }
+                ?.firstOrNull { it.type == ModifierType("layout.offset") }
+        return ((offset?.args?.get(PropertyKey("x")) as? PropertyValue.Const)?.value as? Value.Dp)?.v
+    }
 
     @Test
     fun `tapping a node at double zoom selects it`() =
