@@ -19,6 +19,7 @@ public final class dev/rotalex/lutter/editing/DocumentController {
 	public static synthetic fun dispatch$default (Ldev/rotalex/lutter/editing/DocumentController;Ldev/rotalex/lutter/editing/command/Command;Ljava/lang/String;Ljava/lang/String;Ldev/rotalex/lutter/editing/history/MergeWindow;ILjava/lang/Object;)Ldev/rotalex/lutter/editing/command/CommandResult;
 	public final fun getChanges ()Lkotlinx/coroutines/flow/SharedFlow;
 	public final fun getState ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun plan (Ldev/rotalex/lutter/editing/command/Command;)Ldev/rotalex/lutter/editing/command/CommandResult;
 	public final fun redo ()Z
 	public final fun transaction (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 	public final fun undo ()Z
