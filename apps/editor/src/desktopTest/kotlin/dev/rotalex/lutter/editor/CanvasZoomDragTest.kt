@@ -7,11 +7,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.down
+import androidx.compose.ui.test.moveBy
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.up
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.rotalex.lutter.analysis.Analyzer
 import dev.rotalex.lutter.analysis.resolved.ResolvedDocument
@@ -146,7 +148,13 @@ class CanvasZoomDragTest {
             val rendered = onNodeWithText("Hello").fetchSemanticsNode().boundsInRoot
             val start = rendered.center - surface.topLeft
             onNodeWithTag("canvas-surface").performTouchInput {
-                swipe(start, start + Offset(100f, 0f), durationMillis = 200)
+                down(start)
+                advanceEventTime(100)
+                moveBy(Offset(50f, 0f))
+                advanceEventTime(100)
+                moveBy(Offset(50f, 0f))
+                advanceEventTime(100)
+                up()
             }
             waitForIdle()
 
@@ -178,7 +186,13 @@ class CanvasZoomDragTest {
             val rendered = onNodeWithText("Hello").fetchSemanticsNode().boundsInRoot
             val start = rendered.center - surface.topLeft
             onNodeWithTag("canvas-surface").performTouchInput {
-                swipe(start, start + Offset(100f, 0f), durationMillis = 200)
+                down(start)
+                advanceEventTime(100)
+                moveBy(Offset(50f, 0f))
+                advanceEventTime(100)
+                moveBy(Offset(50f, 0f))
+                advanceEventTime(100)
+                up()
             }
             waitForIdle()
 
@@ -202,7 +216,13 @@ class CanvasZoomDragTest {
             val rendered = onNodeWithText("Hello").fetchSemanticsNode().boundsInRoot
             val start = rendered.center - surface.topLeft
             onNodeWithTag("canvas-surface").performTouchInput {
-                swipe(start, start + Offset(100f, 0f), durationMillis = 200)
+                down(start)
+                advanceEventTime(100)
+                moveBy(Offset(50f, 0f))
+                advanceEventTime(100)
+                moveBy(Offset(50f, 0f))
+                advanceEventTime(100)
+                up()
             }
             waitForIdle()
 
