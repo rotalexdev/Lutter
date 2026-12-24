@@ -2,7 +2,9 @@ package dev.rotalex.lutter.editor
 
 import androidx.compose.ui.input.key.Key
 import dev.rotalex.lutter.model.doc.UiDocument
+import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.NodeId
+import dev.rotalex.lutter.model.ids.SlotName
 
 /**
  * Everything a command is allowed to read before it runs.
@@ -18,11 +20,11 @@ internal class EditorCommandState(
     val boxes: Map<NodeId, CanvasBox> = emptyMap(),
     val pxToDp: Float = 1f,
     /**
- * Where copy, cut and paste move subtrees through. Injected rather than read from a
- * composable inside the registry, because a command that reached for `LocalClipboard`
- * itself could only be proven in a window; the shell supplies the platform clipboard and
- * tests supply [MemoryEditorClipboard], and both answer the same two questions.
- */
+     * Where copy, cut and paste move subtrees through. Injected rather than read from a
+     * composable inside the registry, because a command that reached for `LocalClipboard`
+     * itself could only be proven in a window; the shell supplies the platform clipboard and
+     * tests supply [MemoryEditorClipboard], and both answer the same two questions.
+     */
     val clipboard: EditorClipboard = MemoryEditorClipboard(),
     /**
      * Opens the find field. Injected by the shell for the same reason [clipboard] is: whether
@@ -30,8 +32,23 @@ internal class EditorCommandState(
      * proven in a window.
      */
     val onFind: () -> Unit = {},
+    /**
+     * Opens a parameterized command's dialog. Injected by the shell for the same reason
+     * [onFind] is: whether a dialog is showing is chrome state, and a command that composed
+     * its own dialog could only be proven in a window.
+     *
+     * This is the whole parameterized mechanism. A registry entry whose edit needs a
+     * parameter the press cannot carry — which wrapper, what label, which name — answers
+     * the press by asking for its dialog here instead of dispatching; the shell hosts the
+     * dialog, holds its draft state, and dispatches exactly one command when the person
+     * confirms (and none when they cancel). The registry stays the single enumeration:
+     * the palette row, the shortcut, the overflow menu and the compact selection actions
+     * all call the same `run`, so all four surfaces open the same dialog for the same
+     * selection. A test injects a capturing callback, runs the command, and proves the
+     * dialog was requested with the document untouched — no window needed.
+     */
+    val onStructuralDialog: (StructuralDialogKind) -> Unit = {},
 ) {
-
     /** The document as the session holds it. */
     val document: UiDocument get() = session.document
 
@@ -40,19 +57,21 @@ internal class EditorCommandState(
 
     /** The nodes a multi-node command acts on: the whole set, or the one node. */
     val targets: Set<NodeId>
-        get() = when (val current = selection) {
-            is EditorSelection.Node -> setOf(current.id)
-            is EditorSelection.Nodes -> current.ids
-            else -> emptySet()
-        }
+        get() =
+            when (val current = selection) {
+                is EditorSelection.Node -> setOf(current.id)
+                is EditorSelection.Nodes -> current.ids
+                else -> emptySet()
+            }
 
     /** The one node a single-node command acts on, which is the inspector's subject too. */
     val primary: NodeId?
-        get() = when (val current = selection) {
-            is EditorSelection.Node -> current.id
-            is EditorSelection.Nodes -> current.primary
-            else -> null
-        }
+        get() =
+            when (val current = selection) {
+                is EditorSelection.Node -> current.id
+                is EditorSelection.Nodes -> current.primary
+                else -> null
+            }
 
     /** Whether there is a step to take back. */
     val canUndo: Boolean get() = session.controller.state.value.canUndo
@@ -78,6 +97,12 @@ internal class EditorCommandState(
  * **[enabled] and [reason] are the pair that keeps a command visible when it cannot run**, because a
  * greyed entry with a sentence teaches the state that would enable it while a missing entry teaches
  * nothing.
+ *
+ * **A command may be parameterized.** When its edit needs an answer a key press cannot
+ * carry, [run] opens the shell-hosted dialog through
+ * [EditorCommandState.onStructuralDialog] and the shell dispatches the one command on
+ * confirm — the entry, its shortcut and its palette presence stay exactly as they are for
+ * an immediate command, which is what lets one registry serve both shapes.
  */
 internal class EditorCommand(
     val id: String,
@@ -87,7 +112,6 @@ internal class EditorCommand(
     val enabled: (EditorCommandState) -> Boolean = { true },
     val reason: (EditorCommandState) -> String = { "This command cannot run right now." },
 ) {
-
     /** The press that runs this command, or null when the press belongs to no command. */
     fun matches(
         key: Key,
@@ -100,3 +124,28 @@ internal class EditorCommand(
     /** How the palette lists it: the title, then the first shortcut it is bound to. */
     val caption: String get() = "$title — ${shortcuts.first().label}"
 }
+
+/** Which parameterized structural dialog a command asked the shell to host. */
+internal enum class StructuralDialogKind {
+    /** Choose the wrapper type and slot, then wrap the primary node. */
+    Wrap,
+
+    /** Edit the primary node's label; an empty draft clears it. */
+    Rename,
+
+    /** Name the component the primary node's subtree is extracted into. */
+    Extract,
+}
+
+/**
+ * One wrapper the wrap dialog may offer for a node, with the planner's word on it.
+ *
+ * [reason] is null exactly when wrapping in this wrapper's [slot] plans clean; otherwise it
+ * is the first refusal's message, shown beside the disabled option. The dialog never
+ * re-derives this: the session asked the planner once per pair.
+ */
+internal data class StructuralWrapOption(
+    val wrapper: ComponentType,
+    val slot: SlotName,
+    val reason: String?,
+)

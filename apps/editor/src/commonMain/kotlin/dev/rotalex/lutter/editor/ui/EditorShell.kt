@@ -31,7 +31,6 @@ import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.DataObject
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FindInPage
-import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Search
@@ -109,6 +108,7 @@ import dev.rotalex.lutter.editor.EditorWindowClass
 import dev.rotalex.lutter.editor.InspectorModel
 import dev.rotalex.lutter.editor.PreviewState
 import dev.rotalex.lutter.editor.SaveStatusBar
+import dev.rotalex.lutter.editor.StructuralDialogKind
 import dev.rotalex.lutter.editor.WorkspaceSaver
 import dev.rotalex.lutter.editor.documentLabel
 import dev.rotalex.lutter.editor.findings
@@ -226,6 +226,7 @@ public fun EditorShell(
 
     val clipboard: EditorClipboard = rememberEditorClipboard()
     var findOpen: Boolean by remember { mutableStateOf(false) }
+    var structuralRequest: Pair<StructuralDialogKind, NodeId>? by remember { mutableStateOf(null) }
     val commandState: EditorCommandState =
         remember(session, measured, density, clipboard) {
             EditorCommandState(
@@ -234,6 +235,15 @@ public fun EditorShell(
                 pxToDp = 1f / density,
                 clipboard = clipboard,
                 onFind = { findOpen = true },
+                onStructuralDialog = { kind ->
+                    val primary: NodeId? =
+                        when (val current = session.selection.value) {
+                            is EditorSelection.Node -> current.id
+                            is EditorSelection.Nodes -> current.primary
+                            else -> null
+                        }
+                    if (primary != null) structuralRequest = kind to primary
+                },
             )
         }
 
@@ -398,6 +408,23 @@ public fun EditorShell(
                                 compact = compact,
                                 windowClass = pinnedWindowClass,
                                 onWindowClass = { pinnedWindowClass = it },
+                                structural =
+                                    listOf(
+                                        structuralAction(WRAP, "Wrap node…", "structural-menu-wrap", commandState),
+                                        structuralAction(UNWRAP, "Unwrap node", "structural-menu-unwrap", commandState),
+                                        structuralAction(
+                                            RENAME,
+                                            "Rename node…",
+                                            "structural-menu-rename",
+                                            commandState,
+                                        ),
+                                        structuralAction(
+                                            EXTRACT,
+                                            "Extract component…",
+                                            "structural-menu-extract",
+                                            commandState,
+                                        ),
+                                    ),
                             )
                         }
 
@@ -423,6 +450,14 @@ public fun EditorShell(
                                 },
                                 onDuplicate = { CommandRegistry.run(DUPLICATE, commandState) },
                                 onDelete = { CommandRegistry.run(DELETE, commandState) },
+                                onWrap = { CommandRegistry.run(WRAP, commandState) },
+                                wrapEnabled = CommandRegistry.enabled(WRAP, commandState),
+                                onUnwrap = { CommandRegistry.run(UNWRAP, commandState) },
+                                unwrapEnabled = CommandRegistry.enabled(UNWRAP, commandState),
+                                onRename = { CommandRegistry.run(RENAME, commandState) },
+                                renameEnabled = CommandRegistry.enabled(RENAME, commandState),
+                                onExtract = { CommandRegistry.run(EXTRACT, commandState) },
+                                extractEnabled = CommandRegistry.enabled(EXTRACT, commandState),
                             )
                         }
                         if (save != null) {
@@ -670,6 +705,15 @@ public fun EditorShell(
                 onDismiss = { commandsOpen = false },
             )
         }
+
+        structuralRequest?.let { (kind, node) ->
+            StructuralDialogHost(
+                session = session,
+                kind = kind,
+                node = node,
+                onDismiss = { structuralRequest = null },
+            )
+        }
     }
 }
 
@@ -865,6 +909,7 @@ private fun EditorTopBar(
     findOpen: Boolean = false,
     onToggleFind: () -> Unit = {},
     onFindSubmit: (String) -> Unit = {},
+    structural: List<StructuralMenuAction> = emptyList(),
 ) {
     TopAppBar(
         windowInsets = WindowInsets(0, 0, 0, 0),
@@ -955,6 +1000,7 @@ private fun EditorTopBar(
                 onCode = if (compact) onCode else null,
                 onActions = if (compact) onActions else null,
                 onStates = if (compact) onStates else null,
+                structural = structural,
             )
         },
     )
@@ -1021,6 +1067,7 @@ private fun MoreOptions(
     onCode: (() -> Unit)? = null,
     onActions: (() -> Unit)? = null,
     onStates: (() -> Unit)? = null,
+    structural: List<StructuralMenuAction> = emptyList(),
 ) {
     var open: Boolean by remember { mutableStateOf(false) }
     Box {
@@ -1094,6 +1141,28 @@ private fun MoreOptions(
                         onDiagnostics()
                     },
                     modifier = Modifier.testTag("diagnostics-menu-item"),
+                )
+            }
+            structural.forEach { action ->
+                DropdownMenuItem(
+                    text = {
+                        Column {
+                            Text(action.label)
+                            if (!action.enabled) {
+                                Text(
+                                    text = action.reason,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    },
+                    enabled = action.enabled,
+                    onClick = {
+                        open = false
+                        action.run()
+                    },
+                    modifier = Modifier.testTag(action.tag),
                 )
             }
             DropdownMenuItem(
@@ -1337,25 +1406,101 @@ private fun SelectionActions(
     onProperties: () -> Unit,
     onDuplicate: () -> Unit,
     onDelete: () -> Unit,
+    onWrap: () -> Unit,
+    wrapEnabled: Boolean,
+    onUnwrap: () -> Unit,
+    unwrapEnabled: Boolean,
+    onRename: () -> Unit,
+    renameEnabled: Boolean,
+    onExtract: () -> Unit,
+    extractEnabled: Boolean,
 ) {
     Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = LutterSpacing.sm)
-                    .testTag("selection-actions"),
-            horizontalArrangement = Arrangement.spacedBy(LutterSpacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(onClick = onProperties) { Text("Properties") }
-            TextButton(onClick = onDuplicate) { Text("Duplicate") }
-            TextButton(onClick = onDelete) {
-                Text("Delete", color = MaterialTheme.colorScheme.error)
+        Column {
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = LutterSpacing.sm)
+                        .testTag("selection-actions"),
+                horizontalArrangement = Arrangement.spacedBy(LutterSpacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(onClick = onProperties) { Text("Properties") }
+                TextButton(onClick = onDuplicate) { Text("Duplicate") }
+                TextButton(onClick = onDelete) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            }
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = LutterSpacing.sm)
+                        .testTag("selection-actions-structural"),
+                horizontalArrangement = Arrangement.spacedBy(LutterSpacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(
+                    onClick = onWrap,
+                    enabled = wrapEnabled,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("selection-actions-wrap"),
+                ) {
+                    Text("Wrap")
+                }
+                TextButton(
+                    onClick = onUnwrap,
+                    enabled = unwrapEnabled,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("selection-actions-unwrap"),
+                ) {
+                    Text("Unwrap")
+                }
+                TextButton(
+                    onClick = onRename,
+                    enabled = renameEnabled,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("selection-actions-rename"),
+                ) {
+                    Text("Rename")
+                }
+                TextButton(
+                    onClick = onExtract,
+                    enabled = extractEnabled,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("selection-actions-extract"),
+                ) {
+                    Text("Extract")
+                }
             }
         }
     }
 }
+
+/**
+ * One structural operation as the overflow menu lists it: its title, whether it can run
+ * against the current selection, and why not when it cannot — the registry's own answers,
+ * read once by the shell that owns the command state.
+ */
+private data class StructuralMenuAction(
+    val label: String,
+    val tag: String,
+    val enabled: Boolean,
+    val reason: String,
+    val run: () -> Unit,
+)
+
+/** [id]'s overflow-menu face: enabled and reason from the registry, run through it. */
+private fun structuralAction(
+    id: String,
+    label: String,
+    tag: String,
+    state: EditorCommandState,
+): StructuralMenuAction =
+    StructuralMenuAction(
+        label = label,
+        tag = tag,
+        enabled = CommandRegistry.enabled(id, state),
+        reason = CommandRegistry.byId(id)?.reason(state) ?: "",
+        run = { CommandRegistry.run(id, state) },
+    )
 
 /** A sheet's heading: what this sheet is, and the one line that says what to do in it. */
 @Composable
@@ -1410,3 +1555,11 @@ private const val REDO: String = "edit.redo"
 private const val DELETE: String = "node.delete"
 
 private const val DUPLICATE: String = "node.duplicate"
+
+private const val WRAP: String = "node.wrap"
+
+private const val UNWRAP: String = "node.unwrap"
+
+private const val RENAME: String = "node.rename"
+
+private const val EXTRACT: String = "node.extractComponent"
