@@ -6,10 +6,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.rotalex.lutter.analysis.Analyzer
 import dev.rotalex.lutter.analysis.resolved.ResolvedDocument
@@ -113,7 +114,7 @@ class CanvasZoomDragTest {
             val surface = onNodeWithTag("canvas-surface").fetchSemanticsNode().boundsInRoot
             val rendered = onNodeWithText("Hello").fetchSemanticsNode().boundsInRoot
             val tapLocal = rendered.center - surface.topLeft
-            onNodeWithTag("canvas-surface").performMouseInput { click(tapLocal) }
+            onNodeWithTag("canvas-surface").performTouchInput { click(tapLocal) }
             waitForIdle()
 
             assertEquals(
@@ -143,11 +144,8 @@ class CanvasZoomDragTest {
             val surface = onNodeWithTag("canvas-surface").fetchSemanticsNode().boundsInRoot
             val rendered = onNodeWithText("Hello").fetchSemanticsNode().boundsInRoot
             val start = rendered.center - surface.topLeft
-            onNodeWithTag("canvas-surface").performMouseInput {
-                moveTo(start)
-                press()
-                moveTo(start + Offset(100f, 0f))
-                release()
+            onNodeWithTag("canvas-surface").performTouchInput {
+                swipe(start, start + Offset(100f, 0f), durationMillis = 200)
             }
             waitForIdle()
 
@@ -178,11 +176,8 @@ class CanvasZoomDragTest {
             val surface = onNodeWithTag("canvas-surface").fetchSemanticsNode().boundsInRoot
             val rendered = onNodeWithText("Hello").fetchSemanticsNode().boundsInRoot
             val start = rendered.center - surface.topLeft
-            onNodeWithTag("canvas-surface").performMouseInput {
-                moveTo(start)
-                press()
-                moveTo(start + Offset(100f, 0f))
-                release()
+            onNodeWithTag("canvas-surface").performTouchInput {
+                swipe(start, start + Offset(100f, 0f), durationMillis = 200)
             }
             waitForIdle()
 
@@ -205,11 +200,8 @@ class CanvasZoomDragTest {
             val surface = onNodeWithTag("canvas-surface").fetchSemanticsNode().boundsInRoot
             val rendered = onNodeWithText("Hello").fetchSemanticsNode().boundsInRoot
             val start = rendered.center - surface.topLeft
-            onNodeWithTag("canvas-surface").performMouseInput {
-                moveTo(start)
-                press()
-                moveTo(start + Offset(100f, 0f))
-                release()
+            onNodeWithTag("canvas-surface").performTouchInput {
+                swipe(start, start + Offset(100f, 0f), durationMillis = 200)
             }
             waitForIdle()
 
