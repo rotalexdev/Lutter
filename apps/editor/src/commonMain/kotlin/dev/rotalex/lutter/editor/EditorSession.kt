@@ -29,6 +29,7 @@ import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.model.ids.ResourceId
 import dev.rotalex.lutter.model.ids.SequentialIdGenerator
+import dev.rotalex.lutter.model.ids.SlotName
 import dev.rotalex.lutter.model.ids.StateId
 import dev.rotalex.lutter.model.index.DocumentIndex
 import dev.rotalex.lutter.model.index.ParentRef
@@ -222,6 +223,110 @@ public class EditorSession(
         }
         return result
     }
+
+    // Structural operations. Each is one command through [dispatch] — one undo step — and
+    // the selection is read off the patch, exactly as [duplicate] does, because the planner
+    // mints the wrapper and instance ids and a guess here would be a second answer.
+
+    /** [node] wrapped in a new [wrapper] row holding it in [slot], the wrapper selected afterwards. */
+    public fun wrap(
+        node: NodeId,
+        wrapper: ComponentType,
+        slot: SlotName,
+    ): CommandResult {
+        val result = dispatch(Command.WrapNode(node, wrapper, slot))
+        if (result is CommandResult.Ok) {
+            val created =
+                result.patch.ops
+                    .filterIsInstance<PatchOp.InsertNodes>()
+                    .firstOrNull()
+                    ?.nodes
+                    ?.firstOrNull()
+                    ?.id
+            if (created != null) selectionFlow.value = EditorSelection.Node(created)
+        }
+        return result
+    }
+
+    /**
+     * [node]'s children lifted into its place, the first of them selected afterwards.
+     *
+     * The first child is taken in slot-name order — the planner's own lifting order — so the
+     * selection lands where the children land, not where an unordered map happened to list
+     * them.
+     */
+    public fun unwrap(node: NodeId): CommandResult {
+        val firstChild =
+            document.nodes[node]
+                ?.slots
+                ?.entries
+                ?.sortedBy { it.key.value }
+                ?.firstOrNull { it.value.isNotEmpty() }
+                ?.value
+                ?.firstOrNull()
+        val result = dispatch(Command.UnwrapNode(node))
+        if (result is CommandResult.Ok && firstChild != null && firstChild in document.nodes) {
+            selectionFlow.value = EditorSelection.Node(firstChild)
+        }
+        return result
+    }
+
+    /**
+     * [node]'s label set to [name], or cleared when [name] is null.
+     *
+     * Writing the label the node already holds dispatches nothing: a no-op that entered
+     * history would spend an undo step on an edit nobody made.
+     */
+    public fun renameNode(
+        node: NodeId,
+        name: String?,
+    ): CommandResult {
+        val current: Node? = document.nodes[node]
+        if (current != null && current.name == name) return CommandResult.Ok(Patch(emptyList()))
+        return dispatch(Command.RenameNode(node, name))
+    }
+
+    /** [node]'s subtree lifted into a new component named [name], the instance selected afterwards. */
+    public fun extractComponent(
+        node: NodeId,
+        name: String,
+    ): CommandResult {
+        val result = dispatch(Command.ExtractComponent(node, name))
+        if (result is CommandResult.Ok) {
+            val instance =
+                result.patch.ops
+                    .filterIsInstance<PatchOp.InsertNodes>()
+                    .lastOrNull()
+                    ?.nodes
+                    ?.firstOrNull()
+                    ?.id
+            if (instance != null) selectionFlow.value = EditorSelection.Node(instance)
+        }
+        return result
+    }
+
+    /**
+     * Every wrapper and slot [node] may be wrapped in right now, legal ones first-class and
+     * illegal ones carrying the planner's refusal.
+     *
+     * The answer is the planner's, asked through `DocumentController.plan` once per
+     * (wrapper, slot) pair the schema registers: a dialog that re-derived slot filters in
+     * the editor would be a second legality implementation, and the two would drift the
+     * first time a slot rule changed. Pairs are offered in registration order, slots in
+     * declaration order, and illegal pairs stay in the list with their reason so the dialog
+     * can show them disabled rather than silently absent.
+     */
+    internal fun wrapOptions(node: NodeId): List<StructuralWrapOption> =
+        schema.components.all().flatMap { spec ->
+            spec.slots.map { slot ->
+                val planned = controller.plan(Command.WrapNode(node, spec.type, slot.name))
+                StructuralWrapOption(
+                    wrapper = spec.type,
+                    slot = slot.name,
+                    reason = (planned as? CommandResult.Rejected)?.reasons?.firstOrNull()?.message,
+                )
+            }
+        }
 
     /** [node] repositioned at [into], and still selected afterwards. */
     public fun move(

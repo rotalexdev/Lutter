@@ -98,98 +98,97 @@ import kotlinx.coroutines.flow.asStateFlow
  * @see TransactionScope for the receiver [transaction] hands its block.
  */
 public class DocumentController<A : Any, F : Any, T : Any>(
-
     /** The document to start from. It becomes [DocumentState.document] at revision zero. */
     initial: UiDocument,
-
     /**
- * The schema commands are planned against.
- *
- * overlay is applied per call inside [CommandPlanner.plan] rather than here, so
- * this holds whatever the caller passed and never becomes a cache of one document's
- * `doc.*` declarations applied to another.
- */
+     * The schema commands are planned against.
+     *
+     * overlay is applied per call inside [CommandPlanner.plan] rather than here, so
+     * this holds whatever the caller passed and never becomes a cache of one document's
+     * `doc.*` declarations applied to another.
+     */
     private val schema: SchemaView<ComponentSpec, ModifierSpec, A, F, T>,
-
     /**
- * Where fresh node ids come from.
- *
- * A parameter and not a member because test client owns one:
- * [Command.DuplicateNode] and [Command.WrapNode] mint ids, and a generator invented inside
- * the controller would make planning the same command twice produce two different patches —
- * which would break determinism claim for every scripted session.
- */
+     * Where fresh node ids come from.
+     *
+     * A parameter and not a member because test client owns one:
+     * [Command.DuplicateNode] and [Command.WrapNode] mint ids, and a generator invented inside
+     * the controller would make planning the same command twice produce two different patches —
+     * which would break determinism claim for every scripted session.
+     */
     private val ids: IdGenerator,
-
     /**
- * The stacks to record into.
- *
- * Injected so an editor can choose how many entries are kept — it is `History`'s `limit` —
- * and so a caller can hand the *same* history to a controller it is about to replace, which
- * is how a reopened document inherits nothing.
- */
+     * The stacks to record into.
+     *
+     * Injected so an editor can choose how many entries are kept — it is `History`'s `limit` —
+     * and so a caller can hand the *same* history to a controller it is about to replace, which
+     * is how a reopened document inherits nothing.
+     */
     private val history: History = History(),
 ) {
-
     private val stateFlow: MutableStateFlow<DocumentState> =
         MutableStateFlow(DocumentState(document = initial, revision = 0L, canUndo = false, canRedo = false))
 
     private val changeFlow: MutableSharedFlow<DocumentChange> =
-        MutableSharedFlow(replay = 0, extraBufferCapacity = CHANGE_BUFFER, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+        MutableSharedFlow(
+            replay = 0,
+            extraBufferCapacity = CHANGE_BUFFER,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        )
 
     /**
- * cached [dev.rotalex.lutter.model.index.DocumentIndex], one per revision.
- *
- * [DocumentIndexCache] keys on the document instance and a revision advances only by
- * applying a patch, so this answers every question about one revision with one build —
- * the legal drop targets and then the plan for that drop are the same index.
- */
+     * cached [dev.rotalex.lutter.model.index.DocumentIndex], one per revision.
+     *
+     * [DocumentIndexCache] keys on the document instance and a revision advances only by
+     * applying a patch, so this answers every question about one revision with one build —
+     * the legal drop targets and then the plan for that drop are the same index.
+     */
     private val indices: DocumentIndexCache = DocumentIndexCache()
 
     /**
- * The engine's position, as a flow.
- *
- * Always holds a current value: a collector that arrives after the last edit is immediately
- * correct and does not have to replay anything.
- */
+     * The engine's position, as a flow.
+     *
+     * Always holds a current value: a collector that arrives after the last edit is immediately
+     * correct and does not have to replay anything.
+     */
     public val state: StateFlow<DocumentState> = stateFlow.asStateFlow()
 
     /**
- * Every applied patch, as a flow.
- *
- * **Nothing is replayed.** A subscriber that arrives late has missed the changes before it,
- * which is why [state] exists and why [DocumentChange.revision] is on the record: a
- * collector that sees a revision it did not receive knows to re-read [state].
- *
- * A subscriber that falls further behind than [CHANGE_BUFFER] edits loses the oldest ones
- * rather than stalling the writer, because [dispatch] is synchronous and must not block on a
- * slow renderer. Dropping is therefore possible and is why the revision is not merely a
- * convenience.
- */
+     * Every applied patch, as a flow.
+     *
+     * **Nothing is replayed.** A subscriber that arrives late has missed the changes before it,
+     * which is why [state] exists and why [DocumentChange.revision] is on the record: a
+     * collector that sees a revision it did not receive knows to re-read [state].
+     *
+     * A subscriber that falls further behind than [CHANGE_BUFFER] edits loses the oldest ones
+     * rather than stalling the writer, because [dispatch] is synchronous and must not block on a
+     * slow renderer. Dropping is therefore possible and is why the revision is not merely a
+     * convenience.
+     */
     public val changes: SharedFlow<DocumentChange> = changeFlow.asSharedFlow()
 
     /** Whether a transaction block is running. Guards nesting and the mixed-dispatch trap. */
     private var insideTransaction: Boolean = false
 
     /**
- * One command, planned, applied and recorded as one history entry.
- *
- * A refused command returns its [CommandResult.Rejected] and does nothing else: no document
- * change, no revision, no announcement, no history entry, and — the part that is easy to get
- * wrong — **no clearing of the redo stack.** second rule says a refused command
- * never enters history, and an edit that did not happen has not made the document a place
- * the undone edits could be redone into.
- *
- * @param label what the undo menu calls this edit. Empty when the caller has no name for it;
- * keeps undo-menu copy in the editor.
- * @param mergeKey what this edit is typing *into*, for the caller that is about to send more
- * of the same. `null` means this edit never merges with anything, which is the ordinary
- * case. Only the caller knows which field the caret is in, so only the caller names it.
- * @param window the caller's answer to "were those two keystrokes close together". `null`
- * ends any open run; see [MergeWindow] for why only the caller can answer, and
- * [History] for the comparison. A key with no window is not a merge: this class will not
- * guess a timing nobody gave it.
- */
+     * One command, planned, applied and recorded as one history entry.
+     *
+     * A refused command returns its [CommandResult.Rejected] and does nothing else: no document
+     * change, no revision, no announcement, no history entry, and — the part that is easy to get
+     * wrong — **no clearing of the redo stack.** second rule says a refused command
+     * never enters history, and an edit that did not happen has not made the document a place
+     * the undone edits could be redone into.
+     *
+     * @param label what the undo menu calls this edit. Empty when the caller has no name for it;
+     * keeps undo-menu copy in the editor.
+     * @param mergeKey what this edit is typing *into*, for the caller that is about to send more
+     * of the same. `null` means this edit never merges with anything, which is the ordinary
+     * case. Only the caller knows which field the caret is in, so only the caller names it.
+     * @param window the caller's answer to "were those two keystrokes close together". `null`
+     * ends any open run; see [MergeWindow] for why only the caller can answer, and
+     * [History] for the comparison. A key with no window is not a merge: this class will not
+     * guess a timing nobody gave it.
+     */
     public fun dispatch(
         command: Command,
         label: String = "",
@@ -203,10 +202,11 @@ public class DocumentController<A : Any, F : Any, T : Any>(
         }
 
         val planned: CommandResult = CommandPlanner.plan(command, stateFlow.value.document, schema, ids, indices::of)
-        val patch: Patch = when (planned) {
-            is CommandResult.Ok -> planned.patch
-            is CommandResult.Rejected -> return planned
-        }
+        val patch: Patch =
+            when (planned) {
+                is CommandResult.Ok -> planned.patch
+                is CommandResult.Rejected -> return planned
+            }
         val applied: UiDocument = PatchApplier.apply(patch, stateFlow.value.document)
 
         history.record(Transaction(label, patch, mergeKey), window)
@@ -215,24 +215,52 @@ public class DocumentController<A : Any, F : Any, T : Any>(
     }
 
     /**
- * Runs [block] as one edit: one history entry, one revision, one announcement.
- *
- * This is what third rule is for, and what "Wrap in Card" and a bulk paste ride on
- * — the point being that a user undoes the *gesture*, not the three commands it happened to
- * be built from.
- *
- * Commands dispatched inside the block apply to a local document, so each one is planned
- * against the result of the one before it, and the ops are concatenated in that order.
- *
- * Nothing reaches [state] or [changes] until the block returns normally. A block that throws
- * leaves the controller untouched — there is nothing to undo because nothing was published.
- *
- * @param label what the undo menu calls the whole gesture. keeps that copy in the
- * editor, so this is the editor's string.
- * @throws IllegalStateException if a transaction is already running. Nesting has no coherent
- * answer about which label the combined entry would carry.
- */
-    public fun <R> transaction(label: String, block: TransactionScope.() -> R): R {
+     * The result [dispatch] would get for [command] against the current document, without
+     * applying, recording or announcing anything.
+     *
+     * This is the legality oracle a surface asks before it offers an edit it cannot yet
+     * confirm — a wrap dialog listing which wrappers a selection may take, a palette entry
+     * deciding whether it is enabled — so the answer comes from the same planner that will
+     * judge the real dispatch, and the two cannot drift apart the way a second legality
+     * check written in the UI would.
+     *
+     * One honest side effect: planning `WrapNode`, `DuplicateNode` and `ExtractComponent`
+     * asks the id generator for the row they would mint, so a plan may advance that
+     * generator. A later real dispatch mints the next id instead; nothing else changes,
+     * because ids are unique names, not sequence numbers a document depends on.
+     *
+     * @return the planned patch, or the refusal [dispatch] would have returned.
+     */
+    public fun plan(command: Command): CommandResult {
+        check(!insideTransaction) {
+            "a controller cannot plan from inside a transaction block: the block's own " +
+                "TransactionScope.dispatch plans against the document the transaction is building"
+        }
+        return CommandPlanner.plan(command, stateFlow.value.document, schema, ids, indices::of)
+    }
+
+    /**
+     * Runs [block] as one edit: one history entry, one revision, one announcement.
+     *
+     * This is what third rule is for, and what "Wrap in Card" and a bulk paste ride on
+     * — the point being that a user undoes the *gesture*, not the three commands it happened to
+     * be built from.
+     *
+     * Commands dispatched inside the block apply to a local document, so each one is planned
+     * against the result of the one before it, and the ops are concatenated in that order.
+     *
+     * Nothing reaches [state] or [changes] until the block returns normally. A block that throws
+     * leaves the controller untouched — there is nothing to undo because nothing was published.
+     *
+     * @param label what the undo menu calls the whole gesture. keeps that copy in the
+     * editor, so this is the editor's string.
+     * @throws IllegalStateException if a transaction is already running. Nesting has no coherent
+     * answer about which label the combined entry would carry.
+     */
+    public fun <R> transaction(
+        label: String,
+        block: TransactionScope.() -> R,
+    ): R {
         check(!insideTransaction) { "a transaction cannot be nested inside another transaction" }
 
         insideTransaction = true
@@ -249,15 +277,15 @@ public class DocumentController<A : Any, F : Any, T : Any>(
     }
 
     /**
- * Reverts the newest entry, or reports that there was none.
- *
- * Returns `false` rather than throwing when the stacks are empty, because an editor binding
- * this to a keystroke asks the question on every keystroke and most of them ask it when
- * there is nothing to undo.
- *
- * The entry's inverse is applied and announced like any other edit, so an editor that
- * repaints from [changes] sees the undo and not just the next forward dispatch.
- */
+     * Reverts the newest entry, or reports that there was none.
+     *
+     * Returns `false` rather than throwing when the stacks are empty, because an editor binding
+     * this to a keystroke asks the question on every keystroke and most of them ask it when
+     * there is nothing to undo.
+     *
+     * The entry's inverse is applied and announced like any other edit, so an editor that
+     * repaints from [changes] sees the undo and not just the next forward dispatch.
+     */
     public fun undo(): Boolean {
         val entry: Transaction = history.undo() ?: return false
         val inverse: Patch = entry.patch.inverse()
@@ -266,11 +294,11 @@ public class DocumentController<A : Any, F : Any, T : Any>(
     }
 
     /**
- * Re-applies the oldest undone entry, or reports that there was none.
- *
- * The mirror of [undo], and it advances [DocumentState.revision] too: the document is
- * different afterwards, which is the whole reason the revision exists.
- */
+     * Re-applies the oldest undone entry, or reports that there was none.
+     *
+     * The mirror of [undo], and it advances [DocumentState.revision] too: the document is
+     * different afterwards, which is the whole reason the revision exists.
+     */
     public fun redo(): Boolean {
         val entry: Transaction = history.redo() ?: return false
         publish(PatchApplier.apply(entry.patch, stateFlow.value.document), entry.patch)
@@ -278,43 +306,46 @@ public class DocumentController<A : Any, F : Any, T : Any>(
     }
 
     /**
- * Moves [document] into [state] and announces [patch], or does neither.
- *
- * The one place a new [DocumentState] is written, and the only reason [state]'s
- * `canUndo` and `canRedo` are ever right: they are copied out of [history] here, after the
- * caller has recorded into it.
- *
- * **A patch with no ops publishes nothing.** calls an empty patch legal — it is what
- * a command with nothing to do produces — but it changed no document, so advancing the
- * revision and waking a renderer to repaint an identical value would be the engine
- * inventing work. [History.record] declines it for the same reason and independently,
- * because it is a public class and the rule belongs with it.
- */
-    private fun publish(document: UiDocument, patch: Patch) {
+     * Moves [document] into [state] and announces [patch], or does neither.
+     *
+     * The one place a new [DocumentState] is written, and the only reason [state]'s
+     * `canUndo` and `canRedo` are ever right: they are copied out of [history] here, after the
+     * caller has recorded into it.
+     *
+     * **A patch with no ops publishes nothing.** calls an empty patch legal — it is what
+     * a command with nothing to do produces — but it changed no document, so advancing the
+     * revision and waking a renderer to repaint an identical value would be the engine
+     * inventing work. [History.record] declines it for the same reason and independently,
+     * because it is a public class and the rule belongs with it.
+     */
+    private fun publish(
+        document: UiDocument,
+        patch: Patch,
+    ) {
         if (patch.ops.isEmpty()) return
 
         val current: DocumentState = stateFlow.value
         val revision: Long = current.revision + 1
 
-        stateFlow.value = current.copy(
-            document = document,
-            revision = revision,
-            canUndo = history.canUndo,
-            canRedo = history.canRedo,
-        )
+        stateFlow.value =
+            current.copy(
+                document = document,
+                revision = revision,
+                canUndo = history.canUndo,
+                canRedo = history.canRedo,
+            )
 
         changeFlow.tryEmit(DocumentChange(revision = revision, patch = patch))
     }
 
     /**
- * The working document and op list of one transaction block.
- *
- * A private inner class rather than a lambda, and deliberately: it has to hold two pieces
- * of state across the block, and a closure over local `var`s would work but would put the
- * transaction's whole contract in a mutable capture.
- */
+     * The working document and op list of one transaction block.
+     *
+     * A private inner class rather than a lambda, and deliberately: it has to hold two pieces
+     * of state across the block, and a closure over local `var`s would work but would put the
+     * transaction's whole contract in a mutable capture.
+     */
     private inner class TransactionRun : TransactionScope {
-
         /** The document as this block has made it. Local to the block; never published early. */
         var document: UiDocument = stateFlow.value.document
 
@@ -323,10 +354,11 @@ public class DocumentController<A : Any, F : Any, T : Any>(
 
         override fun dispatch(command: Command): CommandResult {
             val planned: CommandResult = CommandPlanner.plan(command, document, schema, ids, indices::of)
-            val patch: Patch = when (planned) {
-                is CommandResult.Ok -> planned.patch
-                is CommandResult.Rejected -> return planned
-            }
+            val patch: Patch =
+                when (planned) {
+                    is CommandResult.Ok -> planned.patch
+                    is CommandResult.Rejected -> return planned
+                }
 
             document = PatchApplier.apply(patch, document)
             ops.addAll(patch.ops)
@@ -336,12 +368,12 @@ public class DocumentController<A : Any, F : Any, T : Any>(
 
     private companion object {
         /**
- * How many announcements a slow subscriber may fall behind by before losing the oldest.
- *
- * Enough that a renderer drawing at frame rate never loses one, and small enough that
- * the buffer is not a backlog nobody reads. See [changes] for why dropping is the right
- * failure and not a stall.
- */
+         * How many announcements a slow subscriber may fall behind by before losing the oldest.
+         *
+         * Enough that a renderer drawing at frame rate never loses one, and small enough that
+         * the buffer is not a backlog nobody reads. See [changes] for why dropping is the right
+         * failure and not a stall.
+         */
         private const val CHANGE_BUFFER: Int = 64
     }
 }
@@ -369,12 +401,11 @@ public class DocumentController<A : Any, F : Any, T : Any>(
  * @see DocumentController.transaction for what the block's dispatches add up to.
  */
 public interface TransactionScope {
-
     /**
- * Plans [command] against the document this block has built so far and applies it there.
- *
- * The result is the ordinary [CommandResult]: a refusal is returned and nothing is applied,
- * and the block is told so it can stop rather than continue into a half-applied gesture.
- */
+     * Plans [command] against the document this block has built so far and applies it there.
+     *
+     * The result is the ordinary [CommandResult]: a refusal is returned and nothing is applied,
+     * and the block is told so it can stop rather than continue into a half-applied gesture.
+     */
     public fun dispatch(command: Command): CommandResult
 }
