@@ -1,9 +1,6 @@
 package dev.rotalex.lutter.editor
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -20,21 +17,14 @@ import androidx.compose.ui.test.up
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.rotalex.lutter.analysis.Analyzer
 import dev.rotalex.lutter.analysis.resolved.ResolvedDocument
-import dev.rotalex.lutter.analysis.resolved.ResolvedNode
+import dev.rotalex.lutter.builtins.compose.BuiltinEngine
 import dev.rotalex.lutter.editor.ui.CanvasPane
 import dev.rotalex.lutter.model.doc.Node
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.ModifierType
 import dev.rotalex.lutter.model.ids.PropertyKey
-import dev.rotalex.lutter.model.type.TypeRef
 import dev.rotalex.lutter.model.value.Value
-import dev.rotalex.lutter.runtime.ComponentRenderer
-import dev.rotalex.lutter.runtime.Implementations
-import dev.rotalex.lutter.runtime.ModifierApplierRegistryBuilder
-import dev.rotalex.lutter.runtime.RenderScope
-import dev.rotalex.lutter.runtime.RendererRegistryBuilder
 import dev.rotalex.lutter.runtime.UiRuntime
-import dev.rotalex.lutter.schema.component.prop
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -46,50 +36,26 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class CanvasZoomDragTest {
-    private object PanelRenderer : ComponentRenderer {
-        @Composable
-        override fun Render(
-            node: ResolvedNode,
-            scope: RenderScope,
-        ) {
-            Column { scope.RenderSlot(node, CHILDREN) }
-        }
-    }
-
-    private object LabelRenderer : ComponentRenderer {
-        @Composable
-        override fun Render(
-            node: ResolvedNode,
-            scope: RenderScope,
-        ) {
-            Text(scope.props(node)[TextProp] ?: "")
-        }
-    }
-
     private fun offsetSession(): EditorSession {
         val leaf =
             Node(
                 id = LEAF,
-                type = LABEL,
+                type = ComponentType("m3.Text"),
                 props = mapOf(TEXT to HELLO),
             )
-        return session(document = editorDocument(leaf = leaf), schema = editorSchema())
+        return session(
+            document =
+                editorDocument(rootType = ComponentType("core.Column"), leaf = leaf),
+            schema = BuiltinEngine.schema(),
+        )
     }
 
     private fun runtimeFor(session: EditorSession): Pair<UiRuntime, PreviewState.Rendered> {
-        val schema = editorSchema()
+        val schema = BuiltinEngine.schema()
         val resolved: ResolvedDocument =
             Analyzer(schema).analyze(session.document).resolved ?: error("the fixture must resolve")
-        return UiRuntime(
-            RendererRegistryBuilder()
-                .apply {
-                    register(PANEL, PanelRenderer)
-                    register(LABEL, LabelRenderer)
-                }.build(),
-            ModifierApplierRegistryBuilder().build(),
-            Implementations.None,
-            schema,
-        ) to PreviewState.Rendered(session.document, resolved, PreviewOrigin.Session)
+        return BuiltinEngine.runtime(schema) to
+            PreviewState.Rendered(session.document, resolved, PreviewOrigin.Session)
     }
 
     private fun offsetX(session: EditorSession): Float? {
@@ -299,8 +265,4 @@ class CanvasZoomDragTest {
                 "100 screen px at unit zoom and density 1 should move 100dp, was $moved; selection=${session.selection.value}; modifiers=${session.document.nodes[LEAF]?.modifiers}",
             )
         }
-
-    private companion object {
-        val TextProp = prop<String>(TEXT.value, TypeRef.Str, required = true, doc = "The line.")
-    }
 }
