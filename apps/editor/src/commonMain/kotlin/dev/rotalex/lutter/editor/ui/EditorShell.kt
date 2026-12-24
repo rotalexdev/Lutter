@@ -1143,6 +1143,15 @@ private fun MoreOptions(
                     modifier = Modifier.testTag("diagnostics-menu-item"),
                 )
             }
+            DropdownMenuItem(
+                text = { Text("Settings") },
+                leadingIcon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+                onClick = {
+                    open = false
+                    onSettings()
+                },
+                modifier = Modifier.testTag("settings-menu-item"),
+            )
             structural.forEach { action ->
                 DropdownMenuItem(
                     text = {
@@ -1165,15 +1174,6 @@ private fun MoreOptions(
                     modifier = Modifier.testTag(action.tag),
                 )
             }
-            DropdownMenuItem(
-                text = { Text("Settings") },
-                leadingIcon = { Icon(Icons.Filled.Settings, contentDescription = null) },
-                onClick = {
-                    open = false
-                    onSettings()
-                },
-                modifier = Modifier.testTag("settings-menu-item"),
-            )
         }
     }
 }
