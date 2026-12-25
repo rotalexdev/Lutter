@@ -120,7 +120,9 @@ internal fun planPutComponent(
             }
         }
 
-        null -> Unit
+        null -> {
+            Unit
+        }
     }
 
     val repeatedParam: ParamName? =
@@ -327,14 +329,27 @@ private fun PropertyValue.readsParamsInto(into: MutableList<ParamName>) {
  */
 private fun Expr.readsParamsInto(into: MutableList<ParamName>) {
     when (this) {
-        is Expr.Const -> Unit
+        is Expr.Const -> {
+            Unit
+        }
+
         is Expr.Ref -> {
             val refTarget: RefTarget = target
             if (refTarget is RefTarget.Param) into += refTarget.name
         }
-        is Expr.Member -> receiver.readsParamsInto(into)
-        is Expr.Call -> args.forEach { it.readsParamsInto(into) }
-        is Expr.Unary -> operand.readsParamsInto(into)
+
+        is Expr.Member -> {
+            receiver.readsParamsInto(into)
+        }
+
+        is Expr.Call -> {
+            args.forEach { it.readsParamsInto(into) }
+        }
+
+        is Expr.Unary -> {
+            operand.readsParamsInto(into)
+        }
+
         is Expr.Binary -> {
             left.readsParamsInto(into)
             right.readsParamsInto(into)
@@ -346,8 +361,13 @@ private fun Expr.readsParamsInto(into: MutableList<ParamName>) {
             otherwise.readsParamsInto(into)
         }
 
-        is Expr.ListLiteral -> items.forEach { it.readsParamsInto(into) }
-        is Expr.Template -> parts.forEach { it.readsParamsInto(into) }
+        is Expr.ListLiteral -> {
+            items.forEach { it.readsParamsInto(into) }
+        }
+
+        is Expr.Template -> {
+            parts.forEach { it.readsParamsInto(into) }
+        }
     }
 }
 

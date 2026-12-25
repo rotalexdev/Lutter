@@ -157,11 +157,17 @@ private fun DeclarationEditor(
     var nameDraft: String by remember(decl.id, decl.name) { mutableStateOf(decl.name) }
     val nameProblem: String? =
         when {
-            nameDraft == decl.name -> null
-            !COMPONENT_NAME.matches(nameDraft) ->
-                "'$nameDraft' is not a Kotlin identifier, and a component's name is emitted as one"
+            nameDraft == decl.name -> {
+                null
+            }
 
-            else -> null
+            !COMPONENT_NAME.matches(nameDraft) -> {
+                "'$nameDraft' is not a Kotlin identifier, and a component's name is emitted as one"
+            }
+
+            else -> {
+                null
+            }
         }
 
     Column(modifier = Modifier.padding(top = 12.dp)) {
@@ -532,7 +538,9 @@ private fun reportInto(
             onOk()
         }
 
-        is CommandResult.Rejected -> onRefusal(result.reasons.joinToString("\n") { it.message })
+        is CommandResult.Rejected -> {
+            onRefusal(result.reasons.joinToString("\n") { it.message })
+        }
     }
 }
 

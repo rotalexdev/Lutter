@@ -182,7 +182,9 @@ class PatchInversePropertyTest {
             for (candidate in plannedCommands(document, index, registry, ids, random, seed)) {
                 planned += 1
                 when (val result = CommandPlanner.plan(candidate.command, document, propertySchema, ids)) {
-                    is CommandResult.Rejected -> recordRefusal(refused, result)
+                    is CommandResult.Rejected -> {
+                        recordRefusal(refused, result)
+                    }
 
                     is CommandResult.Ok -> {
                         accepted += candidate.command::class
@@ -199,7 +201,9 @@ class PatchInversePropertyTest {
             if (incoming != null) {
                 planned += 1
                 when (val result = CommandPlanner.plan(Command.ApplyPatch(incoming), document, propertySchema, ids)) {
-                    is CommandResult.Rejected -> recordRefusal(refused, result)
+                    is CommandResult.Rejected -> {
+                        recordRefusal(refused, result)
+                    }
 
                     is CommandResult.Ok -> {
                         accepted += Command.ApplyPatch::class
@@ -1002,12 +1006,19 @@ private fun setModifierArgsCommand(
     val type = MODIFIER_TYPES[random.nextInt(MODIFIER_TYPES.size)]
     val args: Map<PropertyKey, PropertyValue>? =
         when (random.nextInt(3)) {
-            0 -> null
-            1 -> emptyMap()
-            else ->
+            0 -> {
+                null
+            }
+
+            1 -> {
+                emptyMap()
+            }
+
+            else -> {
                 mapOf(
                     PropertyKey("all") to PropertyValue.Const(Value.Dp(random.nextInt(32).toFloat())),
                 )
+            }
         }
     return Command.SetModifierArgs(id, type, args)
 }
