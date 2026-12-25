@@ -46,10 +46,12 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -216,7 +218,7 @@ internal fun TreePane(
                 previewTreeRows(rows, drag)
             }
         }
-    val warningsByNode: Map<NodeId, List<Diagnostic>> =
+    val warningsByNode: Map<NodeId?, List<Diagnostic>> =
         remember(diagnostics) { diagnostics.groupBy { it.location.nodeId } }
     val selectedIds: Set<NodeId> =
         when (val current = selection) {
