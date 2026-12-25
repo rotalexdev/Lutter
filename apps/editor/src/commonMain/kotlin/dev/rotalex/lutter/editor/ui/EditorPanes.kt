@@ -865,16 +865,10 @@ private fun EditorCanvas(
                                                         else -> emptySet()
                                                     }
                                                 frozen = bounds.toMap()
-                                                moving =
+                                                val startedMove =
                                                     Drag.Move(
                                                         ids = if (hit in chosen) chosen else setOf(hit),
                                                         primary = hit,
-                                                        delta = Offset.Zero,
-                                                        frozenBounds = frozen,
-                                                    )
-                                                mode = 1
-                                                moving =
-                                                    moving?.copy(
                                                         delta =
                                                             Offset(
                                                                 (change.position.x - start.x) /
@@ -882,8 +876,11 @@ private fun EditorCanvas(
                                                                 (change.position.y - start.y) /
                                                                     viewport.scale,
                                                             ),
+                                                        frozenBounds = frozen,
                                                     )
-                                                drag = moving
+                                                moving = startedMove
+                                                mode = 1
+                                                drag = startedMove
                                             } else {
                                                 marquee =
                                                     Drag.Marquee(
