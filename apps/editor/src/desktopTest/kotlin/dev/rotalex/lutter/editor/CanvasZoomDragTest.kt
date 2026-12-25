@@ -73,9 +73,12 @@ class CanvasZoomDragTest {
                 MaterialTheme { CanvasPane(session = session, runtime = runtime, state = state) }
             }
 
+            val anchorLocal =
+                onNodeWithText("Hello").fetchSemanticsNode().boundsInRoot.center -
+                    onNodeWithTag("canvas-surface").fetchSemanticsNode().boundsInRoot.topLeft
             repeat(7) {
                 onNodeWithTag("canvas-surface").performMouseInput {
-                    moveTo(center)
+                    moveTo(anchorLocal)
                     scroll(Offset(0f, -1f))
                 }
                 waitForIdle()
@@ -95,48 +98,6 @@ class CanvasZoomDragTest {
         }
 
     @Test
-    fun `probe tap points at double zoom`() =
-        runComposeUiTest {
-            val session = offsetSession()
-            val (runtime, state) = runtimeFor(session)
-            var densitySeen = -1f
-            setContent {
-                densitySeen = androidx.compose.ui.platform.LocalDensity.current.density
-                MaterialTheme { CanvasPane(session = session, runtime = runtime, state = state) }
-            }
-
-            repeat(7) {
-                onNodeWithTag("canvas-surface").performMouseInput {
-                    moveTo(center)
-                    scroll(Offset(0f, -1f))
-                }
-                waitForIdle()
-            }
-
-            val surface = onNodeWithTag("canvas-surface").fetchSemanticsNode().boundsInRoot
-            val rendered = onNodeWithText("Hello").fetchSemanticsNode().boundsInRoot
-            val centreLocal = rendered.center - surface.topLeft
-            val points =
-                listOf(
-                    "A-centreLocal" to centreLocal,
-                    "B-rendered-as-local" to rendered.center,
-                    "C-centreLocal-x2" to Offset(centreLocal.x * 2f, centreLocal.y * 2f),
-                    "D-centreLocal-half" to Offset(centreLocal.x / 2f, centreLocal.y / 2f),
-                )
-            val results = mutableListOf<String>()
-            for ((label, point) in points) {
-                session.select(EditorSelection.None)
-                onNodeWithTag("canvas-surface").performTouchInput { click(point) }
-                waitForIdle()
-                results += "$label($point)=${session.selection.value}"
-            }
-            assertTrue(
-                results.any { it.contains("Node(id=n_leaf)") },
-                "probe2x density=$densitySeen rendered=$rendered surface=$surface results=$results",
-            )
-        }
-
-    @Test
     fun `dragging at double zoom moves by screen pixels divided by the scale`() =
         runComposeUiTest {
             val session = offsetSession()
@@ -145,9 +106,12 @@ class CanvasZoomDragTest {
                 MaterialTheme { CanvasPane(session = session, runtime = runtime, state = state) }
             }
 
+            val anchorLocal =
+                onNodeWithText("Hello").fetchSemanticsNode().boundsInRoot.center -
+                    onNodeWithTag("canvas-surface").fetchSemanticsNode().boundsInRoot.topLeft
             repeat(7) {
                 onNodeWithTag("canvas-surface").performMouseInput {
-                    moveTo(center)
+                    moveTo(anchorLocal)
                     scroll(Offset(0f, -1f))
                 }
                 waitForIdle()
@@ -183,9 +147,12 @@ class CanvasZoomDragTest {
                 MaterialTheme { CanvasPane(session = session, runtime = runtime, state = state) }
             }
 
+            val anchorLocal =
+                onNodeWithText("Hello").fetchSemanticsNode().boundsInRoot.center -
+                    onNodeWithTag("canvas-surface").fetchSemanticsNode().boundsInRoot.topLeft
             repeat(7) {
                 onNodeWithTag("canvas-surface").performMouseInput {
-                    moveTo(center)
+                    moveTo(anchorLocal)
                     scroll(Offset(0f, 1f))
                 }
                 waitForIdle()

@@ -873,6 +873,16 @@ private fun EditorCanvas(
                                                         frozenBounds = frozen,
                                                     )
                                                 mode = 1
+                                                moving =
+                                                    moving?.copy(
+                                                        delta =
+                                                            Offset(
+                                                                (change.position.x - start.x) /
+                                                                    viewport.scale,
+                                                                (change.position.y - start.y) /
+                                                                    viewport.scale,
+                                                            ),
+                                                    )
                                                 drag = moving
                                             } else {
                                                 marquee =
@@ -896,11 +906,10 @@ private fun EditorCanvas(
                                                 moving =
                                                     current.copy(
                                                         delta =
-                                                            current.delta +
-                                                                Offset(
-                                                                    amount.x / scale,
-                                                                    amount.y / scale,
-                                                                ),
+                                                            Offset(
+                                                                (change.position.x - start.x) / scale,
+                                                                (change.position.y - start.y) / scale,
+                                                            ),
                                                     )
                                                 drag = moving
                                             }
