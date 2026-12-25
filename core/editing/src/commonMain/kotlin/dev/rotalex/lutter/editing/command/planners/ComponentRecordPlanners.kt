@@ -99,30 +99,22 @@ internal fun planPutComponent(
         return reasons.result(emptyList())
     }
 
-    when (val owner = indexOf(document).ownerOf(decl.root)) {
-        is NodeOwner.Page -> {
-            reasons.add(
-                EditCodes.ComponentDeclShape,
-                decl.root,
-                "'${decl.root}' already belongs to page '${owner.id}', so it cannot also start component '${decl.name}'",
-            )
-            return reasons.result(emptyList())
-        }
-
-        is NodeOwner.Component -> {
-            if (owner.id != decl.id) {
-                reasons.add(
-                    EditCodes.ComponentDeclShape,
-                    decl.root,
-                    "'${decl.root}' already belongs to component '${owner.id}', so it cannot also start component '${decl.name}'",
-                )
-                return reasons.result(emptyList())
-            }
-        }
-
-        null -> {
-            Unit
-        }
+    val owner: NodeOwner? = indexOf(document).ownerOf(decl.root)
+    if (owner is NodeOwner.Page) {
+        reasons.add(
+            EditCodes.ComponentDeclShape,
+            decl.root,
+            "'${decl.root}' already belongs to page '${owner.id}', so it cannot also start component '${decl.name}'",
+        )
+        return reasons.result(emptyList())
+    }
+    if (owner is NodeOwner.Component && owner.id != decl.id) {
+        reasons.add(
+            EditCodes.ComponentDeclShape,
+            decl.root,
+            "'${decl.root}' already belongs to component '${owner.id}', so it cannot also start component '${decl.name}'",
+        )
+        return reasons.result(emptyList())
     }
 
     val repeatedParam: ParamName? =
@@ -302,74 +294,41 @@ private fun instanceIds(
 }
 
 /** Every param the body rows read, in first-read order. */
-private fun paramReads(rows: List<Node>): List<ParamName> {
-    val found = mutableListOf<ParamName>()
-    for (row in rows) {
-        for (value in row.props.values) value.readsParamsInto(found)
-        for (modifier in row.modifiers) {
-            for (value in modifier.args.values) value.readsParamsInto(found)
-        }
-    }
-    return found.distinct()
-}
+private fun paramReads(rows: List<Node>): List<ParamName> =
+    rows
+        .flatMap { row -> row.props.values + row.modifiers.flatMap { it.args.values } }
+        .flatMap { it.paramReads() }
+        .distinct()
 
-private fun PropertyValue.readsParamsInto(into: MutableList<ParamName>) {
+private fun PropertyValue.paramReads(): List<ParamName> =
     when (this) {
-        is PropertyValue.Const -> Unit
-        is PropertyValue.Computed -> expr.readsParamsInto(into)
+        is PropertyValue.Const -> emptyList()
+        is PropertyValue.Computed -> expr.paramReads()
     }
-}
 
 /**
- * Whether this expression reads a param, appended to [into] in walk order.
+ * Every param this expression reads, in walk order.
  *
  * The walk is exhaustive over [Expr]'s variants with no `else`, the same closed-set
  * argument the extraction planner's item scan makes: a new expression kind cannot
  * silently skip the scan.
  */
-private fun Expr.readsParamsInto(into: MutableList<ParamName>) {
+private fun Expr.paramReads(): List<ParamName> =
     when (this) {
-        is Expr.Const -> {
-            Unit
-        }
-
+        is Expr.Const -> emptyList()
         is Expr.Ref -> {
             val refTarget: RefTarget = target
-            if (refTarget is RefTarget.Param) into += refTarget.name
+            if (refTarget is RefTarget.Param) listOf(refTarget.name) else emptyList()
         }
 
-        is Expr.Member -> {
-            receiver.readsParamsInto(into)
-        }
-
-        is Expr.Call -> {
-            args.forEach { it.readsParamsInto(into) }
-        }
-
-        is Expr.Unary -> {
-            operand.readsParamsInto(into)
-        }
-
-        is Expr.Binary -> {
-            left.readsParamsInto(into)
-            right.readsParamsInto(into)
-        }
-
-        is Expr.If -> {
-            cond.readsParamsInto(into)
-            then.readsParamsInto(into)
-            otherwise.readsParamsInto(into)
-        }
-
-        is Expr.ListLiteral -> {
-            items.forEach { it.readsParamsInto(into) }
-        }
-
-        is Expr.Template -> {
-            parts.forEach { it.readsParamsInto(into) }
-        }
+        is Expr.Member -> receiver.paramReads()
+        is Expr.Call -> args.flatMap { it.paramReads() }
+        is Expr.Unary -> operand.paramReads()
+        is Expr.Binary -> left.paramReads() + right.paramReads()
+        is Expr.If -> cond.paramReads() + then.paramReads() + otherwise.paramReads()
+        is Expr.ListLiteral -> items.flatMap { it.paramReads() }
+        is Expr.Template -> parts.flatMap { it.paramReads() }
     }
-}
 
 /** The outlet node's type, and the property that names the slot it draws — extraction's own pair. */
 private val SLOT_OUTLET = ComponentType("core.SlotOutlet")
