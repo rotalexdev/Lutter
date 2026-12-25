@@ -195,6 +195,7 @@ class StructuralDialogGoldenTest {
      */
     @Test
     fun `compact goldens differ from expanded in bytes and dimensions`() {
+        if (System.getProperty("roborazzi.test.record") == "true") return
         val pairs =
             listOf(
                 "structural-wrap-dialog",
