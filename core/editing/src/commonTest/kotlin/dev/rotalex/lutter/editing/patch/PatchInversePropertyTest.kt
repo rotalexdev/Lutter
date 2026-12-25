@@ -984,15 +984,6 @@ private fun setPropertyCommand(
 }
 
 /**
- * `SetModifiers` with a chain or with nothing, so both halves of the op are planned.
- *
- * The chain it writes is the node's own plus one registered modifier type, which is what a
- * designer does and which makes the `old` side of the op non-empty. `random.nextInt` over an
- * empty registry would throw, so the empty case is the fallback and the node's own chain is
- * never silently discarded.
- */
-
-/**
  * `SetModifierArgs` over a type the schema declares, with args, without them, or removing the
  * entry.
  *
@@ -1020,6 +1011,15 @@ private fun setModifierArgsCommand(
         }
     return Command.SetModifierArgs(id, type, args)
 }
+
+/**
+ * `SetModifiers` with a chain or with nothing, so both halves of the op are planned.
+ *
+ * The chain it writes is the node's own plus one registered modifier type, which is what a
+ * designer does and which makes the `old` side of the op non-empty. `random.nextInt` over an
+ * empty registry would throw, so the empty case is the fallback and the node's own chain is
+ * never silently discarded.
+ */
 
 private fun setModifiersCommand(
     document: UiDocument,
