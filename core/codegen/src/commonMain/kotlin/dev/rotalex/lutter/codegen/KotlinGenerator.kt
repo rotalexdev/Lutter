@@ -131,7 +131,7 @@ public class KotlinGenerator<A : Any, T : Any>(
         KotlinSymbol("androidx.compose.foundation.lazy", "items")
 
     private val boxWithConstraints: KotlinSymbol =
-        KotlinSymbol("androidx.compose.foundation.layout", "boxWithConstraints")
+        KotlinSymbol("androidx.compose.foundation.layout", "BoxWithConstraints")
 
     private val semanticsSymbol: KotlinSymbol =
         KotlinSymbol("androidx.compose.ui.semantics", "semantics")
@@ -2394,7 +2394,7 @@ public class KotlinGenerator<A : Any, T : Any>(
      *
      * The receiver is explicit because the conditions land inside slot lambdas nested under
      * other scopes (a `ColumnScope`, a `Scaffold` slot), where an implicit `maxWidth` no
-     * longer resolves to the `boxWithConstraints` that answered the width.
+     * longer resolves to the `BoxWithConstraints` that answered the width.
      */
     private fun widthRange(
         loDp: Int,
@@ -2403,16 +2403,16 @@ public class KotlinGenerator<A : Any, T : Any>(
         val text: String =
             when {
                 loDp == 0 && hiDp != null -> {
-                    "this@boxWithConstraints.maxWidth < $hiDp.dp"
+                    "this@BoxWithConstraints.maxWidth < $hiDp.dp"
                 }
 
                 hiDp == null -> {
-                    "this@boxWithConstraints.maxWidth >= $loDp.dp"
+                    "this@BoxWithConstraints.maxWidth >= $loDp.dp"
                 }
 
                 else -> {
-                    "this@boxWithConstraints.maxWidth >= $loDp.dp && " +
-                        "this@boxWithConstraints.maxWidth < $hiDp.dp"
+                    "this@BoxWithConstraints.maxWidth >= $loDp.dp && " +
+                        "this@BoxWithConstraints.maxWidth < $hiDp.dp"
                 }
             }
         return KtExpr.Snippet(text, listOf(KotlinSymbol("androidx.compose.ui.unit", "dp")))
