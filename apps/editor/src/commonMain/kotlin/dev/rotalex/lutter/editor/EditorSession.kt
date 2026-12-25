@@ -20,6 +20,7 @@ import dev.rotalex.lutter.model.doc.Page
 import dev.rotalex.lutter.model.doc.StateDecl
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.expr.PropertyValue
+import dev.rotalex.lutter.model.ids.ComponentDeclId
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.EventKey
 import dev.rotalex.lutter.model.ids.IdGenerator
@@ -37,9 +38,12 @@ import dev.rotalex.lutter.model.type.RefKind
 import dev.rotalex.lutter.model.value.Value
 import dev.rotalex.lutter.schema.SchemaView
 import dev.rotalex.lutter.schema.action.ActionSpec
+import dev.rotalex.lutter.schema.component.Category
 import dev.rotalex.lutter.schema.component.ComponentSpec
 import dev.rotalex.lutter.schema.function.FunctionSpec
 import dev.rotalex.lutter.schema.modifier.ModifierSpec
+import dev.rotalex.lutter.schema.overlay.SchemaOverlay
+import dev.rotalex.lutter.schema.overlay.documentDeclIdOf
 import dev.rotalex.lutter.schema.types.TypeSpec
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -137,8 +141,45 @@ public class EditorSession(
             }
     }
 
-    /** The component palette, from [schema]'s own metadata (see [Palette.of]). */
-    public fun palette(): List<PaletteSection> = Palette.of(schema, document.resources.values.toList())
+    /**
+     * The component palette, from [schema]'s own metadata (see [Palette.of]) — plus the
+     * document's own components, each appended at the end of its category section.
+     *
+     * The document entries come from the same `Palette.of` asked of the overlay view, so a
+     * `doc.*` entry is placeable exactly when a static one with its spec would be (a
+     * required prop no template value can fill keeps it out). They are merged in here
+     * rather than by asking `Palette.of` of the overlay outright, because the overlay's
+     * registry is key-sorted and would interleave document components among the static
+     * ones; appending keeps the static palette's order byte-identical and puts the
+     * author's own components last in their section, where a scan for them ends.
+     */
+    public fun palette(): List<PaletteSection> {
+        val resources = document.resources.values.toList()
+        val base: List<PaletteSection> = Palette.of(schema, resources)
+        if (document.components.isEmpty()) return base
+        val own: List<PaletteEntry> =
+            Palette
+                .of(SchemaOverlay(schema, document), resources)
+                .flatMap { it.entries }
+                .filter { documentDeclIdOf(it.type.value) != null }
+        if (own.isEmpty()) return base
+        val byCategory: MutableMap<Category, MutableList<PaletteEntry>> =
+            base.associateTo(mutableMapOf()) { it.category to it.entries.toMutableList() }
+        for (entry in own) {
+            byCategory.getOrPut(entry.category) { mutableListOf() } += entry
+        }
+        return Category.entries.mapNotNull { category ->
+            byCategory[category]?.let { PaletteSection(category, it) }
+        }
+    }
+
+    /** The overlay view, or [schema] itself when the document declares no components. */
+    private fun schemaWithComponents(): SchemaView<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, TypeSpec> =
+        if (document.components.isEmpty()) {
+            schema
+        } else {
+            SchemaOverlay(schema, document)
+        }
 
     /**
      * The inspector's rows for the selected node, or null when nothing is selected or the
@@ -151,7 +192,7 @@ public class EditorSession(
                 is EditorSelection.Nodes -> current.primary
                 else -> return null
             }
-        return Inspector.of(document, schema, id)
+        return Inspector.of(document, schemaWithComponents(), id)
     }
 
     /**
@@ -183,7 +224,7 @@ public class EditorSession(
         val fresh: NodeId = remapper.fresh()
         val subtree: NodeTemplate =
             paletteSubtree(
-                schema,
+                schemaWithComponents(),
                 type,
                 fresh,
                 remapper::fresh,
@@ -303,6 +344,109 @@ public class EditorSession(
             if (instance != null) selectionFlow.value = EditorSelection.Node(instance)
         }
         return result
+    }
+
+    /**
+     * [declaration] written as a component record, validated by the planner before it lands.
+     *
+     * This is the write path the component editor uses for every declaration edit — a param
+     * added, renamed, retyped, removed, reordered or made required is the whole declaration
+     * written back with that one fact changed, so each perceived edit is the one
+     * `PutComponent` command and one undo step. A refusal changes nothing.
+     */
+    public fun putComponent(declaration: dev.rotalex.lutter.model.doc.ComponentDecl): CommandResult =
+        dispatch(Command.PutComponent(declaration))
+
+    /** The declaration named [id] removed; refused while its instances stand. */
+    public fun removeComponent(id: ComponentDeclId): CommandResult = dispatch(Command.RemoveComponent(id))
+
+    /** Every instance row of the declaration named [id], in document order. */
+    public fun instancesOf(id: ComponentDeclId): List<NodeId> {
+        val type = ComponentType("doc.${id.value}")
+        return document.nodes
+            .ids()
+            .filter { document.nodes.require(it).type == type }
+            .toList()
+    }
+
+    /**
+     * The declaration named [id] renamed to [newName], as one undo step.
+     *
+     * A declaration's id is its name (the `doc.` type tail and the emitted composable are
+     * one string), so a rename is a new declaration under the new name and the old one
+     * removed — two record writes that must land together or not at all, which is what the
+     * transaction is for. It is refused, with no writes, while instances stand: no command
+     * in the editing set retypes a node, so an instance's `doc.<id>` type cannot be carried
+     * to the new name in the same edit, and deleting the instances first is the author's
+     * explicit act rather than a silent side effect of a rename.
+     */
+    public fun renameComponentDecl(
+        id: ComponentDeclId,
+        newName: String,
+    ): CommandResult {
+        val declaration =
+            document.components[id]
+                ?: return CommandResult.Rejected(
+                    listOf(
+                        Diagnostic(
+                            Severity.Error,
+                            EditCodes.ComponentUnknown,
+                            DiagnosticLocation(),
+                            "the document declares no component '$id' to rename",
+                        ),
+                    ),
+                )
+        val instances: List<NodeId> = instancesOf(id)
+        if (instances.isNotEmpty()) {
+            return CommandResult.Rejected(
+                listOf(
+                    Diagnostic(
+                        Severity.Error,
+                        EditCodes.ComponentInUse,
+                        DiagnosticLocation(nodeId = instances.first()),
+                        "component '$newName' still has ${instances.size} instance(s), starting with " +
+                            "'${instances.first()}': a rename cannot retype them, so delete or unwrap them first",
+                    ),
+                ),
+            )
+        }
+        val newId: ComponentDeclId =
+            try {
+                ComponentDeclId(newName)
+            } catch (_: IllegalArgumentException) {
+                return CommandResult.Rejected(
+                    listOf(
+                        Diagnostic(
+                            Severity.Error,
+                            EditCodes.ComponentName,
+                            DiagnosticLocation(nodeId = declaration.root),
+                            "'$newName' is not a Kotlin identifier, and a component's name is emitted as one",
+                        ),
+                    ),
+                )
+            }
+        if (newId != id && newId in document.components) {
+            return CommandResult.Rejected(
+                listOf(
+                    Diagnostic(
+                        Severity.Error,
+                        EditCodes.ComponentExists,
+                        DiagnosticLocation(nodeId = declaration.root),
+                        "the document already declares a component named '$newName'",
+                    ),
+                ),
+            )
+        }
+        if (newId == id) return CommandResult.Ok(Patch(emptyList()))
+
+        val renamed = declaration.copy(id = newId, name = newName)
+        var outcome: CommandResult = CommandResult.Ok(Patch(emptyList()))
+        controller.transaction("Rename component") {
+            outcome = dispatch(Command.RemoveComponent(id))
+            if (outcome is CommandResult.Ok) outcome = dispatch(Command.PutComponent(renamed))
+        }
+        reconcile()
+        return outcome
     }
 
     /**

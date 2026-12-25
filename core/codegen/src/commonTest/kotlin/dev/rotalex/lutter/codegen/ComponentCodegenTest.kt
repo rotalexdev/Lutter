@@ -64,7 +64,6 @@ import kotlin.test.assertTrue
  * a test cannot pass against a hand-written spec that the analyzer would never synthesize.
  */
 class ComponentCodegenTest {
-
     private val columnType: ComponentType = ComponentType("test.Column")
     private val textType: ComponentType = ComponentType("test.Text")
     private val pressType: ComponentType = ComponentType("test.Press")
@@ -79,12 +78,13 @@ class ComponentCodegenTest {
     private val childrenSlot: SlotName = SlotName("children")
     private val clickKey: EventKey = EventKey("onClick")
 
-    private val showSnackbar: ActionSpec = ActionSpec(
-        id = ActionId("ui.showSnackbar"),
-        metadata = ActionMetadata("Show snackbar"),
-        params = listOf(prop<String>("message", TypeRef.Str, required = true)),
-        emit = ActionEmit.Intrinsic,
-    )
+    private val showSnackbar: ActionSpec =
+        ActionSpec(
+            id = ActionId("ui.showSnackbar"),
+            metadata = ActionMetadata("Show snackbar"),
+            params = listOf(prop<String>("message", TypeRef.Str, required = true)),
+            emit = ActionEmit.Intrinsic,
+        )
 
     @Test
     fun `a document component is a function whose params and slots are its declaration's`() {
@@ -152,14 +152,14 @@ class ComponentCodegenTest {
     }
 
     /**
- * The reason the instantiation site passes receivers: a component function's handlers name the
- * same receivers a screen's do, and the call is what carries them down.
- *
- * Before this the generator drained a component's reads and threw them away, on the stated
- * ground that nothing called a component function. Now something does, so they are declared on
- * the component and passed by name at every call site — which is also what makes the screen
- * declare them, since the argument resolves to a parameter of the caller.
- */
+     * The reason the instantiation site passes receivers: a component function's handlers name the
+     * same receivers a screen's do, and the call is what carries them down.
+     *
+     * Before this the generator drained a component's reads and threw them away, on the stated
+     * ground that nothing called a component function. Now something does, so they are declared on
+     * the component and passed by name at every call site — which is also what makes the screen
+     * declare them, since the argument resolves to a parameter of the caller.
+     */
     @Test
     fun `a component's receiver is declared on it and passed by its caller`() {
         val result = generate(badge(defaultBody(withPress = true)))
@@ -185,26 +185,29 @@ class ComponentCodegenTest {
     }
 
     /**
- * Kotlin binds a call's trailing lambda to the signature's last parameter, so a multi-slot
- * component call spells the earlier slots by name and leaves the last slot's lambda trailing.
- * The old rule trailed the first bound slot instead; beside a named last one that is the
- * "Too many arguments" diagnostic the fuzz batch minted on every slot-heavy component.
- */
+     * Kotlin binds a call's trailing lambda to the signature's last parameter, so a multi-slot
+     * component call spells the earlier slots by name and leaves the last slot's lambda trailing.
+     * The old rule trailed the first bound slot instead; beside a named last one that is the
+     * "Too many arguments" diagnostic the fuzz batch minted on every slot-heavy component.
+     */
     @Test
     fun `a multi slot call keeps the last slot's lambda trailing`() {
         val actionsSlot = SlotName("actions")
-        val result = generate(
-            badge(
-                slots = listOf(SlotDecl(contentSlot), SlotDecl(actionsSlot)),
-                instance = instance(
-                    "Live",
-                    slots = mapOf(
-                        contentSlot to listOf(textNode("n_filled", "body")),
-                        actionsSlot to listOf(textNode("n_action", "press")),
-                    ),
+        val result =
+            generate(
+                badge(
+                    slots = listOf(SlotDecl(contentSlot), SlotDecl(actionsSlot)),
+                    instance =
+                        instance(
+                            "Live",
+                            slots =
+                                mapOf(
+                                    contentSlot to listOf(textNode("n_filled", "body")),
+                                    actionsSlot to listOf(textNode("n_action", "press")),
+                                ),
+                        ),
                 ),
-            ),
-        )
+            )
 
         assertTrue(result.diagnostics.isEmpty(), "got ${result.diagnostics}")
         val screen = content(result, "screens/HomeScreen.kt")
@@ -214,29 +217,31 @@ class ComponentCodegenTest {
     }
 
     /**
- * A component that instantiates itself has no file order, and the runtime reports that at
- * render time — so codegen reports it here rather than picking an order and emitting a call
- * that passes a receiver its callee never got.
- */
+     * A component that instantiates itself has no file order, and the runtime reports that at
+     * render time — so codegen reports it here rather than picking an order and emitting a call
+     * that passes a receiver its callee never got.
+     */
     @Test
     fun `an instantiation cycle is refused rather than ordered`() {
-        val result = generate(
-            badge(
-                body = column(
-                    "n_self",
-                    listOf(
-                        ResolvedNode(
-                            NodeId("n_again"),
-                            badgeType,
-                            mapOf(labelKey to string(labelKey, "again")),
-                            emptyList(),
-                            emptyMap(),
-                            emptySet(),
+        val result =
+            generate(
+                badge(
+                    body =
+                        column(
+                            "n_self",
+                            listOf(
+                                ResolvedNode(
+                                    NodeId("n_again"),
+                                    badgeType,
+                                    mapOf(labelKey to string(labelKey, "again")),
+                                    emptyList(),
+                                    emptyMap(),
+                                    emptySet(),
+                                ),
+                            ),
                         ),
-                    ),
                 ),
-            ),
-        )
+            )
 
         assertTrue(result.diagnostics.any { it.severity == Severity.Error }, "${result.diagnostics}")
         assertTrue(
@@ -247,24 +252,26 @@ class ComponentCodegenTest {
     }
 
     /**
- * `ParamDecl` carries no default value, so a declared parameter has nothing to be defaulted
- * from and an instance that omits one is refused rather than emitting a call the generated
- * function's signature cannot accept.
- */
+     * `ParamDecl` carries no default value, so a declared parameter has nothing to be defaulted
+     * from and an instance that omits one is refused rather than emitting a call the generated
+     * function's signature cannot accept.
+     */
     @Test
     fun `an instance omitting a declared param is refused rather than half-written`() {
-        val result = generate(
-            badge(
-                instance = ResolvedNode(
-                    NodeId("n_badge"),
-                    badgeType,
-                    emptyMap(),
-                    emptyList(),
-                    emptyMap(),
-                    emptySet(),
+        val result =
+            generate(
+                badge(
+                    instance =
+                        ResolvedNode(
+                            NodeId("n_badge"),
+                            badgeType,
+                            emptyMap(),
+                            emptyList(),
+                            emptyMap(),
+                            emptySet(),
+                        ),
                 ),
-            ),
-        )
+            )
 
         assertTrue(result.diagnostics.any { it.severity == Severity.Error }, "${result.diagnostics}")
         assertTrue(
@@ -274,13 +281,45 @@ class ComponentCodegenTest {
     }
 
     /**
- * The instance call always names the modifier argument, even when the node carries no
- * entries: the callee the call reaches is the generated function, whose signature was
- * already written with a default, so the compiler has nothing to fall back on at the call
- * site — "No value passed for parameter 'modifier'" is what an omission compiles into
- * there. The argument spelled is the untouched `Modifier`, the same base a leaf with an
- * update chain builds on.
- */
+     * `required = false` is analysis's word for "may be omitted"; the generator's is
+     * stricter today — a declared param carries no default to omit it with, required or
+     * not, so an omitted optional param is still refused rather than half-written. This
+     * pins that divergence where it lives instead of letting either side drift unnoticed.
+     */
+    @Test
+    fun `an instance omitting an optional param is still refused for want of a default`() {
+        val result =
+            generate(
+                badge(
+                    instance =
+                        ResolvedNode(
+                            NodeId("n_badge"),
+                            badgeType,
+                            emptyMap(),
+                            emptyList(),
+                            emptyMap(),
+                            emptySet(),
+                        ),
+                    labelRequired = false,
+                ),
+            )
+
+        assertTrue(result.diagnostics.any { it.severity == Severity.Error }, "${result.diagnostics}")
+        assertTrue(
+            result.diagnostics.any { it.message.contains("omits parameter 'label'") },
+            "${result.diagnostics}",
+        )
+        assertTrue(result.files.files.isEmpty(), "a refused document emits files")
+    }
+
+    /**
+     * The instance call always names the modifier argument, even when the node carries no
+     * entries: the callee the call reaches is the generated function, whose signature was
+     * already written with a default, so the compiler has nothing to fall back on at the call
+     * site — "No value passed for parameter 'modifier'" is what an omission compiles into
+     * there. The argument spelled is the untouched `Modifier`, the same base a leaf with an
+     * update chain builds on.
+     */
     @Test
     fun `an instance call spells its modifier argument even with no entries`() {
         val result = generate(badge())
@@ -295,10 +334,10 @@ class ComponentCodegenTest {
     }
 
     /**
- * The slot outlet is engine-owned, so `emitNode` used to refuse it and a component body could
- * not be emitted at all. It writes the call to the slot's own parameter — the generated twin of
- * the runtime asking the open instance for the children the call site filled.
- */
+     * The slot outlet is engine-owned, so `emitNode` used to refuse it and a component body could
+     * not be emitted at all. It writes the call to the slot's own parameter — the generated twin of
+     * the runtime asking the open instance for the children the call site filled.
+     */
     @Test
     fun `the slot outlet emits the call to the slot's parameter`() {
         assertTrue(
@@ -308,27 +347,30 @@ class ComponentCodegenTest {
     }
 
     /**
- * One declaration, one page, one instance of the declaration.
- *
- * [body] is the declaration's root subtree; [instance] is the node on the page. The default
- * body is the shape is about: a `Text` that reads the declaration's own parameter, and
- * the outlet that draws the slot.
- */
+     * One declaration, one page, one instance of the declaration.
+     *
+     * [body] is the declaration's root subtree; [instance] is the node on the page. The default
+     * body is the shape is about: a `Text` that reads the declaration's own parameter, and
+     * the outlet that draws the slot.
+     */
     private fun badge(
         body: ResolvedNode = defaultBody(withPress = false),
         instance: ResolvedNode = instance("Live"),
         slots: List<SlotDecl> = listOf(SlotDecl(contentSlot)),
+        labelRequired: Boolean = true,
     ): ResolvedDocument {
-        val decl = ComponentDecl(
-            id = badgeId,
-            name = "Badge",
-            params = listOf(ParamDecl(ParamName("label"), TypeRef.Str)),
-            slots = slots,
-            root = body.id,
-        )
+        val decl =
+            ComponentDecl(
+                id = badgeId,
+                name = "Badge",
+                params = listOf(ParamDecl(ParamName("label"), TypeRef.Str, required = labelRequired)),
+                slots = slots,
+                root = body.id,
+            )
         val pages = mapOf(pageId to ResolvedPage(pageId, "Home", "home", column("n_root", listOf(instance))))
         val components = mapOf(badgeId to body)
         val nodes = LinkedHashMap<NodeId, ResolvedNode>()
+
         fun walk(node: ResolvedNode) {
             nodes[node.id] = node
             for (kids in node.slots.values) kids.forEach(::walk)
@@ -357,84 +399,106 @@ class ComponentCodegenTest {
     private fun instance(
         label: String,
         slots: Map<SlotName, List<ResolvedNode>> = mapOf(contentSlot to listOf(textNode("n_filled", "body"))),
-    ): ResolvedNode = ResolvedNode(
-        id = NodeId("n_badge"),
-        type = badgeType,
-        props = mapOf(labelKey to string(labelKey, label)),
-        modifiers = emptyList(),
-        slots = slots,
-        scopes = emptySet(),
-    )
+    ): ResolvedNode =
+        ResolvedNode(
+            id = NodeId("n_badge"),
+            type = badgeType,
+            props = mapOf(labelKey to string(labelKey, label)),
+            modifiers = emptyList(),
+            slots = slots,
+            scopes = emptySet(),
+        )
 
     private fun snackbarArgs(): Map<PropertyKey, PropertyValue> =
         mapOf(PropertyKey("message") to PropertyValue.Const(Value.Str("Saved")))
 
-    private fun column(id: String, children: List<ResolvedNode>): ResolvedNode = ResolvedNode(
-        NodeId(id),
-        columnType,
-        emptyMap(),
-        emptyList(),
-        mapOf(childrenSlot to children),
-        emptySet(),
-    )
+    private fun column(
+        id: String,
+        children: List<ResolvedNode>,
+    ): ResolvedNode =
+        ResolvedNode(
+            NodeId(id),
+            columnType,
+            emptyMap(),
+            emptyList(),
+            mapOf(childrenSlot to children),
+            emptySet(),
+        )
 
     /**
- * A `Text` whose text is a **reference to a param**, not the string that names it.
- *
- * The constant version emitted `Text("label")` where the test expected `Text(label)`, and
- * the generator was right: gives an expression-backed property a typed expression and a
- * constant-backed one a constant, and this was built as the second. A component body that
- * printed its parameter's *name* rather than its value would have passed the test and been
- * useless.
- */
-    private fun textAs(id: String, key: PropertyKey): ResolvedNode = ResolvedNode(
-        NodeId(id),
-        textType,
-        mapOf(textKey to paramAs(textKey, key)),
-        emptyList(),
-        emptyMap(),
-        emptySet(),
-    )
+     * A `Text` whose text is a **reference to a param**, not the string that names it.
+     *
+     * The constant version emitted `Text("label")` where the test expected `Text(label)`, and
+     * the generator was right: gives an expression-backed property a typed expression and a
+     * constant-backed one a constant, and this was built as the second. A component body that
+     * printed its parameter's *name* rather than its value would have passed the test and been
+     * useless.
+     */
+    private fun textAs(
+        id: String,
+        key: PropertyKey,
+    ): ResolvedNode =
+        ResolvedNode(
+            NodeId(id),
+            textType,
+            mapOf(textKey to paramAs(textKey, key)),
+            emptyList(),
+            emptyMap(),
+            emptySet(),
+        )
 
-    private fun textNode(id: String, text: String): ResolvedNode = ResolvedNode(
-        NodeId(id),
-        textType,
-        mapOf(textKey to string(textKey, text)),
-        emptyList(),
-        emptyMap(),
-        emptySet(),
-    )
+    private fun textNode(
+        id: String,
+        text: String,
+    ): ResolvedNode =
+        ResolvedNode(
+            NodeId(id),
+            textType,
+            mapOf(textKey to string(textKey, text)),
+            emptyList(),
+            emptyMap(),
+            emptySet(),
+        )
 
-    private fun outlet(): ResolvedNode = ResolvedNode(
-        NodeId("n_outlet"),
-        outletType,
-        mapOf(slotKey to string(slotKey, "content")),
-        emptyList(),
-        emptyMap(),
-        emptySet(),
-    )
+    private fun outlet(): ResolvedNode =
+        ResolvedNode(
+            NodeId("n_outlet"),
+            outletType,
+            mapOf(slotKey to string(slotKey, "content")),
+            emptyList(),
+            emptyMap(),
+            emptySet(),
+        )
 
-    private fun press(id: String, sequence: ActionSequence): ResolvedNode = ResolvedNode(
-        NodeId(id),
-        pressType,
-        emptyMap(),
-        emptyList(),
-        emptyMap(),
-        emptySet(),
-        events = mapOf(clickKey to sequence),
-    )
+    private fun press(
+        id: String,
+        sequence: ActionSequence,
+    ): ResolvedNode =
+        ResolvedNode(
+            NodeId(id),
+            pressType,
+            emptyMap(),
+            emptyList(),
+            emptyMap(),
+            emptySet(),
+            events = mapOf(clickKey to sequence),
+        )
 
-    private fun string(key: PropertyKey, value: String): ResolvedProp =
-        ResolvedProp(key, PropertyValue.Const(Value.Str(value)), PropOrigin.Specified, null)
+    private fun string(
+        key: PropertyKey,
+        value: String,
+    ): ResolvedProp = ResolvedProp(key, PropertyValue.Const(Value.Str(value)), PropOrigin.Specified, null)
 
     /** [key] bound to the param named [target] — `param.<name>` reference. */
-    private fun paramAs(key: PropertyKey, target: PropertyKey): ResolvedProp {
+    private fun paramAs(
+        key: PropertyKey,
+        target: PropertyKey,
+    ): ResolvedProp {
         val reference: RefTarget = RefTarget.Param(ParamName(target.value))
         return ResolvedProp(
             key,
             PropertyValue.Computed(Expr.Ref(reference)),
             PropOrigin.Specified,
-
             null,
             TypedExpr(Expr.Ref(reference), ExprType.Of(TypeRef.Str), setOf(reference)),
         )
@@ -445,9 +509,9 @@ class ComponentCodegenTest {
             .generate(document, emptyList<Diagnostic>())
 
     /**
- * `core.SlotOutlet` under its real type name, because that name is what the generator's
- * intrinsic table is keyed by — the same coupling the architecture rules describe for actions.
- */
+     * `core.SlotOutlet` under its real type name, because that name is what the generator's
+     * intrinsic table is keyed by — the same coupling the architecture rules describe for actions.
+     */
     private fun schema(): Schema<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, String> =
         Schema.build<ComponentSpec, ModifierSpec, ActionSpec, FunctionSpec, String> {
             component(
@@ -488,7 +552,10 @@ class ComponentCodegenTest {
             action(showSnackbar)
         }
 
-    private fun content(result: CodegenResult, path: String): String =
+    private fun content(
+        result: CodegenResult,
+        path: String,
+    ): String =
         assertNotNull(
             result.files.files.firstOrNull { it.path == path },
             "no '$path' in ${result.files.files.map { it.path }}",

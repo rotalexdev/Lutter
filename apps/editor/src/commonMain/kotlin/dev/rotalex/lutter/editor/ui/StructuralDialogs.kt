@@ -48,13 +48,14 @@ import dev.rotalex.lutter.model.ids.NodeId
 internal fun StructuralDialogHost(
     session: EditorSession,
     kind: StructuralDialogKind,
-    node: NodeId,
+    node: NodeId?,
     onDismiss: () -> Unit,
 ) {
     when (kind) {
-        StructuralDialogKind.Wrap -> WrapDialog(session, node, onDismiss)
-        StructuralDialogKind.Rename -> RenameDialog(session, node, onDismiss)
-        StructuralDialogKind.Extract -> ExtractDialog(session, node, onDismiss)
+        StructuralDialogKind.Wrap -> if (node != null) WrapDialog(session, node, onDismiss)
+        StructuralDialogKind.Rename -> if (node != null) RenameDialog(session, node, onDismiss)
+        StructuralDialogKind.Extract -> if (node != null) ExtractDialog(session, node, onDismiss)
+        StructuralDialogKind.Components -> ComponentEditorDialog(session, onDismiss)
     }
 }
 

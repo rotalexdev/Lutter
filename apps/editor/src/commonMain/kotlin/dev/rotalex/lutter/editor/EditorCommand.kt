@@ -135,6 +135,9 @@ internal enum class StructuralDialogKind {
 
     /** Name the component the primary node's subtree is extracted into. */
     Extract,
+
+    /** Author the document's component declarations; no node is its subject. */
+    Components,
 }
 
 /**

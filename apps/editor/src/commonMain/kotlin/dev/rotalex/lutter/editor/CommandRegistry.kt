@@ -207,6 +207,21 @@ internal object CommandRegistry {
             },
         )
 
+    private val componentsDialog: EditorCommand =
+        EditorCommand(
+            id = "document.components",
+            title = "Components…",
+            shortcuts =
+                listOf(
+                    Shortcut(Key.C, shift = true, ctrl = true),
+                    Shortcut(Key.C, shift = true, meta = true),
+                ),
+            run = { state ->
+                state.onStructuralDialog(StructuralDialogKind.Components)
+                true
+            },
+        )
+
     private val extractSelection: EditorCommand =
         EditorCommand(
             id = "node.extractComponent",
@@ -475,6 +490,7 @@ internal object CommandRegistry {
             unwrapSelection,
             renameSelection,
             extractSelection,
+            componentsDialog,
             nudgeLeft,
             nudgeLeftByEight,
             nudgeRight,
