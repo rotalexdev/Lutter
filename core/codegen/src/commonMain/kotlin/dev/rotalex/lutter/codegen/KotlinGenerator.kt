@@ -1626,7 +1626,8 @@ public class KotlinGenerator<A : Any, T : Any>(
     }
 
     private fun iconSymbol(emit: ValueEmit.Icon, node: ResolvedNode): KotlinSymbol? {
-        val setValue: String? = (node.props[emit.setKey]?.value as? PropertyValue.Const)?.let { it.value as? Value.Str }?.v
+        val setValue: String? =
+            (node.props[emit.setKey]?.value as? PropertyValue.Const)?.let { it.value as? Value.Str }?.v
         val nameConst: Value? = (node.props[emit.nameKey]?.value as? PropertyValue.Const)?.value
         val ref = nameConst as? Value.Ref
         if (ref != null && ref.kind == RefKind.Resource) {
@@ -1778,7 +1779,8 @@ public class KotlinGenerator<A : Any, T : Any>(
         if (constant is Value.Plural) return pluralValue(constant, node)
 
         if (constant is Value.ListOf && constant.items.isEmpty()) {
-            val declaredElement: TypeRef? = (declared.firstOrNull { it.key == prop.key }?.type as? TypeRef.ListOf)?.element
+            val declaredElement: TypeRef? =
+                (declared.firstOrNull { it.key == prop.key }?.type as? TypeRef.ListOf)?.element
             if (declaredElement != null) {
                 return when (val spelling = KotlinTypes.spellingFor(declaredElement, declaredSymbols)) {
                     is TypeSpelling.Spelled -> KtExpr.Call(
