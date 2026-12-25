@@ -10,7 +10,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.moveBy
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -345,13 +344,7 @@ class CanvasGestureTest {
             }
             waitForIdle()
 
-            val lineNodes =
-                onAllNodesWithContentDescription("insertion-index-0", useUnmergedTree = true)
-                    .fetchSemanticsNodes()
-            assertTrue(
-                lineNodes.any { !it.boundsInRoot.isEmpty },
-                "insertion line for the empty slot is drawn; nodes=${lineNodes.map { it.boundsInRoot }}",
-            )
+            onNodeWithContentDescription("insertion-index-0").assertIsDisplayed()
 
             onNodeWithTag("canvas-surface").performTouchInput { up() }
             waitForIdle()

@@ -1554,7 +1554,7 @@ private fun InsertionLine(
                     width = if (horizontal) 3.dp else with(density) { length.toDp() },
                     height = if (horizontal) with(density) { length.toDp() } else 3.dp,
                 ).background(color)
-                .semantics { contentDescription = "insertion-index-$index" }
+                .semantics(mergeDescendants = true) { contentDescription = "insertion-index-$index" }
                 .testTag("canvas-insertion-line"),
     )
 }
