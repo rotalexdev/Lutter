@@ -135,8 +135,6 @@ import dev.rotalex.lutter.runtime.UiApp
 import dev.rotalex.lutter.runtime.UiRuntime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
@@ -778,7 +776,8 @@ private fun EditorCanvas(
                                                 awaitPointerEvent()
                                             }
                                         } catch (cancelledEvent: kotlinx.coroutines.CancellationException) {
-                                            if (!currentCoroutineContext().isActive) throw cancelledEvent
+                                            // A cancelled pointer lands here; a cancelled scope
+                                            // rethrows at the outer await below and ends the input.
                                             cancelled = true
                                             null
                                         }
