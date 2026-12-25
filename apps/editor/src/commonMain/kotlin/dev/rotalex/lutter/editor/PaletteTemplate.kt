@@ -200,25 +200,65 @@ private fun fill(
     enums: Map<TypeId, EnumTypeDecl>,
 ): Value? =
     when (type) {
-        TypeRef.Str -> Value.Str(label)
-        TypeRef.Bool -> Value.Bool(false)
-        TypeRef.Int32 -> Value.Int32(0)
-        TypeRef.Int64 -> Value.Int64(0)
-        TypeRef.Float32 -> Value.Float32(0f)
-        TypeRef.Float64 -> Value.Float64(0.0)
-        TypeRef.Dp -> Value.Dp(0f)
-        TypeRef.Sp -> Value.Sp(0f)
-        TypeRef.Color -> Value.Color(SEED_COLOR)
-        TypeRef.Url -> Value.Url(SEED_URL)
-        is TypeRef.Enum ->
+        TypeRef.Str -> {
+            Value.Str(label)
+        }
+
+        TypeRef.Bool -> {
+            Value.Bool(false)
+        }
+
+        TypeRef.Int32 -> {
+            Value.Int32(0)
+        }
+
+        TypeRef.Int64 -> {
+            Value.Int64(0)
+        }
+
+        TypeRef.Float32 -> {
+            Value.Float32(0f)
+        }
+
+        TypeRef.Float64 -> {
+            Value.Float64(0.0)
+        }
+
+        TypeRef.Dp -> {
+            Value.Dp(0f)
+        }
+
+        TypeRef.Sp -> {
+            Value.Sp(0f)
+        }
+
+        TypeRef.Color -> {
+            Value.Color(SEED_COLOR)
+        }
+
+        TypeRef.Url -> {
+            Value.Url(SEED_URL)
+        }
+
+        is TypeRef.Enum -> {
             enums[type.id]
                 ?.entries
                 ?.firstOrNull()
                 ?.name
                 ?.let { Value.Enum(it) }
-        is TypeRef.ListOf -> Value.ListOf(emptyList())
-        is TypeRef.Nullable -> fill(type.inner, label, enums)
-        else -> null
+        }
+
+        is TypeRef.ListOf -> {
+            Value.ListOf(emptyList())
+        }
+
+        is TypeRef.Nullable -> {
+            fill(type.inner, label, enums)
+        }
+
+        else -> {
+            null
+        }
     }
 
 /**
@@ -242,15 +282,22 @@ private fun iconProps(
         val lookup: Boolean = property.key == ICON_SET || property.key == ICON_NAME
         val value: Value =
             when (property.key) {
-                ICON_SET -> Value.Str(set.name)
-                ICON_NAME -> Value.Str(name)
-                else ->
+                ICON_SET -> {
+                    Value.Str(set.name)
+                }
+
+                ICON_NAME -> {
+                    Value.Str(name)
+                }
+
+                else -> {
                     property.default ?: resourceFill(property, resources)
                         ?: if (!lookup && unfillableResource(property)) {
                             return null
                         } else {
                             fill(property.type, labelOf(spec), enums) ?: return null
                         }
+                }
             }
         props[property.key] = PropertyValue.Const(value)
     }
