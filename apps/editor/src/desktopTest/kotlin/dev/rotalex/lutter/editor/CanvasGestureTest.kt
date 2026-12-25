@@ -344,9 +344,21 @@ class CanvasGestureTest {
             }
             waitForIdle()
 
+            val tagMerged =
+                onAllNodesWithTag("canvas-insertion-line").fetchSemanticsNodes().map {
+                    it.boundsInRoot
+                }
+            val tagUnmerged =
+                onAllNodesWithTag("canvas-insertion-line", useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                    .map { it.boundsInRoot }
+            val descMerged =
+                onAllNodesWithContentDescription("insertion-index-0")
+                    .fetchSemanticsNodes()
+                    .map { it.boundsInRoot }
             assertTrue(
                 false,
-                "TREE-MARKER\n" + onRoot().printToString(),
+                "LINEPROBE tagMerged=$tagMerged tagUnmerged=$tagUnmerged descMerged=$descMerged",
             )
 
             onNodeWithTag("canvas-surface").performTouchInput { up() }
