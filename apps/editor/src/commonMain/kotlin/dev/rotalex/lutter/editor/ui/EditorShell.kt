@@ -2,6 +2,8 @@ package dev.rotalex.lutter.editor.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -596,7 +598,11 @@ public fun EditorShell(
                 sheetState = inspectorSheet,
                 dragHandle = null,
             ) {
-                Column(Modifier.fillMaxWidth()) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                ) {
                     SheetTitle(title = inspector.displayName, hint = inspector.type.value)
                     StructureSection(actions = structuralActions(commandState))
                     InspectorPane(
@@ -1297,7 +1303,7 @@ private fun RightPane(
                 InspectorPane(
                     session = session,
                     selection = selection,
-                    modifier = Modifier.fillMaxWidth().testTag("inspector"),
+                    modifier = Modifier.weight(1f).fillMaxWidth().testTag("inspector"),
                 )
             }
         }
@@ -1515,14 +1521,14 @@ private fun StructureSection(actions: List<StructuralMenuAction>) {
                             modifier = Modifier.testTag(action.reasonTag),
                         )
                     }
-                }
-                if (action.shortcut.isNotEmpty()) {
-                    Text(
-                        text = action.shortcut,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontFamily = FontFamily.Monospace,
-                    )
+                    if (action.shortcut.isNotEmpty()) {
+                        Text(
+                            text = action.shortcut,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontFamily = FontFamily.Monospace,
+                        )
+                    }
                 }
             }
         }

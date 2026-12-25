@@ -64,6 +64,14 @@ internal data class Shortcut(
             Key.Z -> "Z"
             Key.D -> "D"
             Key.K -> "K"
+            Key.C -> "C"
+            Key.E -> "E"
+            Key.F -> "F"
+            Key.F2 -> "F2"
+            Key.U -> "U"
+            Key.V -> "V"
+            Key.W -> "W"
+            Key.X -> "X"
             else -> key.keyCode.toString()
         }
     }
