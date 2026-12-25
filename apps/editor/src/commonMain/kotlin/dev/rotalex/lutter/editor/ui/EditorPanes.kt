@@ -1550,13 +1550,9 @@ private fun InsertionLine(
         modifier =
             Modifier
                 .offset { IntOffset(start.x.roundToInt(), start.y.roundToInt()) }
-                .then(if (horizontal) Modifier.width(width = 3.dp) else Modifier.height(height = 3.dp))
-                .then(
-                    if (horizontal) {
-                        Modifier.height(with(density) { length.toDp() })
-                    } else {
-                        Modifier.width(with(density) { length.toDp() })
-                    },
+                .size(
+                    width = if (horizontal) 3.dp else with(density) { length.toDp() },
+                    height = if (horizontal) with(density) { length.toDp() } else 3.dp,
                 ).background(color)
                 .semantics { contentDescription = "insertion-index-$index" }
                 .testTag("canvas-insertion-line"),
