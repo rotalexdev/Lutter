@@ -326,7 +326,10 @@ private fun PropertyValue.readsParamsInto(into: MutableList<ParamName>) {
 private fun Expr.readsParamsInto(into: MutableList<ParamName>) {
     when (this) {
         is Expr.Const -> Unit
-        is Expr.Ref -> if (target is RefTarget.Param) into += target.name
+        is Expr.Ref -> {
+            val refTarget: RefTarget = target
+            if (refTarget is RefTarget.Param) into += refTarget.name
+        }
         is Expr.Member -> receiver.readsParamsInto(into)
         is Expr.Call -> args.forEach { it.readsParamsInto(into) }
         is Expr.Unary -> operand.readsParamsInto(into)
