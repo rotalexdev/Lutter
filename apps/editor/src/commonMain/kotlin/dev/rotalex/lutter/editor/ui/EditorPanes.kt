@@ -1233,7 +1233,9 @@ private fun previewDocument(
             }
         }
 
-        Drag.None, is Drag.Marquee -> null
+        Drag.None, is Drag.Marquee -> {
+            null
+        }
     }
 
 /** What a finger is doing on the canvas. A value, so a drag has no half-set fields. */
