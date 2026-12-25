@@ -1546,7 +1546,6 @@ private data class StructuralMenuAction(
     val reason: String,
     val run: () -> Unit,
 ) {
-
     /** How the Structure section tags this row. */
     val sectionTag: String
         get() =
@@ -1590,7 +1589,12 @@ private fun structuralAction(
         label = label,
         tag = tag,
         icon = icon,
-        shortcut = CommandRegistry.byId(id)?.shortcuts?.firstOrNull()?.label ?: "",
+        shortcut =
+            CommandRegistry
+                .byId(id)
+                ?.shortcuts
+                ?.firstOrNull()
+                ?.label ?: "",
         enabled = CommandRegistry.enabled(id, state),
         reason = CommandRegistry.byId(id)?.reason(state) ?: "",
         run = { CommandRegistry.run(id, state) },
