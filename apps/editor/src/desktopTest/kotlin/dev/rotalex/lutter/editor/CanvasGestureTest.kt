@@ -344,7 +344,10 @@ class CanvasGestureTest {
             }
             waitForIdle()
 
-            onNodeWithContentDescription("insertion-index-0").assertIsDisplayed()
+            assertTrue(
+                false,
+                "TREE-MARKER\n" + onRoot().printToString(),
+            )
 
             onNodeWithTag("canvas-surface").performTouchInput { up() }
             waitForIdle()
