@@ -1055,7 +1055,7 @@ private fun EditorCanvas(
         }
 
         val selectedBox: Rect? = if (selectedIds.size == 1) primary?.let { bounds[it] } else null
-        if (primary != null && selectedBox != null && drag == Drag.None) {
+        if (primary != null && selectedBox != null && (drag == Drag.None || drag is Drag.Resize)) {
             Handle.entries.forEach { handle ->
                 ResizeHandleGrip(
                     handle = handle,
@@ -1376,7 +1376,7 @@ private fun ResizeHandleGrip(
                 .size(HANDLE_SIZE)
                 .background(MaterialTheme.colorScheme.surface)
                 .border(1.dp, MaterialTheme.colorScheme.primary)
-                .pointerInput(handle, box) {
+                .pointerInput(handle) {
                     detectDragGestures(
                         onDragStart = { onStart() },
                         onDrag = { change, amount ->
