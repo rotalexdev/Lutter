@@ -339,12 +339,11 @@ class StructuralDialogsUiTest {
             onNodeWithTag("selection-actions-edit").performClick()
             waitForIdle()
             onNodeWithTag("structure-section").assertIsDisplayed()
-            onNodeWithTag("structure-reason-unwrap", useUnmergedNode = true).assertIsDisplayed()
-            onNodeWithText("no children", substring = true, useUnmergedNode = true).assertIsDisplayed()
+            onNodeWithText("no children", substring = true).assertIsDisplayed()
 
             session.select(EditorSelection.Node(midNode))
             waitForIdle()
-            onNodeWithTag("structure-reason-unwrap", useUnmergedNode = true).assertDoesNotExist()
+            onNodeWithText("no children", substring = true).assertDoesNotExist()
 
             onNodeWithTag("structure-unwrap").performClick()
             waitForIdle()
@@ -368,11 +367,11 @@ class StructuralDialogsUiTest {
             }
 
             onNodeWithTag("structure-section").assertIsDisplayed()
-            onNodeWithTag("structure-reason-unwrap", useUnmergedNode = true).assertIsDisplayed()
+            onNodeWithText("no children", substring = true).assertIsDisplayed()
 
             session.select(EditorSelection.Node(midNode))
             waitForIdle()
-            onNodeWithTag("structure-reason-unwrap", useUnmergedNode = true).assertDoesNotExist()
+            onNodeWithText("no children", substring = true).assertDoesNotExist()
             onNodeWithTag("structure-unwrap").assertExists()
         }
 }
