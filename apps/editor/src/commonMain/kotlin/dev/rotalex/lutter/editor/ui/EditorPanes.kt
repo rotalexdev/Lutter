@@ -102,6 +102,7 @@ import dev.rotalex.lutter.editor.InspectorModel
 import dev.rotalex.lutter.editor.PaletteEntry
 import dev.rotalex.lutter.editor.PaletteSection
 import dev.rotalex.lutter.editor.Physics
+import dev.rotalex.lutter.editor.Placement
 import dev.rotalex.lutter.editor.PreviewState
 import dev.rotalex.lutter.editor.PropertyEdit
 import dev.rotalex.lutter.editor.PropertyRow
