@@ -171,16 +171,28 @@ class ComponentRoundTripUiTest {
                 (session.selection.value as? EditorSelection.Node)?.id ?: error("second instance not selected")
 
             assertTrue(
-                session.setPropertyValue(first, labelKey, Value.Str("Live")) is PropertyWrite.Applied,
+                session.setPropertyValue(
+                    first,
+                    labelKey,
+                    PropertyValue.Const(Value.Str("Live")),
+                ) is PropertyWrite.Applied,
             )
             assertTrue(
-                session.setPropertyValue(first, countKey, Value.Int32(3)) is PropertyWrite.Applied,
+                session.setPropertyValue(first, countKey, PropertyValue.Const(Value.Int32(3))) is PropertyWrite.Applied,
             )
             assertTrue(
-                session.setPropertyValue(second, labelKey, Value.Str("Draft")) is PropertyWrite.Applied,
+                session.setPropertyValue(
+                    second,
+                    labelKey,
+                    PropertyValue.Const(Value.Str("Draft")),
+                ) is PropertyWrite.Applied,
             )
             assertTrue(
-                session.setPropertyValue(second, countKey, Value.Int32(7)) is PropertyWrite.Applied,
+                session.setPropertyValue(
+                    second,
+                    countKey,
+                    PropertyValue.Const(Value.Int32(7)),
+                ) is PropertyWrite.Applied,
             )
 
             val analysis = Analyzer(schema).analyze(session.document)
@@ -216,7 +228,11 @@ class ComponentRoundTripUiTest {
         runComposeUiTest {
             val (session, instance) = authoredSession()
             assertTrue(
-                session.setPropertyValue(instance, labelKey, Value.Str("Draft")) is PropertyWrite.Applied,
+                session.setPropertyValue(
+                    instance,
+                    labelKey,
+                    PropertyValue.Const(Value.Str("Draft")),
+                ) is PropertyWrite.Applied,
             )
             session.select(EditorSelection.Node(instance))
 

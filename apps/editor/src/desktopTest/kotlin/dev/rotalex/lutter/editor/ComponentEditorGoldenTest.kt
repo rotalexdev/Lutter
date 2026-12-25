@@ -47,8 +47,8 @@ class ComponentEditorGoldenTest {
         )
         val instance =
             (session.selection.value as? EditorSelection.Node)?.id ?: error("instance was not selected")
-        session.setPropertyValue(instance, PropertyKey("label"), Value.Str("Live"))
-        session.setPropertyValue(instance, PropertyKey("count"), Value.Int32(3))
+        session.setPropertyValue(instance, PropertyKey("label"), PropertyValue.Const(Value.Str("Live")))
+        session.setPropertyValue(instance, PropertyKey("count"), PropertyValue.Const(Value.Int32(3)))
         session.select(EditorSelection.Node(instance))
         return session to instance
     }
