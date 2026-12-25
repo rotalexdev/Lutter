@@ -755,8 +755,9 @@ private fun removeStateCommand(document: UiDocument): Command? {
  * The generator declares no components, so without a seed both component record commands
  * would be refused on every document — a put over a page-owned root, a remove of a
  * declaration that is not there — and the census would rightly fail them as unexercised.
- * The body row copies the type of a row the document already holds (so it is a type the
- * property schema registers), sits in the table referenced by nothing — the legal shape
+ * The body row clones a row the document already holds under a fresh id — type and slot
+ * keys alike, so a move into its slots inverts exactly as it does on a generated row —
+ * and sits in the table referenced by nothing: the legal shape
  * an extracted body is in — and carries an id with the same underscore the state seed
  * uses, outside the generator mint's alphabet. The declaration starts with no params, so
  * the put generator's append is the insertion the census needs and the remove is planned
@@ -766,11 +767,11 @@ private fun withSeedComponent(
     document: UiDocument,
     seed: Long,
 ): UiDocument {
-    val bodyType: ComponentType =
+    val template: Node =
         document.nodes
             .ids()
             .firstOrNull()
-            ?.let { document.nodes.require(it).type } ?: return document
+            ?.let { document.nodes.require(it) } ?: return document
     val rootId = NodeId("n_w1_${seed}_root")
     if (rootId in document.nodes) return document
     val declId = ComponentDeclId("W1_$seed")
@@ -784,7 +785,7 @@ private fun withSeedComponent(
             root = rootId,
         )
     return document.copy(
-        nodes = document.nodes.with(Node(id = rootId, type = bodyType)),
+        nodes = document.nodes.with(template.copy(id = rootId)),
         components = document.components + (declId to decl),
     )
 }

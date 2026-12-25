@@ -193,22 +193,23 @@ internal fun planPutComponent(
             val edited = decl.params.firstOrNull { it.name == oldParam.name }
             val removed: Boolean = edited == null
             val retyped: Boolean = edited != null && edited.type != oldParam.type
-            if (!removed && !retyped) continue
-            val boundBy: List<NodeId> =
-                instances.filter { instanceId ->
-                    PropertyKey(oldParam.name.value) in
-                        document.nodes.require(instanceId).props
+            if (removed || retyped) {
+                val boundBy: List<NodeId> =
+                    instances.filter { instanceId ->
+                        PropertyKey(oldParam.name.value) in
+                            document.nodes.require(instanceId).props
+                    }
+                if (boundBy.isNotEmpty()) {
+                    reasons.add(
+                        EditCodes.ComponentParam,
+                        decl.root,
+                        "the param '${oldParam.name.value}' is bound by ${boundBy.size} instance(s) of '${decl.name}', " +
+                            "starting with '${boundBy.first()}': unbind it there before ${if (removed) "removing" else "retyping"} it here",
+                        mapOf("param" to oldParam.name.value),
+                    )
                 }
-            if (boundBy.isNotEmpty()) {
-                reasons.add(
-                    EditCodes.ComponentParam,
-                    decl.root,
-                    "the param '${oldParam.name.value}' is bound by ${boundBy.size} instance(s) of '${decl.name}', " +
-                        "starting with '${boundBy.first()}': unbind it there before ${if (removed) "removing" else "retyping"} it here",
-                    mapOf("param" to oldParam.name.value),
-                )
             }
-            if (!removed && edited.required && !oldParam.required) {
+            if (edited != null && edited.required && !oldParam.required) {
                 val omitting: List<NodeId> =
                     instances.filter { instanceId ->
                         PropertyKey(oldParam.name.value) !in
