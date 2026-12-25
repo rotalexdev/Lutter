@@ -105,6 +105,12 @@ public class KotlinGenerator<A : Any, T : Any>(
 
     private var componentSpecs: Map<ComponentDeclId, ComponentSpec> = emptyMap()
 
+    /** The document's declared types as symbols, for spelling enum/object params and values. */
+    private var declaredSymbols: Map<TypeId, KotlinSymbol> = emptyMap()
+
+    /** The document's own enum declarations, whose entries the schema registry cannot name. */
+    private var documentEnums: Map<TypeId, EnumTypeDecl> = emptyMap()
+
     private val componentReceivers: MutableMap<ComponentDeclId, List<ActionReceiver>> = mutableMapOf()
 
     private var resources: Map<ResourceId, ResourceDecl> = emptyMap()
@@ -172,6 +178,8 @@ public class KotlinGenerator<A : Any, T : Any>(
         componentReceivers.clear()
         appStateHoist = null
         componentSpecs = document.componentSpecs
+        declaredSymbols = declaredTypeSymbols(document, modelPackage(options.basePackage))
+        documentEnums = document.enums
         theme = document.theme.theme
         resources = document.resources
         breakpoints = document.breakpoints
@@ -628,7 +636,7 @@ public class KotlinGenerator<A : Any, T : Any>(
  * [label] is what the message names, so the caller says which declaration it is about.
  */
     private fun spelledType(label: String, typeRef: TypeRef): KtExpr? =
-        when (val spelling = KotlinTypes.spellingFor(typeRef)) {
+        when (val spelling = KotlinTypes.spellingFor(typeRef, declaredSymbols)) {
             is TypeSpelling.Spelled -> spelling.expr
             is TypeSpelling.Unspelled -> {
                 refuse(
@@ -1770,7 +1778,7 @@ public class KotlinGenerator<A : Any, T : Any>(
         if (constant is Value.ListOf && constant.items.isEmpty()) {
             val declaredElement: TypeRef? = (declared.firstOrNull { it.key == prop.key }?.type as? TypeRef.ListOf)?.element
             if (declaredElement != null) {
-                return when (val spelling = KotlinTypes.spellingFor(declaredElement)) {
+                return when (val spelling = KotlinTypes.spellingFor(declaredElement, declaredSymbols)) {
                     is TypeSpelling.Spelled -> KtExpr.Call(
                         callee = KtExpr.TypeApplication(
                             KtExpr.Ref(KtSymbolRef(KotlinSymbol("kotlin.collections", "listOf"))),
@@ -1907,6 +1915,14 @@ public class KotlinGenerator<A : Any, T : Any>(
         val id: TypeId? = enumIdOf(declared.firstOrNull { it.key == key }?.type)
         val symbol: KotlinSymbol? = entries[entry] ?: id?.let { typeId ->
             enumEntries(typeId).firstOrNull { it.name == entry }?.kotlin
+                ?: documentEnums[typeId]
+                    ?.takeIf { decl -> decl.entries.any { it.name == entry } }
+                    ?.let { decl ->
+                        KotlinSymbol(
+                            modelPackage(options.basePackage),
+                            decl.name + "." + entry,
+                        )
+                    }
         }
         if (symbol == null) {
             refuse(
