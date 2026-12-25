@@ -21,6 +21,7 @@ import dev.rotalex.lutter.builtins.compose.BuiltinEngine
 import dev.rotalex.lutter.editor.ui.CanvasPane
 import dev.rotalex.lutter.model.doc.Node
 import dev.rotalex.lutter.model.expr.PropertyValue
+import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.ModifierType
 import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.model.value.Value
