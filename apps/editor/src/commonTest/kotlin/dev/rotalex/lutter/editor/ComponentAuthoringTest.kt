@@ -1,6 +1,7 @@
 package dev.rotalex.lutter.editor
 
 import dev.rotalex.lutter.analysis.Analyzer
+import dev.rotalex.lutter.builtins.compose.BuiltinEngine
 import dev.rotalex.lutter.editing.command.CommandResult
 import dev.rotalex.lutter.editing.command.EditCodes
 import dev.rotalex.lutter.model.diagnostic.Severity
@@ -291,13 +292,14 @@ class ComponentAuthoringTest {
         assertTrue(
             session.setPropertyValue(firstInstance, key, PropertyValue.Const(expectedSeed)) is PropertyWrite.Applied,
         )
-        val schema = editorSchema()
+        val schema = BuiltinEngine.schema()
         val analysis = Analyzer(schema).analyze(session.document)
         assertTrue(
             analysis.diagnostics.none { it.severity == Severity.Error },
             "the seeded document does not analyze clean: ${analysis.diagnostics}",
         )
         val view = generatedCode(schema, assertNotNull(analysis.resolved), "com.example.app")
+        assertTrue(view.failure == null, "generation threw: ${view.failure}")
         assertTrue(view.diagnostics.isEmpty(), "generation was refused: ${view.diagnostics}")
         assertTrue(
             view.files.joinToString("\n") { it.content }.contains(generatedNeedle),
@@ -310,7 +312,18 @@ class ComponentAuthoringTest {
         type: TypeRef,
         enums: Map<TypeId, EnumTypeDecl>,
     ): Pair<EditorSession, dev.rotalex.lutter.model.ids.NodeId> {
-        val session = session(document = editorDocument().copy(enums = enums))
+        val leaf =
+            Node(
+                id = LEAF,
+                type = ComponentType("m3.Text"),
+                props = mapOf(TEXT to HELLO),
+            )
+        val session =
+            session(
+                document =
+                    editorDocument(rootType = ComponentType("core.Column"), leaf = leaf).copy(enums = enums),
+                schema = BuiltinEngine.schema(),
+            )
         session.select(EditorSelection.Node(LEAF))
         val extracted = session.extractComponent(LEAF, "Hero")
         assertTrue(extracted is CommandResult.Ok, "the extract was refused: $extracted")
