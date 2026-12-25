@@ -163,8 +163,8 @@ public class EditorSession(
                 .flatMap { it.entries }
                 .filter { documentDeclIdOf(it.type.value) != null }
         if (own.isEmpty()) return base
-        val byCategory: Map<Category, MutableList<PaletteEntry>> =
-            base.associate { it.category to it.entries.toMutableList() }
+        val byCategory: MutableMap<Category, MutableList<PaletteEntry>> =
+            base.associateTo(mutableMapOf()) { it.category to it.entries.toMutableList() }
         for (entry in own) {
             byCategory.getOrPut(entry.category) { mutableListOf() } += entry
         }
