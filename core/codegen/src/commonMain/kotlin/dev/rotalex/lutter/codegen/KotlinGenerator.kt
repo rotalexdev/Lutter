@@ -281,16 +281,46 @@ public class KotlinGenerator<A : Any, T : Any>(
         }
         val file: KtFile? =
             when (planned.kind) {
-                PlannedFileKind.App -> options.navigation.emitAppRoot(document, fileContext())
-                PlannedFileKind.Navigation -> emitNavigation(planned, document)
-                PlannedFileKind.AppHost -> emitAppHost(planned, document)
-                PlannedFileKind.AppState -> emitAppState(planned, document)
-                PlannedFileKind.Store -> emitStore(planned)
-                PlannedFileKind.Injection -> emitInjection(planned, document)
-                PlannedFileKind.Model -> emitModels(planned, document)
-                PlannedFileKind.Theme -> emitTheme(planned, document)
-                PlannedFileKind.TokensJson -> null
-                PlannedFileKind.AppTokens -> emitAppTokens(planned, document)
+                PlannedFileKind.App -> {
+                    options.navigation.emitAppRoot(document, fileContext())
+                }
+
+                PlannedFileKind.Navigation -> {
+                    emitNavigation(planned, document)
+                }
+
+                PlannedFileKind.AppHost -> {
+                    emitAppHost(planned, document)
+                }
+
+                PlannedFileKind.AppState -> {
+                    emitAppState(planned, document)
+                }
+
+                PlannedFileKind.Store -> {
+                    emitStore(planned)
+                }
+
+                PlannedFileKind.Injection -> {
+                    emitInjection(planned, document)
+                }
+
+                PlannedFileKind.Model -> {
+                    emitModels(planned, document)
+                }
+
+                PlannedFileKind.Theme -> {
+                    emitTheme(planned, document)
+                }
+
+                PlannedFileKind.TokensJson -> {
+                    null
+                }
+
+                PlannedFileKind.AppTokens -> {
+                    emitAppTokens(planned, document)
+                }
+
                 PlannedFileKind.Screen -> {
                     val pageId =
                         checkNotNull(planned.pageId) { "Plan marked '${planned.path}' with no page" }
@@ -486,7 +516,10 @@ public class KotlinGenerator<A : Any, T : Any>(
                 val spelling: TypeSpelling = KotlinTypes.spellingFor(field.type, names)
                 val type: KtExpr =
                     when (spelling) {
-                        is TypeSpelling.Spelled -> spelling.expr
+                        is TypeSpelling.Spelled -> {
+                            spelling.expr
+                        }
+
                         is TypeSpelling.Unspelled -> {
                             refuse(
                                 DiagnosticCodes.CodegenNoTypeSpelling,
@@ -712,7 +745,10 @@ public class KotlinGenerator<A : Any, T : Any>(
         typeRef: TypeRef,
     ): KtExpr? =
         when (val spelling = KotlinTypes.spellingFor(typeRef, declaredSymbols)) {
-            is TypeSpelling.Spelled -> spelling.expr
+            is TypeSpelling.Spelled -> {
+                spelling.expr
+            }
+
             is TypeSpelling.Unspelled -> {
                 refuse(
                     DiagnosticCodes.CodegenNoTypeSpelling,
@@ -972,13 +1008,29 @@ public class KotlinGenerator<A : Any, T : Any>(
      */
     private fun receiverType(receiver: ActionReceiver): KotlinSymbol? =
         when (receiver) {
-            ActionReceiver.Navigator -> options.navigation.navigatorType
-            ActionReceiver.Scope -> null
-            ActionReceiver.Snackbars ->
+            ActionReceiver.Navigator -> {
+                options.navigation.navigatorType
+            }
+
+            ActionReceiver.Scope -> {
+                null
+            }
+
+            ActionReceiver.Snackbars -> {
                 KotlinSymbol(options.basePackage, ReservedCodegenNames.SnackbarHostName)
-            ActionReceiver.Dialogs -> KotlinSymbol(options.basePackage, ReservedCodegenNames.DialogHostName)
-            ActionReceiver.Host -> KotlinSymbol(options.basePackage, ReservedCodegenNames.AppHostName)
-            ActionReceiver.Dispatcher -> KotlinSymbol("kotlinx.coroutines", "CoroutineDispatcher")
+            }
+
+            ActionReceiver.Dialogs -> {
+                KotlinSymbol(options.basePackage, ReservedCodegenNames.DialogHostName)
+            }
+
+            ActionReceiver.Host -> {
+                KotlinSymbol(options.basePackage, ReservedCodegenNames.AppHostName)
+            }
+
+            ActionReceiver.Dispatcher -> {
+                KotlinSymbol("kotlinx.coroutines", "CoroutineDispatcher")
+            }
         }
 
     /**
@@ -1118,34 +1170,48 @@ public class KotlinGenerator<A : Any, T : Any>(
             return KtExpr.Name(ReservedCodegenNames.HoistedAppStateName)
         }
         return when (expr) {
-            is KtExpr.Member -> KtExpr.Member(hoistedAppStateRead(expr.receiver), expr.name, expr.safe)
-            is KtExpr.Binary ->
+            is KtExpr.Member -> {
+                KtExpr.Member(hoistedAppStateRead(expr.receiver), expr.name, expr.safe)
+            }
+
+            is KtExpr.Binary -> {
                 KtExpr.Binary(
                     expr.op,
                     hoistedAppStateRead(expr.left),
                     hoistedAppStateRead(expr.right),
                 )
-            is KtExpr.Unary -> KtExpr.Unary(expr.op, hoistedAppStateRead(expr.operand))
-            is KtExpr.IfElse ->
+            }
+
+            is KtExpr.Unary -> {
+                KtExpr.Unary(expr.op, hoistedAppStateRead(expr.operand))
+            }
+
+            is KtExpr.IfElse -> {
                 KtExpr.IfElse(
                     hoistedAppStateRead(expr.cond),
                     hoistedAppStateRead(expr.then),
                     hoistedAppStateRead(expr.otherwise),
                 )
-            is KtExpr.Call ->
+            }
+
+            is KtExpr.Call -> {
                 KtExpr.Call(
                     hoistedAppStateRead(expr.callee),
                     expr.args.map { arg -> KtArg(arg.name, hoistedAppStateRead(arg.value)) },
                     expr.trailing?.let { lambda -> KtExpr.Lambda(lambda.params, lambda.body) },
                 )
-            is KtExpr.PatternCall ->
+            }
+
+            is KtExpr.PatternCall -> {
                 KtExpr.PatternCall(
                     expr.pattern,
                     expr.args.map { arg -> hoistedAppStateRead(arg) },
                     expr.imports,
                     expr.precedence,
                 )
-            is KtExpr.StringTemplate ->
+            }
+
+            is KtExpr.StringTemplate -> {
                 KtExpr.StringTemplate(
                     expr.parts.map { part ->
                         if (part is KtTemplatePart.Interpolation) {
@@ -1155,7 +1221,11 @@ public class KotlinGenerator<A : Any, T : Any>(
                         }
                     },
                 )
-            else -> expr
+            }
+
+            else -> {
+                expr
+            }
         }
     }
 
@@ -1178,8 +1248,11 @@ public class KotlinGenerator<A : Any, T : Any>(
      */
     private fun collapseAppStateRead(statement: KtStmt): KtStmt =
         when (statement) {
-            is KtStmt.Expr -> KtStmt.Expr(collapseAppStateRead(statement.expr))
-            is KtStmt.LocalProperty ->
+            is KtStmt.Expr -> {
+                KtStmt.Expr(collapseAppStateRead(statement.expr))
+            }
+
+            is KtStmt.LocalProperty -> {
                 KtStmt.LocalProperty(
                     name = statement.name,
                     type = statement.type?.let { collapseAppStateRead(it) },
@@ -1187,13 +1260,20 @@ public class KotlinGenerator<A : Any, T : Any>(
                     initializer = statement.initializer?.let { collapseAppStateRead(it) },
                     delegate = statement.delegate?.let { collapseAppStateRead(it) },
                 )
-            is KtStmt.Assign ->
+            }
+
+            is KtStmt.Assign -> {
                 KtStmt.Assign(
                     collapseAppStateRead(statement.target),
                     collapseAppStateRead(statement.value),
                 )
-            is KtStmt.Return -> KtStmt.Return(statement.value?.let { collapseAppStateRead(it) })
-            is KtStmt.When ->
+            }
+
+            is KtStmt.Return -> {
+                KtStmt.Return(statement.value?.let { collapseAppStateRead(it) })
+            }
+
+            is KtStmt.When -> {
                 KtStmt.When(
                     subject = collapseAppStateRead(statement.subject),
                     branches =
@@ -1205,12 +1285,16 @@ public class KotlinGenerator<A : Any, T : Any>(
                         },
                     otherwise = statement.otherwise?.let { collapseAppStateRead(it) },
                 )
-            is KtStmt.If ->
+            }
+
+            is KtStmt.If -> {
                 KtStmt.If(
                     cond = collapseAppStateRead(statement.cond),
                     then = statement.then.map { collapseAppStateRead(it) },
                 )
-            is KtStmt.Try ->
+            }
+
+            is KtStmt.Try -> {
                 KtStmt.Try(
                     body = statement.body.map { collapseAppStateRead(it) },
                     catches =
@@ -1222,6 +1306,7 @@ public class KotlinGenerator<A : Any, T : Any>(
                             )
                         },
                 )
+            }
         }
 
     /**
@@ -1248,20 +1333,28 @@ public class KotlinGenerator<A : Any, T : Any>(
                         ?.takeIf { it.name == expr.name && isHoistedAppStateRead(it.receiver) }
                 doubled ?: KtExpr.Member(receiver, expr.name, expr.safe)
             }
-            is KtExpr.Binary ->
+
+            is KtExpr.Binary -> {
                 KtExpr.Binary(
                     expr.op,
                     collapseAppStateRead(expr.left),
                     collapseAppStateRead(expr.right),
                 )
-            is KtExpr.Unary -> KtExpr.Unary(expr.op, collapseAppStateRead(expr.operand))
-            is KtExpr.IfElse ->
+            }
+
+            is KtExpr.Unary -> {
+                KtExpr.Unary(expr.op, collapseAppStateRead(expr.operand))
+            }
+
+            is KtExpr.IfElse -> {
                 KtExpr.IfElse(
                     collapseAppStateRead(expr.cond),
                     collapseAppStateRead(expr.then),
                     collapseAppStateRead(expr.otherwise),
                 )
-            is KtExpr.Call ->
+            }
+
+            is KtExpr.Call -> {
                 KtExpr.Call(
                     collapseAppStateRead(expr.callee),
                     expr.args.map { arg -> KtArg(arg.name, collapseAppStateRead(arg.value)) },
@@ -1269,15 +1362,22 @@ public class KotlinGenerator<A : Any, T : Any>(
                         KtExpr.Lambda(lambda.params, collapseAppStateRead(lambda.body))
                     },
                 )
-            is KtExpr.Lambda -> KtExpr.Lambda(expr.params, collapseAppStateRead(expr.body))
-            is KtExpr.PatternCall ->
+            }
+
+            is KtExpr.Lambda -> {
+                KtExpr.Lambda(expr.params, collapseAppStateRead(expr.body))
+            }
+
+            is KtExpr.PatternCall -> {
                 KtExpr.PatternCall(
                     expr.pattern,
                     expr.args.map { arg -> collapseAppStateRead(arg) },
                     expr.imports,
                     expr.precedence,
                 )
-            is KtExpr.StringTemplate ->
+            }
+
+            is KtExpr.StringTemplate -> {
                 KtExpr.StringTemplate(
                     expr.parts.map { part ->
                         if (part is KtTemplatePart.Interpolation) {
@@ -1287,7 +1387,11 @@ public class KotlinGenerator<A : Any, T : Any>(
                         }
                     },
                 )
-            else -> expr
+            }
+
+            else -> {
+                expr
+            }
         }
 
     /**
@@ -1516,6 +1620,7 @@ public class KotlinGenerator<A : Any, T : Any>(
     ): KtExpr? =
         when (IntrinsicNodes.kindOf(spec)) {
             IntrinsicNode.SlotOutlet -> emitSlotOutlet(node)
+
             null -> throw CodegenBug(
                 "Component '${spec.type}' declares intrinsic emission and has no emitter",
             )
@@ -1754,7 +1859,7 @@ public class KotlinGenerator<A : Any, T : Any>(
         val res = KotlinSymbol(resPackage, "Res")
         val accessor = KotlinSymbol(resPackage, name)
         return when (decl.kind) {
-            ResourceKind.Image ->
+            ResourceKind.Image -> {
                 KtExpr.Snippet(
                     "painterResource(Res.drawable." + name + ")",
                     listOf(
@@ -1763,7 +1868,9 @@ public class KotlinGenerator<A : Any, T : Any>(
                         KotlinSymbol("org.jetbrains.compose.resources", "painterResource"),
                     ),
                 )
-            ResourceKind.String ->
+            }
+
+            ResourceKind.String -> {
                 KtExpr.Snippet(
                     "stringResource(Res.string." + name + ")",
                     listOf(
@@ -1772,7 +1879,9 @@ public class KotlinGenerator<A : Any, T : Any>(
                         KotlinSymbol("org.jetbrains.compose.resources", "stringResource"),
                     ),
                 )
-            ResourceKind.Font ->
+            }
+
+            ResourceKind.Font -> {
                 KtExpr.Snippet(
                     "FontFamily(Font(Res.font." + name + "))",
                     listOf(
@@ -1782,6 +1891,8 @@ public class KotlinGenerator<A : Any, T : Any>(
                         KotlinSymbol("org.jetbrains.compose.resources", "Font"),
                     ),
                 )
+            }
+
             else -> {
                 refuse(
                     DiagnosticCodes.CodegenStrategyUnsupported,
@@ -1963,7 +2074,7 @@ public class KotlinGenerator<A : Any, T : Any>(
                 (declared.firstOrNull { it.key == prop.key }?.type as? TypeRef.ListOf)?.element
             if (declaredElement != null) {
                 return when (val spelling = KotlinTypes.spellingFor(declaredElement, declaredSymbols)) {
-                    is TypeSpelling.Spelled ->
+                    is TypeSpelling.Spelled -> {
                         KtExpr.Call(
                             callee =
                                 KtExpr.TypeApplication(
@@ -1972,6 +2083,8 @@ public class KotlinGenerator<A : Any, T : Any>(
                                 ),
                             args = emptyList(),
                         )
+                    }
+
                     is TypeSpelling.Unspelled -> {
                         refuse(
                             DiagnosticCodes.CodegenNoTypeSpelling,
@@ -2005,17 +2118,27 @@ public class KotlinGenerator<A : Any, T : Any>(
         if (literal == null) {
             val message: String =
                 when (constant) {
-                    is Value.Token ->
+                    is Value.Token -> {
                         when (constant.kind) {
-                            TokenKind.Color ->
+                            TokenKind.Color -> {
                                 "Token '" + constant.name + "' has no spelling: the selected theme " +
                                     "declares no colour role by that name for the emitted theme to read"
-                            TokenKind.Shape ->
+                            }
+
+                            TokenKind.Shape -> {
                                 "Token '" + constant.name + "' has no spelling: the selected theme " +
                                     "declares no shape role by that name for the emitted theme to read"
-                            else -> "Value kind emits nothing yet"
+                            }
+
+                            else -> {
+                                "Value kind emits nothing yet"
+                            }
                         }
-                    else -> "Value kind emits nothing yet"
+                    }
+
+                    else -> {
+                        "Value kind emits nothing yet"
+                    }
                 }
             refuse(DiagnosticCodes.CodegenStrategyUnsupported, node, message)
             return null
@@ -2279,11 +2402,18 @@ public class KotlinGenerator<A : Any, T : Any>(
     ): KtExpr {
         val text: String =
             when {
-                loDp == 0 && hiDp != null -> "this@boxWithConstraints.maxWidth < $hiDp.dp"
-                hiDp == null -> "this@boxWithConstraints.maxWidth >= $loDp.dp"
-                else ->
+                loDp == 0 && hiDp != null -> {
+                    "this@boxWithConstraints.maxWidth < $hiDp.dp"
+                }
+
+                hiDp == null -> {
+                    "this@boxWithConstraints.maxWidth >= $loDp.dp"
+                }
+
+                else -> {
                     "this@boxWithConstraints.maxWidth >= $loDp.dp && " +
                         "this@boxWithConstraints.maxWidth < $hiDp.dp"
+                }
             }
         return KtExpr.Snippet(text, listOf(KotlinSymbol("androidx.compose.ui.unit", "dp")))
     }
@@ -2399,7 +2529,10 @@ public class KotlinGenerator<A : Any, T : Any>(
         val calls: MutableList<KtExpr> = mutableListOf()
         for (entry in node.modifiers) {
             when (val frag: ModifierFrag = emitModifier(entry, node, scopes) ?: return null) {
-                is ModifierFrag.Written -> calls += frag.expr
+                is ModifierFrag.Written -> {
+                    calls += frag.expr
+                }
+
                 ModifierFrag.Dropped -> {}
             }
         }
@@ -2492,8 +2625,7 @@ public class KotlinGenerator<A : Any, T : Any>(
      * travels as a custom property instead of pretending to steer focus.
      */
     private fun semanticsSegment(node: ResolvedNode): KtExpr? {
-        fun authored(key: PropertyKey): ResolvedProp? =
-            node.props[key]?.takeIf { it.origin == PropOrigin.Specified }
+        fun authored(key: PropertyKey): ResolvedProp? = node.props[key]?.takeIf { it.origin == PropOrigin.Specified }
 
         val label: ResolvedProp? = authored(A11yPropertyKeys.Label)
         val role: ResolvedProp? = authored(A11yPropertyKeys.Role)
@@ -2536,7 +2668,7 @@ public class KotlinGenerator<A : Any, T : Any>(
         }
         if (hidden != null) {
             when (val held: Value? = (hidden.value as? PropertyValue.Const)?.value) {
-                is Value.Bool ->
+                is Value.Bool -> {
                     if (held.v) {
                         stmts +=
                             KtStmt.Expr(
@@ -2549,6 +2681,8 @@ public class KotlinGenerator<A : Any, T : Any>(
                                 ),
                             )
                     }
+                }
+
                 else -> {
                     refuse(
                         DiagnosticCodes.CodegenStrategyUnsupported,

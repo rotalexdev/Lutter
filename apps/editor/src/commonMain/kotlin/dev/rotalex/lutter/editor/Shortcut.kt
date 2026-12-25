@@ -23,7 +23,6 @@ internal data class Shortcut(
     val ctrl: Boolean = false,
     val meta: Boolean = false,
 ) {
-
     /** Whether this shortcut is exactly the press described by the five facts. */
     fun matches(
         key: Key,
@@ -40,39 +39,40 @@ internal data class Shortcut(
 
     /** How the palette and the menu print it: `Ctrl+Shift+Z`, `Alt+→`, `Tab`. */
     val label: String
-        get() = buildString {
-            if (ctrl) append("Ctrl+")
-            if (meta) append("Cmd+")
-            if (alt) append("Alt+")
-            if (shift) append("Shift+")
-            append(nameOf(key))
-        }
+        get() =
+            buildString {
+                if (ctrl) append("Ctrl+")
+                if (meta) append("Cmd+")
+                if (alt) append("Alt+")
+                if (shift) append("Shift+")
+                append(nameOf(key))
+            }
 
     private companion object {
-
         /** The keys the editor binds, spelled the way a person reads them. */
-        fun nameOf(key: Key): String = when (key) {
-            Key.DirectionLeft -> "←"
-            Key.DirectionRight -> "→"
-            Key.DirectionUp -> "↑"
-            Key.DirectionDown -> "↓"
-            Key.Escape -> "Esc"
-            Key.Enter -> "Enter"
-            Key.Tab -> "Tab"
-            Key.Delete -> "Del"
-            Key.Backspace -> "Backspace"
-            Key.Z -> "Z"
-            Key.D -> "D"
-            Key.K -> "K"
-            Key.C -> "C"
-            Key.E -> "E"
-            Key.F -> "F"
-            Key.F2 -> "F2"
-            Key.U -> "U"
-            Key.V -> "V"
-            Key.W -> "W"
-            Key.X -> "X"
-            else -> key.keyCode.toString()
-        }
+        fun nameOf(key: Key): String =
+            when (key) {
+                Key.DirectionLeft -> "←"
+                Key.DirectionRight -> "→"
+                Key.DirectionUp -> "↑"
+                Key.DirectionDown -> "↓"
+                Key.Escape -> "Esc"
+                Key.Enter -> "Enter"
+                Key.Tab -> "Tab"
+                Key.Delete -> "Del"
+                Key.Backspace -> "Backspace"
+                Key.Z -> "Z"
+                Key.D -> "D"
+                Key.K -> "K"
+                Key.C -> "C"
+                Key.E -> "E"
+                Key.F -> "F"
+                Key.F2 -> "F2"
+                Key.U -> "U"
+                Key.V -> "V"
+                Key.W -> "W"
+                Key.X -> "X"
+                else -> key.keyCode.toString()
+            }
     }
 }
