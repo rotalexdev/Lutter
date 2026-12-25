@@ -716,7 +716,7 @@ private fun EditorCanvas(
                         // separate competing detectors starve each other (the first to cross the
                         // slop locks the pointer), so arbitration happens here, in one state
                         // machine, from the hit test taken at the press — see the canvas KDoc.
-                        val longPressMillis: Long = viewConfiguration.longPressTimeoutMillis.toLong()
+                        val longPressMillis: Long = viewConfiguration.longPressTimeoutMillis
                         val touchSlop: Float = viewConfiguration.touchSlop
                         awaitPointerEventScope {
                             while (true) {
@@ -873,7 +873,7 @@ private fun EditorCanvas(
                                                         frozenBounds = frozen,
                                                     )
                                                 mode = 1
-                                                drag = moving ?: Drag.None
+                                                drag = moving
                                             } else {
                                                 marquee =
                                                     Drag.Marquee(
@@ -881,7 +881,7 @@ private fun EditorCanvas(
                                                         current = change.position,
                                                     )
                                                 mode = 2
-                                                drag = marquee ?: Drag.None
+                                                drag = marquee
                                             }
                                             change.consume()
                                         }
@@ -902,7 +902,7 @@ private fun EditorCanvas(
                                                                     amount.y / scale,
                                                                 ),
                                                     )
-                                                drag = moving ?: Drag.None
+                                                drag = moving
                                             }
                                         }
 
@@ -910,7 +910,7 @@ private fun EditorCanvas(
                                             val current = marquee
                                             if (current != null) {
                                                 marquee = current.copy(current = change.position)
-                                                drag = marquee ?: Drag.None
+                                                drag = marquee
                                             }
                                         }
 
