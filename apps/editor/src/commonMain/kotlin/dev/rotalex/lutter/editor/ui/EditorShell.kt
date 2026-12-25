@@ -1529,6 +1529,73 @@ private fun StructureSection(actions: List<StructuralMenuAction>) {
     }
 }
 
+/**
+ * One structural operation as the overflow menu and the Structure section list it: its
+ * title, icon and shortcut hint, whether it can run against the current selection, and why
+ * not when it cannot — the registry's own answers, read once by the shell that owns the
+ * command state. Both surfaces render this one list, so the menu and the section cannot
+ * disagree about what is possible.
+ */
+private data class StructuralMenuAction(
+    val id: String,
+    val label: String,
+    val tag: String,
+    val icon: ImageVector,
+    val shortcut: String,
+    val enabled: Boolean,
+    val reason: String,
+    val run: () -> Unit,
+) {
+
+    /** How the Structure section tags this row. */
+    val sectionTag: String
+        get() =
+            when (id) {
+                WRAP -> "structure-wrap"
+                UNWRAP -> "structure-unwrap"
+                RENAME -> "structure-rename"
+                else -> "structure-extractComponent"
+            }
+
+    /** How the Structure section tags this action's refusal line. */
+    val reasonTag: String
+        get() =
+            when (id) {
+                WRAP -> "structure-reason-wrap"
+                UNWRAP -> "structure-reason-unwrap"
+                RENAME -> "structure-reason-rename"
+                else -> "structure-reason-extractComponent"
+            }
+}
+
+/** The four structural operations against [state], in palette order. */
+private fun structuralActions(state: EditorCommandState): List<StructuralMenuAction> =
+    listOf(
+        structuralAction(WRAP, "Wrap node…", "structural-menu-wrap", Icons.Filled.Dashboard, state),
+        structuralAction(UNWRAP, "Unwrap node", "structural-menu-unwrap", Icons.AutoMirrored.Filled.Undo, state),
+        structuralAction(RENAME, "Rename node…", "structural-menu-rename", Icons.Filled.Edit, state),
+        structuralAction(EXTRACT, "Extract component…", "structural-menu-extract", Icons.Filled.DataObject, state),
+    )
+
+/** [id]'s menu and section face: enabled, reason and shortcut from the registry, run through it. */
+private fun structuralAction(
+    id: String,
+    label: String,
+    tag: String,
+    icon: ImageVector,
+    state: EditorCommandState,
+): StructuralMenuAction =
+    StructuralMenuAction(
+        id = id,
+        label = label,
+        tag = tag,
+        icon = icon,
+        shortcut = CommandRegistry.byId(id)?.shortcuts?.firstOrNull()?.label ?: "",
+        enabled = CommandRegistry.enabled(id, state),
+        reason = CommandRegistry.byId(id)?.reason(state) ?: "",
+        run = { CommandRegistry.run(id, state) },
+    )
+
 /** A sheet's heading: what this sheet is, and the one line that says what to do in it. */
 @Composable
 private fun SheetTitle(
