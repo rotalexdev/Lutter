@@ -339,7 +339,7 @@ class CanvasGestureTest {
             onNodeWithTag("canvas-surface").performTouchInput {
                 down(bCentre)
                 advanceEventTime(500)
-                moveBy(Offset(0f, -10f))
+                moveBy(Offset(-16f, -10f))
                 advanceEventTime(100)
             }
             waitForIdle()

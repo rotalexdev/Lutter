@@ -793,6 +793,12 @@ private fun EditorCanvas(
                                     }
                                     val change = event.changes.firstOrNull() ?: continue
                                     lastUptime = change.uptimeMillis
+                                    if (mode == 0 && change.isConsumed) {
+                                        // An inner handler (a resize grip) claimed this gesture at
+                                        // the slop crossing; abandon it without touching drag state.
+                                        finished = true
+                                        break
+                                    }
                                     if (
                                         mode == 0 &&
                                         hit != null &&
