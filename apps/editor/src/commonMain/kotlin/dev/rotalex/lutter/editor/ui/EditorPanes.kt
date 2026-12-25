@@ -869,7 +869,9 @@ private fun EditorCanvas(
                                                 }
                                             }
 
-                                            4 -> Unit
+                                            4 -> {
+                                                Unit
+                                            }
 
                                             else -> {
                                                 val current = drag as? Drag.Reorder
@@ -964,7 +966,9 @@ private fun EditorCanvas(
                                             }
                                         }
 
-                                        4 -> Unit
+                                        4 -> {
+                                            Unit
+                                        }
 
                                         else -> {
                                             val current = drag as? Drag.Reorder

@@ -242,12 +242,16 @@ internal fun TreePane(
         target: DropTarget,
     ) {
         when (val result = session.move(node, target)) {
-            is CommandResult.Ok -> refusal = null
-            is CommandResult.Rejected ->
+            is CommandResult.Ok -> {
+                refusal = null
+            }
+
+            is CommandResult.Rejected -> {
                 refuse(
                     result.reasons.firstOrNull()?.message
                         ?: "That slot does not accept this node.",
                 )
+            }
         }
     }
 
@@ -345,7 +349,9 @@ internal fun TreePane(
                 }
             }
 
-            else -> false
+            else -> {
+                false
+            }
         }
     }
 
@@ -439,12 +445,16 @@ internal fun TreePane(
                                         when (
                                             val result = session.renameNode(row.id, name)
                                         ) {
-                                            is CommandResult.Ok -> refusal = null
-                                            is CommandResult.Rejected ->
+                                            is CommandResult.Ok -> {
+                                                refusal = null
+                                            }
+
+                                            is CommandResult.Rejected -> {
                                                 refuse(
                                                     result.reasons.firstOrNull()?.message
                                                         ?: "That name was refused.",
                                                 )
+                                            }
                                         }
                                         editingId = null
                                     },
@@ -585,12 +595,16 @@ internal fun TreePane(
                     IconButton(
                         onClick = {
                             when (val result = session.remove(setOf(row.id))) {
-                                is CommandResult.Ok -> refusal = null
-                                is CommandResult.Rejected ->
+                                is CommandResult.Ok -> {
+                                    refusal = null
+                                }
+
+                                is CommandResult.Rejected -> {
                                     refuse(
                                         result.reasons.firstOrNull()?.message
                                             ?: "This node cannot be deleted.",
                                     )
+                                }
                             }
                         },
                         modifier = Modifier.size(48.dp).testTag("tree-delete:${row.id.value}"),
