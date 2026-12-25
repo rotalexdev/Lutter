@@ -380,9 +380,12 @@ class CanvasGestureTest {
 
             val outlineCount =
                 onAllNodesWithTag("canvas-resize-preview").fetchSemanticsNodes().size
+            val moveOutlineCount =
+                onAllNodesWithTag("canvas-move-preview").fetchSemanticsNodes().size
             assertTrue(
                 outlineCount > 0,
-                "mid-drag the resize outline is drawn (count=$outlineCount)",
+                "mid-drag resize outline drawn (resize=$outlineCount move=$moveOutlineCount); " +
+                    "handle=${onNodeWithTag("canvas-handle-bottom-right").fetchSemanticsNode().boundsInRoot}",
             )
             val mid = onNodeWithText("Alpha").fetchSemanticsNode().boundsInRoot
             assertTrue(

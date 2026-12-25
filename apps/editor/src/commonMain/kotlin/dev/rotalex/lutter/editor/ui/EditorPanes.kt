@@ -1540,7 +1540,12 @@ private fun InsertionLine(
         end = toScreen(Offset(parentBox.right, y))
     }
     val density: Density = LocalDensity.current
-    val length: Float = if (horizontal) end.y - start.y else end.x - start.x
+    // An empty slot's parent measures zero on both axes; the line still needs a visible length.
+    val length: Float =
+        maxOf(
+            if (horizontal) end.y - start.y else end.x - start.x,
+            with(density) { 48.dp.toPx() },
+        )
     Box(
         modifier =
             Modifier
