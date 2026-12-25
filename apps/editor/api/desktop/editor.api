@@ -127,6 +127,8 @@ public final class dev/rotalex/lutter/editor/EditorSession {
 	public final fun findNodes (Ljava/lang/String;)Ljava/util/List;
 	public final fun getController ()Ldev/rotalex/lutter/editing/DocumentController;
 	public final fun getDocument ()Ldev/rotalex/lutter/model/doc/UiDocument;
+	public final fun getHiddenNodes ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun getLockedNodes ()Lkotlinx/coroutines/flow/StateFlow;
 	public final fun getSchema ()Ldev/rotalex/lutter/schema/SchemaView;
 	public final fun getSelection ()Lkotlinx/coroutines/flow/StateFlow;
 	public final fun insert-blZ4y4I (Ljava/lang/String;Ldev/rotalex/lutter/editing/policy/DropTarget;)Ldev/rotalex/lutter/editing/command/CommandResult;
@@ -155,6 +157,8 @@ public final class dev/rotalex/lutter/editor/EditorSession {
 	public final fun select (Ldev/rotalex/lutter/editor/EditorSelection;)V
 	public final fun selectDiagnostic (Ldev/rotalex/lutter/model/diagnostic/Diagnostic;)Z
 	public final fun selectNodes (Ljava/util/Set;)V
+	public final fun setHidden-owchrTU (Ljava/lang/String;Z)V
+	public final fun setLocked-owchrTU (Ljava/lang/String;Z)V
 	public final fun setModifierArg-37UnonU (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/rotalex/lutter/editor/PropertyWrite;
 	public final fun setModifierArgAt-KWT1fgU (Ljava/lang/String;ILjava/lang/String;Ldev/rotalex/lutter/model/expr/PropertyValue;)Ldev/rotalex/lutter/editor/PropertyWrite;
 	public final fun setModifierArgTextAt-KWT1fgU (Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;)Ldev/rotalex/lutter/editor/PropertyWrite;
@@ -887,8 +891,9 @@ public final class dev/rotalex/lutter/editor/ui/ComposableSingletons$EditorPanes
 	public static final field INSTANCE Ldev/rotalex/lutter/editor/ui/ComposableSingletons$EditorPanesKt;
 	public fun <init> ()V
 	public final fun getLambda$-1384063041$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-2082974678$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$1732248808$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$2017996150$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$321515016$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
 }
 
 public final class dev/rotalex/lutter/editor/ui/ComposableSingletons$EditorShellKt {
@@ -982,6 +987,12 @@ public final class dev/rotalex/lutter/editor/ui/ComposableSingletons$StructuralD
 	public final fun getLambda$920377123$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
 }
 
+public final class dev/rotalex/lutter/editor/ui/ComposableSingletons$TreePaneKt {
+	public static final field INSTANCE Ldev/rotalex/lutter/editor/ui/ComposableSingletons$TreePaneKt;
+	public fun <init> ()V
+	public final fun getLambda$1027100383$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
+}
+
 public final class dev/rotalex/lutter/editor/ui/ComposableSingletons$TypedInspectorKt {
 	public static final field INSTANCE Ldev/rotalex/lutter/editor/ui/ComposableSingletons$TypedInspectorKt;
 	public fun <init> ()V
@@ -1022,7 +1033,7 @@ public final class dev/rotalex/lutter/editor/ui/EditorPanesKt {
 	public static final fun FollowPreview (Ldev/rotalex/lutter/editor/EditorPreview;Landroidx/compose/runtime/Composer;I)V
 	public static final fun InspectorPane (Ldev/rotalex/lutter/editor/EditorSession;Ldev/rotalex/lutter/editor/EditorSelection;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun OpenDocumentMenu (Ljava/util/List;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
-	public static final fun PageBar (Ldev/rotalex/lutter/editor/EditorSession;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun PageBar (Ldev/rotalex/lutter/editor/EditorSession;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 	public static final fun PalettePane (Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
