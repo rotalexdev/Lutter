@@ -777,7 +777,7 @@ private fun EditorCanvas(
                                                 awaitPointerEvent()
                                             }
                                         } catch (cancelledEvent: kotlinx.coroutines.CancellationException) {
-                                            if (!isActive) throw cancelledEvent
+                                            if (!coroutineContext.isActive) throw cancelledEvent
                                             cancelled = true
                                             null
                                         }
