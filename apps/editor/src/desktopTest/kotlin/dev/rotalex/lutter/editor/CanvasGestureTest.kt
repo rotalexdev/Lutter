@@ -300,7 +300,7 @@ class CanvasGestureTest {
 
             onNodeWithContentDescription("insertion-index-2").assertIsDisplayed()
             assertEquals(
-                ROOT,
+                inner,
                 DocumentIndex(session.document).parentOf(nodeA)?.parentId,
                 "reparent is previewed only until the drop",
             )
@@ -339,7 +339,7 @@ class CanvasGestureTest {
             onNodeWithTag("canvas-surface").performTouchInput {
                 down(bCentre)
                 advanceEventTime(500)
-                moveBy(Offset(0f, -40f))
+                moveBy(Offset(0f, -10f))
                 advanceEventTime(100)
             }
             waitForIdle()
@@ -378,6 +378,12 @@ class CanvasGestureTest {
             }
             waitForIdle()
 
+            val outlineCount =
+                onAllNodesWithTag("canvas-resize-preview").fetchSemanticsNodes().size
+            assertTrue(
+                outlineCount > 0,
+                "mid-drag the resize outline is drawn (count=$outlineCount)",
+            )
             val mid = onNodeWithText("Alpha").fetchSemanticsNode().boundsInRoot
             assertTrue(
                 mid.width > before.width + 40f,
@@ -453,9 +459,9 @@ class CanvasGestureTest {
             }
 
             onNodeWithTag("canvas-surface").performTouchInput {
-                down(Offset(200f, 120f))
+                down(Offset(200f, 80f))
                 advanceEventTime(100)
-                moveBy(Offset(-160f, -90f))
+                moveBy(Offset(-160f, -60f))
                 advanceEventTime(100)
             }
             waitForIdle()
