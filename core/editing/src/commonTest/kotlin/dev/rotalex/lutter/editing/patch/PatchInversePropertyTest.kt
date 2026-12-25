@@ -684,16 +684,6 @@ private fun removeCommand(
 }
 
 /**
- * `ExtractComponent` over a random row, roots included.
- *
- * The name is fixed rather than drawn: the corpus declares no components, so any valid Kotlin
- * identifier plans the same, and a refused draw — a page root as `edit.no_parent`, a slot whose
- * filter does not admit the new `doc.*` type as `edit.slot_child_not_allowed` — is a census
- * row, not a failure. The interior rows of the same draw feed the accepted arm, which is the
- * family's whole point: lift a body out of a page and leave an instance behind.
- */
-
-/**
  * The generator's documents declare no state, and that is a fact about the generator rather than
  * about the corpus this file wants. `PutState` is admitted by a page whatever it already holds,
  * but `RemoveState` needs a declaration to remove, so a corpus of stateless documents would leave
@@ -803,6 +793,16 @@ private fun removeComponentCommand(document: UiDocument): Command? {
     val decl = document.components.values.firstOrNull { it.id.value.startsWith("W1_") } ?: return null
     return Command.RemoveComponent(decl.id)
 }
+
+/**
+ * `ExtractComponent` over a random row, roots included.
+ *
+ * The name is fixed rather than drawn: the corpus declares no components, so any valid Kotlin
+ * identifier plans the same, and a refused draw — a page root as `edit.no_parent`, a slot whose
+ * filter does not admit the new `doc.*` type as `edit.slot_child_not_allowed` — is a census
+ * row, not a failure. The interior rows of the same draw feed the accepted arm, which is the
+ * family's whole point: lift a body out of a page and leave an instance behind.
+ */
 
 private fun extractComponentCommand(
     document: UiDocument,

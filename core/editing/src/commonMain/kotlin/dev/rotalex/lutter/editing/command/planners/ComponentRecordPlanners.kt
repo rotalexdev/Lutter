@@ -203,8 +203,9 @@ internal fun planPutComponent(
                     reasons.add(
                         EditCodes.ComponentParam,
                         decl.root,
-                        "the param '${oldParam.name.value}' is bound by ${boundBy.size} instance(s) of '${decl.name}', " +
-                            "starting with '${boundBy.first()}': unbind it there before ${if (removed) "removing" else "retyping"} it here",
+                        "the param '${oldParam.name.value}' is bound by ${boundBy.size} instance(s) " +
+                            "of '${decl.name}', starting with '${boundBy.first()}': " +
+                            "unbind it there before ${if (removed) "removing" else "retyping"} it here",
                         mapOf("param" to oldParam.name.value),
                     )
                 }
