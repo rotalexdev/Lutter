@@ -344,21 +344,14 @@ class CanvasGestureTest {
             }
             waitForIdle()
 
-            val tagMerged =
-                onAllNodesWithTag("canvas-insertion-line").fetchSemanticsNodes().map {
-                    it.boundsInRoot
-                }
-            val tagUnmerged =
-                onAllNodesWithTag("canvas-insertion-line", useUnmergedTree = true)
-                    .fetchSemanticsNodes()
-                    .map { it.boundsInRoot }
-            val descMerged =
-                onAllNodesWithContentDescription("insertion-index-0")
-                    .fetchSemanticsNodes()
-                    .map { it.boundsInRoot }
-            assertTrue(
-                false,
-                "LINEPROBE tagMerged=$tagMerged tagUnmerged=$tagUnmerged descMerged=$descMerged",
+            val lineNode = onNodeWithTag("canvas-insertion-line").fetchSemanticsNode()
+            val description =
+                lineNode.config[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription]
+                    .firstOrNull()
+            assertEquals(
+                "insertion-index-0",
+                description,
+                "the empty-slot insertion line names index 0 mid-drag",
             )
 
             onNodeWithTag("canvas-surface").performTouchInput { up() }
