@@ -869,14 +869,10 @@ private fun EditorCanvas(
                                                 }
                                             }
 
-                                            4 -> {
-                                                Unit
-                                            }
-
                                             else -> {
                                                 val current = drag as? Drag.Reorder
                                                 val target = current?.target
-                                                if (current != null && target != null) {
+                                                if (mode == 3 && current != null && target != null) {
                                                     session.move(
                                                         current.node,
                                                         realIndexForVisible(
@@ -964,10 +960,6 @@ private fun EditorCanvas(
                                                 marquee = current.copy(current = change.position)
                                                 drag = marquee
                                             }
-                                        }
-
-                                        4 -> {
-                                            Unit
                                         }
 
                                         else -> {
