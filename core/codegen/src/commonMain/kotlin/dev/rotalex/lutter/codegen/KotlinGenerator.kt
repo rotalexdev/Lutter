@@ -128,19 +128,19 @@ public class KotlinGenerator<A : Any, T : Any>(
     private val lazyItems: KotlinSymbol =
         KotlinSymbol("androidx.compose.foundation.lazy", "items")
 
-    private val BoxWithConstraints: KotlinSymbol =
-        KotlinSymbol("androidx.compose.foundation.layout", "BoxWithConstraints")
+    private val boxWithConstraints: KotlinSymbol =
+        KotlinSymbol("androidx.compose.foundation.layout", "boxWithConstraints")
 
-    private val SemanticsSymbol: KotlinSymbol =
+    private val semanticsSymbol: KotlinSymbol =
         KotlinSymbol("androidx.compose.ui.semantics", "semantics")
-    private val RoleSymbol: KotlinSymbol = KotlinSymbol("androidx.compose.ui.semantics", "Role")
-    private val SemanticsPropertyKeySymbol: KotlinSymbol =
+    private val roleSymbol: KotlinSymbol = KotlinSymbol("androidx.compose.ui.semantics", "Role")
+    private val semanticsPropertyKeySymbol: KotlinSymbol =
         KotlinSymbol("androidx.compose.ui.semantics", "SemanticsPropertyKey")
-    private val ContentDescriptionSymbol: KotlinSymbol =
+    private val contentDescriptionSymbol: KotlinSymbol =
         KotlinSymbol("androidx.compose.ui.semantics", "contentDescription")
-    private val RolePropertySymbol: KotlinSymbol =
+    private val rolePropertySymbol: KotlinSymbol =
         KotlinSymbol("androidx.compose.ui.semantics", "role")
-    private val HideFromAccessibilitySymbol: KotlinSymbol =
+    private val hideFromAccessibilitySymbol: KotlinSymbol =
         KotlinSymbol("androidx.compose.ui.semantics", "hideFromAccessibility")
 
     init {
@@ -2057,7 +2057,7 @@ public class KotlinGenerator<A : Any, T : Any>(
             root
         } else {
             KtExpr.Call(
-                callee = KtExpr.Ref(KtSymbolRef(BoxWithConstraints)),
+                callee = KtExpr.Ref(KtSymbolRef(boxWithConstraints)),
                 args = emptyList(),
                 trailing = KtExpr.Lambda(emptyList(), listOf(KtStmt.Expr(root))),
             )
@@ -2068,13 +2068,13 @@ public class KotlinGenerator<A : Any, T : Any>(
  *
  * The receiver is explicit because the conditions land inside slot lambdas nested under
  * other scopes (a `ColumnScope`, a `Scaffold` slot), where an implicit `maxWidth` no
- * longer resolves to the `BoxWithConstraints` that answered the width.
+ * longer resolves to the `boxWithConstraints` that answered the width.
  */
     private fun widthRange(loDp: Int, hiDp: Int?): KtExpr {
         val text: String = when {
-            loDp == 0 && hiDp != null -> "this@BoxWithConstraints.maxWidth < $hiDp.dp"
-            hiDp == null -> "this@BoxWithConstraints.maxWidth >= $loDp.dp"
-            else -> "this@BoxWithConstraints.maxWidth >= $loDp.dp && this@BoxWithConstraints.maxWidth < $hiDp.dp"
+            loDp == 0 && hiDp != null -> "this@boxWithConstraints.maxWidth < $hiDp.dp"
+            hiDp == null -> "this@boxWithConstraints.maxWidth >= $loDp.dp"
+            else -> "this@boxWithConstraints.maxWidth >= $loDp.dp && this@boxWithConstraints.maxWidth < $hiDp.dp"
         }
         return KtExpr.Snippet(text, listOf(KotlinSymbol("androidx.compose.ui.unit", "dp")))
     }
@@ -2276,7 +2276,7 @@ public class KotlinGenerator<A : Any, T : Any>(
         if (label != null) {
             val expr: KtExpr = valueOf(label, spec.properties, node) ?: return null
             stmts += KtStmt.Assign(
-                KtExpr.Snippet("contentDescription", listOf(ContentDescriptionSymbol)),
+                KtExpr.Snippet("contentDescription", listOf(contentDescriptionSymbol)),
                 expr,
             )
         }
@@ -2289,7 +2289,7 @@ public class KotlinGenerator<A : Any, T : Any>(
                 )
                 return null
             }
-            if (name !in RoleNames) {
+            if (name !in roleNames) {
                 refuse(
                     DiagnosticCodes.CodegenStrategyUnsupported,
                     node,
@@ -2298,8 +2298,8 @@ public class KotlinGenerator<A : Any, T : Any>(
                 return null
             }
             stmts += KtStmt.Assign(
-                KtExpr.Snippet("role", listOf(RolePropertySymbol)),
-                KtExpr.Snippet("Role." + name, listOf(RoleSymbol)),
+                KtExpr.Snippet("role", listOf(rolePropertySymbol)),
+                KtExpr.Snippet("Role." + name, listOf(roleSymbol)),
             )
         }
         if (hidden != null) {
@@ -2309,7 +2309,7 @@ public class KotlinGenerator<A : Any, T : Any>(
                         KtExpr.Call(
                             KtExpr.Snippet(
                                 "hideFromAccessibility",
-                                listOf(HideFromAccessibilitySymbol),
+                                listOf(hideFromAccessibilitySymbol),
                             ),
                             emptyList(),
                         ),
@@ -2334,7 +2334,7 @@ public class KotlinGenerator<A : Any, T : Any>(
                         KtArg(
                             null,
                             KtExpr.Call(
-                                KtExpr.Ref(KtSymbolRef(SemanticsPropertyKeySymbol)),
+                                KtExpr.Ref(KtSymbolRef(semanticsPropertyKeySymbol)),
                                 listOf(KtArg(null, KtExpr.Literal("\"lutterFocusOrder\""))),
                             ),
                         ),
@@ -2345,7 +2345,7 @@ public class KotlinGenerator<A : Any, T : Any>(
         }
         if (stmts.isEmpty()) return null
         return KtExpr.Call(
-            KtExpr.Ref(KtSymbolRef(SemanticsSymbol)),
+            KtExpr.Ref(KtSymbolRef(semanticsSymbol)),
             emptyList(),
             KtExpr.Lambda(emptyList(), stmts),
         )
@@ -2380,7 +2380,7 @@ public class KotlinGenerator<A : Any, T : Any>(
 }
 
 /** The `androidx.compose.ui.semantics.Role` members an authored role name may spell. */
-private val RoleNames: Set<String> = setOf(
+private val roleNames: Set<String> = setOf(
     "Button",
     "Checkbox",
     "DropdownList",
