@@ -344,6 +344,17 @@ class CanvasGestureTest {
             }
             waitForIdle()
 
+            val lineTags =
+                onAllNodesWithTag("canvas-insertion-line", useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+            val lineByDescription =
+                onAllNodesWithContentDescription("insertion-index-0")
+                    .fetchSemanticsNodes()
+            assertTrue(
+                lineTags.any { !it.boundsInRoot.isEmpty },
+                "insertion line tag bounds=${lineTags.map { it.boundsInRoot }} " +
+                    "byDescription=${lineByDescription.map { it.boundsInRoot }}",
+            )
             onNodeWithContentDescription("insertion-index-0").assertIsDisplayed()
 
             onNodeWithTag("canvas-surface").performTouchInput { up() }
