@@ -1,19 +1,22 @@
 package dev.rotalex.lutter.editing.command
 
+import dev.rotalex.lutter.editing.command.planners.planAddBranch
 import dev.rotalex.lutter.editing.command.planners.planAddPage
 import dev.rotalex.lutter.editing.command.planners.planApplyPatch
 import dev.rotalex.lutter.editing.command.planners.planDuplicateNode
 import dev.rotalex.lutter.editing.command.planners.planExtractComponent
-import dev.rotalex.lutter.editing.command.planners.planPutHostFunction
-import dev.rotalex.lutter.editing.command.planners.planRemoveHostFunction
 import dev.rotalex.lutter.editing.command.planners.planInsertNode
 import dev.rotalex.lutter.editing.command.planners.planInsertStep
 import dev.rotalex.lutter.editing.command.planners.planMoveNode
 import dev.rotalex.lutter.editing.command.planners.planMoveStep
+import dev.rotalex.lutter.editing.command.planners.planPutComponent
+import dev.rotalex.lutter.editing.command.planners.planPutHostFunction
 import dev.rotalex.lutter.editing.command.planners.planPutState
+import dev.rotalex.lutter.editing.command.planners.planRemoveComponent
+import dev.rotalex.lutter.editing.command.planners.planRemoveHostFunction
 import dev.rotalex.lutter.editing.command.planners.planRemoveNode
-import dev.rotalex.lutter.editing.command.planners.planRemoveStep
 import dev.rotalex.lutter.editing.command.planners.planRemoveState
+import dev.rotalex.lutter.editing.command.planners.planRemoveStep
 import dev.rotalex.lutter.editing.command.planners.planRenameNode
 import dev.rotalex.lutter.editing.command.planners.planSetEventHandler
 import dev.rotalex.lutter.editing.command.planners.planSetModifierArgs
@@ -21,7 +24,6 @@ import dev.rotalex.lutter.editing.command.planners.planSetModifiers
 import dev.rotalex.lutter.editing.command.planners.planSetProperty
 import dev.rotalex.lutter.editing.command.planners.planSetStepArg
 import dev.rotalex.lutter.editing.command.planners.planUnwrapNode
-import dev.rotalex.lutter.editing.command.planners.planAddBranch
 import dev.rotalex.lutter.editing.command.planners.planWrapInBranch
 import dev.rotalex.lutter.editing.command.planners.planWrapNode
 import dev.rotalex.lutter.model.doc.UiDocument
@@ -83,28 +85,27 @@ import dev.rotalex.lutter.schema.registry.Registry
  * why [PatchApplier] is the only writer and why the two must be applied in that order.
  */
 public object CommandPlanner {
-
     /**
- * [command] planned against [document] and [schema], or the reasons it was refused.
- *
- * Pure, total and non-throwing on a well-formed command: every refusal is a
- * [CommandResult.Rejected] and no exception reaches the caller, because the caller is an
- * editor's event handler and an exception there is a crash with a stack trace instead of
- * a message attached to the thing the user tried to do.
- *
- * ### Why [ids] is a parameter and not a member
- *
- * spelling has no generator, and two commands cannot be planned without one:
- * [Command.DuplicateNode] must give every copied row a fresh id, because assigns an
- * id once and `NodeTable.with` answers a collision by replacing the original, and
- * [Command.WrapNode] creates a row out of nothing. Inventing a generator here would break
- * determinism — a fixture that plans the same command twice would produce two
- * different patches — so the caller injects the one it already owns.
- * `DocumentController` holds exactly this.
- *
- * @param ids the source of fresh node ids. Every id it returns is checked against the
- * document, so a generator that repeats one is refused rather than silently applied.
- */
+     * [command] planned against [document] and [schema], or the reasons it was refused.
+     *
+     * Pure, total and non-throwing on a well-formed command: every refusal is a
+     * [CommandResult.Rejected] and no exception reaches the caller, because the caller is an
+     * editor's event handler and an exception there is a crash with a stack trace instead of
+     * a message attached to the thing the user tried to do.
+     *
+     * ### Why [ids] is a parameter and not a member
+     *
+     * spelling has no generator, and two commands cannot be planned without one:
+     * [Command.DuplicateNode] must give every copied row a fresh id, because assigns an
+     * id once and `NodeTable.with` answers a collision by replacing the original, and
+     * [Command.WrapNode] creates a row out of nothing. Inventing a generator here would break
+     * determinism — a fixture that plans the same command twice would produce two
+     * different patches — so the caller injects the one it already owns.
+     * `DocumentController` holds exactly this.
+     *
+     * @param ids the source of fresh node ids. Every id it returns is checked against the
+     * document, so a generator that repeats one is refused rather than silently applied.
+     */
     public fun <A : Any, F : Any, T : Any> plan(
         command: Command,
         document: UiDocument,
@@ -138,25 +139,27 @@ public object CommandPlanner {
             is Command.RenameNode -> planRenameNode(command, document, components, ids)
             is Command.AddPage -> planAddPage(command, document, components, ids)
             is Command.ExtractComponent -> planExtractComponent(command, document, components, ids, indexOf)
+            is Command.PutComponent -> planPutComponent(command, document, indexOf)
+            is Command.RemoveComponent -> planRemoveComponent(command, document)
             is Command.ApplyPatch -> planApplyPatch(command, document, components, ids)
         }
     }
 
     /**
- * The component registry a command is planned against: view when the document
- * declares components of its own, and the schema's own registry when it does not.
- *
- * The branch is what makes a document that declares nothing pay nothing — the overlay
- * merges every registry on construction, and a document with no `doc.*` instances gains
- * nothing from the merge.
- *
- * **`internal` and not private, because there are two callers and one answer.**
- * [dev.rotalex.lutter.editing.policy.DropTargets.forNode] resolves the same registry,
- * because promise that an editor is offered only legal targets is a promise that
- * both sides resolve `doc.*` the same way. A private copy of these five lines in that file
- * would be two implementations of "which specs apply to this document", and the second one
- * would not be under this KDoc.
- */
+     * The component registry a command is planned against: view when the document
+     * declares components of its own, and the schema's own registry when it does not.
+     *
+     * The branch is what makes a document that declares nothing pay nothing — the overlay
+     * merges every registry on construction, and a document with no `doc.*` instances gains
+     * nothing from the merge.
+     *
+     * **`internal` and not private, because there are two callers and one answer.**
+     * [dev.rotalex.lutter.editing.policy.DropTargets.forNode] resolves the same registry,
+     * because promise that an editor is offered only legal targets is a promise that
+     * both sides resolve `doc.*` the same way. A private copy of these five lines in that file
+     * would be two implementations of "which specs apply to this document", and the second one
+     * would not be under this KDoc.
+     */
     internal fun <A : Any, F : Any, T : Any> componentRegistry(
         document: UiDocument,
         schema: SchemaView<ComponentSpec, ModifierSpec, A, F, T>,

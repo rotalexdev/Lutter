@@ -11,21 +11,26 @@ import dev.rotalex.lutter.editing.template.NodeTemplate
 import dev.rotalex.lutter.model.action.ActionSequence
 import dev.rotalex.lutter.model.action.ActionStep
 import dev.rotalex.lutter.model.diagnostic.DiagnosticCode
+import dev.rotalex.lutter.model.doc.ComponentDecl
 import dev.rotalex.lutter.model.doc.ModifierEntry
 import dev.rotalex.lutter.model.doc.Node
 import dev.rotalex.lutter.model.doc.Page
+import dev.rotalex.lutter.model.doc.ParamDecl
 import dev.rotalex.lutter.model.doc.StateDecl
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.ActionId
+import dev.rotalex.lutter.model.ids.ComponentDeclId
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.EventKey
 import dev.rotalex.lutter.model.ids.IdGenerator
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.PageId
+import dev.rotalex.lutter.model.ids.ParamName
 import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.model.ids.StateId
 import dev.rotalex.lutter.model.index.DocumentIndex
+import dev.rotalex.lutter.model.type.TypeRef
 import dev.rotalex.lutter.model.value.Value
 import dev.rotalex.lutter.schema.Schema
 import dev.rotalex.lutter.schema.action.ActionSpec
@@ -37,7 +42,6 @@ import dev.rotalex.lutter.schema.modifier.ModifierSpec
 import dev.rotalex.lutter.schema.overlay.SchemaOverlay
 import dev.rotalex.lutter.schema.registry.Registry
 import dev.rotalex.lutter.schema.types.TypeSpec
-import dev.rotalex.lutter.model.type.TypeRef
 import dev.rotalex.lutter.testsupport.generator.DocumentGenerator
 import dev.rotalex.lutter.testsupport.generator.generatorSchema
 import kotlin.random.Random
@@ -143,17 +147,16 @@ import kotlin.test.assertTrue
  * real chance of not containing the awkward one.
  */
 class PatchInversePropertyTest {
-
     /**
- * property, over the corpus: a planned patch, applied and then undone, returns the
- * document it was planned against.
- *
- * The coverage assertions come **before** the round trip is reported, and the reason is
- * this file's whole subject. If every `UnwrapNode` in a thousand documents were refused, the
- * loop below would record zero failures and this test would pass having proved nothing
- * about unwrapping. So the corpus is asked to account for all sixteen families first, and
- * only then is a failure rendered.
- */
+     * property, over the corpus: a planned patch, applied and then undone, returns the
+     * document it was planned against.
+     *
+     * The coverage assertions come **before** the round trip is reported, and the reason is
+     * this file's whole subject. If every `UnwrapNode` in a thousand documents were refused, the
+     * loop below would record zero failures and this test would pass having proved nothing
+     * about unwrapping. So the corpus is asked to account for all sixteen families first, and
+     * only then is a failure rendered.
+     */
     @Test
     fun `every command a generated document admits round trips through its inverse`() {
         val accepted: MutableSet<KClass<out Command>> = mutableSetOf()
@@ -164,7 +167,11 @@ class PatchInversePropertyTest {
         var replays = 0
 
         for (seed in seeds(PROPERTY_SEED_COUNT)) {
-            val document = withSeedState(DocumentGenerator(propertySchema, seed).generate().document, seed)
+            val document =
+                withSeedComponent(
+                    withSeedState(DocumentGenerator(propertySchema, seed).generate().document, seed),
+                    seed,
+                )
             val index = DocumentIndex(document)
             val registry = componentsOf(document)
             val ids = TestIds(seed.toString())
@@ -239,21 +246,21 @@ class PatchInversePropertyTest {
     }
 
     /**
- * `apply(diff(a, b), a) == b`, where `b` is `a` after a scripted session of planned
- * commands.
- *
- * A different failure from the test above and in a different place. `PatchRoundTripTest`
- * already checks that `PatchApplier` is right about every op it is handed, and what is not
- * checked anywhere is that the ops `DocumentDiff` **chooses** compose into a patch that
- * produces the second document. An applier can be right about all eleven ops and a diff can
- * still emit the wrong set — a row removed from a parent that is also removed, a rewrite
- * issued before the removal it depends on, a declaration written into the wrong container.
- *
- * One pair per document rather than several, because a session is what produces the rich
- * side of the diff: removals, additions, structural rewrites, field edits and records all
- * in one patch, in the order `DocumentDiff.compute` documents. A single `RenameNode` would
- * exercise one group and read as coverage.
- */
+     * `apply(diff(a, b), a) == b`, where `b` is `a` after a scripted session of planned
+     * commands.
+     *
+     * A different failure from the test above and in a different place. `PatchRoundTripTest`
+     * already checks that `PatchApplier` is right about every op it is handed, and what is not
+     * checked anywhere is that the ops `DocumentDiff` **chooses** compose into a patch that
+     * produces the second document. An applier can be right about all eleven ops and a diff can
+     * still emit the wrong set — a row removed from a parent that is also removed, a rewrite
+     * issued before the removal it depends on, a declaration written into the wrong container.
+     *
+     * One pair per document rather than several, because a session is what produces the rich
+     * side of the diff: removals, additions, structural rewrites, field edits and records all
+     * in one patch, in the order `DocumentDiff.compute` documents. A single `RenameNode` would
+     * exercise one group and read as coverage.
+     */
     @Test
     fun `a document and the result of one session differ by a patch that reproduces the second`() {
         var documents = 0
@@ -293,7 +300,7 @@ class PatchInversePropertyTest {
                 witness.expected,
                 witness.actual,
                 "seed ${witness.seed}: apply(DocumentDiff.compute(a, b), a) is not b.\n" +
-                    "$failed of ${documents - identical} sessions failed; ${identical} of " +
+                    "$failed of ${documents - identical} sessions failed; $identical of " +
                     "$documents sessions changed nothing and were skipped as vacuous.\n" +
                     "A pair differing only in `meta`'s identity or in `app` would have been " +
                     "refused by compute() outright, and no command this script plans edits " +
@@ -371,17 +378,20 @@ private fun censusOf(
     planned: Int,
     accepted: Set<KClass<out Command>>,
     refused: Map<DiagnosticCode, Int>,
-): String = "census: $documents documents, $planned command instances planned, " +
-    "${accepted.size} of 13 command families accepted at least one patch; refusals: " +
-    refused.entries
-        .sortedBy { entry -> entry.key.value }
-        .map { entry -> entry.key.toString() + " " + entry.value.toString() }
-        .joinToString(", ")
-        .ifEmpty { "none" }
+): String =
+    "census: $documents documents, $planned command instances planned, " +
+        "${accepted.size} of 13 command families accepted at least one patch; refusals: " +
+        refused.entries
+            .sortedBy { entry -> entry.key.value }
+            .map { entry -> entry.key.toString() + " " + entry.value.toString() }
+            .joinToString(", ")
+            .ifEmpty { "none" }
 
 /** [patch] applied to [document] and then undone, which is identity as one expression. */
-private fun undoOf(patch: Patch, document: UiDocument): UiDocument =
-    PatchApplier.apply(patch.inverse(), PatchApplier.apply(patch, document))
+private fun undoOf(
+    patch: Patch,
+    document: UiDocument,
+): UiDocument = PatchApplier.apply(patch.inverse(), PatchApplier.apply(patch, document))
 
 /**
  * The schema the corpus is generated against and the commands are planned with.
@@ -419,8 +429,9 @@ private fun seeds(count: Int): List<Long> = (0L until count.toLong()).toList()
  * `IdRemapper.fresh` would retry eight times before giving up and handing back a duplicate
  * anyway.
  */
-private class TestIds(private val label: String) : IdGenerator {
-
+private class TestIds(
+    private val label: String,
+) : IdGenerator {
     private var minted: Int = 0
 
     override fun nextNodeId(): NodeId = NodeId("n_w1_${label}_${minted++}")
@@ -457,11 +468,15 @@ private fun slotsOf(
 }
 
 /** three filters, one question. `PlannerSupport.admits` is `internal`; this is its twin. */
-private fun admits(filter: ChildFilter, type: ComponentType): Boolean = when (filter) {
-    ChildFilter.Any -> true
-    is ChildFilter.Only -> type in filter.types
-    is ChildFilter.Except -> type !in filter.types
-}
+private fun admits(
+    filter: ChildFilter,
+    type: ComponentType,
+): Boolean =
+    when (filter) {
+        ChildFilter.Any -> true
+        is ChildFilter.Only -> type in filter.types
+        is ChildFilter.Except -> type !in filter.types
+    }
 
 /**
  * Whether the subtree at [root] closes: every child it names is a row the table holds.
@@ -473,7 +488,10 @@ private fun admits(filter: ChildFilter, type: ComponentType): Boolean = when (fi
  * which is the right way round: a generator defect shows up here as a skipped subtree rather
  * than as an exception with no reproduction.
  */
-private fun closesOverItself(document: UiDocument, root: NodeId): Boolean {
+private fun closesOverItself(
+    document: UiDocument,
+    root: NodeId,
+): Boolean {
     val seen = mutableSetOf<NodeId>()
     val pending = mutableListOf(root)
     while (pending.isNotEmpty()) {
@@ -499,10 +517,12 @@ private fun sourceFor(
     filter: ChildFilter,
     random: Random,
 ): NodeId? {
-    val admissible = document.nodes.ids()
-        .filter { id -> document.nodes[id]?.type?.let { admits(filter, it) } == true }
-        .filter { id -> closesOverItself(document, id) }
-        .toList()
+    val admissible =
+        document.nodes
+            .ids()
+            .filter { id -> document.nodes[id]?.type?.let { admits(filter, it) } == true }
+            .filter { id -> closesOverItself(document, id) }
+            .toList()
     if (admissible.isEmpty()) return null
 
     val leaves = admissible.filter { document.nodes[it]?.slots?.isEmpty() == true }
@@ -533,7 +553,10 @@ private val UNDECLARED_EVENT: EventKey = EventKey("w1Undeclared")
  * `unwrap` does not. The set comparison further down uses the class, because that is what ties
  * the run to closed set.
  */
-private class Candidate(val kind: String, val command: Command)
+private class Candidate(
+    val kind: String,
+    val command: Command,
+)
 
 /**
  * The script for one document: one instance per command family, plus a guaranteed refusal.
@@ -586,6 +609,8 @@ private fun plannedCommands(
     commands += Candidate("addPage", addPageCommand(ids, seed))
     putStateCommand(document, seed)?.let { commands += Candidate("putState", it) }
     removeStateCommand(document)?.let { commands += Candidate("removeState", it) }
+    putComponentCommand(document)?.let { commands += Candidate("putComponent", it) }
+    removeComponentCommand(document)?.let { commands += Candidate("removeComponent", it) }
 
     return commands
 }
@@ -617,18 +642,28 @@ private fun insertCommand(
     ids: TestIds,
     random: Random,
 ): Command? {
-    val hosts = document.nodes.ids().filter { slotsOf(document, registry, it).isNotEmpty() }.toList()
+    val hosts =
+        document.nodes
+            .ids()
+            .filter { slotsOf(document, registry, it).isNotEmpty() }
+            .toList()
     if (hosts.isEmpty()) return null
 
     val parent = hosts[random.nextInt(hosts.size)]
     val declared = slotsOf(document, registry, parent)
     val slot = declared[random.nextInt(declared.size)]
-    val occupied = document.nodes[parent]?.slots?.get(slot.name).orEmpty().size
+    val occupied =
+        document.nodes[parent]
+            ?.slots
+            ?.get(slot.name)
+            .orEmpty()
+            .size
     val at = random.nextInt(occupied + 1)
 
-    val template = sourceFor(document, slot.accepts, random)
-        ?.let { source -> IdRemapper(document, ids).remap(NodeTemplate.capture(document, listOf(source)).nodes) }
-        ?: NodeTemplate(listOf(Node(id = ids.nextNodeId(), type = CONTAINER_TYPE)))
+    val template =
+        sourceFor(document, slot.accepts, random)
+            ?.let { source -> IdRemapper(document, ids).remap(NodeTemplate.capture(document, listOf(source)).nodes) }
+            ?: NodeTemplate(listOf(Node(id = ids.nextNodeId(), type = CONTAINER_TYPE)))
     return Command.InsertNode(parent, slot.name, at, template)
 }
 
@@ -639,7 +674,10 @@ private fun insertCommand(
  * whose refusals were filtered out beforehand would leave no way to tell "the planner refused"
  * from "the harness never asked". The accepted arm is fed by the non-roots in the same draw.
  */
-private fun removeCommand(document: UiDocument, random: Random): Command? {
+private fun removeCommand(
+    document: UiDocument,
+    random: Random,
+): Command? {
     val ids = document.nodes.ids().toList()
     if (ids.isEmpty()) return null
     return Command.RemoveNode(ids[random.nextInt(ids.size)])
@@ -654,6 +692,7 @@ private fun removeCommand(document: UiDocument, random: Random): Command? {
  * row, not a failure. The interior rows of the same draw feed the accepted arm, which is the
  * family's whole point: lift a body out of a page and leave an instance behind.
  */
+
 /**
  * The generator's documents declare no state, and that is a fact about the generator rather than
  * about the corpus this file wants. `PutState` is admitted by a page whatever it already holds,
@@ -665,14 +704,18 @@ private fun removeCommand(document: UiDocument, random: Random): Command? {
  * with an id the generator minted; and the name is drawn from the same seed, so one seed still
  * names one document.
  */
-private fun withSeedState(document: UiDocument, seed: Long): UiDocument {
+private fun withSeedState(
+    document: UiDocument,
+    seed: Long,
+): UiDocument {
     val page = document.pages.values.firstOrNull() ?: return document
-    val declared = StateDecl(
-        id = StateId("s_w1_$seed"),
-        name = "w1_$seed",
-        type = TypeRef.Int32,
-        initial = Value.Int32(0),
-    )
+    val declared =
+        StateDecl(
+            id = StateId("s_w1_$seed"),
+            name = "w1_$seed",
+            type = TypeRef.Int32,
+            initial = Value.Int32(0),
+        )
     return document.copy(pages = document.pages + (page.id to page.copy(state = listOf(declared))))
 }
 
@@ -684,7 +727,10 @@ private fun withSeedState(document: UiDocument, seed: Long): UiDocument {
  * insertion — and the two state commands are exercises in exactly the two shapes: append when
  * absent, replace when present.
  */
-private fun putStateCommand(document: UiDocument, seed: Long): Command? {
+private fun putStateCommand(
+    document: UiDocument,
+    seed: Long,
+): Command? {
     val page = document.pages.values.firstOrNull() ?: return null
     return Command.PutState(
         page.id,
@@ -703,7 +749,64 @@ private fun removeStateCommand(document: UiDocument): Command? {
     return Command.RemoveState(page.id, page.state.first().id)
 }
 
-private fun extractComponentCommand(document: UiDocument, random: Random): Command? {
+/**
+ * One detached body row and one declaration over it, seeded per document.
+ *
+ * The generator declares no components, so without a seed both component record commands
+ * would be refused on every document — a put over a page-owned root, a remove of a
+ * declaration that is not there — and the census would rightly fail them as unexercised.
+ * The body row copies the type of a row the document already holds (so it is a type the
+ * property schema registers), sits in the table referenced by nothing — the legal shape
+ * an extracted body is in — and carries an id with the same underscore the state seed
+ * uses, outside the generator mint's alphabet. The declaration starts with no params, so
+ * the put generator's append is the insertion the census needs and the remove is planned
+ * against a declaration with no instances, which is the accepted arm.
+ */
+private fun withSeedComponent(
+    document: UiDocument,
+    seed: Long,
+): UiDocument {
+    val bodyType: ComponentType =
+        document.nodes
+            .ids()
+            .firstOrNull()
+            ?.let { document.nodes.require(it).type } ?: return document
+    val rootId = NodeId("n_w1_${seed.absoluteValue}_root")
+    if (rootId in document.nodes) return document
+    val declId = ComponentDeclId("W1_${seed.absoluteValue}")
+    val decl =
+        ComponentDecl(
+            id = declId,
+            name = declId.value,
+            params = emptyList(),
+            slots = emptyList(),
+            state = emptyList(),
+            root = rootId,
+        )
+    return document.copy(
+        nodes = document.nodes.with(Node(id = rootId, type = bodyType)),
+        components = document.components + (declId to decl),
+    )
+}
+
+/** `PutComponent` appending one unbound, optional param to the seeded declaration. */
+private fun putComponentCommand(document: UiDocument): Command? {
+    val decl = document.components.values.firstOrNull { it.id.value.startsWith("W1_") } ?: return null
+    val appended = ParamDecl(ParamName("seeded"), TypeRef.Str, required = false)
+    if (decl.params.any { it.name == appended.name }) return null
+    return Command.PutComponent(decl.copy(params = decl.params + appended))
+}
+
+/** `RemoveComponent` of the seeded declaration, which no generated instance names. */
+private fun removeComponentCommand(document: UiDocument): Command? {
+    val decl = document.components.values.firstOrNull { it.id.value.startsWith("W1_") } ?: return null
+    return Command.RemoveComponent(decl.id)
+}
+
+private fun extractComponentCommand(
+    document: UiDocument,
+    random: Random,
+): Command? {
     val ids = document.nodes.ids().toList()
     if (ids.isEmpty()) return null
     return Command.ExtractComponent(ids[random.nextInt(ids.size)], "Extracted")
@@ -735,7 +838,11 @@ private fun moveCommands(
     registry: Registry<ComponentType, ComponentSpec>,
     random: Random,
 ): List<Command> {
-    val movers = document.nodes.ids().filter { index.parentOf(it) != null }.toList()
+    val movers =
+        document.nodes
+            .ids()
+            .filter { index.parentOf(it) != null }
+            .toList()
     if (movers.isEmpty()) return emptyList()
 
     val id = movers[random.nextInt(movers.size)]
@@ -744,13 +851,22 @@ private fun moveCommands(
     val commands = mutableListOf<Command>()
     commands += Command.MoveNode(id, id, from.slot, 0)
 
-    val targets = document.nodes.ids().filter { slotsOf(document, registry, it).isNotEmpty() }.toList()
+    val targets =
+        document.nodes
+            .ids()
+            .filter { slotsOf(document, registry, it).isNotEmpty() }
+            .toList()
     if (targets.isEmpty()) return commands
 
     val newParent = targets[random.nextInt(targets.size)]
     val declared = slotsOf(document, registry, newParent)
     val slot = declared[random.nextInt(declared.size)]
-    val occupied = document.nodes[newParent]?.slots?.get(slot.name).orEmpty().size
+    val occupied =
+        document.nodes[newParent]
+            ?.slots
+            ?.get(slot.name)
+            .orEmpty()
+            .size
     commands += Command.MoveNode(id, newParent, slot.name, random.nextInt(occupied + 1))
     return commands
 }
@@ -764,8 +880,16 @@ private fun moveCommands(
  * ids is the only command here that mints a whole subtree's worth, so it is also the one the
  * `IdRemapper` contract is most worth exercising against.
  */
-private fun duplicateCommand(document: UiDocument, index: DocumentIndex, random: Random): Command? {
-    val movers = document.nodes.ids().filter { index.parentOf(it) != null }.toList()
+private fun duplicateCommand(
+    document: UiDocument,
+    index: DocumentIndex,
+    random: Random,
+): Command? {
+    val movers =
+        document.nodes
+            .ids()
+            .filter { index.parentOf(it) != null }
+            .toList()
     if (movers.isEmpty()) return null
     return Command.DuplicateNode(movers[random.nextInt(movers.size)])
 }
@@ -780,9 +904,17 @@ private fun duplicateCommand(document: UiDocument, index: DocumentIndex, random:
  * core.Spacer})` and `gen.Banner`'s `banner` is `Except({m3.Text})`, so both filters are
  * reachable from a uniform draw.
  */
-private fun wrapCommand(document: UiDocument, index: DocumentIndex, random: Random): Command? {
+private fun wrapCommand(
+    document: UiDocument,
+    index: DocumentIndex,
+    random: Random,
+): Command? {
     if (WRAPPABLE.isEmpty()) return null
-    val movers = document.nodes.ids().filter { index.parentOf(it) != null }.toList()
+    val movers =
+        document.nodes
+            .ids()
+            .filter { index.parentOf(it) != null }
+            .toList()
     if (movers.isEmpty()) return null
 
     val wrapper = WRAPPABLE[random.nextInt(WRAPPABLE.size)]
@@ -799,7 +931,10 @@ private fun wrapCommand(document: UiDocument, index: DocumentIndex, random: Rand
  * reported one refusal code instead of three, and `edit.nothing_to_unwrap` is a refusal no
  * other builder in this file can produce.
  */
-private fun unwrapCommand(document: UiDocument, random: Random): Command? {
+private fun unwrapCommand(
+    document: UiDocument,
+    random: Random,
+): Command? {
     val ids = document.nodes.ids().toList()
     if (ids.isEmpty()) return null
     return Command.UnwrapNode(ids[random.nextInt(ids.size)])
@@ -831,17 +966,19 @@ private fun setPropertyCommand(
     val spec = document.nodes[id]?.type?.let { type -> registry[type] }
     val declared = spec?.properties.orEmpty()
 
-    val key = if (declared.isNotEmpty() && random.nextBoolean()) {
-        declared[random.nextInt(declared.size)].key
-    } else {
-        UNDECLARED_PROPERTY
-    }
+    val key =
+        if (declared.isNotEmpty() && random.nextBoolean()) {
+            declared[random.nextInt(declared.size)].key
+        } else {
+            UNDECLARED_PROPERTY
+        }
 
-    val value: PropertyValue? = if (random.nextBoolean()) {
-        PropertyValue.Const(Value.Str("w1"))
-    } else {
-        null
-    }
+    val value: PropertyValue? =
+        if (random.nextBoolean()) {
+            PropertyValue.Const(Value.Str("w1"))
+        } else {
+            null
+        }
     return Command.SetProperty(id, key, value)
 }
 
@@ -853,6 +990,7 @@ private fun setPropertyCommand(
  * empty registry would throw, so the empty case is the fallback and the node's own chain is
  * never silently discarded.
  */
+
 /**
  * `SetModifierArgs` over a type the schema declares, with args, without them, or removing the
  * entry.
@@ -861,33 +999,42 @@ private fun setPropertyCommand(
  * one of them at random: a plan that only ever replaced an existing entry would never exercise
  * the append, and one that never removed would never exercise the deletion the inverse restores.
  */
-private fun setModifierArgsCommand(document: UiDocument, random: Random): Command? {
+private fun setModifierArgsCommand(
+    document: UiDocument,
+    random: Random,
+): Command? {
     val ids = document.nodes.ids().toList()
     if (ids.isEmpty() || MODIFIER_TYPES.isEmpty()) return null
 
     val id = ids[random.nextInt(ids.size)]
     val type = MODIFIER_TYPES[random.nextInt(MODIFIER_TYPES.size)]
-    val args: Map<PropertyKey, PropertyValue>? = when (random.nextInt(3)) {
-        0 -> null
-        1 -> emptyMap()
-        else -> mapOf(
-            PropertyKey("all") to PropertyValue.Const(Value.Dp(random.nextInt(32).toFloat())),
-        )
-    }
+    val args: Map<PropertyKey, PropertyValue>? =
+        when (random.nextInt(3)) {
+            0 -> null
+            1 -> emptyMap()
+            else ->
+                mapOf(
+                    PropertyKey("all") to PropertyValue.Const(Value.Dp(random.nextInt(32).toFloat())),
+                )
+        }
     return Command.SetModifierArgs(id, type, args)
 }
 
-private fun setModifiersCommand(document: UiDocument, random: Random): Command? {
+private fun setModifiersCommand(
+    document: UiDocument,
+    random: Random,
+): Command? {
     val ids = document.nodes.ids().toList()
     if (ids.isEmpty()) return null
 
     val id = ids[random.nextInt(ids.size)]
-    val chain: List<ModifierEntry> = if (MODIFIER_TYPES.isEmpty()) {
-        emptyList()
-    } else {
-        document.nodes[id]?.modifiers.orEmpty() +
-            ModifierEntry(MODIFIER_TYPES[random.nextInt(MODIFIER_TYPES.size)])
-    }
+    val chain: List<ModifierEntry> =
+        if (MODIFIER_TYPES.isEmpty()) {
+            emptyList()
+        } else {
+            document.nodes[id]?.modifiers.orEmpty() +
+                ModifierEntry(MODIFIER_TYPES[random.nextInt(MODIFIER_TYPES.size)])
+        }
     return Command.SetModifiers(id, chain)
 }
 
@@ -912,17 +1059,19 @@ private fun setEventCommand(
     val spec = document.nodes[id]?.type?.let { type -> registry[type] }
     val declared = spec?.events.orEmpty()
 
-    val event = if (declared.isNotEmpty() && random.nextBoolean()) {
-        declared[random.nextInt(declared.size)].key
-    } else {
-        UNDECLARED_EVENT
-    }
+    val event =
+        if (declared.isNotEmpty() && random.nextBoolean()) {
+            declared[random.nextInt(declared.size)].key
+        } else {
+            UNDECLARED_EVENT
+        }
 
-    val actions: ActionSequence? = if (random.nextBoolean()) {
-        ActionSequence(listOf(ActionStep(ActionId("nav.back"))))
-    } else {
-        null
-    }
+    val actions: ActionSequence? =
+        if (random.nextBoolean()) {
+            ActionSequence(listOf(ActionStep(ActionId("nav.back"))))
+        } else {
+            null
+        }
     return Command.SetEventHandler(id, event, actions)
 }
 
@@ -934,7 +1083,10 @@ private fun setEventCommand(
  * `null` arm matters: it is the only way the four field ops and this one ever produce a `null`
  * on the `new` side of their op.
  */
-private fun renameCommand(document: UiDocument, random: Random): Command? {
+private fun renameCommand(
+    document: UiDocument,
+    random: Random,
+): Command? {
     val ids = document.nodes.ids().toList()
     if (ids.isEmpty()) return null
 
@@ -954,16 +1106,20 @@ private fun renameCommand(document: UiDocument, random: Random): Command? {
  * The subtree is one row, because D30's `PutNodes` exists to put a page root into a table with
  * no parent and nothing more is needed to exercise the pair `planAddPage` emits.
  */
-private fun addPageCommand(ids: TestIds, seed: Long): Command {
+private fun addPageCommand(
+    ids: TestIds,
+    seed: Long,
+): Command {
     val page = PageId("p_w1_$seed")
     val root = ids.nextNodeId()
     return Command.AddPage(
-        page = Page(
-            id = page,
-            name = "W1Screen",
-            route = "/w1/$seed",
-            root = root,
-        ),
+        page =
+            Page(
+                id = page,
+                name = "W1Screen",
+                route = "/w1/$seed",
+                root = root,
+            ),
         subtree = NodeTemplate(listOf(Node(id = root, type = CONTAINER_TYPE))),
     )
 }

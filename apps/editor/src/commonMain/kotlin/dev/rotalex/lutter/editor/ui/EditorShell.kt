@@ -226,7 +226,7 @@ public fun EditorShell(
 
     val clipboard: EditorClipboard = rememberEditorClipboard()
     var findOpen: Boolean by remember { mutableStateOf(false) }
-    var structuralRequest: Pair<StructuralDialogKind, NodeId>? by remember { mutableStateOf(null) }
+    var structuralRequest: Pair<StructuralDialogKind, NodeId?>? by remember { mutableStateOf(null) }
     val commandState: EditorCommandState =
         remember(session, measured, density, clipboard) {
             EditorCommandState(
@@ -242,7 +242,9 @@ public fun EditorShell(
                             is EditorSelection.Nodes -> current.primary
                             else -> null
                         }
-                    if (primary != null) structuralRequest = kind to primary
+                    if (primary != null || kind == StructuralDialogKind.Components) {
+                        structuralRequest = kind to primary
+                    }
                 },
             )
         }
