@@ -10,11 +10,14 @@ import dev.rotalex.lutter.editing.patch.RemovedSubtree
 import dev.rotalex.lutter.editing.template.NodeTemplate
 import dev.rotalex.lutter.model.doc.ComponentDecl
 import dev.rotalex.lutter.model.doc.Node
+import dev.rotalex.lutter.model.doc.ParamDecl
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.ids.ComponentDeclId
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.IdGenerator
 import dev.rotalex.lutter.model.ids.ModifierType
+import dev.rotalex.lutter.model.ids.ParamName
+import dev.rotalex.lutter.model.type.TypeRef
 import kotlin.reflect.KClass
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -51,17 +54,17 @@ import kotlin.test.fail
  * below is the one that would catch the ops being emitted in the wrong order.
  */
 class CommandPlannerRoundTripTest {
-
     /** The whole table, forward and back. */
     @Test
     fun `every planned command applies and its inverse restores`() {
         for (case in CASES) {
             val result: CommandResult = CommandPlanner.plan(case.command, case.before, PLAN_SCHEMA, case.ids())
 
-            val patch: Patch = when (result) {
-                is CommandResult.Ok -> result.patch
-                is CommandResult.Rejected -> fail("${case.name}: expected a patch, got ${result.reasons}")
-            }
+            val patch: Patch =
+                when (result) {
+                    is CommandResult.Ok -> result.patch
+                    is CommandResult.Rejected -> fail("${case.name}: expected a patch, got ${result.reasons}")
+                }
 
             assertEquals(case.ops, patch.ops, "${case.name}: the ops are not the ones named")
 
@@ -76,26 +79,26 @@ class CommandPlannerRoundTripTest {
     }
 
     /**
- * The table names every command it claims to, and now it is all sixteen of them.
- *
- * `CommandLegalityTest` reads this set to assert that the two tables together cover
- * closed set, so a command planned by neither would have no test at all while the `when`
- * over the sealed interface still compiled.
- */
+     * The table names every command it claims to, and now it is all sixteen of them.
+     *
+     * `CommandLegalityTest` reads this set to assert that the two tables together cover
+     * closed set, so a command planned by neither would have no test at all while the `when`
+     * over the sealed interface still compiled.
+     */
     @Test
     fun `the table names every command it claims to`() {
         assertEquals(CASES.map { it.command::class }.toSet(), PLANNED_COMMANDS)
-        assertEquals(16, PLANNED_COMMANDS.size, "the table plans ${PLANNED_COMMANDS.size} commands")
+        assertEquals(18, PLANNED_COMMANDS.size, "the table plans ${PLANNED_COMMANDS.size} commands")
     }
 
     /**
- * Planning is a pure function of its four arguments.
- *
- * Worth its own test because two planners read an `IdGenerator`, and a generator is the one
- * mutable thing in the signature: a planner that consumed one and then wrote a different id
- * into the patch than into a check would still round-trip against its own document and
- * still be wrong for a caller planning two commands with one generator.
- */
+     * Planning is a pure function of its four arguments.
+     *
+     * Worth its own test because two planners read an `IdGenerator`, and a generator is the one
+     * mutable thing in the signature: a planner that consumed one and then wrote a different id
+     * into the patch than into a check would still round-trip against its own document and
+     * still be wrong for a caller planning two commands with one generator.
+     */
     @Test
     fun `planning the same command twice produces the same patch`() {
         for (case in CASES) {
@@ -151,17 +154,25 @@ private class PlanCase(
  * inside the table would otherwise be reported as two documents printing identically, which is
  * how a broken row once survived two rounds of review.
  */
-private fun treeOf(document: UiDocument): String = buildString {
-    for (id in document.nodes.ids()) {
-        val node: Node = document.nodes.require(id)
-        val slots: String = node.slots.entries
-            .sortedBy { it.key.value }
-            .joinToString(" ") { (slot, children) ->
-                "$slot:" + children.joinToString(",", "[", "]") { it.value }
-            }
-        append(id.value).append('(').append(node.type.value).append(')').append(' ').append(slots).append('\n')
+private fun treeOf(document: UiDocument): String =
+    buildString {
+        for (id in document.nodes.ids()) {
+            val node: Node = document.nodes.require(id)
+            val slots: String =
+                node.slots.entries
+                    .sortedBy { it.key.value }
+                    .joinToString(" ") { (slot, children) ->
+                        "$slot:" + children.joinToString(",", "[", "]") { it.value }
+                    }
+            append(id.value)
+                .append('(')
+                .append(node.type.value)
+                .append(')')
+                .append(' ')
+                .append(slots)
+                .append('\n')
+        }
     }
-}
 
 private val PLAN_SCHEMA = plannerSchema()
 
@@ -179,401 +190,513 @@ private val BASE_ROWS: List<Node> = baseRows()
 private val WITH_COUNT: UiDocument =
     plannerDocument(pages = mapOf(HOME to homePage().copy(state = listOf(countDecl()))))
 
-private val CASES: List<PlanCase> = listOf(
-    PlanCase(
-        name = "insert one node at the front",
-        before = BASE,
-        command = Command.InsertNode(ROOT, CHILDREN, 0, NodeTemplate(listOf(freeText()))),
-        ids = ::freshIds,
-        ops = listOf(PatchOp.InsertNodes(ROOT, CHILDREN, 0, listOf(freeText()), slotExisted = true)),
-        after = plannerDocument(
-            rootChildren = listOf(MINTED_ONE, ALPHA, BETA, GAMMA, FOXTROT, GOLF),
-            rows = BASE_ROWS + freeText(),
-        ),
-    ),
-    PlanCase(
-        name = "insert a whole subtree in the middle",
-        before = BASE,
-        command = Command.InsertNode(ROOT, CHILDREN, 1, NodeTemplate(listOf(nestNode(), nestLeaf()))),
-        ids = ::freshIds,
-        ops = listOf(PatchOp.InsertNodes(ROOT, CHILDREN, 1, listOf(nestNode(), nestLeaf()), slotExisted = true)),
-        after = plannerDocument(
-            rootChildren = listOf(ALPHA, MINTED_ONE, BETA, GAMMA, FOXTROT, GOLF),
-            rows = BASE_ROWS + nestNode() + nestLeaf(),
-        ),
-    ),
-    PlanCase(
+/** The component declaration the record rows write, rooted at the detached [MINTED_ONE] row. */
+private val HERO_DECL: ComponentDecl =
+    ComponentDecl(
+        id = ComponentDeclId("Hero"),
+        name = "Hero",
+        params = listOf(ParamDecl(ParamName("label"), TypeRef.Str)),
+        slots = emptyList(),
+        root = MINTED_ONE,
+    )
 
-        name = "insert into a slot the parent declares and has never spelled",
-        before = BASE,
-        command = Command.InsertNode(ROOT, FOOTER, 0, NodeTemplate(listOf(nestNode(), nestLeaf()))),
-        ids = ::freshIds,
-        ops = listOf(
-            PatchOp.InsertNodes(ROOT, FOOTER, 0, listOf(nestNode(), nestLeaf()), slotExisted = false),
-        ),
-        after = plannerDocument(
+/** The base rows plus the detached body row, with [HERO_DECL] declared over it. */
+private val WITH_HERO: UiDocument =
+    plannerDocument(
+        rows = BASE_ROWS + freeText(),
+        components = mapOf(HERO_DECL.id to HERO_DECL),
+    )
 
-            rows = BASE_ROWS + Node(
-                id = ROOT,
-                type = COLUMN,
-                slots = mapOf(
-                    CHILDREN to listOf(ALPHA, BETA, GAMMA, FOXTROT, GOLF),
-                    FOOTER to listOf(MINTED_ONE),
+/** The same document with the declaration removed; the body row stays, unreferenced. */
+private val WITHOUT_HERO: UiDocument = plannerDocument(rows = BASE_ROWS + freeText())
+
+private val CASES: List<PlanCase> =
+    listOf(
+        PlanCase(
+            name = "insert one node at the front",
+            before = BASE,
+            command = Command.InsertNode(ROOT, CHILDREN, 0, NodeTemplate(listOf(freeText()))),
+            ids = ::freshIds,
+            ops = listOf(PatchOp.InsertNodes(ROOT, CHILDREN, 0, listOf(freeText()), slotExisted = true)),
+            after =
+                plannerDocument(
+                    rootChildren = listOf(MINTED_ONE, ALPHA, BETA, GAMMA, FOXTROT, GOLF),
+                    rows = BASE_ROWS + freeText(),
                 ),
-            ) + nestNode() + nestLeaf(),
         ),
-    ),
-    PlanCase(
-
-        name = "declare a page state",
-        before = BASE,
-        command = Command.PutState(HOME, countDecl()),
-        ids = ::freshIds,
-        ops = listOf(
-            PatchOp.PutRecord(
-                RecordRef.Page(HOME),
-                Record.Page(homePage()),
-                Record.Page(homePage().copy(state = listOf(countDecl()))),
-            ),
+        PlanCase(
+            name = "insert a whole subtree in the middle",
+            before = BASE,
+            command = Command.InsertNode(ROOT, CHILDREN, 1, NodeTemplate(listOf(nestNode(), nestLeaf()))),
+            ids = ::freshIds,
+            ops = listOf(PatchOp.InsertNodes(ROOT, CHILDREN, 1, listOf(nestNode(), nestLeaf()), slotExisted = true)),
+            after =
+                plannerDocument(
+                    rootChildren = listOf(ALPHA, MINTED_ONE, BETA, GAMMA, FOXTROT, GOLF),
+                    rows = BASE_ROWS + nestNode() + nestLeaf(),
+                ),
         ),
-        after = WITH_COUNT,
-    ),
-    PlanCase(
-        name = "remove the page state the document declares",
-        before = WITH_COUNT,
-        command = Command.RemoveState(HOME, COUNT_ID),
-        ids = ::freshIds,
-        ops = listOf(
-            PatchOp.PutRecord(
-                RecordRef.Page(HOME),
-                Record.Page(homePage().copy(state = listOf(countDecl()))),
-                Record.Page(homePage()),
-            ),
-        ),
-        after = BASE,
-    ),
-    PlanCase(
-        name = "remove a subtree and the position it held",
-        before = BASE,
-        command = Command.RemoveNode(BETA),
-        ids = ::freshIds,
-        ops = listOf(
-            PatchOp.RemoveSubtree(
-                BETA,
-                RemovedSubtree(ROOT, CHILDREN, 1, listOf(betaNode(), deltaNode(), echoNode())),
-                slotExisted = true,
-            ),
-        ),
-        after = plannerDocument(
-            rootChildren = listOf(ALPHA, GAMMA, FOXTROT, GOLF),
-            rows = BASE_ROWS - betaNode() - deltaNode() - echoNode(),
-        ),
-    ),
-    PlanCase(
-        name = "move within one slot",
-        before = BASE,
-        command = Command.MoveNode(GAMMA, ROOT, CHILDREN, 0),
-        ids = ::freshIds,
-        ops = listOf(PatchOp.MoveNode(GAMMA, Placement(ROOT, CHILDREN, 2), Placement(ROOT, CHILDREN, 0))),
-        after = plannerDocument(rootChildren = listOf(GAMMA, ALPHA, BETA, FOXTROT, GOLF), rows = BASE_ROWS),
-    ),
-    PlanCase(
-        name = "move between two parents",
-        before = BASE,
-        command = Command.MoveNode(ALPHA, BETA, CHILDREN, 1),
-        ids = ::freshIds,
-        ops = listOf(PatchOp.MoveNode(ALPHA, Placement(ROOT, CHILDREN, 0), Placement(BETA, CHILDREN, 1))),
-        after = plannerDocument(
-            rootChildren = listOf(BETA, GAMMA, FOXTROT, GOLF),
-
-            rows = BASE_ROWS - betaNode() + Node(
-                id = BETA,
-                type = COLUMN,
-                slots = mapOf(CHILDREN to listOf(DELTA, ALPHA, ECHO)),
-            ),
-        ),
-    ),
-    PlanCase(
-        name = "duplicate a subtree under fresh ids",
-        before = BASE,
-        command = Command.DuplicateNode(BETA),
-        ids = ::freshIds,
-        ops = listOf(
-            PatchOp.InsertNodes(
-                ROOT,
-                CHILDREN,
-                2,
+        PlanCase(
+            name = "insert into a slot the parent declares and has never spelled",
+            before = BASE,
+            command = Command.InsertNode(ROOT, FOOTER, 0, NodeTemplate(listOf(nestNode(), nestLeaf()))),
+            ids = ::freshIds,
+            ops =
                 listOf(
-                    Node(id = MINTED_ONE, type = COLUMN, slots = mapOf(CHILDREN to listOf(MINTED_TWO, MINTED_THREE))),
-                    Node(id = MINTED_TWO, type = TEXT),
-                    Node(id = MINTED_THREE, type = TEXT),
+                    PatchOp.InsertNodes(ROOT, FOOTER, 0, listOf(nestNode(), nestLeaf()), slotExisted = false),
                 ),
-                slotExisted = true,
-            ),
+            after =
+                plannerDocument(
+                    rows =
+                        BASE_ROWS +
+                            Node(
+                                id = ROOT,
+                                type = COLUMN,
+                                slots =
+                                    mapOf(
+                                        CHILDREN to listOf(ALPHA, BETA, GAMMA, FOXTROT, GOLF),
+                                        FOOTER to listOf(MINTED_ONE),
+                                    ),
+                            ) + nestNode() + nestLeaf(),
+                ),
         ),
-        after = plannerDocument(
-            rootChildren = listOf(ALPHA, BETA, MINTED_ONE, GAMMA, FOXTROT, GOLF),
-            rows = BASE_ROWS + Node(
-                id = MINTED_ONE,
-                type = COLUMN,
-                slots = mapOf(CHILDREN to listOf(MINTED_TWO, MINTED_THREE)),
-            ) + Node(id = MINTED_TWO, type = TEXT) + Node(id = MINTED_THREE, type = TEXT),
+        PlanCase(
+            name = "declare a page state",
+            before = BASE,
+            command = Command.PutState(HOME, countDecl()),
+            ids = ::freshIds,
+            ops =
+                listOf(
+                    PatchOp.PutRecord(
+                        RecordRef.Page(HOME),
+                        Record.Page(homePage()),
+                        Record.Page(homePage().copy(state = listOf(countDecl()))),
+                    ),
+                ),
+            after = WITH_COUNT,
         ),
-    ),
-    PlanCase(
-
-        name = "wrap a node in a component",
-        before = BASE,
-        command = Command.WrapNode(GAMMA, CARD, CONTENT),
-        ids = ::freshIds,
-        ops = listOf(
-            PatchOp.InsertNodes(ROOT, CHILDREN, 2, listOf(Node(id = MINTED_ONE, type = CARD)), slotExisted = true),
-            PatchOp.MoveNode(GAMMA, Placement(ROOT, CHILDREN, 3), Placement(MINTED_ONE, CONTENT, 0)),
+        PlanCase(
+            name = "remove the page state the document declares",
+            before = WITH_COUNT,
+            command = Command.RemoveState(HOME, COUNT_ID),
+            ids = ::freshIds,
+            ops =
+                listOf(
+                    PatchOp.PutRecord(
+                        RecordRef.Page(HOME),
+                        Record.Page(homePage().copy(state = listOf(countDecl()))),
+                        Record.Page(homePage()),
+                    ),
+                ),
+            after = BASE,
         ),
-        after = plannerDocument(
-            rootChildren = listOf(ALPHA, BETA, MINTED_ONE, FOXTROT, GOLF),
-            rows = BASE_ROWS + Node(id = MINTED_ONE, type = CARD, slots = mapOf(CONTENT to listOf(GAMMA))),
+        PlanCase(
+            name = "declare a component",
+            before = WITHOUT_HERO,
+            command = Command.PutComponent(HERO_DECL),
+            ids = ::freshIds,
+            ops =
+                listOf(
+                    PatchOp.PutRecord(
+                        RecordRef.Component(HERO_DECL.id),
+                        old = null,
+                        new = Record.Component(HERO_DECL),
+                    ),
+                ),
+            after = WITH_HERO,
         ),
-    ),
-    PlanCase(
-
-        name = "unwrap a node and lift its children into its place",
-        before = BASE,
-        command = Command.UnwrapNode(BETA),
-        ids = ::freshIds,
-        ops = listOf(
-            PatchOp.MoveNode(ECHO, Placement(BETA, CHILDREN, 1), Placement(ROOT, CHILDREN, 1)),
-            PatchOp.MoveNode(DELTA, Placement(BETA, CHILDREN, 0), Placement(ROOT, CHILDREN, 1)),
-            PatchOp.RemoveSubtree(
-                BETA,
-                RemovedSubtree(ROOT, CHILDREN, 3, listOf(betaNode().copy(slots = mapOf(CHILDREN to emptyList())))),
-                slotExisted = true,
-            ),
+        PlanCase(
+            name = "remove the component the document declares",
+            before = WITH_HERO,
+            command = Command.RemoveComponent(HERO_DECL.id),
+            ids = ::freshIds,
+            ops =
+                listOf(
+                    PatchOp.PutRecord(
+                        RecordRef.Component(HERO_DECL.id),
+                        old = Record.Component(HERO_DECL),
+                        new = null,
+                    ),
+                ),
+            after = WITHOUT_HERO,
         ),
-        after = plannerDocument(
-            rootChildren = listOf(ALPHA, DELTA, ECHO, GAMMA, FOXTROT, GOLF),
-            rows = BASE_ROWS - betaNode(),
+        PlanCase(
+            name = "remove a subtree and the position it held",
+            before = BASE,
+            command = Command.RemoveNode(BETA),
+            ids = ::freshIds,
+            ops =
+                listOf(
+                    PatchOp.RemoveSubtree(
+                        BETA,
+                        RemovedSubtree(ROOT, CHILDREN, 1, listOf(betaNode(), deltaNode(), echoNode())),
+                        slotExisted = true,
+                    ),
+                ),
+            after =
+                plannerDocument(
+                    rootChildren = listOf(ALPHA, GAMMA, FOXTROT, GOLF),
+                    rows = BASE_ROWS - betaNode() - deltaNode() - echoNode(),
+                ),
         ),
-    ),
-    PlanCase(
-
-        name = "unwrap a node whose children are in two slots",
-        before = plannerDocument(
-            rootChildren = listOf(BETA, GAMMA),
-            rows = listOf(
-                Node(id = BETA, type = COLUMN, slots = mapOf(CONTENT to listOf(DELTA, ECHO), TOP_BAR to listOf(HOTEL))),
-                gammaNode(),
-                deltaNode(),
-                echoNode(),
-                hotelNode(),
-            ),
+        PlanCase(
+            name = "move within one slot",
+            before = BASE,
+            command = Command.MoveNode(GAMMA, ROOT, CHILDREN, 0),
+            ids = ::freshIds,
+            ops = listOf(PatchOp.MoveNode(GAMMA, Placement(ROOT, CHILDREN, 2), Placement(ROOT, CHILDREN, 0))),
+            after = plannerDocument(rootChildren = listOf(GAMMA, ALPHA, BETA, FOXTROT, GOLF), rows = BASE_ROWS),
         ),
-        command = Command.UnwrapNode(BETA),
-        ids = ::freshIds,
-        ops = listOf(
-            PatchOp.MoveNode(HOTEL, Placement(BETA, TOP_BAR, 0), Placement(ROOT, CHILDREN, 0)),
-            PatchOp.MoveNode(ECHO, Placement(BETA, CONTENT, 1), Placement(ROOT, CHILDREN, 0)),
-            PatchOp.MoveNode(DELTA, Placement(BETA, CONTENT, 0), Placement(ROOT, CHILDREN, 0)),
-            PatchOp.RemoveSubtree(
-                BETA,
-                RemovedSubtree(
-                    ROOT,
-                    CHILDREN,
-                    3,
-                    listOf(
-                        Node(
-                            id = BETA,
-                            type = COLUMN,
-                            slots = mapOf(CONTENT to emptyList(), TOP_BAR to emptyList()),
+        PlanCase(
+            name = "move between two parents",
+            before = BASE,
+            command = Command.MoveNode(ALPHA, BETA, CHILDREN, 1),
+            ids = ::freshIds,
+            ops = listOf(PatchOp.MoveNode(ALPHA, Placement(ROOT, CHILDREN, 0), Placement(BETA, CHILDREN, 1))),
+            after =
+                plannerDocument(
+                    rootChildren = listOf(BETA, GAMMA, FOXTROT, GOLF),
+                    rows =
+                        BASE_ROWS - betaNode() +
+                            Node(
+                                id = BETA,
+                                type = COLUMN,
+                                slots = mapOf(CHILDREN to listOf(DELTA, ALPHA, ECHO)),
+                            ),
+                ),
+        ),
+        PlanCase(
+            name = "duplicate a subtree under fresh ids",
+            before = BASE,
+            command = Command.DuplicateNode(BETA),
+            ids = ::freshIds,
+            ops =
+                listOf(
+                    PatchOp.InsertNodes(
+                        ROOT,
+                        CHILDREN,
+                        2,
+                        listOf(
+                            Node(
+                                id = MINTED_ONE,
+                                type = COLUMN,
+                                slots =
+                                    mapOf(
+                                        CHILDREN to listOf(MINTED_TWO, MINTED_THREE),
+                                    ),
+                            ),
+                            Node(id = MINTED_TWO, type = TEXT),
+                            Node(id = MINTED_THREE, type = TEXT),
+                        ),
+                        slotExisted = true,
+                    ),
+                ),
+            after =
+                plannerDocument(
+                    rootChildren = listOf(ALPHA, BETA, MINTED_ONE, GAMMA, FOXTROT, GOLF),
+                    rows =
+                        BASE_ROWS +
+                            Node(
+                                id = MINTED_ONE,
+                                type = COLUMN,
+                                slots = mapOf(CHILDREN to listOf(MINTED_TWO, MINTED_THREE)),
+                            ) + Node(id = MINTED_TWO, type = TEXT) + Node(id = MINTED_THREE, type = TEXT),
+                ),
+        ),
+        PlanCase(
+            name = "wrap a node in a component",
+            before = BASE,
+            command = Command.WrapNode(GAMMA, CARD, CONTENT),
+            ids = ::freshIds,
+            ops =
+                listOf(
+                    PatchOp.InsertNodes(
+                        ROOT,
+                        CHILDREN,
+                        2,
+                        listOf(Node(id = MINTED_ONE, type = CARD)),
+                        slotExisted = true,
+                    ),
+                    PatchOp.MoveNode(GAMMA, Placement(ROOT, CHILDREN, 3), Placement(MINTED_ONE, CONTENT, 0)),
+                ),
+            after =
+                plannerDocument(
+                    rootChildren = listOf(ALPHA, BETA, MINTED_ONE, FOXTROT, GOLF),
+                    rows = BASE_ROWS + Node(id = MINTED_ONE, type = CARD, slots = mapOf(CONTENT to listOf(GAMMA))),
+                ),
+        ),
+        PlanCase(
+            name = "unwrap a node and lift its children into its place",
+            before = BASE,
+            command = Command.UnwrapNode(BETA),
+            ids = ::freshIds,
+            ops =
+                listOf(
+                    PatchOp.MoveNode(ECHO, Placement(BETA, CHILDREN, 1), Placement(ROOT, CHILDREN, 1)),
+                    PatchOp.MoveNode(DELTA, Placement(BETA, CHILDREN, 0), Placement(ROOT, CHILDREN, 1)),
+                    PatchOp.RemoveSubtree(
+                        BETA,
+                        RemovedSubtree(
+                            ROOT,
+                            CHILDREN,
+                            3,
+                            listOf(betaNode().copy(slots = mapOf(CHILDREN to emptyList()))),
+                        ),
+                        slotExisted = true,
+                    ),
+                ),
+            after =
+                plannerDocument(
+                    rootChildren = listOf(ALPHA, DELTA, ECHO, GAMMA, FOXTROT, GOLF),
+                    rows = BASE_ROWS - betaNode(),
+                ),
+        ),
+        PlanCase(
+            name = "unwrap a node whose children are in two slots",
+            before =
+                plannerDocument(
+                    rootChildren = listOf(BETA, GAMMA),
+                    rows =
+                        listOf(
+                            Node(
+                                id = BETA,
+                                type = COLUMN,
+                                slots =
+                                    mapOf(
+                                        CONTENT to listOf(DELTA, ECHO),
+                                        TOP_BAR to listOf(HOTEL),
+                                    ),
+                            ),
+                            gammaNode(),
+                            deltaNode(),
+                            echoNode(),
+                            hotelNode(),
+                        ),
+                ),
+            command = Command.UnwrapNode(BETA),
+            ids = ::freshIds,
+            ops =
+                listOf(
+                    PatchOp.MoveNode(HOTEL, Placement(BETA, TOP_BAR, 0), Placement(ROOT, CHILDREN, 0)),
+                    PatchOp.MoveNode(ECHO, Placement(BETA, CONTENT, 1), Placement(ROOT, CHILDREN, 0)),
+                    PatchOp.MoveNode(DELTA, Placement(BETA, CONTENT, 0), Placement(ROOT, CHILDREN, 0)),
+                    PatchOp.RemoveSubtree(
+                        BETA,
+                        RemovedSubtree(
+                            ROOT,
+                            CHILDREN,
+                            3,
+                            listOf(
+                                Node(
+                                    id = BETA,
+                                    type = COLUMN,
+                                    slots = mapOf(CONTENT to emptyList(), TOP_BAR to emptyList()),
+                                ),
+                            ),
+                        ),
+                        slotExisted = true,
+                    ),
+                ),
+            after =
+                plannerDocument(
+                    rootChildren = listOf(DELTA, ECHO, HOTEL, GAMMA),
+                    rows = listOf(gammaNode(), deltaNode(), echoNode(), hotelNode()),
+                ),
+        ),
+        PlanCase(
+            name = "unwrap a node that spells a slot it leaves empty",
+            before =
+                plannerDocument(
+                    rows =
+                        BASE_ROWS - betaNode() +
+                            Node(
+                                id = BETA,
+                                type = COLUMN,
+                                slots = mapOf(CHILDREN to listOf(DELTA), FOOTER to emptyList()),
+                            ),
+                ),
+            command = Command.UnwrapNode(BETA),
+            ids = ::freshIds,
+            ops =
+                listOf(
+                    PatchOp.MoveNode(DELTA, Placement(BETA, CHILDREN, 0), Placement(ROOT, CHILDREN, 1)),
+                    PatchOp.RemoveSubtree(
+                        BETA,
+                        RemovedSubtree(
+                            ROOT,
+                            CHILDREN,
+                            2,
+                            listOf(
+                                Node(
+                                    id = BETA,
+                                    type = COLUMN,
+                                    slots = mapOf(CHILDREN to emptyList(), FOOTER to emptyList()),
+                                ),
+                            ),
+                        ),
+                        slotExisted = true,
+                    ),
+                ),
+            after =
+                plannerDocument(
+                    rootChildren = listOf(ALPHA, DELTA, GAMMA, FOXTROT, GOLF),
+                    rows = BASE_ROWS - betaNode(),
+                ),
+        ),
+        PlanCase(
+            name = "set a property",
+            before = BASE,
+            command = Command.SetProperty(ALPHA, TEXT_KEY, OMEGA_TEXT),
+            ids = ::freshIds,
+            ops = listOf(PatchOp.SetProp(ALPHA, TEXT_KEY, ALPHA_TEXT, OMEGA_TEXT)),
+            after = plannerDocument(rows = BASE_ROWS - alphaNode() + alphaNode(text = OMEGA_TEXT)),
+        ),
+        PlanCase(
+            name = "clear a property",
+            before = BASE,
+            command = Command.SetProperty(ALPHA, TEXT_KEY, null),
+            ids = ::freshIds,
+            ops = listOf(PatchOp.SetProp(ALPHA, TEXT_KEY, ALPHA_TEXT, null)),
+            after = plannerDocument(rows = BASE_ROWS - alphaNode() + alphaNode(text = null)),
+        ),
+        PlanCase(
+            name = "replace a modifier chain, order and all",
+            before = BASE,
+            command = Command.SetModifiers(ALPHA, listOf(PADDING, BACKGROUND)),
+            ids = ::freshIds,
+            ops = listOf(PatchOp.SetModifiers(ALPHA, listOf(PADDING), listOf(PADDING, BACKGROUND))),
+            after =
+                plannerDocument(
+                    rows = BASE_ROWS - alphaNode() + alphaNode(modifiers = listOf(PADDING, BACKGROUND)),
+                ),
+        ),
+        PlanCase(
+            name = "set one modifier's arguments where its entry stands",
+            before = BASE,
+            command =
+                Command.SetModifierArgs(
+                    ALPHA,
+                    ModifierType("layout.padding"),
+                    mapOf(PADDING_ALL to EIGHT_DP),
+                ),
+            ids = ::freshIds,
+            ops = listOf(PatchOp.SetModifiers(ALPHA, listOf(PADDING), listOf(PADDED))),
+            after =
+                plannerDocument(
+                    rows = BASE_ROWS - alphaNode() + alphaNode(modifiers = listOf(PADDED)),
+                ),
+        ),
+        PlanCase(
+            name = "append a modifier the chain did not have",
+            before = BASE,
+            command = Command.SetModifierArgs(ALPHA, ModifierType("layout.background"), emptyMap()),
+            ids = ::freshIds,
+            ops = listOf(PatchOp.SetModifiers(ALPHA, listOf(PADDING), listOf(PADDING, BACKGROUND))),
+            after =
+                plannerDocument(
+                    rows = BASE_ROWS - alphaNode() + alphaNode(modifiers = listOf(PADDING, BACKGROUND)),
+                ),
+        ),
+        PlanCase(
+            name = "clear one modifier's arguments removes its entry",
+            before = BASE,
+            command = Command.SetModifierArgs(ALPHA, ModifierType("layout.padding"), null),
+            ids = ::freshIds,
+            ops = listOf(PatchOp.SetModifiers(ALPHA, listOf(PADDING), emptyList())),
+            after = plannerDocument(rows = BASE_ROWS - alphaNode() + alphaNode(modifiers = emptyList())),
+        ),
+        PlanCase(
+            name = "clear a handler",
+            before = BASE,
+            command = Command.SetEventHandler(ALPHA, ON_CLICK, null),
+            ids = ::freshIds,
+            ops = listOf(PatchOp.SetHandler(ALPHA, ON_CLICK, CLICK, null)),
+            after = plannerDocument(rows = BASE_ROWS - alphaNode() + alphaNode(events = emptyMap())),
+        ),
+        PlanCase(
+            name = "rename a node",
+            before = BASE,
+            command = Command.RenameNode(ALPHA, "Renamed"),
+            ids = ::freshIds,
+            ops = listOf(PatchOp.SetNodeName(ALPHA, "Alpha", "Renamed")),
+            after = plannerDocument(rows = BASE_ROWS - alphaNode() + alphaNode(name = "Renamed")),
+        ),
+        PlanCase(
+            name = "add a page and the tree it starts at",
+            before = BASE,
+            command = Command.AddPage(newPage(), NodeTemplate(listOf(Node(id = MINTED_ONE, type = COLUMN)))),
+            ids = ::freshIds,
+            ops =
+                listOf(
+                    PatchOp.PutNodes(listOf(Node(id = MINTED_ONE, type = COLUMN))),
+                    PatchOp.PutRecord(RecordRef.Page(NEW), null, Record.Page(newPage())),
+                ),
+            after =
+                plannerDocument(
+                    rows = BASE_ROWS + Node(id = MINTED_ONE, type = COLUMN),
+                    pages = mapOf(HOME to homePage(), NEW to newPage()),
+                ),
+        ),
+        PlanCase(
+            name = "extract a leaf into a document component",
+            before = BASE,
+            command = Command.ExtractComponent(DELTA, "Hero"),
+            ids = ::freshIds,
+            ops =
+                listOf(
+                    PatchOp.RemoveSubtree(
+                        DELTA,
+                        RemovedSubtree(BETA, CHILDREN, 0, listOf(deltaNode())),
+                        slotExisted = true,
+                    ),
+                    PatchOp.PutNodes(listOf(deltaNode())),
+                    PatchOp.PutRecord(
+                        RecordRef.Component(ComponentDeclId("Hero")),
+                        null,
+                        Record.Component(
+                            ComponentDecl(
+                                id = ComponentDeclId("Hero"),
+                                name = "Hero",
+                                params = emptyList(),
+                                slots = emptyList(),
+                                root = DELTA,
+                            ),
                         ),
                     ),
+                    PatchOp.InsertNodes(
+                        BETA,
+                        CHILDREN,
+                        0,
+                        listOf(Node(id = MINTED_ONE, type = ComponentType("doc.Hero"))),
+                        slotExisted = true,
+                    ),
                 ),
-                slotExisted = true,
-            ),
-        ),
-        after = plannerDocument(
-            rootChildren = listOf(DELTA, ECHO, HOTEL, GAMMA),
-            rows = listOf(gammaNode(), deltaNode(), echoNode(), hotelNode()),
-        ),
-    ),
-    PlanCase(
-
-        name = "unwrap a node that spells a slot it leaves empty",
-        before = plannerDocument(
-            rows = BASE_ROWS - betaNode() +
-                Node(
-                    id = BETA,
-                    type = COLUMN,
-                    slots = mapOf(CHILDREN to listOf(DELTA), FOOTER to emptyList()),
-                ),
-        ),
-        command = Command.UnwrapNode(BETA),
-        ids = ::freshIds,
-        ops = listOf(
-            PatchOp.MoveNode(DELTA, Placement(BETA, CHILDREN, 0), Placement(ROOT, CHILDREN, 1)),
-            PatchOp.RemoveSubtree(
-                BETA,
-                RemovedSubtree(
-                    ROOT,
-                    CHILDREN,
-                    2,
-                    listOf(
-                        Node(
-                            id = BETA,
-                            type = COLUMN,
-                            slots = mapOf(CHILDREN to emptyList(), FOOTER to emptyList()),
+            after =
+                plannerDocument(
+                    rows =
+                        BASE_ROWS - betaNode() +
+                            Node(id = BETA, type = COLUMN, slots = mapOf(CHILDREN to listOf(MINTED_ONE, ECHO))) +
+                            deltaNode() +
+                            Node(id = MINTED_ONE, type = ComponentType("doc.Hero")),
+                    components =
+                        mapOf(
+                            ComponentDeclId("Hero") to
+                                ComponentDecl(
+                                    id = ComponentDeclId("Hero"),
+                                    name = "Hero",
+                                    params = emptyList(),
+                                    slots = emptyList(),
+                                    root = DELTA,
+                                ),
                         ),
-                    ),
                 ),
-                slotExisted = true,
-            ),
         ),
-        after = plannerDocument(
-            rootChildren = listOf(ALPHA, DELTA, GAMMA, FOXTROT, GOLF),
-            rows = BASE_ROWS - betaNode(),
+        PlanCase(
+            name = "replay a patch the engine did not produce",
+            before = BASE,
+            command = Command.ApplyPatch(Patch(listOf(PatchOp.SetNodeName(GAMMA, null, "Gamma")))),
+            ids = ::freshIds,
+            ops = listOf(PatchOp.SetNodeName(GAMMA, null, "Gamma")),
+            after = plannerDocument(rows = BASE_ROWS - gammaNode() + gammaNode(name = "Gamma")),
         ),
-    ),
-    PlanCase(
-        name = "set a property",
-        before = BASE,
-        command = Command.SetProperty(ALPHA, TEXT_KEY, OMEGA_TEXT),
-        ids = ::freshIds,
-        ops = listOf(PatchOp.SetProp(ALPHA, TEXT_KEY, ALPHA_TEXT, OMEGA_TEXT)),
-        after = plannerDocument(rows = BASE_ROWS - alphaNode() + alphaNode(text = OMEGA_TEXT)),
-    ),
-    PlanCase(
-        name = "clear a property",
-        before = BASE,
-        command = Command.SetProperty(ALPHA, TEXT_KEY, null),
-        ids = ::freshIds,
-        ops = listOf(PatchOp.SetProp(ALPHA, TEXT_KEY, ALPHA_TEXT, null)),
-        after = plannerDocument(rows = BASE_ROWS - alphaNode() + alphaNode(text = null)),
-    ),
-    PlanCase(
-        name = "replace a modifier chain, order and all",
-        before = BASE,
-        command = Command.SetModifiers(ALPHA, listOf(PADDING, BACKGROUND)),
-        ids = ::freshIds,
-        ops = listOf(PatchOp.SetModifiers(ALPHA, listOf(PADDING), listOf(PADDING, BACKGROUND))),
-        after = plannerDocument(
-            rows = BASE_ROWS - alphaNode() + alphaNode(modifiers = listOf(PADDING, BACKGROUND)),
-        ),
-    ),
-    PlanCase(
-        name = "set one modifier's arguments where its entry stands",
-        before = BASE,
-        command = Command.SetModifierArgs(
-            ALPHA,
-            ModifierType("layout.padding"),
-            mapOf(PADDING_ALL to EIGHT_DP),
-        ),
-        ids = ::freshIds,
-        ops = listOf(PatchOp.SetModifiers(ALPHA, listOf(PADDING), listOf(PADDED))),
-        after = plannerDocument(
-            rows = BASE_ROWS - alphaNode() + alphaNode(modifiers = listOf(PADDED)),
-        ),
-    ),
-    PlanCase(
-        name = "append a modifier the chain did not have",
-        before = BASE,
-        command = Command.SetModifierArgs(ALPHA, ModifierType("layout.background"), emptyMap()),
-        ids = ::freshIds,
-        ops = listOf(PatchOp.SetModifiers(ALPHA, listOf(PADDING), listOf(PADDING, BACKGROUND))),
-        after = plannerDocument(
-            rows = BASE_ROWS - alphaNode() + alphaNode(modifiers = listOf(PADDING, BACKGROUND)),
-        ),
-    ),
-    PlanCase(
-        name = "clear one modifier's arguments removes its entry",
-        before = BASE,
-        command = Command.SetModifierArgs(ALPHA, ModifierType("layout.padding"), null),
-        ids = ::freshIds,
-        ops = listOf(PatchOp.SetModifiers(ALPHA, listOf(PADDING), emptyList())),
-        after = plannerDocument(rows = BASE_ROWS - alphaNode() + alphaNode(modifiers = emptyList())),
-    ),
-    PlanCase(
-        name = "clear a handler",
-        before = BASE,
-        command = Command.SetEventHandler(ALPHA, ON_CLICK, null),
-        ids = ::freshIds,
-        ops = listOf(PatchOp.SetHandler(ALPHA, ON_CLICK, CLICK, null)),
-        after = plannerDocument(rows = BASE_ROWS - alphaNode() + alphaNode(events = emptyMap())),
-    ),
-    PlanCase(
-        name = "rename a node",
-        before = BASE,
-        command = Command.RenameNode(ALPHA, "Renamed"),
-        ids = ::freshIds,
-        ops = listOf(PatchOp.SetNodeName(ALPHA, "Alpha", "Renamed")),
-        after = plannerDocument(rows = BASE_ROWS - alphaNode() + alphaNode(name = "Renamed")),
-    ),
-    PlanCase(
-
-        name = "add a page and the tree it starts at",
-        before = BASE,
-        command = Command.AddPage(newPage(), NodeTemplate(listOf(Node(id = MINTED_ONE, type = COLUMN)))),
-        ids = ::freshIds,
-        ops = listOf(
-            PatchOp.PutNodes(listOf(Node(id = MINTED_ONE, type = COLUMN))),
-            PatchOp.PutRecord(RecordRef.Page(NEW), null, Record.Page(newPage())),
-        ),
-        after = plannerDocument(
-            rows = BASE_ROWS + Node(id = MINTED_ONE, type = COLUMN),
-            pages = mapOf(HOME to homePage(), NEW to newPage()),
-        ),
-    ),
-    PlanCase(
-
-        name = "extract a leaf into a document component",
-        before = BASE,
-        command = Command.ExtractComponent(DELTA, "Hero"),
-        ids = ::freshIds,
-        ops = listOf(
-            PatchOp.RemoveSubtree(DELTA, RemovedSubtree(BETA, CHILDREN, 0, listOf(deltaNode())), slotExisted = true),
-            PatchOp.PutNodes(listOf(deltaNode())),
-            PatchOp.PutRecord(
-                RecordRef.Component(ComponentDeclId("Hero")),
-                null,
-                Record.Component(
-                    ComponentDecl(
-                        id = ComponentDeclId("Hero"),
-                        name = "Hero",
-                        params = emptyList(),
-                        slots = emptyList(),
-                        root = DELTA,
-                    ),
-                ),
-            ),
-            PatchOp.InsertNodes(
-                BETA,
-                CHILDREN,
-                0,
-                listOf(Node(id = MINTED_ONE, type = ComponentType("doc.Hero"))),
-                slotExisted = true,
-            ),
-        ),
-        after = plannerDocument(
-            rows = BASE_ROWS - betaNode() +
-                Node(id = BETA, type = COLUMN, slots = mapOf(CHILDREN to listOf(MINTED_ONE, ECHO))) +
-                deltaNode() +
-                Node(id = MINTED_ONE, type = ComponentType("doc.Hero")),
-            components = mapOf(
-                ComponentDeclId("Hero") to ComponentDecl(
-                    id = ComponentDeclId("Hero"),
-                    name = "Hero",
-                    params = emptyList(),
-                    slots = emptyList(),
-                    root = DELTA,
-                ),
-            ),
-        ),
-    ),
-    PlanCase(
-        name = "replay a patch the engine did not produce",
-        before = BASE,
-        command = Command.ApplyPatch(Patch(listOf(PatchOp.SetNodeName(GAMMA, null, "Gamma")))),
-        ids = ::freshIds,
-        ops = listOf(PatchOp.SetNodeName(GAMMA, null, "Gamma")),
-        after = plannerDocument(rows = BASE_ROWS - gammaNode() + gammaNode(name = "Gamma")),
-    ),
-)
+    )

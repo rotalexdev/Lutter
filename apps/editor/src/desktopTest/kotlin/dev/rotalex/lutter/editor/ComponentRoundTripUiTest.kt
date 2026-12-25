@@ -1,0 +1,337 @@
+package dev.rotalex.lutter.editor
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import dev.rotalex.lutter.analysis.Analyzer
+import dev.rotalex.lutter.analysis.resolved.ResolvedNode
+import dev.rotalex.lutter.builtins.compose.BuiltinEngine
+import dev.rotalex.lutter.builtins.compose.DocumentResources
+import dev.rotalex.lutter.editing.command.CommandResult
+import dev.rotalex.lutter.editor.ui.EditorShell
+import dev.rotalex.lutter.editor.ui.InspectorPane
+import dev.rotalex.lutter.editor.ui.theme.LutterTheme
+import dev.rotalex.lutter.model.doc.ComponentDecl
+import dev.rotalex.lutter.model.doc.Node
+import dev.rotalex.lutter.model.doc.ParamDecl
+import dev.rotalex.lutter.model.expr.Expr
+import dev.rotalex.lutter.model.expr.PropertyValue
+import dev.rotalex.lutter.model.expr.RefTarget
+import dev.rotalex.lutter.model.ids.ComponentDeclId
+import dev.rotalex.lutter.model.ids.ComponentType
+import dev.rotalex.lutter.model.ids.ParamName
+import dev.rotalex.lutter.model.ids.PropertyKey
+import dev.rotalex.lutter.model.type.TypeRef
+import dev.rotalex.lutter.model.value.Value
+import dev.rotalex.lutter.runtime.BackStackNavigator
+import dev.rotalex.lutter.runtime.ComponentRenderer
+import dev.rotalex.lutter.runtime.Implementations
+import dev.rotalex.lutter.runtime.ModifierApplierRegistryBuilder
+import dev.rotalex.lutter.runtime.RenderScope
+import dev.rotalex.lutter.runtime.RendererRegistryBuilder
+import dev.rotalex.lutter.runtime.RuntimeEnvironment
+import dev.rotalex.lutter.runtime.UiApp
+import dev.rotalex.lutter.runtime.UiRuntime
+import dev.rotalex.lutter.schema.component.prop
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/**
+ * The authoring loop rendered and generated: extract, parameterize, instantiate twice,
+ * override per instance — then the interpreter draws both overrides and the generator
+ * emits them intact. The inspector commit that sets an override is the typed Phase 50
+ * control's, driven here through its field rather than around it.
+ */
+@OptIn(ExperimentalTestApi::class)
+class ComponentRoundTripUiTest {
+    private companion object {
+        val TextProp = prop<String>(TEXT.value, TypeRef.Str, required = true, doc = "The line.")
+        val heroId: ComponentDeclId = ComponentDeclId("Hero")
+        val heroType: ComponentType = ComponentType("doc.Hero")
+        val labelKey: PropertyKey = PropertyKey("label")
+        val countKey: PropertyKey = PropertyKey("count")
+    }
+
+    private object PanelRenderer : ComponentRenderer {
+        @Composable
+        override fun Render(
+            node: ResolvedNode,
+            scope: RenderScope,
+        ) {
+            Column { scope.RenderSlot(node, CHILDREN) }
+        }
+    }
+
+    private object LabelRenderer : ComponentRenderer {
+        @Composable
+        override fun Render(
+            node: ResolvedNode,
+            scope: RenderScope,
+        ) {
+            Text(scope.props(node)[TextProp] ?: "")
+        }
+    }
+
+    private fun fakeRuntime(
+        schema: dev.rotalex.lutter.schema.Schema<
+            dev.rotalex.lutter.schema.component.ComponentSpec,
+            dev.rotalex.lutter.schema.modifier.ModifierSpec,
+            dev.rotalex.lutter.schema.action.ActionSpec,
+            dev.rotalex.lutter.schema.function.FunctionSpec,
+            dev.rotalex.lutter.schema.types.TypeSpec,
+        >,
+    ): UiRuntime =
+        UiRuntime(
+            RendererRegistryBuilder()
+                .apply {
+                    register(PANEL, PanelRenderer)
+                    register(LABEL, LabelRenderer)
+                }.build(),
+            ModifierApplierRegistryBuilder().build(),
+            Implementations.None,
+            schema,
+        )
+
+    /** Extract-then-parameterize on the shared fixture: Hero over the leaf, one instance. */
+    private fun authoredSession(): Pair<EditorSession, dev.rotalex.lutter.model.ids.NodeId> {
+        val session = session()
+        session.select(EditorSelection.Node(LEAF))
+        assertTrue(session.extractComponent(LEAF, "Hero") is CommandResult.Ok)
+        val decl = session.document.components.getValue(heroId)
+        val parameterized =
+            decl.copy(
+                params =
+                    listOf(
+                        ParamDecl(ParamName("label"), TypeRef.Str, required = true),
+                        ParamDecl(ParamName("count"), TypeRef.Int32, required = false),
+                    ),
+            )
+        assertTrue(session.putComponent(parameterized) is CommandResult.Ok)
+        val instance =
+            (session.selection.value as? EditorSelection.Node)?.id ?: error("instance was not selected")
+        return session to instance
+    }
+
+    @Test
+    fun `a component authored in the editor generates its overrides and renders them twice`() =
+        runComposeUiTest {
+            val schema = BuiltinEngine.schema()
+            val leaf =
+                Node(
+                    id = LEAF,
+                    type = ComponentType("m3.Text"),
+                    props =
+                        mapOf(
+                            TEXT to
+                                PropertyValue.Computed(Expr.Ref(RefTarget.Param(ParamName("label")))),
+                        ),
+                )
+            val session =
+                session(
+                    document = editorDocument(rootType = ComponentType("core.Column"), leaf = leaf),
+                    schema = schema,
+                )
+            session.select(EditorSelection.Node(LEAF))
+            assertTrue(session.extractComponent(LEAF, "Hero") is CommandResult.Ok)
+            val first =
+                (session.selection.value as? EditorSelection.Node)?.id ?: error("first instance not selected")
+            val decl: ComponentDecl = session.document.components.getValue(heroId)
+            assertTrue(
+                session.putComponent(
+                    decl.copy(
+                        params =
+                            listOf(
+                                ParamDecl(ParamName("label"), TypeRef.Str, required = true),
+                                ParamDecl(ParamName("count"), TypeRef.Int32, required = false),
+                            ),
+                    ),
+                ) is CommandResult.Ok,
+            )
+
+            val target = assertNotNull(session.dropTargets(heroType).firstOrNull(), "no legal drop target")
+            assertTrue(session.insert(heroType, target) is CommandResult.Ok)
+            val second =
+                (session.selection.value as? EditorSelection.Node)?.id ?: error("second instance not selected")
+
+            assertTrue(
+                session.setPropertyValue(first, labelKey, Value.Str("Live")) is PropertyWrite.Applied,
+            )
+            assertTrue(
+                session.setPropertyValue(first, countKey, Value.Int32(3)) is PropertyWrite.Applied,
+            )
+            assertTrue(
+                session.setPropertyValue(second, labelKey, Value.Str("Draft")) is PropertyWrite.Applied,
+            )
+            assertTrue(
+                session.setPropertyValue(second, countKey, Value.Int32(7)) is PropertyWrite.Applied,
+            )
+
+            val analysis = Analyzer(schema).analyze(session.document)
+            assertTrue(
+                analysis.diagnostics.isEmpty(),
+                "the authored document does not analyze clean: ${analysis.diagnostics}",
+            )
+            val view = generatedCode(schema, assertNotNull(analysis.resolved), "com.example.app")
+            assertTrue(view.diagnostics.isEmpty(), "generation was refused: ${view.diagnostics}")
+            val emitted: String = view.files.joinToString("\n") { it.content }
+            assertTrue(emitted.contains("Live"), "the Live override is not in the generated code")
+            assertTrue(emitted.contains("Draft"), "the Draft override is not in the generated code")
+
+            val resolved = BuiltinEngine.resolve(schema, session.document)
+            setContent {
+                UiApp(
+                    BuiltinEngine.runtime(schema),
+                    resolved,
+                    RuntimeEnvironment(
+                        navigator = BackStackNavigator(session.document.app.startPage),
+                        resources = DocumentResources(session.document.resources),
+                        locale = "en",
+                    ),
+                )
+            }
+            waitForIdle()
+            onNodeWithText("Live").assertExists()
+            onNodeWithText("Draft").assertExists()
+        }
+
+    @Test
+    fun `the typed inspector commits an instance override in one undo step`() =
+        runComposeUiTest {
+            val (session, instance) = authoredSession()
+            assertTrue(
+                session.setPropertyValue(instance, labelKey, Value.Str("Draft")) is PropertyWrite.Applied,
+            )
+            session.select(EditorSelection.Node(instance))
+
+            setContent {
+                LutterTheme {
+                    Surface(Modifier.size(1400.dp, 850.dp)) {
+                        InspectorPane(session, session.selection.value)
+                    }
+                }
+            }
+
+            onNodeWithTag("inspector-control:label").assertIsDisplayed()
+            onNodeWithTag("inspector-control:label").performTextReplacement("Live")
+            onNodeWithTag("inspector-control:label").performImeAction()
+            waitForIdle()
+
+            assertEquals(
+                PropertyValue.Const(Value.Str("Live")),
+                session.document.nodes
+                    .require(instance)
+                    .props[labelKey],
+            )
+            assertTrue(session.undo())
+            assertEquals(
+                PropertyValue.Const(Value.Str("Draft")),
+                session.document.nodes
+                    .require(instance)
+                    .props[labelKey],
+            )
+        }
+
+    @Test
+    fun `the components dialog adds a param at expanded width and refuses delete in use`() =
+        runComposeUiTest {
+            val schema = editorSchema()
+            val (session, _) = authoredSession()
+            val preview = EditorPreview(session, analyze = { Analyzer(schema).analyze(it) })
+
+            setContent {
+                LutterTheme {
+                    Surface(Modifier.size(1400.dp, 850.dp)) {
+                        EditorShell(session, preview, fakeRuntime(schema), save = null)
+                    }
+                }
+            }
+
+            onNodeWithTag("commands-open").performClick()
+            waitForIdle()
+            onNodeWithTag("command-palette-query").performTextInput("Components")
+            waitForIdle()
+            onNodeWithTag("command-palette:document.components").performClick()
+            waitForIdle()
+
+            onNodeWithTag("component-row:Hero").assertIsDisplayed()
+            onNodeWithTag("component-in-use-note").assertIsDisplayed()
+            onNodeWithTag("component-delete").assertIsNotEnabled()
+
+            onNodeWithTag("component-param-add-name").performTextInput("extra")
+            onNodeWithTag("component-param-add").performClick()
+            waitForIdle()
+
+            assertTrue(
+                session.document.components
+                    .getValue(heroId)
+                    .params
+                    .any { it.name == ParamName("extra") },
+                "the added param did not land on the declaration",
+            )
+            onNodeWithTag("component-editor-close").performClick()
+        }
+
+    @Test
+    fun `the components dialog adds a param at compact width with 48dp targets`() =
+        runComposeUiTest {
+            val schema = editorSchema()
+            val (session, _) = authoredSession()
+            val preview = EditorPreview(session, analyze = { Analyzer(schema).analyze(it) })
+            var density: Float = 1f
+
+            setContent {
+                density = LocalDensity.current.density
+                LutterTheme {
+                    Surface(Modifier.size(390.dp, 700.dp)) {
+                        EditorShell(session, preview, fakeRuntime(schema), save = null)
+                    }
+                }
+            }
+
+            onNodeWithTag("commands-open").performClick()
+            waitForIdle()
+            onNodeWithTag("command-palette-query").performTextInput("Components")
+            waitForIdle()
+            onNodeWithTag("command-palette:document.components").performClick()
+            waitForIdle()
+
+            onNodeWithTag("component-param-add-name").assertIsDisplayed()
+            onNodeWithTag("component-param-add")
+                .fetchSemanticsNode()
+                .boundsInRoot
+                .let {
+                    assertTrue(
+                        it.height / density >= 48f,
+                        "the add-param target is ${it.height / density}dp high",
+                    )
+                }
+            onNodeWithTag("component-param-add-name").performTextInput("compactParam")
+            onNodeWithTag("component-param-add").performClick()
+            waitForIdle()
+
+            assertTrue(
+                session.document.components
+                    .getValue(heroId)
+                    .params
+                    .any { it.name == ParamName("compactParam") },
+                "the compact add did not land on the declaration",
+            )
+        }
+}
