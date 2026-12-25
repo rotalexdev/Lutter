@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,6 +55,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isAltPressed
@@ -67,6 +67,8 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.changedToDown
+import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.isTertiaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -111,10 +113,15 @@ import dev.rotalex.lutter.editor.Snap
 import dev.rotalex.lutter.editor.Snapping
 import dev.rotalex.lutter.editor.ViewPoint
 import dev.rotalex.lutter.editor.subtreeOf
+import dev.rotalex.lutter.model.doc.ModifierEntry
+import dev.rotalex.lutter.model.doc.Node
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.ComponentType
+import dev.rotalex.lutter.model.ids.ModifierType
 import dev.rotalex.lutter.model.ids.NodeId
+import dev.rotalex.lutter.model.ids.PropertyKey
+import dev.rotalex.lutter.model.index.DocumentIndex
 import dev.rotalex.lutter.model.value.Value
 import dev.rotalex.lutter.runtime.BackStackNavigator
 import dev.rotalex.lutter.runtime.PlatformHost
@@ -125,6 +132,7 @@ import dev.rotalex.lutter.runtime.UiRuntime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
 
 /** Keeps the preview following [preview]'s session for the life of the composition. */
@@ -398,11 +406,18 @@ private fun EditorWindowClass.previewWidthDp(): Int =
  * `originInRoot` is the conversion, captured from the box itself, so a top bar or a palette above
  * the canvas does not shift every hit by its height.
  *
- * ### Why long-press to drag
+ * ### Gesture arbitration
  *
- * A plain drag on a canvas is also how a person scrolls it. `detectDragGesturesAfterLongPress`
- * makes "pick this up" an explicit act, and leaves the plain drag for panning, which starts only
- * on the page's margin so a drag that begins on a node still belongs to the reorder.
+ * Detectors run in this order, and each wins only inside its own claim: the tertiary-button
+ * pan loop first (Initial pass, middle/back button only); then the wheel/pinch zoom loop;
+ * then ONE unified drag detector that owns tap, move, marquee and long-press reorder as a
+ * single state machine — the press hit-test decides at drag start (on a node: move once the
+ * slop is crossed, reorder if it is held still past the long-press timeout; on empty canvas:
+ * marquee), so a drag that starts on a node can never also marquee and a marquee can never
+ * move a node. Separate competing `detectDragGestures` calls cannot promise that: the first
+ * to cross the slop locks the pointer and starves the rest, which is why this is one detector
+ * with one writer to [drag]. Resize grips sit above the overlay on their own nodes and only
+ * exist while idle with a single selection, so they never race the drag detector.
  */
 @Composable
 private fun EditorCanvas(
@@ -473,9 +488,10 @@ private fun EditorCanvas(
     }
 
     fun snapOf(move: Drag.Move): Snap {
-        val moving: CanvasBox = bounds[move.primary]?.toBox() ?: return Snap(move.delta.x, move.delta.y)
+        val boxes: Map<NodeId, Rect> = move.frozenBounds.ifEmpty { bounds }
+        val moving: CanvasBox = boxes[move.primary]?.toBox() ?: return Snap(move.delta.x, move.delta.y)
         val own: Set<NodeId> = move.ids.flatMap { subtreeOf(document, it) }.toSet()
-        val others: List<CanvasBox> = bounds.filterKeys { it !in own }.values.map { it.toBox() }
+        val others: List<CanvasBox> = boxes.filterKeys { it !in own }.values.map { it.toBox() }
         return Snapping.snap(
             moving = moving,
             others = others,
@@ -485,7 +501,7 @@ private fun EditorCanvas(
     }
 
     fun resizeOf(resize: Drag.Resize): Resize? {
-        val box: Rect = bounds[resize.node] ?: return null
+        val box: Rect = resize.frozenBox ?: bounds[resize.node] ?: return null
         val perDp: Float = density.density * viewport.scale
         if (perDp <= 0f) return null
         return Resizing.apply(
@@ -494,6 +510,36 @@ private fun EditorCanvas(
             handle = resize.handle,
             delta = ViewPoint(resize.delta.x / perDp, resize.delta.y / perDp),
         )
+    }
+
+    /**
+     * The one screen-to-canvas conversion every gesture path shares.
+     *
+     * [bounds] are recorded by `NodeBounds` in layout-root coordinates: the canvas box's root
+     * origin plus the node's unscaled position (the hook's `boundsInRoot()` does not include the
+     * viewport's `graphicsLayer` scale/translation). A pointer position local to the canvas
+     * surface is in screen pixels, so it reaches bounds space only by undoing the viewport
+     * transform first — `(local - translation) / scale`, then re-anchoring at [originInRoot].
+     * [screenLocalOf] is its inverse, for drawing overlays back at the rendered position.
+     * Hit-testing, marquee, move, reorder and resize all convert through these two functions;
+     * no detector converts ad hoc.
+     */
+    fun boundsPoint(local: Offset): Offset =
+        Offset(
+            originInRoot.x + (local.x - viewport.translationX) / viewport.scale,
+            originInRoot.y + (local.y - viewport.translationY) / viewport.scale,
+        )
+
+    fun screenLocalOf(point: Offset): Offset =
+        Offset(
+            (point.x - originInRoot.x) * viewport.scale + viewport.translationX,
+            (point.y - originInRoot.y) * viewport.scale + viewport.translationY,
+        )
+
+    fun screenRectOf(box: Rect): Rect {
+        val topLeft: Offset = screenLocalOf(box.topLeft)
+        val bottomRight: Offset = screenLocalOf(box.bottomRight)
+        return Rect(topLeft.x, topLeft.y, bottomRight.x, bottomRight.y)
     }
 
     val keyboardFocus: FocusRequester = remember { FocusRequester() }
@@ -512,6 +558,10 @@ private fun EditorCanvas(
      */
     fun onKey(event: KeyEvent): Boolean {
         if (event.type != KeyEventType.KeyDown) return false
+        if (event.key == Key.Escape && drag != Drag.None) {
+            drag = Drag.None
+            return true
+        }
         val command: EditorCommand =
             CommandRegistry.binding(
                 key = event.key,
@@ -552,8 +602,16 @@ private fun EditorCanvas(
                         transformOrigin = TransformOrigin(0f, 0f)
                     },
         ) {
-            key(document) {
-                UiApp(runtime, resolved, environment)
+            val moveSnap: Snap? = (drag as? Drag.Move)?.let { snapOf(it) }
+            val resizeCalc: Resize? = (drag as? Drag.Resize)?.let { resizeOf(it) }
+            val previewDoc: UiDocument? =
+                previewDocument(document, drag, moveSnap, resizeCalc, density)
+            val previewResolved: ResolvedDocument? =
+                remember(previewDoc) {
+                    previewDoc?.let { Analyzer(session.schema).analyze(it).resolved }
+                }
+            key(previewDoc ?: document) {
+                UiApp(runtime, previewResolved ?: resolved, environment)
             }
         }
         Box(
@@ -650,198 +708,300 @@ private fun EditorCanvas(
                             }
                         }
                     }.pointerInput(document) {
-                        var marquee: Drag.Marquee? = null
-                        detectDragGestures(
-                            onDragStart = { start ->
+                        // One detector owns plain drags, taps, marquee and long-press reorder:
+                        // separate competing detectors starve each other (the first to cross the
+                        // slop locks the pointer), so arbitration happens here, in one state
+                        // machine, from the hit test taken at the press — see the canvas KDoc.
+                        val longPressMillis: Long = viewConfiguration.longPressTimeoutMillis.toLong()
+                        val touchSlop: Float = viewConfiguration.touchSlop
+                        awaitPointerEventScope {
+                            while (true) {
+                                val downEvent = awaitPointerEvent()
+                                val down =
+                                    downEvent.changes.firstOrNull { it.changedToDown() } ?: continue
+                                down.consume()
                                 cancelMotion()
-                                if (deepestNodeAt(document, bounds, start + originInRoot) == null) {
-                                    marquee = Drag.Marquee(start = start, current = start)
-                                    drag = marquee ?: Drag.None
-                                }
-                            },
-                            onDrag = { change, _ ->
-                                val current: Drag.Marquee? = marquee
-                                if (current != null) {
-                                    change.consume()
-                                    marquee = current.copy(current = change.position)
-                                    drag = marquee ?: Drag.None
-                                }
-                            },
-                            onDragEnd = {
-                                val current: Drag.Marquee? = marquee
-                                if (current != null) {
-                                    session.selectNodes(
-                                        marqueeSelection(current, originInRoot, document, bounds),
-                                    )
-                                }
-                                marquee = null
-                                drag = Drag.None
-                            },
-                            onDragCancel = {
-                                marquee = null
-                                drag = Drag.None
-                            },
-                        )
-                    }.pointerInput(document) {
-                        detectTapGestures { position ->
-                            cancelMotion()
-                            runCatching { keyboardFocus.requestFocus() }
-                            val hit = deepestNodeAt(document, bounds, position + originInRoot)
+                                val start: Offset = down.position
+                                val hit: NodeId? =
+                                    deepestNodeAt(document, bounds, boundsPoint(start))
+                                var mode = 0
+                                var marquee: Drag.Marquee? = null
+                                var moving: Drag.Move? = null
+                                var reorderTargets: List<DropTarget> = emptyList()
+                                var frozen: Map<NodeId, Rect> = bounds
+                                var last: Offset = start
+                                var lastUptime: Long = down.uptimeMillis
+                                var finished = false
 
-                            session.select(
-                                if (hit == null) EditorSelection.None else EditorSelection.Node(hit),
-                            )
-                        }
-                    }.pointerInput(document) {
-                        val density: Density = this
-                        var moving: Drag.Move? = null
-                        detectDragGestures(
-                            onDragStart = { start ->
-                                cancelMotion()
-                                val id = deepestNodeAt(document, bounds, start + originInRoot)
-
-                                val chosen: Set<NodeId> =
-                                    when (val current = session.selection.value) {
-                                        is EditorSelection.Node -> setOf(current.id)
-                                        is EditorSelection.Nodes -> current.ids
-                                        else -> emptySet()
-                                    }
-                                moving =
-                                    id?.let {
-                                        Drag.Move(
-                                            ids = if (it in chosen) chosen else setOf(it),
-                                            primary = it,
-                                            delta = Offset.Zero,
-                                        )
-                                    }
-                                drag = moving ?: Drag.None
-                            },
-                            onDrag = { change, amount ->
-                                val current = moving
-                                if (current != null) {
-                                    change.consume()
-                                    moving = current.copy(delta = current.delta + amount)
-                                    drag = moving ?: Drag.None
-                                }
-                            },
-                            onDragEnd = {
-                                val current = moving
-                                if (current != null && (current.delta.x != 0f || current.delta.y != 0f)) {
-                                    val snap = snapOf(current)
-                                    session.moveBy(
-                                        nodes = current.ids,
-                                        dx = with(density) { snap.dx.toDp().value },
-                                        dy = with(density) { snap.dy.toDp().value },
-                                    )
-                                }
-                                moving = null
-                                drag = Drag.None
-                            },
-                            onDragCancel = {
-                                moving = null
-                                drag = Drag.None
-                            },
-                        )
-                    }.pointerInput(document) {
-                        var targets: List<DropTarget> = emptyList()
-
-                        detectDragGesturesAfterLongPress(
-                            onDragStart = { position ->
-                                cancelMotion()
-                                val point = position + originInRoot
-                                val id = deepestNodeAt(document, bounds, point)
-                                val type: ComponentType? = id?.let { document.nodes[it]?.type }
-                                if (id != null && type != null) {
-                                    val own = subtreeOf(document, id)
-                                    targets = session.dropTargets(type).filterNot { it.parent in own }
+                                fun startReorder() {
+                                    val id = hit ?: return
+                                    val type: ComponentType = document.nodes[id]?.type ?: return
+                                    val own: Set<NodeId> = subtreeOf(document, id)
+                                    frozen = bounds.toMap()
+                                    reorderTargets =
+                                        session.dropTargets(type).filterNot { it.parent in own }
+                                    mode = 3
+                                    val point: Offset = boundsPoint(start)
                                     drag =
                                         Drag.Reorder(
                                             node = id,
-                                            target = dropTargetAt(document, bounds, targets, point),
-                                        )
-                                }
-                            },
-                            onDrag = { change, _ ->
-                                change.consume()
-                                val current = drag
-                                if (current is Drag.Reorder) {
-                                    drag =
-                                        current.copy(
                                             target =
-                                                dropTargetAt(
-                                                    document = document,
-                                                    bounds = bounds,
-                                                    targets = targets,
-                                                    point = change.position + originInRoot,
-                                                ),
+                                                dropTargetAt(document, frozen, reorderTargets, point)
+                                                    ?.let {
+                                                        insertionTarget(document, frozen, id, it, point)
+                                                    },
+                                            frozenBounds = frozen,
                                         )
                                 }
-                            },
-                            onDragEnd = {
-                                val current = drag
-                                if (current is Drag.Reorder) {
-                                    val target = current.target
-                                    if (target != null) session.move(current.node, target)
+
+                                while (!finished) {
+                                    val remaining: Long? =
+                                        if (mode == 0 && hit != null) {
+                                            (
+                                                down.uptimeMillis + longPressMillis - lastUptime
+                                            ).coerceAtLeast(0L)
+                                        } else {
+                                            null
+                                        }
+                                    val event =
+                                        if (remaining != null && remaining > 0L) {
+                                            withTimeoutOrNull(remaining) { awaitPointerEvent() }
+                                        } else {
+                                            awaitPointerEvent()
+                                        }
+                                    if (event == null) {
+                                        startReorder()
+                                        continue
+                                    }
+                                    val change = event.changes.firstOrNull() ?: continue
+                                    lastUptime = change.uptimeMillis
+                                    if (change.isCanceled) {
+                                        drag = Drag.None
+                                        finished = true
+                                        break
+                                    }
+                                    if (
+                                        mode == 0 &&
+                                        hit != null &&
+                                        change.uptimeMillis - down.uptimeMillis >= longPressMillis &&
+                                        (change.position - start).getDistance() <= touchSlop
+                                    ) {
+                                        startReorder()
+                                    }
+                                    if (change.changedToUp() || !change.pressed) {
+                                        when (mode) {
+                                            0 -> {
+                                                runCatching { keyboardFocus.requestFocus() }
+                                                session.select(
+                                                    if (hit == null) {
+                                                        EditorSelection.None
+                                                    } else {
+                                                        EditorSelection.Node(hit)
+                                                    },
+                                                )
+                                            }
+
+                                            1 -> {
+                                                val current = moving
+                                                if (
+                                                    current != null &&
+                                                    (current.delta.x != 0f || current.delta.y != 0f)
+                                                ) {
+                                                    val snap = snapOf(current)
+                                                    session.moveBy(
+                                                        nodes = current.ids,
+                                                        dx = with(density) { snap.dx.toDp().value },
+                                                        dy = with(density) { snap.dy.toDp().value },
+                                                    )
+                                                }
+                                            }
+
+                                            2 -> {
+                                                val current = marquee
+                                                if (current != null) {
+                                                    session.selectNodes(
+                                                        marqueeSelection(
+                                                            current,
+                                                            ::boundsPoint,
+                                                            document,
+                                                            bounds,
+                                                        ),
+                                                    )
+                                                }
+                                            }
+
+                                            else -> {
+                                                val current = drag as? Drag.Reorder
+                                                val target = current?.target
+                                                if (current != null && target != null) {
+                                                    session.move(current.node, target)
+                                                }
+                                            }
+                                        }
+                                        drag = Drag.None
+                                        finished = true
+                                        break
+                                    }
+                                    val amount: Offset = change.position - last
+                                    last = change.position
+                                    if (mode == 0) {
+                                        if ((change.position - start).getDistance() > touchSlop) {
+                                            if (hit != null) {
+                                                val chosen: Set<NodeId> =
+                                                    when (val current = session.selection.value) {
+                                                        is EditorSelection.Node -> setOf(current.id)
+                                                        is EditorSelection.Nodes -> current.ids
+                                                        else -> emptySet()
+                                                    }
+                                                frozen = bounds.toMap()
+                                                moving =
+                                                    Drag.Move(
+                                                        ids = if (hit in chosen) chosen else setOf(hit),
+                                                        primary = hit,
+                                                        delta = Offset.Zero,
+                                                        frozenBounds = frozen,
+                                                    )
+                                                mode = 1
+                                                drag = moving ?: Drag.None
+                                            } else {
+                                                marquee =
+                                                    Drag.Marquee(
+                                                        start = start,
+                                                        current = change.position,
+                                                    )
+                                                mode = 2
+                                                drag = marquee ?: Drag.None
+                                            }
+                                            change.consume()
+                                        }
+                                        continue
+                                    }
+                                    change.consume()
+                                    when (mode) {
+                                        1 -> {
+                                            val current = moving
+                                            if (current != null) {
+                                                val scale: Float = viewport.scale
+                                                moving =
+                                                    current.copy(
+                                                        delta =
+                                                            current.delta +
+                                                                Offset(
+                                                                    amount.x / scale,
+                                                                    amount.y / scale,
+                                                                ),
+                                                    )
+                                                drag = moving ?: Drag.None
+                                            }
+                                        }
+
+                                        2 -> {
+                                            val current = marquee
+                                            if (current != null) {
+                                                marquee = current.copy(current = change.position)
+                                                drag = marquee ?: Drag.None
+                                            }
+                                        }
+
+                                        else -> {
+                                            val current = drag as? Drag.Reorder
+                                            if (current != null) {
+                                                val point: Offset = boundsPoint(change.position)
+                                                drag =
+                                                    current.copy(
+                                                        target =
+                                                            dropTargetAt(
+                                                                document,
+                                                                frozen,
+                                                                reorderTargets,
+                                                                point,
+                                                            )?.let {
+                                                                insertionTarget(
+                                                                    document,
+                                                                    frozen,
+                                                                    current.node,
+                                                                    it,
+                                                                    point,
+                                                                )
+                                                            },
+                                                    )
+                                            }
+                                        }
+                                    }
                                 }
-                                drag = Drag.None
-                            },
-                            onDragCancel = { drag = Drag.None },
-                        )
+                            }
+                        }
                     },
         )
 
-        (drag as? Drag.Reorder)?.target?.let { target ->
-            Outline(
-                box = bounds[target.parent],
-                originInRoot = originInRoot,
-                color = theme.tertiary,
-                fill = theme.tertiary.copy(alpha = 0.10f),
-                tag = "canvas-drop-target",
-            )
+        (drag as? Drag.Reorder)?.let { reorder ->
+            val frozen: Map<NodeId, Rect> = reorder.frozenBounds.ifEmpty { bounds }
+            reorder.target?.let { target ->
+                Outline(
+                    screenRect = frozen[target.parent]?.let { screenRectOf(it) },
+                    color = theme.tertiary,
+                    fill = theme.tertiary.copy(alpha = 0.10f),
+                    tag = "canvas-drop-target",
+                )
+                InsertionLine(
+                    document = document,
+                    frozen = frozen,
+                    node = reorder.node,
+                    target = target,
+                    toScreen = ::screenLocalOf,
+                    color = theme.tertiary,
+                )
+            }
         }
         (drag as? Drag.Move)?.let { move ->
             val snap = snapOf(move)
+            val frozen: Map<NodeId, Rect> = move.frozenBounds.ifEmpty { bounds }
             move.ids.forEach { id ->
                 Outline(
-                    box = bounds[id]?.translate(snap.dx, snap.dy),
-                    originInRoot = originInRoot,
+                    screenRect = frozen[id]?.translate(snap.dx, snap.dy)?.let { screenRectOf(it) },
                     color = theme.secondary,
                     fill = theme.secondary.copy(alpha = 0.12f),
                     tag = "canvas-move-preview",
                 )
             }
             snap.guides.forEach { guide ->
-                GuideLine(guide, originInRoot, theme.secondary)
+                GuideLine(guide, ::screenLocalOf, theme.secondary)
             }
             snap.gaps.forEach { gap ->
-                GapLabel(gap, originInRoot, density)
+                GapLabel(gap, ::screenLocalOf, density)
             }
         }
         (drag as? Drag.Marquee)?.let { marquee ->
             Outline(
-                box =
+                screenRect =
                     Rect(
                         left = minOf(marquee.start.x, marquee.current.x),
                         top = minOf(marquee.start.y, marquee.current.y),
                         right = maxOf(marquee.start.x, marquee.current.x),
                         bottom = maxOf(marquee.start.y, marquee.current.y),
                     ),
-                originInRoot = originInRoot,
                 color = theme.primary,
                 fill = theme.primary.copy(alpha = 0.08f),
                 tag = "canvas-marquee",
             )
         }
         (drag as? Drag.Resize)?.let { resizing ->
-            val box: Rect? = bounds[resizing.node]
+            val box: Rect? = resizing.frozenBox ?: bounds[resizing.node]
             val resized: Resize? = resizeOf(resizing)
             if (box != null && resized != null) {
-                val perDp: Float = density.density * viewport.scale
+                val perDp: Float = density.density
                 val left: Float = box.left + resized.shiftX * perDp
                 val top: Float = box.top + resized.shiftY * perDp
                 Outline(
-                    box = Rect(left, top, left + resized.width * perDp, top + resized.height * perDp),
-                    originInRoot = originInRoot,
+                    screenRect =
+                        screenRectOf(
+                            Rect(
+                                left,
+                                top,
+                                left + resized.width * perDp,
+                                top + resized.height * perDp,
+                            ),
+                        ),
                     color = theme.secondary,
                     fill = theme.secondary.copy(alpha = 0.12f),
                     tag = "canvas-resize-preview",
@@ -862,8 +1022,7 @@ private fun EditorCanvas(
             }
         selectedIds.forEach { id ->
             Outline(
-                box = bounds[id],
-                originInRoot = originInRoot,
+                screenRect = bounds[id]?.let { screenRectOf(it) },
                 color = theme.primary,
                 fill = theme.primary.copy(alpha = if (id == primary) 0.06f else 0.04f),
                 tag = "canvas-selection",
@@ -876,10 +1035,16 @@ private fun EditorCanvas(
                 ResizeHandleGrip(
                     handle = handle,
                     box = selectedBox,
-                    originInRoot = originInRoot,
+                    toScreen = ::screenLocalOf,
                     onStart = {
                         cancelMotion()
-                        drag = Drag.Resize(primary, handle, Offset.Zero)
+                        drag =
+                            Drag.Resize(
+                                primary,
+                                handle,
+                                Offset.Zero,
+                                frozenBox = bounds[primary],
+                            )
                     },
                     onDrag = { amount ->
                         val current: Drag = drag
@@ -903,11 +1068,162 @@ private fun EditorCanvas(
                         }
                         drag = Drag.None
                     },
+                    onCancel = { drag = Drag.None },
                 )
             }
         }
     }
 }
+
+/** The dp amount a preview reads off a carried value; absent or non-dp reads as zero. */
+private fun PropertyValue?.previewDp(): Float = ((this as? PropertyValue.Const)?.value as? Value.Dp)?.v ?: 0f
+
+/** One modifier entry replaced in place (same index) or appended when absent. */
+private fun withModifierArgs(
+    node: Node,
+    type: ModifierType,
+    args: Map<PropertyKey, PropertyValue>,
+): Node {
+    val at: Int = node.modifiers.indexOfFirst { it.type == type }
+    val entry = ModifierEntry(type, args)
+    val updated =
+        if (at >= 0) {
+            node.modifiers.toMutableList().also { it[at] = entry }
+        } else {
+            node.modifiers + entry
+        }
+    return node.copy(modifiers = updated)
+}
+
+/**
+ * The document as the current drag preview draws it, or null when there is nothing to preview.
+ *
+ * This is a render-only derivation from the committed document: it writes nothing, enters no
+ * undo history, and is discarded on cancel, so cancel leaves the committed document
+ * byte-identical by construction. Each branch mirrors the session commit it previews —
+ * [EditorSession.moveBy] for move, [EditorSession.resizeBy] for resize, and the engine's
+ * [dev.rotalex.lutter.editing.policy.DropTarget] index semantics (insertion into the slot
+ * after the node has left it) for reorder — so the drop commits exactly what was drawn.
+ */
+private fun previewDocument(
+    document: UiDocument,
+    drag: Drag,
+    moveSnap: Snap?,
+    resize: Resize?,
+    density: Density,
+): UiDocument? =
+    when (drag) {
+        is Drag.Move -> {
+            if (moveSnap == null || (moveSnap.dx == 0f && moveSnap.dy == 0f)) {
+                null
+            } else {
+                val dxDp: Float = with(density) { moveSnap.dx.toDp().value }
+                val dyDp: Float = with(density) { moveSnap.dy.toDp().value }
+                var nodes = document.nodes
+                for (id in drag.ids) {
+                    val node = nodes[id] ?: continue
+                    val placed = node.modifiers.firstOrNull { it.type == Placement.offset }
+                    val x: Float = placed?.args?.get(Placement.x).previewDp() + dxDp
+                    val y: Float = placed?.args?.get(Placement.y).previewDp() + dyDp
+                    nodes =
+                        nodes.with(
+                            withModifierArgs(
+                                node,
+                                Placement.offset,
+                                mapOf(
+                                    Placement.x to PropertyValue.Const(Value.Dp(x)),
+                                    Placement.y to PropertyValue.Const(Value.Dp(y)),
+                                ),
+                            ),
+                        )
+                }
+                if (nodes === document.nodes) null else document.copy(nodes = nodes)
+            }
+        }
+
+        is Drag.Resize -> {
+            val node = document.nodes[drag.node]
+            if (resize == null || node == null) {
+                null
+            } else {
+                var previewNode =
+                    withModifierArgs(
+                        node,
+                        Placement.size,
+                        mapOf(
+                            Placement.width to PropertyValue.Const(Value.Dp(resize.width)),
+                            Placement.height to PropertyValue.Const(Value.Dp(resize.height)),
+                        ),
+                    )
+                if (resize.shiftX != 0f || resize.shiftY != 0f) {
+                    val placed = node.modifiers.firstOrNull { it.type == Placement.offset }
+                    previewNode =
+                        withModifierArgs(
+                            previewNode,
+                            Placement.offset,
+                            mapOf(
+                                Placement.x to
+                                    PropertyValue.Const(
+                                        Value.Dp(placed?.args?.get(Placement.x).previewDp() + resize.shiftX),
+                                    ),
+                                Placement.y to
+                                    PropertyValue.Const(
+                                        Value.Dp(placed?.args?.get(Placement.y).previewDp() + resize.shiftY),
+                                    ),
+                            ),
+                        )
+                }
+                document.copy(nodes = document.nodes.with(previewNode))
+            }
+        }
+
+        is Drag.Reorder -> {
+            val target = drag.target
+            val node = document.nodes[drag.node]
+            if (target == null || node == null) {
+                null
+            } else {
+                val parentRef = DocumentIndex(document).parentOf(drag.node)
+                if (parentRef == null) {
+                    null
+                } else {
+                    var nodes = document.nodes
+                    val fromParent = nodes[parentRef.parentId]
+                    val toParent = nodes[target.parent]
+                    if (fromParent == null || toParent == null) {
+                        null
+                    } else {
+                        val remaining: List<NodeId> =
+                            fromParent.slots[parentRef.slot].orEmpty().filter { it != drag.node }
+                        val base: List<NodeId> =
+                            if (
+                                parentRef.parentId == target.parent && parentRef.slot == target.slot
+                            ) {
+                                remaining
+                            } else {
+                                toParent.slots[target.slot].orEmpty()
+                            }
+                        val inserted: List<NodeId> =
+                            base
+                                .toMutableList()
+                                .also { it.add(target.index.coerceIn(0, it.size), drag.node) }
+                        val newFrom =
+                            fromParent.copy(
+                                slots = fromParent.slots + (parentRef.slot to remaining),
+                            )
+                        nodes = nodes.with(newFrom)
+                        val currentTo = nodes[target.parent] ?: toParent
+                        val newTo =
+                            currentTo.copy(slots = currentTo.slots + (target.slot to inserted))
+                        nodes = nodes.with(newTo)
+                        document.copy(nodes = nodes)
+                    }
+                }
+            }
+        }
+
+        Drag.None, is Drag.Marquee -> null
+    }
 
 /** What a finger is doing on the canvas. A value, so a drag has no half-set fields. */
 private sealed interface Drag {
@@ -917,6 +1233,7 @@ private sealed interface Drag {
     data class Reorder(
         val node: NodeId,
         val target: DropTarget?,
+        val frozenBounds: Map<NodeId, Rect> = emptyMap(),
     ) : Drag
 
     /**
@@ -929,6 +1246,7 @@ private sealed interface Drag {
         val ids: Set<NodeId>,
         val primary: NodeId,
         val delta: Offset,
+        val frozenBounds: Map<NodeId, Rect> = emptyMap(),
     ) : Drag
 
     /** A drag on one of the eight grips, in screen pixels until the release turns it into dp. */
@@ -936,6 +1254,7 @@ private sealed interface Drag {
         val node: NodeId,
         val handle: Handle,
         val delta: Offset,
+        val frozenBox: Rect? = null,
     ) : Drag
 
     /** A drag that started on the page's margin: a selection rectangle, in screen pixels. */
@@ -955,16 +1274,18 @@ private sealed interface Drag {
  */
 private fun marqueeSelection(
     marquee: Drag.Marquee,
-    originInRoot: Offset,
+    toBounds: (Offset) -> Offset,
     document: UiDocument,
     bounds: Map<NodeId, Rect>,
 ): Set<NodeId> {
+    val from: Offset = toBounds(marquee.start)
+    val to: Offset = toBounds(marquee.current)
     val area: Rect =
         Rect(
-            left = minOf(marquee.start.x, marquee.current.x) + originInRoot.x,
-            top = minOf(marquee.start.y, marquee.current.y) + originInRoot.y,
-            right = maxOf(marquee.start.x, marquee.current.x) + originInRoot.x,
-            bottom = maxOf(marquee.start.y, marquee.current.y) + originInRoot.y,
+            left = minOf(from.x, to.x),
+            top = minOf(from.y, to.y),
+            right = maxOf(from.x, to.x),
+            bottom = maxOf(from.y, to.y),
         )
     val roots: Set<NodeId> =
         document.pages.values
@@ -996,29 +1317,31 @@ private val HANDLE_SIZE = 12.dp
 private fun ResizeHandleGrip(
     handle: Handle,
     box: Rect,
-    originInRoot: Offset,
+    toScreen: (Offset) -> Offset,
     onStart: () -> Unit,
     onDrag: (Offset) -> Unit,
     onEnd: () -> Unit,
+    onCancel: () -> Unit,
 ) {
     val density: Density = LocalDensity.current
     val half: Float = with(density) { HANDLE_SIZE.toPx() } / 2f
-    val x: Float =
-        (
-            when {
-                handle.left -> box.left
-                handle.right -> box.right
-                else -> box.center.x
-            } - originInRoot.x
-        ) - half
-    val y: Float =
-        (
-            when {
-                handle.top -> box.top
-                handle.bottom -> box.bottom
-                else -> box.center.y
-            } - originInRoot.y
-        ) - half
+    val anchor: Offset =
+        toScreen(
+            Offset(
+                when {
+                    handle.left -> box.left
+                    handle.right -> box.right
+                    else -> box.center.x
+                },
+                when {
+                    handle.top -> box.top
+                    handle.bottom -> box.bottom
+                    else -> box.center.y
+                },
+            ),
+        )
+    val x: Float = anchor.x - half
+    val y: Float = anchor.y - half
     Box(
         modifier =
             Modifier
@@ -1034,7 +1357,7 @@ private fun ResizeHandleGrip(
                             onDrag(amount)
                         },
                         onDragEnd = { onEnd() },
-                        onDragCancel = { onEnd() },
+                        onDragCancel = { onCancel() },
                     )
                 }.testTag("canvas-handle-${handle.tag}"),
     )
@@ -1048,22 +1371,20 @@ private fun ResizeHandleGrip(
  */
 @Composable
 private fun Outline(
-    box: Rect?,
-    originInRoot: Offset,
+    screenRect: Rect?,
     color: Color,
     fill: Color,
     tag: String,
 ) {
-    if (box == null) return
+    if (screenRect == null) return
     val density: Density = LocalDensity.current
-    val local: Rect = box.translate(-originInRoot.x, -originInRoot.y)
     Box(
         modifier =
             Modifier
-                .offset { IntOffset(local.left.roundToInt(), local.top.roundToInt()) }
+                .offset { IntOffset(screenRect.left.roundToInt(), screenRect.top.roundToInt()) }
                 .size(
-                    width = with(density) { local.width.toDp() },
-                    height = with(density) { local.height.toDp() },
+                    width = with(density) { screenRect.width.toDp() },
+                    height = with(density) { screenRect.height.toDp() },
                 ).background(fill)
                 .border(2.dp, color, MaterialTheme.shapes.extraSmall)
                 .testTag(tag),
@@ -1079,23 +1400,26 @@ private fun Outline(
 @Composable
 private fun GuideLine(
     guide: Guide,
-    originInRoot: Offset,
+    toScreen: (Offset) -> Offset,
     color: Color,
 ) {
-    val length: Float = guide.to - guide.from
+    val from: Offset =
+        toScreen(if (guide.vertical) Offset(guide.at, guide.from) else Offset(guide.from, guide.at))
+    val to: Offset =
+        toScreen(if (guide.vertical) Offset(guide.at, guide.to) else Offset(guide.to, guide.at))
+    val length: Float = if (guide.vertical) to.y - from.y else to.x - from.x
     if (length <= 0f) return
-    val start: Float = guide.at - if (guide.vertical) originInRoot.x else originInRoot.y
-    val from: Float = guide.from - if (guide.vertical) originInRoot.y else originInRoot.x
+    val density: Density = LocalDensity.current
     Box(
         modifier =
             Modifier
-                .offset { IntOffset(start.roundToInt(), from.roundToInt()) }
+                .offset { IntOffset(from.x.roundToInt(), from.y.roundToInt()) }
                 .then(if (guide.vertical) Modifier.width(1.dp) else Modifier.height(1.dp))
                 .then(
                     if (guide.vertical) {
-                        Modifier.height(with(LocalDensity.current) { length.toDp() })
+                        Modifier.height(with(density) { length.toDp() })
                     } else {
-                        Modifier.width(with(LocalDensity.current) { length.toDp() })
+                        Modifier.width(with(density) { length.toDp() })
                     },
                 ).background(color.copy(alpha = 0.7f)),
     )
@@ -1110,11 +1434,11 @@ private fun GuideLine(
 @Composable
 private fun GapLabel(
     gap: Gap,
-    originInRoot: Offset,
+    toScreen: (Offset) -> Offset,
     density: Density,
 ) {
-    val at: Float = gap.at - if (gap.vertical) originInRoot.x else originInRoot.y
-    val along: Float = gap.along - if (gap.vertical) originInRoot.y else originInRoot.x
+    val at: Offset =
+        toScreen(if (gap.vertical) Offset(gap.at, gap.along) else Offset(gap.along, gap.at))
     val text: String =
         with(density) {
             gap.size
@@ -1126,11 +1450,7 @@ private fun GapLabel(
         modifier =
             Modifier
                 .offset {
-                    if (gap.vertical) {
-                        IntOffset(at.roundToInt() - 12, along.roundToInt() - 8)
-                    } else {
-                        IntOffset(along.roundToInt() - 12, at.roundToInt() - 8)
-                    }
+                    IntOffset(at.x.roundToInt() - 12, at.y.roundToInt() - 8)
                 }.background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.extraSmall)
                 .padding(horizontal = 4.dp, vertical = 1.dp),
     ) {
@@ -1140,6 +1460,106 @@ private fun GapLabel(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+}
+
+/**
+ * The exact slot a reorder drop will commit, drawn where it will land.
+ *
+ * A line across the target slot at the boundary the drop index names — before the child at that
+ * index, or after the last child when the index is the end — in the frozen boxes the gesture
+ * started from, so the line and the previewed document agree frame by frame. The committed
+ * index rides the semantics (`insertion-index-N`) so a test can assert line and commit agree.
+ */
+@Composable
+private fun InsertionLine(
+    document: UiDocument,
+    frozen: Map<NodeId, Rect>,
+    node: NodeId,
+    target: DropTarget,
+    toScreen: (Offset) -> Offset,
+    color: Color,
+) {
+    val parent: Node = document.nodes[target.parent] ?: return
+    val parentBox: Rect = frozen[target.parent] ?: return
+    val siblings: List<Rect> =
+        parent.slots[target.slot]
+            .orEmpty()
+            .filter { it != node }
+            .mapNotNull { frozen[it] }
+    val horizontal: Boolean =
+        parent.type.value == "core.Row" || parent.type.value == "core.FlowRow"
+    val index: Int = target.index.coerceIn(0, siblings.size)
+    val start: Offset
+    val end: Offset
+    if (horizontal) {
+        val x: Float =
+            when {
+                siblings.isEmpty() -> parentBox.left
+                index <= 0 -> siblings.first().left
+                index >= siblings.size -> siblings.last().right
+                else -> siblings[index].left
+            }
+        start = toScreen(Offset(x, parentBox.top))
+        end = toScreen(Offset(x, parentBox.bottom))
+    } else {
+        val y: Float =
+            when {
+                siblings.isEmpty() -> parentBox.top
+                index <= 0 -> siblings.first().top
+                index >= siblings.size -> siblings.last().bottom
+                else -> siblings[index].top
+            }
+        start = toScreen(Offset(parentBox.left, y))
+        end = toScreen(Offset(parentBox.right, y))
+    }
+    val density: Density = LocalDensity.current
+    val length: Float = if (horizontal) end.y - start.y else end.x - start.x
+    Box(
+        modifier =
+            Modifier
+                .offset { IntOffset(start.x.roundToInt(), start.y.roundToInt()) }
+                .then(if (horizontal) Modifier.width(width = 3.dp) else Modifier.height(height = 3.dp))
+                .then(
+                    if (horizontal) {
+                        Modifier.height(with(density) { length.toDp() })
+                    } else {
+                        Modifier.width(with(density) { length.toDp() })
+                    },
+                ).background(color)
+                .semantics { contentDescription = "insertion-index-$index" }
+                .testTag("canvas-insertion-line"),
+    )
+}
+
+/**
+ * The precise index a reorder drop commits for [point] over [base]'s slot.
+ *
+ * The engine's [DropTarget] index is append-only; the gesture refines it to the insertion
+ * slot by sibling centres along the container's layout axis (horizontal for rows, vertical
+ * otherwise), counting only siblings that remain after the dragged node leaves its slot —
+ * the same post-removal indexing `planMoveNode` validates and commits. First and last
+ * positions fall out of the count, as does an empty slot (index 0).
+ */
+private fun insertionTarget(
+    document: UiDocument,
+    frozen: Map<NodeId, Rect>,
+    node: NodeId,
+    base: DropTarget,
+    point: Offset,
+): DropTarget {
+    val parent: Node = document.nodes[base.parent] ?: return base
+    val siblings: List<NodeId> =
+        parent.slots[base.slot].orEmpty().filter { it != node }
+    val horizontal: Boolean =
+        parent.type.value == "core.Row" || parent.type.value == "core.FlowRow"
+    val along: Float = if (horizontal) point.x else point.y
+    var index = 0
+    for (sibling in siblings) {
+        val box: Rect = frozen[sibling] ?: continue
+        val centre: Float = if (horizontal) box.center.x else box.center.y
+        if (along > centre) index++
+    }
+    return base.copy(index = index)
 }
 
 /** The same four numbers, in the type the snap arithmetic takes. */

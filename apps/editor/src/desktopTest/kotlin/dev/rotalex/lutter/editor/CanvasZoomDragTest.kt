@@ -1,16 +1,13 @@
 package dev.rotalex.lutter.editor
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.moveBy
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.up
@@ -174,63 +171,6 @@ class CanvasZoomDragTest {
         }
 
     @Test
-    fun `probe tap points at unit zoom`() =
-        runComposeUiTest {
-            val session = offsetSession()
-            val (runtime, state) = runtimeFor(session)
-            var measuredNow: Map<dev.rotalex.lutter.model.ids.NodeId, dev.rotalex.lutter.editor.CanvasBox> =
-                emptyMap()
-            setContent {
-                MaterialTheme {
-                    CanvasPane(
-                        session = session,
-                        runtime = runtime,
-                        state = state,
-                        modifier = Modifier,
-                        onMeasured = { measuredNow = it },
-                    )
-                }
-            }
-            waitForIdle()
-
-            val surface = onNodeWithTag("canvas-surface").fetchSemanticsNode().boundsInRoot
-            val rendered = onNodeWithText("Hello").fetchSemanticsNode().boundsInRoot
-            val measuredText = measuredNow.toString()
-            val centreLocal = rendered.center - surface.topLeft
-            val points =
-                listOf(
-                    "centre-local" to centreLocal,
-                    "centre-local-up6" to (centreLocal + Offset(0f, -6f)),
-                    "rendered-centre-as-local" to rendered.center,
-                    "origin" to Offset(2f, 2f),
-                )
-            val results = mutableListOf<String>()
-            for ((label, point) in points) {
-                session.select(EditorSelection.None)
-                onNodeWithTag("canvas-surface").performTouchInput { click(point) }
-                waitForIdle()
-                results +=
-                    "$label($point)=${session.selection.value}; selNodes=${onAllNodesWithTag(
-                        "canvas-selection",
-                    ).fetchSemanticsNodes().size}"
-            }
-            session.select(EditorSelection.Node(LEAF))
-            waitForIdle()
-            val outlines =
-                onAllNodesWithTag("canvas-selection")
-                    .fetchSemanticsNodes()
-                    .map { it.boundsInRoot }
-            onNodeWithText("Hello").performClick()
-            waitForIdle()
-            results += "after-programmatic-select outlines=$outlines"
-            results += "after-text-click selection=${session.selection.value}"
-            assertTrue(
-                results.any { it.contains("Node(id=n_leaf)") },
-                "probe rendered=$rendered surface=$surface measured=$measuredText results=$results",
-            )
-        }
-
-    @Test
     fun `dragging at unit zoom moves by screen pixels in dp`() =
         runComposeUiTest {
             val session = offsetSession()
@@ -242,25 +182,11 @@ class CanvasZoomDragTest {
             val surface = onNodeWithTag("canvas-surface").fetchSemanticsNode().boundsInRoot
             val rendered = onNodeWithText("Hello").fetchSemanticsNode().boundsInRoot
             val start = rendered.center - surface.topLeft
-            onNodeWithTag("canvas-surface").performTouchInput { click(start) }
-            waitForIdle()
-            assertEquals(
-                EditorSelection.Node(LEAF),
-                session.selection.value,
-                "probe: tap at unit zoom selects; rendered=$rendered surface=$surface",
-            )
             onNodeWithTag("canvas-surface").performTouchInput {
                 down(start)
                 advanceEventTime(100)
                 moveBy(Offset(50f, 0f))
                 advanceEventTime(100)
-            }
-            waitForIdle()
-            assertTrue(
-                onAllNodesWithTag("canvas-move-preview").fetchSemanticsNodes().isNotEmpty(),
-                "probe mid-drag: move preview present; selection=${session.selection.value}",
-            )
-            onNodeWithTag("canvas-surface").performTouchInput {
                 moveBy(Offset(50f, 0f))
                 advanceEventTime(100)
                 up()
