@@ -392,13 +392,16 @@ public class KotlinGenerator<A : Any, T : Any>(
         return KtFile(planned.packageName, headerText(), options.navigation.emitRoutes(pages, fileContext()))
     }
 
-    /**
- * `AppHost.kt`: the interfaces the embedding app implements.
- *
- * `SnackbarHost` sits here rather than in `Navigation.kt` because it is not strategy-owned: a
- * different navigation strategy would have to re-declare a presentation host it has no stake
- * in. lists no file for it, which is a gap in the plan rather than a decision.
- */
+    private fun emitTheme(planned: PlannedFile, document: ResolvedDocument): KtFile? {
+        val decl: dev.rotalex.lutter.model.doc.ThemeDecl = document.theme.theme ?: return null
+        return ThemeEmitter.themeFile(planned, decl, headerText())
+    }
+
+    private fun emitAppTokens(planned: PlannedFile, document: ResolvedDocument): KtFile? {
+        val decl: dev.rotalex.lutter.model.doc.ThemeDecl = document.theme.theme ?: return null
+        return ThemeEmitter.tokensFile(planned, decl, headerText())
+    }
+
     /**
  * `model/Models.kt`: every declared enum and data model, enums first, each in id order.
  *
@@ -410,15 +413,6 @@ public class KotlinGenerator<A : Any, T : Any>(
  * A model with no fields is a plain class, not a data class: Kotlin refuses a data class
  * without a constructor parameter, and a declaration with no state has nothing to compare.
  */
-    private fun emitTheme(planned: PlannedFile, document: ResolvedDocument): KtFile? {
-        val decl: dev.rotalex.lutter.model.doc.ThemeDecl = document.theme.theme ?: return null
-        return ThemeEmitter.themeFile(planned, decl, headerText())
-    }
-
-    private fun emitAppTokens(planned: PlannedFile, document: ResolvedDocument): KtFile? {
-        val decl: dev.rotalex.lutter.model.doc.ThemeDecl = document.theme.theme ?: return null
-        return ThemeEmitter.tokensFile(planned, decl, headerText())
-    }
 
     private fun emitModels(planned: PlannedFile, document: ResolvedDocument): KtFile? {
         val names: Map<TypeId, KotlinSymbol> = declaredTypeSymbols(document, planned.packageName)
@@ -476,6 +470,14 @@ public class KotlinGenerator<A : Any, T : Any>(
         }
         return KtFile(planned.packageName, headerText(), declarations)
     }
+
+    /**
+ * `AppHost.kt`: the interfaces the embedding app implements.
+ *
+ * `SnackbarHost` sits here rather than in `Navigation.kt` because it is not strategy-owned: a
+ * different navigation strategy would have to re-declare a presentation host it has no stake
+ * in. lists no file for it, which is a gap in the plan rather than a decision.
+ */
 
     private fun emitAppHost(planned: PlannedFile, document: ResolvedDocument): KtFile? {
         val declarations: List<HostFunctionDecl> = document.hostFunctions
