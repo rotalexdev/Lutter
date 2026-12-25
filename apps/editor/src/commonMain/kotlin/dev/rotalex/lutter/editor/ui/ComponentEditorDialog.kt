@@ -216,8 +216,8 @@ private fun DeclarationEditor(
                 enabled = instances == 0,
                 modifier =
                     Modifier
-                        .heightIn(min = 48.dp)
                         .padding(start = 8.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("component-delete"),
             ) {
                 Text("Delete", color = MaterialTheme.colorScheme.error)
@@ -459,8 +459,8 @@ private fun AddParamRow(
             enabled = PARAM_NAME.matches(draftName),
             modifier =
                 Modifier
-                    .heightIn(min = 48.dp)
                     .padding(top = 8.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("component-param-add"),
         ) {
             Text("Add param")
