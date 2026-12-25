@@ -161,7 +161,7 @@ class ComponentRecordCommandsTest {
         assertFalse(controller.state.value.canUndo, "the refusal entered history")
     }
 
-    private fun hero(params: List<ParamDecl>): ComponentDecl =
+    private fun hero(params: List<ParamDecl> = emptyList()): ComponentDecl =
         ComponentDecl(
             id = heroDeclId,
             name = "Hero",

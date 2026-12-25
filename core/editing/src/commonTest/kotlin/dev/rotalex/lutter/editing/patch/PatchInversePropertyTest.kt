@@ -771,9 +771,9 @@ private fun withSeedComponent(
             .ids()
             .firstOrNull()
             ?.let { document.nodes.require(it).type } ?: return document
-    val rootId = NodeId("n_w1_${seed.absoluteValue}_root")
+    val rootId = NodeId("n_w1_${seed}_root")
     if (rootId in document.nodes) return document
-    val declId = ComponentDeclId("W1_${seed.absoluteValue}")
+    val declId = ComponentDeclId("W1_$seed")
     val decl =
         ComponentDecl(
             id = declId,

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -70,7 +71,7 @@ class ComponentEditorGoldenTest {
                 }
             }
             waitForIdle()
-            onRoot().captureRoboImage(
+            onAllNodes(isRoot())[1].captureRoboImage(
                 "src/desktopTest/snapshots/component-editor-expanded.png",
                 roborazziOptions =
                     RoborazziOptions(
@@ -94,7 +95,7 @@ class ComponentEditorGoldenTest {
                 }
             }
             waitForIdle()
-            onRoot().captureRoboImage(
+            onAllNodes(isRoot())[1].captureRoboImage(
                 "src/desktopTest/snapshots/component-editor-compact.png",
                 roborazziOptions =
                     RoborazziOptions(
