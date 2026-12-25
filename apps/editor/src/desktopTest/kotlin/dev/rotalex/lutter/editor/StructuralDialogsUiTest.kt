@@ -319,7 +319,7 @@ class StructuralDialogsUiTest {
         )
     }
 
-    private val MID_NODE: NodeId = NodeId("n_mid")
+    private val midNode: NodeId = NodeId("n_mid")
 
     @Test
     fun `the compact sheet shows why unwrap cannot run and clears when it can`() =
@@ -343,13 +343,13 @@ class StructuralDialogsUiTest {
             onNodeWithTag("structure-reason-unwrap").assertIsDisplayed()
             onNodeWithText("no children", substring = true).assertIsDisplayed()
 
-            session.select(EditorSelection.Node(MID_NODE))
+            session.select(EditorSelection.Node(midNode))
             waitForIdle()
             onNodeWithTag("structure-reason-unwrap").assertDoesNotExist()
 
             onNodeWithTag("structure-unwrap").performClick()
             waitForIdle()
-            assertTrue(MID_NODE !in session.document.nodes, "the legal unwrap did not dissolve the middle panel")
+            assertTrue(midNode !in session.document.nodes, "the legal unwrap did not dissolve the middle panel")
         }
 
     @Test
@@ -371,7 +371,7 @@ class StructuralDialogsUiTest {
             onNodeWithTag("structure-section").assertIsDisplayed()
             onNodeWithTag("structure-reason-unwrap").assertIsDisplayed()
 
-            session.select(EditorSelection.Node(MID_NODE))
+            session.select(EditorSelection.Node(midNode))
             waitForIdle()
             onNodeWithTag("structure-reason-unwrap").assertDoesNotExist()
             onNodeWithTag("structure-unwrap").assertExists()
