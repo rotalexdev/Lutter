@@ -77,12 +77,15 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
+import dev.rotalex.lutter.analysis.Analyzer
 import dev.rotalex.lutter.analysis.resolved.ResolvedDocument
 import dev.rotalex.lutter.editing.policy.DropTarget
 import dev.rotalex.lutter.editor.CanvasBox
@@ -764,23 +767,29 @@ private fun EditorCanvas(
                                         } else {
                                             null
                                         }
+                                    var cancelled = false
                                     val event =
-                                        if (remaining != null && remaining > 0L) {
-                                            withTimeoutOrNull(remaining) { awaitPointerEvent() }
-                                        } else {
-                                            awaitPointerEvent()
+                                        try {
+                                            if (remaining != null && remaining > 0L) {
+                                                withTimeoutOrNull(remaining) { awaitPointerEvent() }
+                                            } else {
+                                                awaitPointerEvent()
+                                            }
+                                        } catch (cancelledEvent: kotlinx.coroutines.CancellationException) {
+                                            if (!isActive) throw cancelledEvent
+                                            cancelled = true
+                                            null
                                         }
+                                    if (cancelled) {
+                                        drag = Drag.None
+                                        break
+                                    }
                                     if (event == null) {
                                         startReorder()
                                         continue
                                     }
                                     val change = event.changes.firstOrNull() ?: continue
                                     lastUptime = change.uptimeMillis
-                                    if (change.isCanceled) {
-                                        drag = Drag.None
-                                        finished = true
-                                        break
-                                    }
                                     if (
                                         mode == 0 &&
                                         hit != null &&
