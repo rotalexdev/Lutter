@@ -131,20 +131,24 @@ public final class dev/rotalex/lutter/editor/EditorSession {
 	public final fun getSelection ()Lkotlinx/coroutines/flow/StateFlow;
 	public final fun insert-blZ4y4I (Ljava/lang/String;Ldev/rotalex/lutter/editing/policy/DropTarget;)Ldev/rotalex/lutter/editing/command/CommandResult;
 	public final fun inspector ()Ldev/rotalex/lutter/editor/InspectorModel;
+	public final fun instancesOf-Ipl7Alo (Ljava/lang/String;)Ljava/util/List;
 	public final fun move-owchrTU (Ljava/lang/String;Ldev/rotalex/lutter/editing/policy/DropTarget;)Ldev/rotalex/lutter/editing/command/CommandResult;
 	public final fun moveBy (Ljava/util/Set;FF)Ldev/rotalex/lutter/editing/command/CommandResult;
 	public final fun moveBy-JRZvf1E (Ljava/lang/String;FF)Ldev/rotalex/lutter/editing/command/CommandResult;
 	public final fun moveModifier-JRZvf1E (Ljava/lang/String;II)Ldev/rotalex/lutter/editor/PropertyWrite;
 	public final fun palette ()Ljava/util/List;
 	public final fun paste (Ldev/rotalex/lutter/editor/EditorClipboard;)Ldev/rotalex/lutter/editing/command/CommandResult;
+	public final fun putComponent (Ldev/rotalex/lutter/model/doc/ComponentDecl;)Ldev/rotalex/lutter/editing/command/CommandResult;
 	public final fun putState-yjKakfk (Ljava/lang/String;Ldev/rotalex/lutter/model/doc/StateDecl;)Ldev/rotalex/lutter/editor/PropertyWrite;
 	public final fun redo ()Z
 	public final fun remove (Ljava/util/Set;)Ldev/rotalex/lutter/editing/command/CommandResult;
 	public final fun remove-D9n_bC4 (Ljava/lang/String;)Ldev/rotalex/lutter/editing/command/CommandResult;
+	public final fun removeComponent-Ipl7Alo (Ljava/lang/String;)Ldev/rotalex/lutter/editing/command/CommandResult;
 	public final fun removeHostFunction (Ljava/lang/String;)Ldev/rotalex/lutter/editor/PropertyWrite;
 	public final fun removeModifier-Vb_GdKk (Ljava/lang/String;Ljava/lang/String;)Ldev/rotalex/lutter/editor/PropertyWrite;
 	public final fun removeModifierAt-owchrTU (Ljava/lang/String;I)Ldev/rotalex/lutter/editor/PropertyWrite;
 	public final fun removeState-sEQ9uKs (Ljava/lang/String;Ljava/lang/String;)Ldev/rotalex/lutter/editor/PropertyWrite;
+	public final fun renameComponentDecl-qZvDC4g (Ljava/lang/String;Ljava/lang/String;)Ldev/rotalex/lutter/editing/command/CommandResult;
 	public final fun renameNode-owchrTU (Ljava/lang/String;Ljava/lang/String;)Ldev/rotalex/lutter/editing/command/CommandResult;
 	public final fun replaceModifierAt-JRZvf1E (Ljava/lang/String;ILdev/rotalex/lutter/model/doc/ModifierEntry;)Ldev/rotalex/lutter/editor/PropertyWrite;
 	public final fun resizeBy-x1YQ7NE (Ljava/lang/String;FFFF)Ldev/rotalex/lutter/editing/command/CommandResult;
@@ -853,6 +857,24 @@ public final class dev/rotalex/lutter/editor/ui/ComposableSingletons$CommandPale
 	public static final field INSTANCE Ldev/rotalex/lutter/editor/ui/ComposableSingletons$CommandPaletteKt;
 	public fun <init> ()V
 	public final fun getLambda$677083999$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
+}
+
+public final class dev/rotalex/lutter/editor/ui/ComposableSingletons$ComponentEditorDialogKt {
+	public static final field INSTANCE Ldev/rotalex/lutter/editor/ui/ComposableSingletons$ComponentEditorDialogKt;
+	public fun <init> ()V
+	public final fun getLambda$-1121604317$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-1125251918$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-1477881144$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-1982394832$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-2087322638$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-2137363553$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-265327230$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-532587142$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$1682476619$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$371787006$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$56980817$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$570450174$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$856471620$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
 }
 
 public final class dev/rotalex/lutter/editor/ui/ComposableSingletons$CrashReportKt {
