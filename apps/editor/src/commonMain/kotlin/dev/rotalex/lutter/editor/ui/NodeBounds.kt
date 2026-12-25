@@ -7,7 +7,6 @@ import androidx.compose.ui.geometry.Rect
 import dev.rotalex.lutter.analysis.resolved.ResolvedNode
 import dev.rotalex.lutter.editing.policy.DropTarget
 import dev.rotalex.lutter.model.doc.UiDocument
-import dev.rotalex.lutter.editor.subtreeOf
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.runtime.RenderHooks
 
@@ -36,26 +35,31 @@ import dev.rotalex.lutter.runtime.RenderHooks
  * rather than where it used to be.
  */
 internal class NodeBounds : RenderHooks {
-
     /** Node → its box in the composition's root coordinates. Written at measure time. */
     val measured: Map<NodeId, Rect> get() = boxes
 
     private val boxes = mutableStateMapOf<NodeId, Rect>()
 
     /**
- * Written only when the box actually changed.
- *
- * `onGloballyPositioned` fires on every layout pass, including passes this overlay caused by
- * recomposing itself. Comparing first is what stops that from being a loop: an equal box
- * writes nothing, so nothing observes a change and no further pass is scheduled.
- */
-    override fun onNodeMeasured(id: NodeId, bounds: Rect) {
+     * Written only when the box actually changed.
+     *
+     * `onGloballyPositioned` fires on every layout pass, including passes this overlay caused by
+     * recomposing itself. Comparing first is what stops that from being a loop: an equal box
+     * writes nothing, so nothing observes a change and no further pass is scheduled.
+     */
+    override fun onNodeMeasured(
+        id: NodeId,
+        bounds: Rect,
+    ) {
         if (boxes[id] != bounds) boxes[id] = bounds
     }
 
     /** The interface's no-op default, restated because this is the only abstract member left. */
     @Composable
-    override fun Decorate(node: ResolvedNode, content: @Composable () -> Unit) {
+    override fun Decorate(
+        node: ResolvedNode,
+        content: @Composable () -> Unit,
+    ) {
         content()
     }
 }
@@ -117,7 +121,14 @@ internal fun dropTargetAt(
 
     fun descend(id: NodeId): DropTarget? {
         val box: Rect = bounds[id] ?: return null
-        if (!box.contains(point)) return null
+        val contains: Boolean =
+            if (box.width == 0f || box.height == 0f) {
+                Rect(box.left - 24f, box.top - 24f, box.right + 24f, box.bottom + 24f)
+                    .contains(point)
+            } else {
+                box.contains(point)
+            }
+        if (!contains) return null
         val node = document.nodes[id] ?: return byParent[id]
         var winner: DropTarget? = null
         for (children in node.slots.values) {
