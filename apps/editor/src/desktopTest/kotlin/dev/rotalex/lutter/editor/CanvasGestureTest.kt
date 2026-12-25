@@ -20,6 +20,7 @@ import androidx.compose.ui.test.up
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
+import com.github.takahirom.roborazzi.RoborazziOptions
 import dev.rotalex.lutter.analysis.Analyzer
 import dev.rotalex.lutter.analysis.resolved.ResolvedDocument
 import dev.rotalex.lutter.builtins.compose.BuiltinEngine
@@ -39,7 +40,6 @@ import dev.rotalex.lutter.model.index.DocumentIndex
 import dev.rotalex.lutter.model.value.Value
 import dev.rotalex.lutter.runtime.UiRuntime
 import dev.rotalex.lutter.serialization.JsonDocumentCodec
-import io.github.takahirom.roborazzi.RoborazziOptions
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlin.test.Test
 import kotlin.test.assertEquals
