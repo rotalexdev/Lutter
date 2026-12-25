@@ -118,14 +118,14 @@ public class KotlinGenerator<A : Any, T : Any>(
     private var breakpoints: BreakpointSet? = null
 
     private val rememberSymbol: KotlinSymbol = KotlinSymbol("androidx.compose.runtime", "remember")
-    private val DisposableEffectSymbol: KotlinSymbol =
+    private val disposableEffectSymbol: KotlinSymbol =
         KotlinSymbol("androidx.compose.runtime", "DisposableEffect")
-    private val CoroutineScopeSymbol: KotlinSymbol = KotlinSymbol("kotlinx.coroutines", "CoroutineScope")
-    private val SupervisorJobSymbol: KotlinSymbol = KotlinSymbol("kotlinx.coroutines", "SupervisorJob")
-    private val CancelSymbol: KotlinSymbol = KotlinSymbol("kotlinx.coroutines", "cancel")
-    private val DispatchersSymbol: KotlinSymbol = KotlinSymbol("kotlinx.coroutines", "Dispatchers")
+    private val coroutineScopeSymbol: KotlinSymbol = KotlinSymbol("kotlinx.coroutines", "CoroutineScope")
+    private val supervisorJobSymbol: KotlinSymbol = KotlinSymbol("kotlinx.coroutines", "SupervisorJob")
+    private val cancelSymbol: KotlinSymbol = KotlinSymbol("kotlinx.coroutines", "cancel")
+    private val dispatchersSymbol: KotlinSymbol = KotlinSymbol("kotlinx.coroutines", "Dispatchers")
 
-    private val LazyItems: KotlinSymbol =
+    private val lazyItems: KotlinSymbol =
         KotlinSymbol("androidx.compose.foundation.lazy", "items")
 
     private val BoxWithConstraints: KotlinSymbol =
@@ -899,7 +899,7 @@ public class KotlinGenerator<A : Any, T : Any>(
             .mapNotNull { receiver ->
                 receiverType(receiver)?.let { type ->
                     val default: KtExpr? = if (receiver == ActionReceiver.Dispatcher) {
-                        KtExpr.Snippet("Dispatchers.Main", listOf(DispatchersSymbol))
+                        KtExpr.Snippet("Dispatchers.Main", listOf(dispatchersSymbol))
                     } else {
                         null
                     }
@@ -935,7 +935,7 @@ public class KotlinGenerator<A : Any, T : Any>(
                             KtStmt.Expr(
                                 KtExpr.Snippet(
                                     "CoroutineScope(dispatcher + SupervisorJob())",
-                                    listOf(CoroutineScopeSymbol, SupervisorJobSymbol),
+                                    listOf(coroutineScopeSymbol, supervisorJobSymbol),
                                 ),
                             ),
                         ),
@@ -945,7 +945,7 @@ public class KotlinGenerator<A : Any, T : Any>(
             ),
             KtStmt.Expr(
                 KtExpr.Call(
-                    KtExpr.Ref(KtSymbolRef(DisposableEffectSymbol)),
+                    KtExpr.Ref(KtSymbolRef(disposableEffectSymbol)),
                     listOf(KtArg(null, KtExpr.Name(ActionReceiver.Scope.member))),
                     KtExpr.Lambda(
                         emptyList(),
@@ -960,7 +960,7 @@ public class KotlinGenerator<A : Any, T : Any>(
                                             KtStmt.Expr(
                                                 KtExpr.Snippet(
                                                     "scope.cancel()",
-                                                    listOf(CancelSymbol),
+                                                    listOf(cancelSymbol),
                                                 ),
                                             ),
                                         ),
@@ -2023,7 +2023,7 @@ public class KotlinGenerator<A : Any, T : Any>(
             val source: KtExpr = valueOf(written, spec.properties, node) ?: return null
 
             val frame: KtExpr.Call = KtExpr.Call(
-                callee = KtExpr.Ref(KtSymbolRef(LazyItems)),
+                callee = KtExpr.Ref(KtSymbolRef(lazyItems)),
                 args = listOf(KtArg(null, source)),
                 trailing = KtExpr.Lambda(listOf(iteration.itemName), body),
             )
