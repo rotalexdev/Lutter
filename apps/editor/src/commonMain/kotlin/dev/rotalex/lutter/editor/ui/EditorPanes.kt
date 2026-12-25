@@ -26,6 +26,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -351,6 +352,18 @@ internal fun CanvasPane(
                 } else {
                     val navigator = remember(document) { BackStackNavigator(document.app.startPage) }
 
+                    val hiddenNow: Set<NodeId> by session.hiddenNodes.collectAsState()
+                    val visibleDocument: UiDocument =
+                        remember(document, hiddenNow) { withoutHidden(document, hiddenNow) }
+                    val visibleResolved: ResolvedDocument =
+                        remember(visibleDocument, state.resolved) {
+                            if (visibleDocument === document) {
+                                state.resolved
+                            } else {
+                                Analyzer(session.schema).analyze(visibleDocument).resolved
+                                    ?: state.resolved
+                            }
+                        }
                     val bounds = remember(document) { NodeBounds() }
                     val environment =
                         remember(document, navigator, bounds, pinnedWindowClass, platform, locale) {
@@ -372,8 +385,8 @@ internal fun CanvasPane(
                         EditorCanvas(
                             session = session,
                             runtime = runtime,
-                            resolved = state.resolved,
-                            document = document,
+                            resolved = visibleResolved,
+                            document = visibleDocument,
                             environment = environment,
                             bounds = bounds.measured,
                             onMeasured = onMeasured,
@@ -439,6 +452,7 @@ private fun EditorCanvas(
     val theme = MaterialTheme.colorScheme
     var originInRoot: Offset by remember { mutableStateOf(Offset.Zero) }
     var drag: Drag by remember(document) { mutableStateOf<Drag>(Drag.None) }
+    var refusal: String? by remember(document) { mutableStateOf(null) }
     var viewport: EditorViewport by remember(document) { mutableStateOf(EditorViewport()) }
     val density: Density = LocalDensity.current
     val scope: CoroutineScope = rememberCoroutineScope()
@@ -727,6 +741,7 @@ private fun EditorCanvas(
                                     } ?: continue
                                 down.consume()
                                 cancelMotion()
+                                refusal = null
                                 val start: Offset = down.position
                                 val hit: NodeId? =
                                     deepestNodeAt(document, bounds, boundsPoint(start))
@@ -741,6 +756,11 @@ private fun EditorCanvas(
 
                                 fun startReorder() {
                                     val id = hit ?: return
+                                    if (session.isLockedNode(id)) {
+                                        refusal = "Locked nodes cannot be moved"
+                                        mode = 4
+                                        return
+                                    }
                                     val type: ComponentType = document.nodes[id]?.type ?: return
                                     val own: Set<NodeId> = subtreeOf(document, id)
                                     frozen = bounds.toMap()
@@ -849,11 +869,21 @@ private fun EditorCanvas(
                                                 }
                                             }
 
+                                            4 -> Unit
+
                                             else -> {
                                                 val current = drag as? Drag.Reorder
                                                 val target = current?.target
                                                 if (current != null && target != null) {
-                                                    session.move(current.node, target)
+                                                    session.move(
+                                                        current.node,
+                                                        realIndexForVisible(
+                                                            session.document,
+                                                            session.hiddenNodes.value,
+                                                            current.node,
+                                                            target,
+                                                        ),
+                                                    )
                                                 }
                                             }
                                         }
@@ -872,6 +902,12 @@ private fun EditorCanvas(
                                                         is EditorSelection.Nodes -> current.ids
                                                         else -> emptySet()
                                                     }
+                                                if (session.isLockedNode(hit)) {
+                                                    refusal = "Locked nodes cannot be moved"
+                                                    mode = 4
+                                                    drag = Drag.None
+                                                    continue
+                                                }
                                                 frozen = bounds.toMap()
                                                 val startedMove =
                                                     Drag.Move(
@@ -927,6 +963,8 @@ private fun EditorCanvas(
                                                 drag = marquee
                                             }
                                         }
+
+                                        4 -> Unit
 
                                         else -> {
                                             val current = drag as? Drag.Reorder
@@ -1033,6 +1071,25 @@ private fun EditorCanvas(
                 )
             }
         }
+        refusal?.let { message ->
+            Box(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .padding(8.dp)
+                    .background(
+                        MaterialTheme.colorScheme.errorContainer,
+                        RoundedCornerShape(8.dp),
+                    ).padding(horizontal = 12.dp, vertical = 8.dp)
+                    .testTag("canvas-refusal"),
+            ) {
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                )
+            }
+        }
+
         val selectedIds: Set<NodeId> =
             when (val current = selection) {
                 is EditorSelection.Node -> setOf(current.id)
@@ -1063,6 +1120,10 @@ private fun EditorCanvas(
                     toScreen = ::screenLocalOf,
                     onStart = {
                         cancelMotion()
+                        if (session.isLockedNode(primary)) {
+                            refusal = "Locked nodes cannot be resized"
+                            return@ResizeHandleGrip
+                        }
                         drag =
                             Drag.Resize(
                                 primary,
@@ -1560,6 +1621,34 @@ private fun InsertionLine(
 }
 
 /**
+ * A canvas drop target computed against the hidden-filtered document, translated to the
+ * index the same slot holds in the committed document.
+ *
+ * The canvas renders the hidden-filtered document, so its insertion index counts only
+ * visible siblings; the planner counts every sibling including hidden ones. Translating by
+ * sibling identity (not by offsets) keeps the drop landing where the line was drawn.
+ */
+private fun realIndexForVisible(
+    real: UiDocument,
+    hidden: Set<NodeId>,
+    node: NodeId,
+    visible: DropTarget,
+): DropTarget {
+    if (hidden.isEmpty()) return visible
+    val parent: Node = real.nodes[visible.parent] ?: return visible
+    val occupied: List<NodeId> =
+        parent.slots[visible.slot].orEmpty().filter { it != node }
+    val visibleSiblings: List<NodeId> = occupied.filter { it !in hidden }
+    val index: Int =
+        if (visible.index >= visibleSiblings.size) {
+            occupied.size
+        } else {
+            occupied.indexOf(visibleSiblings[visible.index])
+        }
+    return visible.copy(index = index.coerceIn(0, occupied.size))
+}
+
+/**
  * The precise index a reorder drop commits for [point] over [base]'s slot.
  *
  * The engine's [DropTarget] index is append-only; the gesture refines it to the insertion
@@ -1789,6 +1878,7 @@ internal fun EditableField(
 public fun PageBar(
     session: EditorSession,
     modifier: Modifier = Modifier,
+    onLayersClick: (() -> Unit)? = null,
 ) {
     val document = session.document
     val selected: EditorSelection by session.selection.collectAsState()
@@ -1820,6 +1910,14 @@ public fun PageBar(
                     style = MaterialTheme.typography.labelLarge,
                     maxLines = 1,
                 )
+            }
+        }
+        if (onLayersClick != null) {
+            IconButton(
+                onClick = onLayersClick,
+                modifier = Modifier.size(48.dp).testTag("page-layers"),
+            ) {
+                Icon(Icons.Filled.Layers, contentDescription = "Layers")
             }
         }
         Surface(

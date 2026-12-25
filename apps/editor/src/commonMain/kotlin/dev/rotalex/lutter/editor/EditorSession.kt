@@ -11,6 +11,7 @@ import dev.rotalex.lutter.editing.policy.DropTargets
 import dev.rotalex.lutter.editing.template.IdRemapper
 import dev.rotalex.lutter.editing.template.NodeTemplate
 import dev.rotalex.lutter.model.diagnostic.Diagnostic
+import dev.rotalex.lutter.model.diagnostic.DiagnosticCode
 import dev.rotalex.lutter.model.diagnostic.DiagnosticLocation
 import dev.rotalex.lutter.model.diagnostic.Severity
 import dev.rotalex.lutter.model.doc.HostFunctionDecl
@@ -139,6 +140,56 @@ public class EditorSession(
                 1 -> EditorSelection.Node(present.first())
                 else -> EditorSelection.Nodes(present.toSet(), present.first())
             }
+    }
+
+    // --- Lock and hide: editor-session state, deliberately not document state. ---
+    //
+    // These sets live only in this session: they are never serialized into the document, never
+    // reach codegen, and a fresh session over the same document starts with both empty. They
+    // survive selection changes and undo/redo of document edits within the session. A locked
+    // node (or a node under a locked ancestor) cannot be dragged, resized or deleted from the
+    // canvas or the tree; a hidden node is not rendered and not hit-testable on the canvas but
+    // stays visible and selectable in the layers tree and generates identically.
+
+    private val lockedFlow: MutableStateFlow<Set<NodeId>> = MutableStateFlow(emptySet())
+
+    /** Nodes locked against drag, resize and deletion for this session only. */
+    public val lockedNodes: StateFlow<Set<NodeId>> = lockedFlow.asStateFlow()
+
+    private val hiddenFlow: MutableStateFlow<Set<NodeId>> = MutableStateFlow(emptySet())
+
+    /** Nodes hidden from the canvas render for this session only; still in the tree. */
+    public val hiddenNodes: StateFlow<Set<NodeId>> = hiddenFlow.asStateFlow()
+
+    /** Locks or unlocks [node] for this session. */
+    public fun setLocked(
+        node: NodeId,
+        locked: Boolean,
+    ) {
+        lockedFlow.value = if (locked) lockedFlow.value + node else lockedFlow.value - node
+    }
+
+    /** Hides or shows [node] on the canvas for this session. */
+    public fun setHidden(
+        node: NodeId,
+        hidden: Boolean,
+    ) {
+        hiddenFlow.value = if (hidden) hiddenFlow.value + node else hiddenFlow.value - node
+    }
+
+    /**
+     * Whether [node] or any ancestor of it is locked, so a locked container protects its whole
+     * subtree from drag, resize and deletion.
+     */
+    internal fun isLockedNode(node: NodeId): Boolean {
+        if (lockedFlow.value.isEmpty()) return false
+        val index = DocumentIndex(document)
+        var current: NodeId? = node
+        while (current != null) {
+            if (current in lockedFlow.value) return true
+            current = index.parentOf(current)?.parentId
+        }
+        return false
     }
 
     /**
@@ -504,6 +555,20 @@ public class EditorSession(
         val present: Set<NodeId> = nodes.filter { it in document.nodes }.toSet()
         val roots: List<NodeId> = rootsOf(document, present)
         if (roots.isEmpty()) return CommandResult.Ok(Patch(emptyList()))
+        val lockedRoot: NodeId? = roots.firstOrNull { isLockedNode(it) }
+        if (lockedRoot != null) {
+            return CommandResult.Rejected(
+                listOf(
+                    Diagnostic(
+                        Severity.Error,
+                        DiagnosticCode("edit.locked"),
+                        DiagnosticLocation(nodeId = lockedRoot),
+                        "Locked nodes cannot be deleted",
+                        emptyMap(),
+                    ),
+                ),
+            )
+        }
 
         var outcome: CommandResult = CommandResult.Ok(Patch(emptyList()))
         controller.transaction("Delete") {
