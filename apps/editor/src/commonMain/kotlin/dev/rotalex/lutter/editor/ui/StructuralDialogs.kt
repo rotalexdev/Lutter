@@ -1,6 +1,7 @@
 package dev.rotalex.lutter.editor.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -43,6 +44,11 @@ import dev.rotalex.lutter.model.ids.NodeId
  *
  * Every target is at least 48dp high: these dialogs are the compact surface's structural
  * editing, and a phone thumb gets the same targets the expanded window does.
+ *
+ * Each dialog's content is a separate composable ([WrapDialogContent] and its siblings) so
+ * the golden tests can render the very same content inside a sized host — a 390dp compact
+ * box included — instead of capturing the dialog's own popup window, whose size says
+ * nothing about the width the content was laid out at.
  */
 @Composable
 internal fun StructuralDialogHost(
@@ -65,63 +71,88 @@ private fun WrapDialog(
     node: NodeId,
     onDismiss: () -> Unit,
 ) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {},
+        dismissButton = {},
+        text = { WrapDialogContent(session, node, onDismiss) },
+    )
+}
+
+/** The wrap dialog's whole content: title, options, refusal, and its buttons. */
+@Composable
+internal fun WrapDialogContent(
+    session: EditorSession,
+    node: NodeId,
+    onDismiss: () -> Unit,
+) {
     val options: List<StructuralWrapOption> =
         remember(node, session.document) { session.wrapOptions(node) }
     var selected: Int by remember(options) { mutableStateOf(options.indexOfFirst { it.reason == null }) }
     var refusal: String? by remember { mutableStateOf(null) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Wrap node") },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text(
-                    text = "Choose a wrapper for the selected node.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                options.forEachIndexed { index, option ->
-                    val legal: Boolean = option.reason == null
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .clickable(enabled = legal) { selected = index }
-                                .padding(vertical = 4.dp)
-                                .testTag("structural-wrap-option:${option.wrapper.value}:${option.slot.value}"),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(
-                            selected = selected == index,
-                            onClick = { if (legal) selected = index },
-                            enabled = legal,
+    Column {
+        Text(
+            text = "Wrap node",
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.padding(bottom = 16.dp),
+        )
+        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+            Text(
+                text = "Choose a wrapper for the selected node.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            options.forEachIndexed { index, option ->
+                val legal: Boolean = option.reason == null
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .clickable(enabled = legal) { selected = index }
+                            .padding(vertical = 4.dp)
+                            .testTag("structural-wrap-option:${option.wrapper.value}:${option.slot.value}"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(
+                        selected = selected == index,
+                        onClick = { if (legal) selected = index },
+                        enabled = legal,
+                    )
+                    Column(modifier = Modifier.padding(start = 8.dp)) {
+                        Text(
+                            text = "${option.wrapper.value} · ${option.slot.value}",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color =
+                                if (legal) {
+                                    MaterialTheme.colorScheme.onSurface
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                                },
                         )
-                        Column(modifier = Modifier.padding(start = 8.dp)) {
+                        option.reason?.let { reason ->
                             Text(
-                                text = "${option.wrapper.value} · ${option.slot.value}",
-                                style = MaterialTheme.typography.bodyLarge,
-                                color =
-                                    if (legal) {
-                                        MaterialTheme.colorScheme.onSurface
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                                    },
+                                text = reason,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            option.reason?.let { reason ->
-                                Text(
-                                    text = reason,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
                         }
                     }
                 }
-                RefusalText(refusal, "structural-wrap-refusal")
             }
-        },
-        confirmButton = {
+            RefusalText(refusal, "structural-wrap-refusal")
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp).testTag("structural-wrap-cancel"),
+            ) {
+                Text("Cancel")
+            }
             Button(
                 onClick = {
                     val option: StructuralWrapOption? = options.getOrNull(selected)
@@ -137,16 +168,8 @@ private fun WrapDialog(
             ) {
                 Text("Wrap")
             }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.heightIn(min = 48.dp).testTag("structural-wrap-cancel"),
-            ) {
-                Text("Cancel")
-            }
-        },
-    )
+        }
+    }
 }
 
 @Composable
@@ -155,32 +178,55 @@ private fun RenameDialog(
     node: NodeId,
     onDismiss: () -> Unit,
 ) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {},
+        dismissButton = {},
+        text = { RenameDialogContent(session, node, onDismiss) },
+    )
+}
+
+/** The rename dialog's whole content: title, field, refusal, and its buttons. */
+@Composable
+internal fun RenameDialogContent(
+    session: EditorSession,
+    node: NodeId,
+    onDismiss: () -> Unit,
+) {
     val current: String? = session.document.nodes[node]?.name
     var draft: String by remember(node) { mutableStateOf(current ?: "") }
     var refusal: String? by remember { mutableStateOf(null) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Rename node") },
-        text = {
-            Column {
-                OutlinedTextField(
-                    value = draft,
-                    onValueChange = { draft = it },
-                    label = { Text("Label") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().testTag("structural-rename-field"),
-                )
-                Text(
-                    text = "Leave empty to clear the label.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-                RefusalText(refusal, "structural-rename-refusal")
+    Column {
+        Text(
+            text = "Rename node",
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.padding(bottom = 16.dp),
+        )
+        OutlinedTextField(
+            value = draft,
+            onValueChange = { draft = it },
+            label = { Text("Label") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag("structural-rename-field"),
+        )
+        Text(
+            text = "Leave empty to clear the label.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        RefusalText(refusal, "structural-rename-refusal")
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp).testTag("structural-rename-cancel"),
+            ) {
+                Text("Cancel")
             }
-        },
-        confirmButton = {
             Button(
                 onClick = {
                     when (val result = session.renameNode(node, draft.ifEmpty { null })) {
@@ -193,16 +239,8 @@ private fun RenameDialog(
             ) {
                 Text("Rename")
             }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.heightIn(min = 48.dp).testTag("structural-rename-cancel"),
-            ) {
-                Text("Cancel")
-            }
-        },
-    )
+        }
+    }
 }
 
 @Composable
@@ -211,37 +249,60 @@ private fun ExtractDialog(
     node: NodeId,
     onDismiss: () -> Unit,
 ) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {},
+        dismissButton = {},
+        text = { ExtractDialogContent(session, node, onDismiss) },
+    )
+}
+
+/** The extract dialog's whole content: title, field, validation, refusal, and its buttons. */
+@Composable
+internal fun ExtractDialogContent(
+    session: EditorSession,
+    node: NodeId,
+    onDismiss: () -> Unit,
+) {
     var name: String by remember(node) { mutableStateOf("") }
     var refusal: String? by remember { mutableStateOf(null) }
     val validation: String? = extractNameProblem(session, name)
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Extract component") },
-        text = {
-            Column {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Component name") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().testTag("structural-extract-field"),
-                )
-                Text(
-                    text = validation ?: "The selected node becomes the component's body.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color =
-                        if (validation == null) {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        } else {
-                            MaterialTheme.colorScheme.error
-                        },
-                    modifier = Modifier.padding(top = 8.dp).testTag("structural-extract-validation"),
-                )
-                RefusalText(refusal, "structural-extract-refusal")
+    Column {
+        Text(
+            text = "Extract component",
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.padding(bottom = 16.dp),
+        )
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it },
+            label = { Text("Component name") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag("structural-extract-field"),
+        )
+        Text(
+            text = validation ?: "The selected node becomes the component's body.",
+            style = MaterialTheme.typography.bodySmall,
+            color =
+                if (validation == null) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.error
+                },
+            modifier = Modifier.padding(top = 8.dp).testTag("structural-extract-validation"),
+        )
+        RefusalText(refusal, "structural-extract-refusal")
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp).testTag("structural-extract-cancel"),
+            ) {
+                Text("Cancel")
             }
-        },
-        confirmButton = {
             Button(
                 onClick = {
                     when (val result = session.extractComponent(node, name)) {
@@ -254,16 +315,8 @@ private fun ExtractDialog(
             ) {
                 Text("Extract")
             }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.heightIn(min = 48.dp).testTag("structural-extract-cancel"),
-            ) {
-                Text("Cancel")
-            }
-        },
-    )
+        }
+    }
 }
 
 /** The refusal [refusal] in error colour, or nothing when the last dispatch has not spoken. */

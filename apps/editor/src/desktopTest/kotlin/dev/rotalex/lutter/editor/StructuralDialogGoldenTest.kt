@@ -5,17 +5,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.RoborazziOptions
-import dev.rotalex.lutter.editor.ui.StructuralDialogHost
+import dev.rotalex.lutter.editor.ui.ExtractDialogContent
+import dev.rotalex.lutter.editor.ui.RenameDialogContent
+import dev.rotalex.lutter.editor.ui.WrapDialogContent
 import dev.rotalex.lutter.editor.ui.theme.LutterTheme
 import dev.rotalex.lutter.model.doc.Node
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.value.Value
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlin.test.Test
+import kotlin.test.assertTrue
 
 /**
  * The three structural dialogs as retained goldens, expanded and compact — the same
@@ -47,13 +49,13 @@ class StructuralDialogGoldenTest {
                 LutterTheme {
                     Box(Modifier.size(1400.dp, 850.dp)) {
                         Surface {
-                            StructuralDialogHost(session, StructuralDialogKind.Wrap, LEAF, onDismiss = {})
+                            WrapDialogContent(session, LEAF, onDismiss = {})
                         }
                     }
                 }
             }
             waitForIdle()
-            onAllNodes(isRoot())[1].captureRoboImage(
+            onRoot().captureRoboImage(
                 "src/desktopTest/snapshots/structural-wrap-dialog-expanded.png",
                 roborazziOptions =
                     RoborazziOptions(
@@ -71,13 +73,13 @@ class StructuralDialogGoldenTest {
                 LutterTheme {
                     Box(Modifier.size(400.dp, 800.dp)) {
                         Surface {
-                            StructuralDialogHost(session, StructuralDialogKind.Wrap, LEAF, onDismiss = {})
+                            WrapDialogContent(session, LEAF, onDismiss = {})
                         }
                     }
                 }
             }
             waitForIdle()
-            onAllNodes(isRoot())[1].captureRoboImage(
+            onRoot().captureRoboImage(
                 "src/desktopTest/snapshots/structural-wrap-dialog-compact.png",
                 roborazziOptions =
                     RoborazziOptions(
@@ -95,13 +97,13 @@ class StructuralDialogGoldenTest {
                 LutterTheme {
                     Box(Modifier.size(1400.dp, 850.dp)) {
                         Surface {
-                            StructuralDialogHost(session, StructuralDialogKind.Rename, LEAF, onDismiss = {})
+                            RenameDialogContent(session, LEAF, onDismiss = {})
                         }
                     }
                 }
             }
             waitForIdle()
-            onAllNodes(isRoot())[1].captureRoboImage(
+            onRoot().captureRoboImage(
                 "src/desktopTest/snapshots/structural-rename-dialog-expanded.png",
                 roborazziOptions =
                     RoborazziOptions(
@@ -119,13 +121,13 @@ class StructuralDialogGoldenTest {
                 LutterTheme {
                     Box(Modifier.size(400.dp, 800.dp)) {
                         Surface {
-                            StructuralDialogHost(session, StructuralDialogKind.Rename, LEAF, onDismiss = {})
+                            RenameDialogContent(session, LEAF, onDismiss = {})
                         }
                     }
                 }
             }
             waitForIdle()
-            onAllNodes(isRoot())[1].captureRoboImage(
+            onRoot().captureRoboImage(
                 "src/desktopTest/snapshots/structural-rename-dialog-compact.png",
                 roborazziOptions =
                     RoborazziOptions(
@@ -143,13 +145,13 @@ class StructuralDialogGoldenTest {
                 LutterTheme {
                     Box(Modifier.size(1400.dp, 850.dp)) {
                         Surface {
-                            StructuralDialogHost(session, StructuralDialogKind.Extract, LEAF, onDismiss = {})
+                            ExtractDialogContent(session, LEAF, onDismiss = {})
                         }
                     }
                 }
             }
             waitForIdle()
-            onAllNodes(isRoot())[1].captureRoboImage(
+            onRoot().captureRoboImage(
                 "src/desktopTest/snapshots/structural-extract-dialog-expanded.png",
                 roborazziOptions =
                     RoborazziOptions(
@@ -167,13 +169,13 @@ class StructuralDialogGoldenTest {
                 LutterTheme {
                     Box(Modifier.size(400.dp, 800.dp)) {
                         Surface {
-                            StructuralDialogHost(session, StructuralDialogKind.Extract, LEAF, onDismiss = {})
+                            ExtractDialogContent(session, LEAF, onDismiss = {})
                         }
                     }
                 }
             }
             waitForIdle()
-            onAllNodes(isRoot())[1].captureRoboImage(
+            onRoot().captureRoboImage(
                 "src/desktopTest/snapshots/structural-extract-dialog-compact.png",
                 roborazziOptions =
                     RoborazziOptions(
@@ -181,4 +183,40 @@ class StructuralDialogGoldenTest {
                     ),
             )
         }
+
+    /**
+     * The compact/expanded pairs must differ in bytes and dimensions.
+     *
+     * The dialog pairs used to capture the popup window root, which is the same 1024x768
+     * whatever host width rendered the content — the "compact" files were byte-identical
+     * to the expanded ones and proved nothing. Capturing the sized host fixed that; this
+     * assertion keeps it from silently regressing.
+     */
+    @Test
+    fun `compact goldens differ from expanded in bytes and dimensions`() {
+        val pairs =
+            listOf(
+                "structural-wrap-dialog",
+                "structural-rename-dialog",
+                "structural-extract-dialog",
+                "component-editor",
+            )
+        for (pair in pairs) {
+            val compact = java.io.File("src/desktopTest/snapshots/$pair-compact.png")
+            val expanded = java.io.File("src/desktopTest/snapshots/$pair-expanded.png")
+            assertTrue(compact.exists(), "$pair compact golden is missing")
+            assertTrue(expanded.exists(), "$pair expanded golden is missing")
+            assertTrue(
+                !compact.readBytes().contentEquals(expanded.readBytes()),
+                "$pair compact and expanded goldens are byte-identical",
+            )
+            val compactImage = javax.imageio.ImageIO.read(compact)
+            val expandedImage = javax.imageio.ImageIO.read(expanded)
+            assertTrue(
+                compactImage.width != expandedImage.width || compactImage.height != expandedImage.height,
+                "$pair compact (${compactImage.width}x${compactImage.height}) and expanded " +
+                    "(${expandedImage.width}x${expandedImage.height}) share dimensions",
+            )
+        }
+    }
 }

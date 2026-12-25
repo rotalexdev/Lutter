@@ -1,6 +1,7 @@
 package dev.rotalex.lutter.editor
 
 import dev.rotalex.lutter.editing.template.NodeTemplate
+import dev.rotalex.lutter.model.doc.EnumTypeDecl
 import dev.rotalex.lutter.model.doc.Node
 import dev.rotalex.lutter.model.doc.ResourceDecl
 import dev.rotalex.lutter.model.doc.ResourceKind
@@ -8,8 +9,10 @@ import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.PropertyKey
+import dev.rotalex.lutter.model.ids.TypeId
 import dev.rotalex.lutter.model.type.RefKind
 import dev.rotalex.lutter.model.type.TypeRef
+import dev.rotalex.lutter.model.value.ColorArgb
 import dev.rotalex.lutter.model.value.Value
 import dev.rotalex.lutter.schema.SchemaView
 import dev.rotalex.lutter.schema.component.ChildFilter
@@ -74,25 +77,29 @@ internal fun paletteSubtree(
     root: NodeId,
     fresh: () -> NodeId,
     resources: List<ResourceDecl> = emptyList(),
+    enums: Map<TypeId, EnumTypeDecl> = emptyMap(),
 ): NodeTemplate {
     val components: Registry<ComponentType, ComponentSpec> = schema.components
-    val spec: ComponentSpec = components[type]
-        ?: return NodeTemplate(listOf(Node(id = root, type = type)))
+    val spec: ComponentSpec =
+        components[type]
+            ?: return NodeTemplate(listOf(Node(id = root, type = type)))
 
     val label: String = labelOf(spec)
     val child: Node? = labelChild(components, spec, label, fresh)
-    val slot: SlotSpec? = if (child == null) {
-        null
-    } else {
-        spec.slots.firstOrNull { admits(it, LABEL_TYPE) }
-    }
+    val slot: SlotSpec? =
+        if (child == null) {
+            null
+        } else {
+            spec.slots.firstOrNull { admits(it, LABEL_TYPE) }
+        }
 
-    val node: Node = Node(
-        id = root,
-        type = spec.type,
-        props = templateProps(schema, spec, resources).orEmpty(),
-        slots = if (slot != null && child != null) mapOf(slot.name to listOf(child.id)) else emptyMap(),
-    )
+    val node: Node =
+        Node(
+            id = root,
+            type = spec.type,
+            props = templateProps(schema, spec, resources, enums).orEmpty(),
+            slots = if (slot != null && child != null) mapOf(slot.name to listOf(child.id)) else emptyMap(),
+        )
     return NodeTemplate(if (child == null) listOf(node) else listOf(node, child))
 }
 
@@ -124,17 +131,23 @@ internal fun templateProps(
     schema: SchemaView<ComponentSpec, *, *, *, *>,
     spec: ComponentSpec,
     resources: List<ResourceDecl> = emptyList(),
+    enums: Map<TypeId, EnumTypeDecl> = emptyMap(),
 ): Map<PropertyKey, PropertyValue>? {
-    if (spec.type == ICON_TYPE) return iconProps(schema, spec, resources)
+    if (spec.type == ICON_TYPE) return iconProps(schema, spec, resources, enums)
 
     val props = mutableMapOf<PropertyKey, PropertyValue>()
     for (property: PropertySpec<*> in spec.properties) {
         if (!property.required) continue
-        val value: Value = property.default
-            ?: resourceFill(property, resources)
-            ?: if (unfillableResource(property)) return null
-            else if (property.key == VISIBLE) Value.Bool(true)
-            else fill(property.type, labelOf(spec)) ?: return null
+        val value: Value =
+            property.default
+                ?: resourceFill(property, resources)
+                ?: if (unfillableResource(property)) {
+                    return null
+                } else if (property.key == VISIBLE) {
+                    Value.Bool(true)
+                } else {
+                    fill(property.type, labelOf(spec), enums) ?: return null
+                }
         props[property.key] = PropertyValue.Const(value)
     }
     return props
@@ -145,7 +158,10 @@ internal fun templateProps(
  * kind, or `null` when the document declares none — which is what keeps the component out of
  * the palette until a resource of that kind exists.
  */
-private fun resourceFill(property: PropertySpec<*>, resources: List<ResourceDecl>): Value? {
+private fun resourceFill(
+    property: PropertySpec<*>,
+    resources: List<ResourceDecl>,
+): Value? {
     val kind = property.resourceKind ?: return null
     if (kind == ResourceKind.String) return null
     val decl = resources.firstOrNull { it.kind == kind } ?: return null
@@ -162,20 +178,48 @@ private fun resourceFill(property: PropertySpec<*>, resources: List<ResourceDecl
 private fun unfillableResource(property: PropertySpec<*>): Boolean =
     property.resourceKind != null && property.resourceKind != ResourceKind.String
 
-/** The smallest value [type] admits, or `null` when nothing smaller than the author's choice exists. */
-private fun fill(type: TypeRef, label: String): Value? = when (type) {
-    TypeRef.Str -> Value.Str(label)
-    TypeRef.Bool -> Value.Bool(false)
-    TypeRef.Int32 -> Value.Int32(0)
-    TypeRef.Int64 -> Value.Int64(0)
-    TypeRef.Float32 -> Value.Float32(0f)
-    TypeRef.Float64 -> Value.Float64(0.0)
-    TypeRef.Dp -> Value.Dp(0f)
-    TypeRef.Sp -> Value.Sp(0f)
-    is TypeRef.ListOf -> Value.ListOf(emptyList())
-    is TypeRef.Nullable -> fill(type.inner, label)
-    else -> null
-}
+/** The opaque neutral colour a required colour param is seeded with: one declared constant. */
+private val SEED_COLOR: ColorArgb = ColorArgb(0xFF808080.toInt())
+
+/** The placeholder URL a required url param is seeded with — the corpus' own convention. */
+private const val SEED_URL: String = "https://example.com"
+
+/**
+ * The smallest value [type] admits, or `null` when nothing smaller than the author's choice exists.
+ *
+ * Colour, url and enum are seeded rather than refused — a declared component with a required
+ * colour, url or enum param used to vanish from the palette silently, which read as the
+ * component not existing. Colour takes the one declared neutral above, url the placeholder
+ * the tests already spell, and enum its first declared entry from [enums]. An enum with no
+ * entries has no seed to give, so it stays `null`: the component is not placeable until the
+ * enum declares one, which the component dialog states beside the param.
+ */
+private fun fill(
+    type: TypeRef,
+    label: String,
+    enums: Map<TypeId, EnumTypeDecl>,
+): Value? =
+    when (type) {
+        TypeRef.Str -> Value.Str(label)
+        TypeRef.Bool -> Value.Bool(false)
+        TypeRef.Int32 -> Value.Int32(0)
+        TypeRef.Int64 -> Value.Int64(0)
+        TypeRef.Float32 -> Value.Float32(0f)
+        TypeRef.Float64 -> Value.Float64(0.0)
+        TypeRef.Dp -> Value.Dp(0f)
+        TypeRef.Sp -> Value.Sp(0f)
+        TypeRef.Color -> Value.Color(SEED_COLOR)
+        TypeRef.Url -> Value.Url(SEED_URL)
+        is TypeRef.Enum ->
+            enums[type.id]
+                ?.entries
+                ?.firstOrNull()
+                ?.name
+                ?.let { Value.Enum(it) }
+        is TypeRef.ListOf -> Value.ListOf(emptyList())
+        is TypeRef.Nullable -> fill(type.inner, label, enums)
+        else -> null
+    }
 
 /**
  * `m3.Icon`'s two required strings are a lookup, not a label.
@@ -188,6 +232,7 @@ private fun iconProps(
     schema: SchemaView<ComponentSpec, *, *, *, *>,
     spec: ComponentSpec,
     resources: List<ResourceDecl> = emptyList(),
+    enums: Map<TypeId, EnumTypeDecl> = emptyMap(),
 ): Map<PropertyKey, PropertyValue>? {
     val set = schema.icons.all().firstOrNull() ?: return null
     val name = set.icons.keys.firstOrNull() ?: return null
@@ -195,21 +240,25 @@ private fun iconProps(
     for (property: PropertySpec<*> in spec.properties) {
         if (!property.required) continue
         val lookup: Boolean = property.key == ICON_SET || property.key == ICON_NAME
-        val value: Value = when (property.key) {
-            ICON_SET -> Value.Str(set.name)
-            ICON_NAME -> Value.Str(name)
-            else -> property.default ?: resourceFill(property, resources)
-                ?: if (!lookup && unfillableResource(property)) return null
-                else fill(property.type, labelOf(spec)) ?: return null
-        }
+        val value: Value =
+            when (property.key) {
+                ICON_SET -> Value.Str(set.name)
+                ICON_NAME -> Value.Str(name)
+                else ->
+                    property.default ?: resourceFill(property, resources)
+                        ?: if (!lookup && unfillableResource(property)) {
+                            return null
+                        } else {
+                            fill(property.type, labelOf(spec), enums) ?: return null
+                        }
+            }
         props[property.key] = PropertyValue.Const(value)
     }
     return props
 }
 
 /** What the palette calls [spec], and the word its placeholder child reads. */
-internal fun labelOf(spec: ComponentSpec): String =
-    spec.metadata.displayName.ifBlank { spec.type.value }
+internal fun labelOf(spec: ComponentSpec): String = spec.metadata.displayName.ifBlank { spec.type.value }
 
 /**
  * The placeholder child, or `null` when this type is the placeholder or there is none to make.
@@ -233,11 +282,15 @@ private fun labelChild(
 }
 
 /** Whether [slot]'s filter admits [type]. The same three arms `ChildFilter` declares. */
-private fun admits(slot: SlotSpec, type: ComponentType): Boolean = when (val filter: ChildFilter = slot.accepts) {
-    ChildFilter.Any -> true
-    is ChildFilter.Only -> type in filter.types
-    is ChildFilter.Except -> type !in filter.types
-}
+private fun admits(
+    slot: SlotSpec,
+    type: ComponentType,
+): Boolean =
+    when (val filter: ChildFilter = slot.accepts) {
+        ChildFilter.Any -> true
+        is ChildFilter.Only -> type in filter.types
+        is ChildFilter.Except -> type !in filter.types
+    }
 
 /** The builtin vocabulary's text leaf, and the property that makes it visible. */
 private val LABEL_TYPE: ComponentType = ComponentType("m3.Text")

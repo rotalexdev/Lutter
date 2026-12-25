@@ -2,6 +2,7 @@ package dev.rotalex.lutter.editor.ui
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -58,6 +59,24 @@ internal fun ComponentEditorDialog(
     session: EditorSession,
     onDismiss: () -> Unit,
 ) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {},
+        dismissButton = {},
+        text = { ComponentEditorContent(session, onDismiss) },
+    )
+}
+
+/**
+ * The components dialog's whole content: title, declarations, the selected declaration's
+ * editor, refusals, and its Close button — rendered inside the production dialog and,
+ * unchanged, inside a sized host by the golden tests.
+ */
+@Composable
+internal fun ComponentEditorContent(
+    session: EditorSession,
+    onDismiss: () -> Unit,
+) {
     val declarations: List<ComponentDecl> =
         session.document.components.values
             .sortedBy { it.name }
@@ -68,81 +87,85 @@ internal fun ComponentEditorDialog(
         declarations.firstOrNull { it.id == selectedId } ?: declarations.firstOrNull()
     var refusal: String? by remember(selected?.id) { mutableStateOf(null) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Components") },
-        text = {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState()),
-            ) {
-                if (declarations.isEmpty()) {
-                    Text(
-                        text = "No components declared. Extract a component from a selected node first.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.testTag("component-editor-empty"),
-                    )
-                }
-                for (decl in declarations) {
-                    val instances: Int = session.instancesOf(decl.id).size
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .border(
-                                    width = if (decl.id == selected?.id) 1.dp else 0.dp,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    shape = RoundedCornerShape(8.dp),
-                                ).clickable { selectedId = decl.id }
-                                .padding(horizontal = 8.dp, vertical = 6.dp)
-                                .testTag("component-row:${decl.id.value}"),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column {
-                            Text(decl.name, style = MaterialTheme.typography.bodyLarge)
-                            Text(
-                                text = "doc.${decl.id.value} · $instances instance(s) · ${decl.params.size} param(s)",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+    Column {
+        Text(
+            text = "Components",
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.padding(bottom = 16.dp),
+        )
+        Column(
+            modifier =
+                Modifier
+                    .weight(1f, fill = false)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+        ) {
+            if (declarations.isEmpty()) {
+                Text(
+                    text = "No components declared. Extract a component from a selected node first.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("component-editor-empty"),
+                )
+            }
+            for (decl in declarations) {
+                val instances: Int = session.instancesOf(decl.id).size
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .border(
+                                width = if (decl.id == selected?.id) 1.dp else 0.dp,
+                                color = MaterialTheme.colorScheme.primary,
+                                shape = RoundedCornerShape(8.dp),
+                            ).clickable { selectedId = decl.id }
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                            .testTag("component-row:${decl.id.value}"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column {
+                        Text(decl.name, style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            text = "doc.${decl.id.value} · $instances instance(s) · ${decl.params.size} param(s)",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
-
-                if (selected != null) {
-                    DeclarationEditor(
-                        session = session,
-                        decl = selected,
-                        onRefusal = { refusal = it },
-                        onRenamed = { newId -> selectedId = newId },
-                        onDeleted = { selectedId = declarations.firstOrNull { it.id != selected.id }?.id },
-                    )
-                }
-
-                refusal?.let { message ->
-                    Text(
-                        text = message,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(top = 8.dp).testTag("component-editor-refusal"),
-                    )
-                }
             }
-        },
-        confirmButton = {},
-        dismissButton = {
+
+            if (selected != null) {
+                DeclarationEditor(
+                    session = session,
+                    decl = selected,
+                    onRefusal = { refusal = it },
+                    onRenamed = { newId -> selectedId = newId },
+                    onDeleted = { selectedId = declarations.firstOrNull { it.id != selected.id }?.id },
+                )
+            }
+
+            refusal?.let { message ->
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(top = 8.dp).testTag("component-editor-refusal"),
+                )
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+            horizontalArrangement = Arrangement.End,
+        ) {
             TextButton(
                 onClick = onDismiss,
                 modifier = Modifier.heightIn(min = 48.dp).testTag("component-editor-close"),
             ) {
                 Text("Close")
             }
-        },
-    )
+        }
+    }
 }
 
 @Composable
@@ -240,6 +263,27 @@ private fun DeclarationEditor(
             )
         }
         AddParamRow(session = session, decl = decl, onRefusal = onRefusal)
+
+        for (param in decl.params) {
+            val enumType = param.type as? TypeRef.Enum ?: continue
+            if (session.document.enums[enumType.id]
+                    ?.entries
+                    .isNullOrEmpty()
+            ) {
+                Text(
+                    text =
+                        "'${param.name.value}': enum '${enumType.id.value}' declares no entries, " +
+                            "so there is no seed value and this component stays out of the palette " +
+                            "until the enum declares one.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier =
+                        Modifier
+                            .padding(top = 8.dp)
+                            .testTag("component-param-unseedable:${param.name.value}"),
+                )
+            }
+        }
 
         if (decl.state.isNotEmpty()) {
             Text(
