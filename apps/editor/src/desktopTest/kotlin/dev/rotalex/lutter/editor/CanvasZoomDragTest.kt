@@ -254,6 +254,13 @@ class CanvasZoomDragTest {
                 advanceEventTime(100)
                 moveBy(Offset(50f, 0f))
                 advanceEventTime(100)
+            }
+            waitForIdle()
+            assertTrue(
+                onAllNodesWithTag("canvas-move-preview").fetchSemanticsNodes().isNotEmpty(),
+                "probe mid-drag: move preview present; selection=${session.selection.value}",
+            )
+            onNodeWithTag("canvas-surface").performTouchInput {
                 moveBy(Offset(50f, 0f))
                 advanceEventTime(100)
                 up()
