@@ -11,9 +11,9 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
@@ -293,9 +293,9 @@ class ComponentRoundTripUiTest {
             onNodeWithTag("component-in-use-note").assertIsDisplayed()
             onNodeWithTag("component-delete").assertIsNotEnabled()
 
-            onRoot().performScrollToNode(hasTestTag("component-param-add-name"))
+            onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("component-param-add-name"))
             onNodeWithTag("component-param-add-name").performTextInput("extra")
-            onRoot().performScrollToNode(hasTestTag("component-param-add"))
+            onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("component-param-add"))
             onNodeWithTag("component-param-add").performClick()
             waitForIdle()
 
@@ -333,9 +333,9 @@ class ComponentRoundTripUiTest {
             onNodeWithTag("command-palette:document.components").performClick()
             waitForIdle()
 
-            onRoot().performScrollToNode(hasTestTag("component-param-add-name"))
+            onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("component-param-add-name"))
             onNodeWithTag("component-param-add-name").assertIsDisplayed()
-            onRoot().performScrollToNode(hasTestTag("component-param-add"))
+            onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("component-param-add"))
             onNodeWithTag("component-param-add")
                 .fetchSemanticsNode()
                 .boundsInRoot
@@ -345,9 +345,9 @@ class ComponentRoundTripUiTest {
                         "the add-param target is ${it.height / density}dp high",
                     )
                 }
-            onRoot().performScrollToNode(hasTestTag("component-param-add-name"))
+            onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("component-param-add-name"))
             onNodeWithTag("component-param-add-name").performTextInput("compactParam")
-            onRoot().performScrollToNode(hasTestTag("component-param-add"))
+            onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("component-param-add"))
             onNodeWithTag("component-param-add").performClick()
             waitForIdle()
 
