@@ -121,7 +121,14 @@ internal fun dropTargetAt(
 
     fun descend(id: NodeId): DropTarget? {
         val box: Rect = bounds[id] ?: return null
-        if (!box.contains(point)) return null
+        val contains: Boolean =
+            if (box.width == 0f || box.height == 0f) {
+                Rect(box.left - 24f, box.top - 24f, box.right + 24f, box.bottom + 24f)
+                    .contains(point)
+            } else {
+                box.contains(point)
+            }
+        if (!contains) return null
         val node = document.nodes[id] ?: return byParent[id]
         var winner: DropTarget? = null
         for (children in node.slots.values) {

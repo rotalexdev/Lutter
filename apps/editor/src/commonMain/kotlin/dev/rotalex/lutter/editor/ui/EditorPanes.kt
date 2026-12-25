@@ -722,7 +722,9 @@ private fun EditorCanvas(
                             while (true) {
                                 val downEvent = awaitPointerEvent()
                                 val down =
-                                    downEvent.changes.firstOrNull { it.changedToDown() } ?: continue
+                                    downEvent.changes.firstOrNull {
+                                        it.changedToDown() && !it.isConsumed
+                                    } ?: continue
                                 down.consume()
                                 cancelMotion()
                                 val start: Offset = down.position
