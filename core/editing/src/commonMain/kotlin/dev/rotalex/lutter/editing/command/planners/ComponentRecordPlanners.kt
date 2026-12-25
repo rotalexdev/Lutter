@@ -315,19 +315,42 @@ private fun PropertyValue.paramReads(): List<ParamName> =
  */
 private fun Expr.paramReads(): List<ParamName> =
     when (this) {
-        is Expr.Const -> emptyList()
+        is Expr.Const -> {
+            emptyList()
+        }
+
         is Expr.Ref -> {
             val refTarget: RefTarget = target
             if (refTarget is RefTarget.Param) listOf(refTarget.name) else emptyList()
         }
 
-        is Expr.Member -> receiver.paramReads()
-        is Expr.Call -> args.flatMap { it.paramReads() }
-        is Expr.Unary -> operand.paramReads()
-        is Expr.Binary -> left.paramReads() + right.paramReads()
-        is Expr.If -> cond.paramReads() + then.paramReads() + otherwise.paramReads()
-        is Expr.ListLiteral -> items.flatMap { it.paramReads() }
-        is Expr.Template -> parts.flatMap { it.paramReads() }
+        is Expr.Member -> {
+            receiver.paramReads()
+        }
+
+        is Expr.Call -> {
+            args.flatMap { it.paramReads() }
+        }
+
+        is Expr.Unary -> {
+            operand.paramReads()
+        }
+
+        is Expr.Binary -> {
+            left.paramReads() + right.paramReads()
+        }
+
+        is Expr.If -> {
+            cond.paramReads() + then.paramReads() + otherwise.paramReads()
+        }
+
+        is Expr.ListLiteral -> {
+            items.flatMap { it.paramReads() }
+        }
+
+        is Expr.Template -> {
+            parts.flatMap { it.paramReads() }
+        }
     }
 
 /** The outlet node's type, and the property that names the slot it draws — extraction's own pair. */
