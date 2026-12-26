@@ -676,14 +676,12 @@ private fun ParamEditor(
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp).testTag(nameTag),
         )
         if (showProblem) {
-            problem?.let { message ->
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(top = 4.dp).testTag(validationTag),
-                )
-            }
+            Text(
+                text = problem,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(top = 4.dp).testTag(validationTag),
+            )
         }
         Text(
             text = "Type",
