@@ -56,9 +56,8 @@ class CoreUiComponentsTest {
                     ExpandableRow(
                         expanded = expanded,
                         onToggle = { expanded = !expanded },
+                        header = { Text("Header", modifier = Modifier.testTag("header")) },
                     ) {
-                        Text("Header", modifier = Modifier.testTag("header"))
-                    } content = {
                         Text("Body")
                     }
                 }

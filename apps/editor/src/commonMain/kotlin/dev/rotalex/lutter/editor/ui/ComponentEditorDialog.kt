@@ -472,7 +472,6 @@ private fun DeclarationEditor(
                         adding = false
                         newDraft = ParamDraft("", TypeRef.Str, true)
                     },
-                    onOverflow = null,
                 )
             }
         }
@@ -583,7 +582,7 @@ private fun ParamSectionRow(
             Modifier
                 .fillMaxWidth()
                 .graphicsLayer { translationY = dragOffset },
-    ) {
+        header = {
         Row(
             modifier =
                 Modifier
@@ -627,11 +626,10 @@ private fun ParamSectionRow(
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (!expanded) {
-                overflowMenu()
-            }
+            overflowMenu()
         }
-    } content = {
+        },
+    ) {
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             shape =
@@ -659,7 +657,6 @@ private fun ParamSectionRow(
                 onApply = onApply,
                 onDiscard = onDiscardDraft,
                 discardTag = "component-param-discard:${param.name.value}",
-                onOverflow = overflowMenu,
             )
         }
     }
@@ -753,7 +750,6 @@ private fun ParamEditor(
     onApply: (ParamDecl) -> Unit,
     onDiscard: () -> Unit,
     discardTag: String,
-    onOverflow: (@Composable () -> Unit)?,
 ) {
     val rowHeight = if (compact) 48.dp else 36.dp
     val buttonHeight = if (compact) 48.dp else 40.dp
@@ -834,7 +830,6 @@ private fun ParamEditor(
                     Text("Apply")
                 }
             }
-            if (onOverflow != null) onOverflow()
         }
     }
 }
