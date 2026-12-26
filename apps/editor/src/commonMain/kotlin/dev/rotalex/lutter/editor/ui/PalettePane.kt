@@ -49,6 +49,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -576,6 +577,7 @@ private fun PaletteSectionHeader(
  * One palette row: icon, name and type, click to insert, long-press to drag, and the overflow
  * menu carrying the secondary actions (favorite, preview) — one primary action per row.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun PaletteRow(
     entry: PaletteEntry,
