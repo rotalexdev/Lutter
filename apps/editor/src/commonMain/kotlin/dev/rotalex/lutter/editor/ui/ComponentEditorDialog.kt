@@ -578,6 +578,7 @@ private fun ParamSectionRow(
     ExpandableRow(
         expanded = expanded,
         onToggle = onToggle,
+        headerTag = "component-param-row:${param.name.value}",
         modifier =
             Modifier
                 .fillMaxWidth()
