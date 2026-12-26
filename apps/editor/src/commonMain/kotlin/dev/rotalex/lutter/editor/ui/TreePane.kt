@@ -469,6 +469,17 @@ internal fun TreePane(
                             Modifier
                                 .weight(1f)
                                 .onGloballyPositioned { rowBounds[row.id] = it.boundsInRoot() }
+                                }.combinedClickable(
+                                    onClick = {
+                                        session.select(EditorSelection.Node(row.id))
+                                        focusRequester.requestFocus()
+                                        refusal = null
+                                    },
+                                    onDoubleClick = {
+                                        editingId = row.id
+                                        editText = node.name ?: ""
+                                    },
+                                ),
                                 .pointerInput(row.id) {
                                     detectDragGesturesAfterLongPress(
                                         onDragStart = { offset ->
@@ -516,17 +527,6 @@ internal fun TreePane(
                                         },
                                         onDragCancel = { dragState = null },
                                     )
-                                }.combinedClickable(
-                                    onClick = {
-                                        session.select(EditorSelection.Node(row.id))
-                                        focusRequester.requestFocus()
-                                        refusal = null
-                                    },
-                                    onDoubleClick = {
-                                        editingId = row.id
-                                        editText = node.name ?: ""
-                                    },
-                                ),
                         ) {
                             Text(
                                 text = treeLabel(node),
