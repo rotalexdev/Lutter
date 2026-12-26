@@ -794,7 +794,7 @@ private fun ParamEditor(
         TypePicker(
             session = session,
             current = draftType,
-            onType = { draftType = it },
+            onType = onTypeChange,
             tag = typeTag,
             compact = compact,
         )
