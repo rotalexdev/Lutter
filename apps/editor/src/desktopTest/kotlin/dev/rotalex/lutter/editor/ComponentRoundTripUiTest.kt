@@ -379,7 +379,7 @@ class ComponentRoundTripUiTest {
     private fun paramNames(session: EditorSession): List<String> =
         session.document.components.getValue(heroId).params.map { it.name.value }
 
-    private fun editableText(tag: String): String =
+    private fun androidx.compose.ui.test.ComposeUiTest.editableText(tag: String): String =
         onNodeWithTag(tag).fetchSemanticsNode().config[SemanticsProperties.EditableText].text.toString()
 
     @Test
@@ -532,7 +532,10 @@ class ComponentRoundTripUiTest {
 
             openComponentsDialog()
             onNodeWithTag("component-param-drag:count").performTouchInput {
-                swipeUp(startY = 30f, endY = -120f)
+                down(center)
+                moveBy(androidx.compose.ui.geometry.Offset(0f, -60f))
+                moveBy(androidx.compose.ui.geometry.Offset(0f, -60f))
+                up()
             }
             waitForIdle()
 
