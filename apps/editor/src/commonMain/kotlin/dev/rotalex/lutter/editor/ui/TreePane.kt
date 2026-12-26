@@ -1,7 +1,7 @@
 package dev.rotalex.lutter.editor.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Box
@@ -469,17 +469,11 @@ internal fun TreePane(
                             Modifier
                                 .weight(1f)
                                 .onGloballyPositioned { rowBounds[row.id] = it.boundsInRoot() }
-                                .combinedClickable(
-                                    onClick = {
-                                        session.select(EditorSelection.Node(row.id))
-                                        focusRequester.requestFocus()
-                                        refusal = null
-                                    },
-                                    onDoubleClick = {
-                                        editingId = row.id
-                                        editText = node.name ?: ""
-                                    },
-                                ).pointerInput(row.id) {
+                                .clickable {
+                                    session.select(EditorSelection.Node(row.id))
+                                    focusRequester.requestFocus()
+                                    refusal = null
+                                }.pointerInput(row.id) {
                                     detectDragGesturesAfterLongPress(
                                         onDragStart = { offset ->
                                             val topLeft: Offset =
