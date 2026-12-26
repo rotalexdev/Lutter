@@ -470,8 +470,22 @@ public final class dev/rotalex/lutter/editor/Opened {
 public final class dev/rotalex/lutter/editor/Palette {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/rotalex/lutter/editor/Palette;
+	public static final field MAX_RECENTS I
+	public final fun displaySections (Ljava/util/List;Ljava/lang/String;Ljava/util/List;Ljava/util/List;)Ljava/util/List;
+	public final fun filter (Ljava/util/List;Ljava/lang/String;)Ljava/util/List;
 	public final fun of (Ldev/rotalex/lutter/schema/SchemaView;Ljava/util/List;Ljava/util/Map;)Ljava/util/List;
 	public static synthetic fun of$default (Ldev/rotalex/lutter/editor/Palette;Ldev/rotalex/lutter/schema/SchemaView;Ljava/util/List;Ljava/util/Map;ILjava/lang/Object;)Ljava/util/List;
+	public final fun toggleFavorite (Ljava/util/List;Ljava/lang/String;)Ljava/util/List;
+	public final fun toggled (Ljava/util/Set;Ljava/lang/String;)Ljava/util/Set;
+	public final fun withRecent (Ljava/util/List;Ljava/lang/String;)Ljava/util/List;
+}
+
+public final class dev/rotalex/lutter/editor/PaletteDisplaySection {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V
+	public final fun getEntries ()Ljava/util/List;
+	public final fun getKey ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
 }
 
 public final class dev/rotalex/lutter/editor/PaletteEntry {
@@ -1036,7 +1050,6 @@ public final class dev/rotalex/lutter/editor/ui/EditorPanesKt {
 	public static final fun InspectorPane (Ldev/rotalex/lutter/editor/EditorSession;Ldev/rotalex/lutter/editor/EditorSelection;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun OpenDocumentMenu (Ljava/util/List;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun PageBar (Ldev/rotalex/lutter/editor/EditorSession;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
-	public static final fun PalettePane (Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/rotalex/lutter/editor/ui/EditorShellKt {
@@ -1049,6 +1062,19 @@ public final class dev/rotalex/lutter/editor/ui/EditorShellSave {
 	public final fun getLocation ()Ljava/lang/String;
 	public final fun getNotice ()Ljava/lang/String;
 	public final fun getSaver ()Ldev/rotalex/lutter/editor/WorkspaceSaver;
+}
+
+public final class dev/rotalex/lutter/editor/ui/PalettePaneKt {
+	public static final fun PalettePane (Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Ldev/rotalex/lutter/editor/ui/PalettePaneState;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;ZZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+}
+
+public final class dev/rotalex/lutter/editor/ui/PalettePaneState {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun getCollapsed ()Ljava/util/Set;
+	public final fun getQuery ()Ljava/lang/String;
+	public final fun setCollapsed (Ljava/util/Set;)V
+	public final fun setQuery (Ljava/lang/String;)V
 }
 
 public final class dev/rotalex/lutter/editor/ui/SettingsScreenKt {
