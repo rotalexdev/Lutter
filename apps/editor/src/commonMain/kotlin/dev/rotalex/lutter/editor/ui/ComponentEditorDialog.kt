@@ -15,10 +15,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
@@ -92,10 +92,11 @@ internal fun ComponentEditorDialog(
         val sheetState =
             rememberBottomSheetState(
                 initialValue = androidx.compose.material3.SheetValue.Expanded,
-                enabledValues = setOf(
-                    androidx.compose.material3.SheetValue.Hidden,
-                    androidx.compose.material3.SheetValue.Expanded,
-                ),
+                enabledValues =
+                    setOf(
+                        androidx.compose.material3.SheetValue.Hidden,
+                        androidx.compose.material3.SheetValue.Expanded,
+                    ),
             )
         val scope = rememberCoroutineScope()
         ModalBottomSheet(
@@ -541,7 +542,9 @@ private fun ParamSectionRow(
         if (expanded) {
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                shape =
+                    androidx.compose.foundation.shape
+                        .RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
             ) {
                 ParamEditor(
@@ -767,12 +770,21 @@ private fun paramNameProblem(
     draft: String,
 ): String? =
     when {
-        draft.isEmpty() -> "Enter a name."
-        !PARAM_NAME.matches(draft) -> "'$draft' is not a valid param name"
-        decl.params.any { it.name.value == draft && it.name != existing?.name } ->
-            "A param named '$draft' already exists."
+        draft.isEmpty() -> {
+            "Enter a name."
+        }
 
-        else -> null
+        !PARAM_NAME.matches(draft) -> {
+            "'$draft' is not a valid param name"
+        }
+
+        decl.params.any { it.name.value == draft && it.name != existing?.name } -> {
+            "A param named '$draft' already exists."
+        }
+
+        else -> {
+            null
+        }
     }
 
 /** The scalar types a param may take, plus one entry per enum the document declares. */

@@ -7,6 +7,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -19,7 +20,6 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -367,6 +367,7 @@ class ComponentRoundTripUiTest {
                 "the compact add did not land on the declaration",
             )
         }
+
     private fun androidx.compose.ui.test.ComposeUiTest.openComponentsDialog() {
         onNodeWithTag("commands-open").performClick()
         waitForIdle()
@@ -377,7 +378,10 @@ class ComponentRoundTripUiTest {
     }
 
     private fun paramNames(session: EditorSession): List<String> =
-        session.document.components.getValue(heroId).params.map { it.name.value }
+        session.document.components
+            .getValue(heroId)
+            .params
+            .map { it.name.value }
 
     private fun androidx.compose.ui.test.ComposeUiTest.editableText(tag: String): String =
         onNodeWithTag(tag).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
@@ -533,8 +537,14 @@ class ComponentRoundTripUiTest {
             openComponentsDialog()
             onNodeWithTag("component-param-drag:count", useUnmergedTree = true).performTouchInput {
                 down(center)
-                moveBy(androidx.compose.ui.geometry.Offset(0f, -60f))
-                moveBy(androidx.compose.ui.geometry.Offset(0f, -60f))
+                moveBy(
+                    androidx.compose.ui.geometry
+                        .Offset(0f, -60f),
+                )
+                moveBy(
+                    androidx.compose.ui.geometry
+                        .Offset(0f, -60f),
+                )
                 up()
             }
             waitForIdle()
@@ -575,5 +585,4 @@ class ComponentRoundTripUiTest {
                     )
                 }
         }
-
 }
