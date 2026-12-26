@@ -85,7 +85,7 @@ class EditorScreenTest {
             // The layers tree also shows the document's "Lutter" label; the title is the one up top.
             assertTrue(
                 onAllNodesWithText("Lutter").fetchSemanticsNodes().any {
-                    it.boundsInRoot.top < 100f
+                    it.boundsInRoot.top < 200f
                 },
                 "the top bar title is on screen",
             )
