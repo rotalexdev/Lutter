@@ -64,7 +64,7 @@ class ComponentEditorGoldenTest {
                 LutterTheme {
                     Box(Modifier.size(1400.dp, 850.dp)) {
                         Surface {
-                            ComponentEditorContent(session, onDismiss = {})
+                            ComponentEditorContent(session, onDismiss = {}, compact = false)
                         }
                     }
                 }
@@ -88,7 +88,7 @@ class ComponentEditorGoldenTest {
                 LutterTheme {
                     Box(Modifier.size(400.dp, 800.dp)) {
                         Surface {
-                            ComponentEditorContent(session, onDismiss = {})
+                            ComponentEditorContent(session, onDismiss = {}, compact = true)
                         }
                     }
                 }
