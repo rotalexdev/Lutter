@@ -531,7 +531,7 @@ class ComponentRoundTripUiTest {
             }
 
             openComponentsDialog()
-            onNodeWithTag("component-param-drag:count").performTouchInput {
+            onNodeWithTag("component-param-drag:count", useUnmergedTree = true).performTouchInput {
                 down(center)
                 moveBy(androidx.compose.ui.geometry.Offset(0f, -60f))
                 moveBy(androidx.compose.ui.geometry.Offset(0f, -60f))
