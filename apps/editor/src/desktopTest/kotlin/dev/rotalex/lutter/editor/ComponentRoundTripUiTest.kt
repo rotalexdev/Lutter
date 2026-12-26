@@ -380,7 +380,7 @@ class ComponentRoundTripUiTest {
         session.document.components.getValue(heroId).params.map { it.name.value }
 
     private fun androidx.compose.ui.test.ComposeUiTest.editableText(tag: String): String =
-        onNodeWithTag(tag).fetchSemanticsNode().config[SemanticsProperties.EditableText].text.toString()
+        onNodeWithTag(tag).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
 
     @Test
     fun `collapsed param rows show the human type and required state`() =
