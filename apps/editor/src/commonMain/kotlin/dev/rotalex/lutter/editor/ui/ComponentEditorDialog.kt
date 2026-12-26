@@ -537,6 +537,16 @@ private fun DeclarationEditor(
     }
 }
 
+/** The collapsed row's caption: human type, required state, and the unsaved mark. */
+private fun captionText(
+    session: EditorSession,
+    param: ParamDecl,
+    dirty: Boolean,
+): String =
+    typeLabel(session, param.type) +
+        (if (param.required) " · Required" else " · Optional") +
+        (if (dirty) " · Unsaved changes" else "")
+
 /**
  * One parameter as a collapsible row: drag handle, name, human type and required state.
  *
@@ -622,13 +632,7 @@ private fun ParamSectionRow(
                 )
                 Text(
                     text =
-                        typeLabel(session, param.type) +
-                            if (param.required) {
-                                " · Required"
-                            } else {
-                                " · Optional" +
-                                    if (dirty) " · Unsaved changes" else ""
-                            },
+                        captionText(session, param, dirty),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

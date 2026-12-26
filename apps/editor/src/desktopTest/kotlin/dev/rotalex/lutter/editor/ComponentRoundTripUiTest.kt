@@ -650,14 +650,6 @@ class ComponentRoundTripUiTest {
             onNodeWithTag("component-param-name:count").performTextReplacement("amount")
             waitForIdle()
 
-            onNodeWithTag("component-param-overflow:count").performClick()
-            waitForIdle()
-            onNodeWithTag("component-param-dirty-block:count").assertIsDisplayed()
-            onNodeWithTag("component-param-remove:count").assertIsNotEnabled()
-            onNodeWithTag("component-param-up:count").assertIsNotEnabled()
-            onRoot().performKeyInput { pressKey(Key.Escape) }
-            waitForIdle()
-
             onNodeWithTag("component-param-drag:count", useUnmergedTree = true).performTouchInput {
                 down(center)
                 moveBy(
@@ -672,6 +664,12 @@ class ComponentRoundTripUiTest {
             }
             waitForIdle()
             assertEquals(listOf("label", "count"), paramNames(session), "the blocked drag reordered")
+
+            onNodeWithTag("component-param-overflow:count").performClick()
+            waitForIdle()
+            onNodeWithTag("component-param-dirty-block:count").assertIsDisplayed()
+            onNodeWithTag("component-param-remove:count").assertIsNotEnabled()
+            onNodeWithTag("component-param-up:count").assertIsNotEnabled()
 
             onNodeWithTag("component-param-discard:count").performClick()
             waitForIdle()
