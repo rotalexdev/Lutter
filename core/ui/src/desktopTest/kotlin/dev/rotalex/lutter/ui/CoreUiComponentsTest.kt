@@ -51,7 +51,11 @@ class CoreUiComponentsTest {
     fun `an expandable row shows its content only while expanded`() =
         runComposeUiTest {
             setContent {
-                var expanded: Boolean by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                var expanded: Boolean by androidx.compose.runtime.remember {
+                    androidx.compose.runtime.mutableStateOf(
+                        false,
+                    )
+                }
                 MaterialTheme {
                     ExpandableRow(
                         expanded = expanded,
