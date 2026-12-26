@@ -358,10 +358,7 @@ internal fun TreePane(
 
     Column(
         modifier
-            .semantics(mergeDescendants = false) {
-                contentDescription =
-                    "drag-boundary-${dragState?.boundary}-target-${dragState?.target?.index}"
-            }.testTag("tree-pane")
+            .testTag("tree-pane")
             .focusRequester(focusRequester)
             .focusable()
             .onPreviewKeyEvent { onTreeKey(it) },
