@@ -14,7 +14,7 @@ public final class dev/rotalex/lutter/ui/DropdownFieldKt {
 }
 
 public final class dev/rotalex/lutter/ui/ExpandableRowKt {
-	public static final fun ExpandableRow (ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun ExpandableRow (ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/rotalex/lutter/ui/OverflowMenuButtonKt {
