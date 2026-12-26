@@ -360,15 +360,15 @@ class TreePaneTest {
             waitForIdle()
             assertEquals(ROOT, DocumentIndex(session.document).parentOf(nodeB)?.parentId)
 
-            onNodeWithTag("tree-row:${nodeA.value}").performClick()
+            onNodeWithTag("tree-row:${nodeB.value}").performClick()
             waitForIdle()
             onNodeWithTag("tree-pane").performKeyInput {
-                withKeyDown(Key.AltLeft) { pressKey(Key.DirectionDown) }
+                withKeyDown(Key.AltLeft) { pressKey(Key.DirectionUp) }
             }
             waitForIdle()
-            assertEquals(listOf(nodeB, nodeA), childrenOf(session, inner))
+            assertEquals(listOf(nodeB, inner), childrenOf(session, ROOT))
             assertTrue(session.undo(), "one undo for the keyboard move")
-            assertEquals(listOf(nodeA, nodeB), childrenOf(session, inner))
+            assertEquals(listOf(inner, nodeB), childrenOf(session, ROOT))
         }
 
     @Test

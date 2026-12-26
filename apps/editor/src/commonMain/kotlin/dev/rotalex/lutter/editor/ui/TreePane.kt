@@ -469,7 +469,7 @@ internal fun TreePane(
                             Modifier
                                 .weight(1f)
                                 .onGloballyPositioned { rowBounds[row.id] = it.boundsInRoot() }
-                                }.combinedClickable(
+                                .combinedClickable(
                                     onClick = {
                                         session.select(EditorSelection.Node(row.id))
                                         focusRequester.requestFocus()
@@ -479,8 +479,7 @@ internal fun TreePane(
                                         editingId = row.id
                                         editText = node.name ?: ""
                                     },
-                                ),
-                                .pointerInput(row.id) {
+                                ).pointerInput(row.id) {
                                     detectDragGesturesAfterLongPress(
                                         onDragStart = { offset ->
                                             val topLeft: Offset =
@@ -527,6 +526,7 @@ internal fun TreePane(
                                         },
                                         onDragCancel = { dragState = null },
                                     )
+                                },
                         ) {
                             Text(
                                 text = treeLabel(node),
