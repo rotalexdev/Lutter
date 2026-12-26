@@ -56,12 +56,13 @@ internal fun StructuralDialogHost(
     kind: StructuralDialogKind,
     node: NodeId?,
     onDismiss: () -> Unit,
+    compact: Boolean = false,
 ) {
     when (kind) {
         StructuralDialogKind.Wrap -> if (node != null) WrapDialog(session, node, onDismiss)
         StructuralDialogKind.Rename -> if (node != null) RenameDialog(session, node, onDismiss)
         StructuralDialogKind.Extract -> if (node != null) ExtractDialog(session, node, onDismiss)
-        StructuralDialogKind.Components -> ComponentEditorDialog(session, onDismiss)
+        StructuralDialogKind.Components -> ComponentEditorDialog(session, onDismiss, compact)
     }
 }
 
