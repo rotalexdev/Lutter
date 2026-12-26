@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -394,34 +395,50 @@ internal fun TreePane(
                 if (drag != null && drag.target != null && drag.boundary == position) {
                     TreeInsertionLine(index = drag.target.index)
                 }
-                val node: Node = document.nodes[row.id] ?: return@forEachIndexed
-                val warnings: List<Diagnostic> = warningsByNode[row.id].orEmpty()
-                val isLocked: Boolean = session.isLockedNode(row.id)
-                val isHidden: Boolean = row.id in hidden
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .background(
-                                if (row.id in selectedIds) {
-                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                                } else {
-                                    MaterialTheme.colorScheme.surface
-                                },
-                            ).onGloballyPositioned { rowBounds[row.id] = it.boundsInRoot() }
-                            .semantics(mergeDescendants = false) {
-                                selected = row.id in selectedIds
-                            }.padding(start = (row.depth * 16).dp)
-                            .pointerInput(row.id) {
-                                detectDragGesturesAfterLongPress(
-                                    onDragStart = { offset ->
-                                        val topLeft: Offset =
-                                            rowBounds[row.id]?.topLeft ?: Offset.Zero
-                                        if (session.isLockedNode(row.id)) {
-                                            refuse("Locked nodes cannot be moved")
-                                        } else {
+                key(row.id) {
+                    val node: Node = document.nodes[row.id] ?: return@forEachIndexed
+                    val warnings: List<Diagnostic> = warningsByNode[row.id].orEmpty()
+                    val isLocked: Boolean = session.isLockedNode(row.id)
+                    val isHidden: Boolean = row.id in hidden
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .background(
+                                    if (row.id in selectedIds) {
+                                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                                    } else {
+                                        MaterialTheme.colorScheme.surface
+                                    },
+                                ).onGloballyPositioned { rowBounds[row.id] = it.boundsInRoot() }
+                                .semantics(mergeDescendants = false) {
+                                    selected = row.id in selectedIds
+                                }.padding(start = (row.depth * 16).dp)
+                                .pointerInput(row.id) {
+                                    detectDragGesturesAfterLongPress(
+                                        onDragStart = { offset ->
+                                            val topLeft: Offset =
+                                                rowBounds[row.id]?.topLeft ?: Offset.Zero
+                                            if (session.isLockedNode(row.id)) {
+                                                refuse("Locked nodes cannot be moved")
+                                            } else {
+                                                dragState =
+                                                    treeDragAt(
+                                                        document = document,
+                                                        session = session,
+                                                        rows = rows,
+                                                        bounds = rowBounds,
+                                                        node = row.id,
+                                                        pointerRootY = topLeft.y + offset.y,
+                                                    )
+                                            }
+                                        },
+                                        onDrag = { change, _ ->
+                                            change.consume()
+                                            val topLeft: Offset =
+                                                rowBounds[row.id]?.topLeft ?: Offset.Zero
                                             dragState =
                                                 treeDragAt(
                                                     document = document,
@@ -429,188 +446,180 @@ internal fun TreePane(
                                                     rows = rows,
                                                     bounds = rowBounds,
                                                     node = row.id,
-                                                    pointerRootY = topLeft.y + offset.y,
+                                                    pointerRootY = topLeft.y + change.position.y,
                                                 )
-                                        }
-                                    },
-                                    onDrag = { change, _ ->
-                                        change.consume()
-                                        val topLeft: Offset =
-                                            rowBounds[row.id]?.topLeft ?: Offset.Zero
-                                        dragState =
-                                            treeDragAt(
-                                                document = document,
-                                                session = session,
-                                                rows = rows,
-                                                bounds = rowBounds,
-                                                node = row.id,
-                                                pointerRootY = topLeft.y + change.position.y,
-                                            )
-                                    },
-                                    onDragEnd = {
-                                        val drag = dragState
-                                        dragState = null
-                                        if (drag != null) {
-                                            val target = drag.target
-                                            if (target == null) {
-                                                refuse("That slot does not accept this node.")
-                                            } else {
-                                                commitMove(drag.node, target)
+                                        },
+                                        onDragEnd = {
+                                            val drag = dragState
+                                            dragState = null
+                                            if (drag != null) {
+                                                val target = drag.target
+                                                if (target == null) {
+                                                    refuse("That slot does not accept this node.")
+                                                } else {
+                                                    commitMove(drag.node, target)
+                                                }
                                             }
-                                        }
+                                        },
+                                        onDragCancel = { dragState = null },
+                                    )
+                                }.combinedClickable(
+                                    onClick = {
+                                        session.select(EditorSelection.Node(row.id))
+                                        focusRequester.requestFocus()
+                                        refusal = null
                                     },
-                                    onDragCancel = { dragState = null },
-                                )
-                            }.combinedClickable(
+                                    onDoubleClick = {
+                                        editingId = row.id
+                                        editText = node.name ?: ""
+                                    },
+                                ).testTag("tree-row:${row.id.value}"),
+                    ) {
+                        if (row.hasChildren) {
+                            IconButton(
                                 onClick = {
-                                    session.select(EditorSelection.Node(row.id))
-                                    focusRequester.requestFocus()
-                                    refusal = null
+                                    collapsed =
+                                        if (row.id in collapsed) collapsed - row.id else collapsed + row.id
                                 },
-                                onDoubleClick = {
-                                    editingId = row.id
-                                    editText = node.name ?: ""
-                                },
-                            ).testTag("tree-row:${row.id.value}"),
-                ) {
-                    if (row.hasChildren) {
+                                modifier = Modifier.size(48.dp).testTag("tree-expand:${row.id.value}"),
+                            ) {
+                                Icon(
+                                    imageVector =
+                                        if (row.expanded) Icons.Filled.ExpandMore else Icons.Filled.ChevronRight,
+                                    contentDescription =
+                                        if (row.expanded) {
+                                            "Collapse ${treeLabel(
+                                                node,
+                                            )}"
+                                        } else {
+                                            "Expand ${treeLabel(node)}"
+                                        },
+                                )
+                            }
+                        } else {
+                            Spacer(Modifier.width(48.dp))
+                        }
+                        if (editingId == row.id) {
+                            OutlinedTextField(
+                                value = editText,
+                                onValueChange = { editText = it },
+                                singleLine = true,
+                                modifier =
+                                    Modifier.weight(1f).heightIn(min = 48.dp).testTag("tree-rename-field"),
+                                keyboardActions =
+                                    androidx.compose.foundation.text.KeyboardActions(
+                                        onDone = {
+                                            val name: String? = editText.trim().ifEmpty { null }
+                                            when (
+                                                val result = session.renameNode(row.id, name)
+                                            ) {
+                                                is CommandResult.Ok -> {
+                                                    refusal = null
+                                                }
+
+                                                is CommandResult.Rejected -> {
+                                                    refuse(
+                                                        result.reasons.firstOrNull()?.message
+                                                            ?: "That name was refused.",
+                                                    )
+                                                }
+                                            }
+                                            editingId = null
+                                        },
+                                    ),
+                                keyboardOptions =
+                                    androidx.compose.foundation.text.KeyboardOptions(
+                                        imeAction = androidx.compose.ui.text.input.ImeAction.Done,
+                                    ),
+                            )
+                        } else {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    text = treeLabel(node),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 1,
+                                    color =
+                                        if (isHidden) {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurface
+                                        },
+                                )
+                                Text(
+                                    text = node.type.value,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                        if (warnings.isNotEmpty()) {
+                            Icon(
+                                imageVector = Icons.Filled.Warning,
+                                contentDescription =
+                                    "${warnings.size} warning(s): ${warnings.first().message}",
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        }
                         IconButton(
                             onClick = {
-                                collapsed =
-                                    if (row.id in collapsed) collapsed - row.id else collapsed + row.id
+                                session.setLocked(row.id, !isLocked)
+                                if (!isLocked) refusal = null
                             },
-                            modifier = Modifier.size(48.dp).testTag("tree-expand:${row.id.value}"),
+                            modifier = Modifier.size(48.dp).testTag("tree-lock:${row.id.value}"),
+                        ) {
+                            Icon(
+                                imageVector = if (isLocked) Icons.Filled.Lock else Icons.Filled.LockOpen,
+                                contentDescription =
+                                    if (isLocked) "Unlock ${treeLabel(node)}" else "Lock ${treeLabel(node)}",
+                            )
+                        }
+                        IconButton(
+                            onClick = { session.setHidden(row.id, !isHidden) },
+                            modifier = Modifier.size(48.dp).testTag("tree-hide:${row.id.value}"),
                         ) {
                             Icon(
                                 imageVector =
-                                    if (row.expanded) Icons.Filled.ExpandMore else Icons.Filled.ChevronRight,
+                                    if (isHidden) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
                                 contentDescription =
-                                    if (row.expanded) "Collapse ${treeLabel(node)}" else "Expand ${treeLabel(node)}",
+                                    if (isHidden) "Show ${treeLabel(node)}" else "Hide ${treeLabel(node)}",
                             )
                         }
-                    } else {
-                        Spacer(Modifier.width(48.dp))
-                    }
-                    if (editingId == row.id) {
-                        OutlinedTextField(
-                            value = editText,
-                            onValueChange = { editText = it },
-                            singleLine = true,
-                            modifier =
-                                Modifier.weight(1f).heightIn(min = 48.dp).testTag("tree-rename-field"),
-                            keyboardActions =
-                                androidx.compose.foundation.text.KeyboardActions(
-                                    onDone = {
-                                        val name: String? = editText.trim().ifEmpty { null }
-                                        when (
-                                            val result = session.renameNode(row.id, name)
-                                        ) {
-                                            is CommandResult.Ok -> {
-                                                refusal = null
-                                            }
-
-                                            is CommandResult.Rejected -> {
-                                                refuse(
-                                                    result.reasons.firstOrNull()?.message
-                                                        ?: "That name was refused.",
-                                                )
-                                            }
-                                        }
-                                        editingId = null
-                                    },
-                                ),
-                            keyboardOptions =
-                                androidx.compose.foundation.text.KeyboardOptions(
-                                    imeAction = androidx.compose.ui.text.input.ImeAction.Done,
-                                ),
-                        )
-                    } else {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                text = treeLabel(node),
-                                style = MaterialTheme.typography.bodyMedium,
-                                maxLines = 1,
-                                color =
-                                    if (isHidden) {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurface
-                                    },
-                            )
-                            Text(
-                                text = node.type.value,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
+                        IconButton(
+                            onClick = {
+                                editingId = row.id
+                                editText = node.name ?: ""
+                            },
+                            modifier = Modifier.size(48.dp).testTag("tree-rename:${row.id.value}"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Edit,
+                                contentDescription = "Rename ${treeLabel(node)}",
                             )
                         }
-                    }
-                    if (warnings.isNotEmpty()) {
-                        Icon(
-                            imageVector = Icons.Filled.Warning,
-                            contentDescription =
-                                "${warnings.size} warning(s): ${warnings.first().message}",
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
-                    IconButton(
-                        onClick = {
-                            session.setLocked(row.id, !isLocked)
-                            if (!isLocked) refusal = null
-                        },
-                        modifier = Modifier.size(48.dp).testTag("tree-lock:${row.id.value}"),
-                    ) {
-                        Icon(
-                            imageVector = if (isLocked) Icons.Filled.Lock else Icons.Filled.LockOpen,
-                            contentDescription =
-                                if (isLocked) "Unlock ${treeLabel(node)}" else "Lock ${treeLabel(node)}",
-                        )
-                    }
-                    IconButton(
-                        onClick = { session.setHidden(row.id, !isHidden) },
-                        modifier = Modifier.size(48.dp).testTag("tree-hide:${row.id.value}"),
-                    ) {
-                        Icon(
-                            imageVector =
-                                if (isHidden) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                            contentDescription =
-                                if (isHidden) "Show ${treeLabel(node)}" else "Hide ${treeLabel(node)}",
-                        )
-                    }
-                    IconButton(
-                        onClick = {
-                            editingId = row.id
-                            editText = node.name ?: ""
-                        },
-                        modifier = Modifier.size(48.dp).testTag("tree-rename:${row.id.value}"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Edit,
-                            contentDescription = "Rename ${treeLabel(node)}",
-                        )
-                    }
-                    IconButton(
-                        onClick = {
-                            when (val result = session.remove(setOf(row.id))) {
-                                is CommandResult.Ok -> {
-                                    refusal = null
-                                }
+                        IconButton(
+                            onClick = {
+                                when (val result = session.remove(setOf(row.id))) {
+                                    is CommandResult.Ok -> {
+                                        refusal = null
+                                    }
 
-                                is CommandResult.Rejected -> {
-                                    refuse(
-                                        result.reasons.firstOrNull()?.message
-                                            ?: "This node cannot be deleted.",
-                                    )
+                                    is CommandResult.Rejected -> {
+                                        refuse(
+                                            result.reasons.firstOrNull()?.message
+                                                ?: "This node cannot be deleted.",
+                                        )
+                                    }
                                 }
-                            }
-                        },
-                        modifier = Modifier.size(48.dp).testTag("tree-delete:${row.id.value}"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Delete,
-                            contentDescription = "Delete ${treeLabel(node)}",
-                        )
+                            },
+                            modifier = Modifier.size(48.dp).testTag("tree-delete:${row.id.value}"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Delete,
+                                contentDescription = "Delete ${treeLabel(node)}",
+                            )
+                        }
                     }
                 }
             }
