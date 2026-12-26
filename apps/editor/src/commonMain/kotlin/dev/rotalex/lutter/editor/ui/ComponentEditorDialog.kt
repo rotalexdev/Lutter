@@ -62,6 +62,14 @@ import dev.rotalex.lutter.model.doc.ParamDecl
 import dev.rotalex.lutter.model.ids.ComponentDeclId
 import dev.rotalex.lutter.model.ids.ParamName
 import dev.rotalex.lutter.model.type.TypeRef
+import dev.rotalex.lutter.ui.DragHandle
+import dev.rotalex.lutter.ui.DropdownField
+import dev.rotalex.lutter.ui.ExpandableRow
+import dev.rotalex.lutter.ui.OverflowMenuButton
+import dev.rotalex.lutter.ui.SectionHeader
+import dev.rotalex.lutter.ui.SheetOrDialog
+import dev.rotalex.lutter.ui.SwitchRow
+import dev.rotalex.lutter.ui.UnsavedMark
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -94,34 +102,12 @@ internal fun ComponentEditorDialog(
     onDismiss: () -> Unit,
     compact: Boolean = false,
 ) {
-    if (compact) {
-        val sheetState =
-            rememberBottomSheetState(
-                initialValue = androidx.compose.material3.SheetValue.Expanded,
-                enabledValues =
-                    setOf(
-                        androidx.compose.material3.SheetValue.Hidden,
-                        androidx.compose.material3.SheetValue.Expanded,
-                    ),
-            )
-        val scope = rememberCoroutineScope()
-        ModalBottomSheet(
-            onDismissRequest = {
-                scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
-            },
-            sheetState = sheetState,
-            dragHandle = null,
-            modifier = Modifier.testTag("component-editor-sheet"),
-        ) {
-            ComponentEditorContent(session, onDismiss, compact = true)
-        }
-    } else {
-        AlertDialog(
-            onDismissRequest = onDismiss,
-            confirmButton = {},
-            dismissButton = {},
-            text = { ComponentEditorContent(session, onDismiss, compact = false) },
-        )
+    SheetOrDialog(
+        compact = compact,
+        onDismiss = onDismiss,
+        modifier = Modifier.testTag("component-editor-sheet"),
+    ) {
+        ComponentEditorContent(session, onDismiss, compact = compact)
     }
 }
 
@@ -160,20 +146,15 @@ internal fun ComponentEditorContent(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = selected?.name ?: "Components",
+                    text = "Components",
                     style = MaterialTheme.typography.headlineSmall,
                 )
                 Text(
                     text =
-                        if (selected == null) {
+                        if (declarations.isEmpty()) {
                             "No components declared"
                         } else {
-                            val instances = session.instancesOf(selected.id).size
-                            if (compact) {
-                                "${selected.params.size} param(s) · $instances instance(s)"
-                            } else {
-                                "Component · ${selected.params.size} param(s) · $instances instance(s)"
-                            }
+                            "${declarations.size} component(s)"
                         },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -339,6 +320,13 @@ private fun DeclarationEditor(
                 onValueChange = { nameDraft = it },
                 label = { Text("Name") },
                 singleLine = true,
+                isError = nameProblem != null && nameDraft != decl.name,
+                supportingText =
+                    if (nameDraft != decl.name && nameProblem != null) {
+                        { Text(nameProblem) }
+                    } else {
+                        null
+                    },
                 modifier = Modifier.weight(1f).testTag("component-name-field"),
             )
             if (nameDraft != decl.name && nameProblem == null && instances == 0) {
@@ -357,14 +345,6 @@ private fun DeclarationEditor(
                     Text("Rename")
                 }
             }
-        }
-        if (nameProblem != null) {
-            Text(
-                text = nameProblem,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(top = 4.dp),
-            )
         }
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
@@ -492,7 +472,6 @@ private fun DeclarationEditor(
                         adding = false
                         newDraft = ParamDraft("", TypeRef.Str, true)
                     },
-                    onOverflow = null,
                 )
             }
         }
@@ -551,9 +530,10 @@ private fun captionText(
  * One parameter as a collapsible row: drag handle, name, human type and required state.
  *
  * Tapping the row expands its editor in place; dragging the handle reorders by whole rows
- * and commits once on release. The overflow menu — on this collapsed row and again inside
- * the expanded editor — carries Remove and Move up/down, which is also the keyboard and
- * assistive-technology path to the same reorder.
+ * and commits once on release. The overflow menu — always at the trailing end, on this
+ * collapsed row and again at the end of the expanded editor's actions row — carries
+ * Remove and Move up/down, which is also the keyboard and assistive-technology path to
+ * the same reorder.
  *
  * A dirty [draft] (an unsaved edit held by the parent) marks the row, shows in its
  * caption, and blocks Remove/Move/drag with the reason named in the overflow, so an
@@ -584,134 +564,107 @@ private fun ParamSectionRow(
     val dirty: Boolean = draft != null && draft != param.toDraft()
     val blockedReason: String? = if (dirty) "Unsaved changes — Apply or Discard first" else null
     val effective: ParamDraft = draft ?: param.toDraft()
+    val overflowMenu: @Composable () -> Unit = {
+        ParamOverflowMenu(
+            paramName = param.name.value,
+            canMoveUp = index > 0,
+            canMoveDown = index < decl.params.lastIndex,
+            blockedReason = blockedReason,
+            onRemove = onRemove,
+            onMove = onMove,
+        )
+    }
 
-    Column(
+    ExpandableRow(
+        expanded = expanded,
+        onToggle = onToggle,
         modifier =
             Modifier
                 .fillMaxWidth()
                 .graphicsLayer { translationY = dragOffset },
-    ) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = rowHeight)
-                    .clickable { onToggle() }
-                    .padding(horizontal = 4.dp)
-                    .testTag("component-param-row:${param.name.value}"),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
+        header = {
+            Row(
                 modifier =
                     Modifier
+                        .fillMaxWidth()
                         .heightIn(min = rowHeight)
-                        .draggable(
-                            orientation = Orientation.Vertical,
-                            state =
-                                rememberDraggableState { delta -> dragOffset += delta },
-                            enabled = !dirty,
-                            onDragStopped = {
-                                val steps = (dragOffset / rowHeightPx).roundToInt()
-                                dragOffset = 0f
-                                if (steps != 0) onReorderTo(index + steps)
-                            },
-                        ).testTag("component-param-drag:${param.name.value}"),
-                contentAlignment = Alignment.Center,
+                        .padding(horizontal = 4.dp)
+                        .testTag("component-param-row:${param.name.value}"),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    Icons.Filled.Menu,
-                    contentDescription = "Reorder ${param.name.value}",
-                    modifier = Modifier.graphicsLayer { rotationZ = 90f },
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
-                Text(
-                    text = param.name.value,
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Text(
-                    text =
-                        captionText(session, param, dirty),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (dirty) {
-                Box(
-                    modifier =
-                        Modifier
-                            .padding(end = 8.dp)
-                            .size(8.dp)
-                            .background(
-                                MaterialTheme.colorScheme.tertiary,
-                                androidx.compose.foundation.shape.CircleShape,
-                            ).semantics { contentDescription = "Unsaved changes" }
-                            .testTag("component-param-dirty:${param.name.value}"),
-                )
-            }
-            if (!expanded) {
-                ParamOverflowMenu(
-                    paramName = param.name.value,
-                    canMoveUp = index > 0,
-                    canMoveDown = index < decl.params.lastIndex,
-                    blockedReason = blockedReason,
-                    onRemove = onRemove,
-                    onMove = onMove,
-                )
-            }
-            Icon(
-                if (expanded) Icons.Filled.KeyboardArrowDown else Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (expanded) {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shape =
-                    androidx.compose.foundation.shape
-                        .RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-            ) {
-                ParamEditor(
-                    session = session,
-                    decl = decl,
-                    existing = param,
-                    draftName = effective.name,
-                    draftType = effective.type,
-                    draftRequired = effective.required,
-                    changed = dirty,
-                    compact = compact,
-                    applyTag = "component-param-apply:${param.name.value}",
-                    nameTag = "component-param-name:${param.name.value}",
-                    typeTag = "component-param-type:${param.name.value}",
-                    requiredTag = "component-param-required:${param.name.value}",
-                    validationTag = "component-param-validation:${param.name.value}",
-                    onNameChange = { onDraftChange(effective.copy(name = it)) },
-                    onTypeChange = { onDraftChange(effective.copy(type = it)) },
-                    onRequiredChange = { onDraftChange(effective.copy(required = it)) },
-                    onApply = onApply,
-                    onDiscard = onDiscardDraft,
-                    discardTag = "component-param-discard:${param.name.value}",
-                    onOverflow = {
-                        ParamOverflowMenu(
-                            paramName = param.name.value,
-                            canMoveUp = index > 0,
-                            canMoveDown = index < decl.params.lastIndex,
-                            blockedReason = blockedReason,
-                            onRemove = onRemove,
-                            onMove = onMove,
-                        )
+                DragHandle(
+                    description = "Reorder ${param.name.value}",
+                    tag = "component-param-drag:${param.name.value}",
+                    enabled = !dirty,
+                    minHeight = rowHeight,
+                    onDelta = { dragOffset += it },
+                    onDragStopped = {
+                        val steps = (dragOffset / rowHeightPx).roundToInt()
+                        dragOffset = 0f
+                        if (steps != 0) onReorderTo(index + steps)
                     },
                 )
+                Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
+                    Text(
+                        text = param.name.value,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Text(
+                        text = captionText(session, param, dirty),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (dirty) {
+                    UnsavedMark(
+                        tag = "component-param-dirty:${param.name.value}",
+                        modifier = Modifier.padding(end = 8.dp),
+                    )
+                }
+                Icon(
+                    if (expanded) Icons.Filled.KeyboardArrowDown else Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                overflowMenu()
             }
+        },
+    ) {
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            shape =
+                androidx.compose.foundation.shape
+                    .RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            ParamEditor(
+                session = session,
+                decl = decl,
+                existing = param,
+                draftName = effective.name,
+                draftType = effective.type,
+                draftRequired = effective.required,
+                changed = dirty,
+                compact = compact,
+                applyTag = "component-param-apply:${param.name.value}",
+                nameTag = "component-param-name:${param.name.value}",
+                typeTag = "component-param-type:${param.name.value}",
+                requiredTag = "component-param-required:${param.name.value}",
+                validationTag = "component-param-validation:${param.name.value}",
+                onNameChange = { onDraftChange(effective.copy(name = it)) },
+                onTypeChange = { onDraftChange(effective.copy(type = it)) },
+                onRequiredChange = { onDraftChange(effective.copy(required = it)) },
+                onApply = onApply,
+                onDiscard = onDiscardDraft,
+                discardTag = "component-param-discard:${param.name.value}",
+            )
         }
     }
 }
 
 /**
- * Remove and Move for one param, behind its overflow button — the accessible reorder path.
+ * Remove and Move for one param, behind its trailing overflow button — the accessible
+ * reorder path.
  *
  * With a dirty draft ([blockedReason] non-null) every action is disabled and the menu
  * opens with the reason as its first line, so reordering or removing under an unsaved
@@ -726,51 +679,45 @@ private fun ParamOverflowMenu(
     onRemove: () -> Unit,
     onMove: (Int) -> Unit,
 ) {
-    var open: Boolean by remember { mutableStateOf(false) }
-    Box {
-        IconButton(
-            onClick = { open = true },
-            modifier = Modifier.testTag("component-param-overflow:$paramName"),
-        ) {
-            Icon(Icons.Filled.MoreVert, contentDescription = "Param actions for $paramName")
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            if (blockedReason != null) {
-                DropdownMenuItem(
-                    text = { Text(blockedReason) },
-                    enabled = false,
-                    onClick = {},
-                    modifier = Modifier.testTag("component-param-dirty-block:$paramName"),
-                )
-            }
+    OverflowMenuButton(
+        tag = "component-param-overflow:$paramName",
+        description = "Param actions for $paramName",
+    ) { close ->
+        if (blockedReason != null) {
             DropdownMenuItem(
-                text = { Text("Remove parameter", color = MaterialTheme.colorScheme.error) },
-                enabled = blockedReason == null,
-                onClick = {
-                    open = false
-                    onRemove()
-                },
-                modifier = Modifier.testTag("component-param-remove:$paramName"),
-            )
-            DropdownMenuItem(
-                text = { Text("Move up") },
-                enabled = blockedReason == null && canMoveUp,
-                onClick = {
-                    open = false
-                    onMove(-1)
-                },
-                modifier = Modifier.testTag("component-param-up:$paramName"),
-            )
-            DropdownMenuItem(
-                text = { Text("Move down") },
-                enabled = blockedReason == null && canMoveDown,
-                onClick = {
-                    open = false
-                    onMove(1)
-                },
-                modifier = Modifier.testTag("component-param-down:$paramName"),
+                text = { Text(blockedReason) },
+                enabled = false,
+                onClick = {},
+                modifier = Modifier.testTag("component-param-dirty-block:$paramName"),
             )
         }
+        DropdownMenuItem(
+            text = { Text("Remove parameter", color = MaterialTheme.colorScheme.error) },
+            enabled = blockedReason == null,
+            onClick = {
+                close()
+                onRemove()
+            },
+            modifier = Modifier.testTag("component-param-remove:$paramName"),
+        )
+        DropdownMenuItem(
+            text = { Text("Move up") },
+            enabled = blockedReason == null && canMoveUp,
+            onClick = {
+                close()
+                onMove(-1)
+            },
+            modifier = Modifier.testTag("component-param-up:$paramName"),
+        )
+        DropdownMenuItem(
+            text = { Text("Move down") },
+            enabled = blockedReason == null && canMoveDown,
+            onClick = {
+                close()
+                onMove(1)
+            },
+            modifier = Modifier.testTag("component-param-down:$paramName"),
+        )
     }
 }
 
@@ -803,7 +750,6 @@ private fun ParamEditor(
     onApply: (ParamDecl) -> Unit,
     onDiscard: () -> Unit,
     discardTag: String,
-    onOverflow: (@Composable () -> Unit)?,
 ) {
     val rowHeight = if (compact) 48.dp else 36.dp
     val buttonHeight = if (compact) 48.dp else 40.dp
@@ -818,16 +764,21 @@ private fun ParamEditor(
             onValueChange = onNameChange,
             label = { Text("Param name") },
             singleLine = true,
+            isError = showProblem,
+            supportingText =
+                if (showProblem) {
+                    {
+                        Text(
+                            text = problem,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.testTag(validationTag),
+                        )
+                    }
+                } else {
+                    null
+                },
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp).testTag(nameTag),
         )
-        if (showProblem) {
-            Text(
-                text = problem,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(top = 4.dp).testTag(validationTag),
-            )
-        }
         Text(
             text = "Type",
             style = MaterialTheme.typography.labelMedium,
@@ -840,59 +791,43 @@ private fun ParamEditor(
             tag = typeTag,
             compact = compact,
         )
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Required", style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    text =
-                        if (draftRequired) {
-                            "Instances must provide a value"
-                        } else {
-                            "Instances may omit this value"
-                        },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Switch(
-                checked = draftRequired,
-                onCheckedChange = onRequiredChange,
-                modifier = Modifier.testTag(requiredTag),
-            )
-        }
+        SwitchRow(
+            label = "Required",
+            consequence =
+                if (draftRequired) {
+                    "Instances must provide a value"
+                } else {
+                    "Instances may omit this value"
+                },
+            checked = draftRequired,
+            onCheckedChange = onRequiredChange,
+            switchTag = requiredTag,
+        )
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (onOverflow != null) onOverflow()
+            Spacer(modifier = Modifier.weight(1f))
             if (changed) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.End,
+                TextButton(
+                    onClick = onDiscard,
+                    modifier =
+                        Modifier
+                            .heightIn(min = buttonHeight)
+                            .testTag(discardTag),
                 ) {
-                    TextButton(
-                        onClick = onDiscard,
-                        modifier =
-                            Modifier
-                                .heightIn(min = buttonHeight)
-                                .testTag(discardTag),
-                    ) {
-                        Text("Discard")
-                    }
-                    Button(
-                        onClick = {
-                            if (constructed != null) {
-                                onApply(ParamDecl(constructed, draftType, draftRequired))
-                            }
-                        },
-                        enabled = problem == null && constructed != null,
-                        modifier = Modifier.heightIn(min = buttonHeight).testTag(applyTag),
-                    ) {
-                        Text("Apply")
-                    }
+                    Text("Discard")
+                }
+                Button(
+                    onClick = {
+                        if (constructed != null) {
+                            onApply(ParamDecl(constructed, draftType, draftRequired))
+                        }
+                    },
+                    enabled = problem == null && constructed != null,
+                    modifier = Modifier.heightIn(min = buttonHeight).testTag(applyTag),
+                ) {
+                    Text("Apply")
                 }
             }
         }
@@ -941,7 +876,6 @@ private fun TypePicker(
     tag: String,
     compact: Boolean,
 ) {
-    var open: Boolean by remember { mutableStateOf(false) }
     val choices: List<TypeRef> =
         remember(session.document.enums, current) {
             val scalars: List<TypeRef> =
@@ -963,39 +897,16 @@ private fun TypePicker(
             val all: List<TypeRef> = scalars + enums
             if (current in all) all else listOf(current) + all
         }
-    Box(modifier = Modifier.fillMaxWidth()) {
-        TextButton(
-            onClick = { open = true },
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = if (compact) 48.dp else 40.dp)
-                    .testTag(tag),
-        ) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = typeLabel(session, current),
-                    modifier = Modifier.weight(1f),
-                )
-                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null)
-            }
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            choices.forEach { choice ->
-                DropdownMenuItem(
-                    text = { Text(typeLabel(session, choice)) },
-                    onClick = {
-                        open = false
-                        onType(choice)
-                    },
-                    modifier = Modifier.testTag("$tag:${typeLabel(session, choice)}"),
-                )
-            }
-        }
-    }
+    DropdownField(
+        value = current,
+        label = { typeLabel(session, it) },
+        options = choices,
+        onSelect = onType,
+        tag = tag,
+        compact = compact,
+    )
 }
 
-/** The human name of a param type: `String`, never `str`; an enum by its declared name. */
 private fun typeLabel(
     session: EditorSession,
     type: TypeRef,

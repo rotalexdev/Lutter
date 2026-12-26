@@ -42,6 +42,7 @@ dependencies {
     desktopTestImplementation(libs.roborazzi.core)
 
     commonMainImplementation(project(":core:codegen"))
+    commonMainImplementation(project(":core:ui"))
 }
 
 tasks.named("check") {
