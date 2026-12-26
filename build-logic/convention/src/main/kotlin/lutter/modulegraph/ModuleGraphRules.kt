@@ -50,6 +50,7 @@ object ModuleGraphRules {
         ":core:runtime",
         ":core:builtins",
         ":core:builtins-compose",
+        ":core:ui",
         ":core:test-support",
         ":tools:cli",
         ":tools:mcp",
@@ -149,6 +150,7 @@ object ModuleGraphRules {
             ":core:runtime",
             ":core:builtins",
         ),
+        ":core:ui" to emptySet(),
         ":core:test-support" to setOf(
             ":core:model",
             ":core:schema",
@@ -194,6 +196,7 @@ object ModuleGraphRules {
             ":core:editing",
             ":core:analysis",
             ":core:serialization",
+            ":core:ui",
 
             ":core:runtime",
 
