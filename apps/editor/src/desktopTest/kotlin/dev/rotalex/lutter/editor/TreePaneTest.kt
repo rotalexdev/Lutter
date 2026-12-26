@@ -315,7 +315,9 @@ class TreePaneTest {
             assertTrue(
                 linesAtStart.isNotEmpty(),
                 "reparent drag started on long-press; lines=${linesAtStart.map { it.boundsInRoot }}; " +
-                    "dragState=$dragProbe",
+                    "dragState=$dragProbe; refusals=" +
+                    "${onAllNodesWithTag("tree-refusal").fetchSemanticsNodes().size}; " +
+                    "bBounds=$bBounds aBounds=$aBounds",
             )
             onNodeWithTag("tree-row:${nodeB.value}").performTouchInput {
                 moveBy(Offset(0f, aBounds.center.y - bBounds.center.y - 10f))
