@@ -671,6 +671,8 @@ class ComponentRoundTripUiTest {
             onNodeWithTag("component-param-remove:count").assertIsNotEnabled()
             onNodeWithTag("component-param-up:count").assertIsNotEnabled()
 
+            onAllNodes(isRoot())[2].performKeyInput { pressKey(Key.Escape) }
+            waitForIdle()
             onNodeWithTag("component-param-discard:count").performClick()
             waitForIdle()
             onNodeWithTag("component-param-dirty:count", useUnmergedTree = true).assertDoesNotExist()
