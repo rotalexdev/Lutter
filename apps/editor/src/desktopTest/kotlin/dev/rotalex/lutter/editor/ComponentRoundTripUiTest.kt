@@ -474,7 +474,7 @@ class ComponentRoundTripUiTest {
 
             onNodeWithTag("component-param-name:label").performTextReplacement("")
             waitForIdle()
-            onNodeWithTag("component-param-validation:label").assertIsDisplayed()
+            onNodeWithTag("component-param-validation:label", useUnmergedTree = true).assertIsDisplayed()
             onNodeWithText("Enter a name.", substring = true).assertIsDisplayed()
             onNodeWithTag("component-param-apply:label").assertIsNotEnabled()
 
