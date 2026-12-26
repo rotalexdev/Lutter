@@ -2454,7 +2454,7 @@ their original wording, including mistakes later records correct.
 | 51 | E2 Modifier catalog in the UI: searchable apply/remove/reorder of modifiers from their `ModifierSpec.params`, the same records gestures write | Done |
 | 52 | E3 Structural operations surface: wrap/unwrap, rename node, extract component, group — menu, toolbar and shortcut surface for commands that exist unseen | Done |
 | 53 | E4 Real drag: the node follows the pointer with live preview and reflow, insertion line/index indicator, highlighted drop target; same for resize | Done |
-| 54 | E5 Layers tree: hierarchy synchronised with the canvas, drag-reorder/reorder in the tree, lock/hide, inline rename, search, per-node warnings | Done |
+| 54 | E5 Layers tree: hierarchy synchronised with the canvas, drag-reorder/reparent in the tree, lock/hide, inline rename, search, per-node warnings | Done |
 | 55 | E6 Palette pro: search, icons, live preview, complete categories, click-to-insert beside drag, on every window class | Pending |
 | 56 | E7 Selection and viewport completion: hover outline, shift+click multi-select, breadcrumb, double-click enter/edit-text, pinch-zoom, zoom controls and shortcuts, context menu | Pending |
 | 57 | E8 Grid, rulers, complete snap, complete handles: configurable grid and rulers, grid snap wired, live distance guides, rotation, aspect-lock, Hug/Fill/Fixed on the handle | Pending |
