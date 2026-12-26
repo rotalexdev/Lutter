@@ -1,7 +1,7 @@
 package dev.rotalex.lutter.editor.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Box
@@ -411,7 +411,65 @@ internal fun TreePane(
                             .semantics(mergeDescendants = false) {
                                 selected = row.id in selectedIds
                             }.testTag("tree-row:${row.id.value}")
-                            .padding(start = (row.depth * 16).dp),
+                            .padding(start = (row.depth * 16).dp)
+                            .pointerInput(row.id) {
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = { offset ->
+                                        val topLeft: Offset =
+                                            rowBounds[row.id]?.topLeft ?: Offset.Zero
+                                        if (session.isLockedNode(row.id)) {
+                                            refuse("Locked nodes cannot be moved")
+                                        } else {
+                                            dragState =
+                                                treeDragAt(
+                                                    document = document,
+                                                    session = session,
+                                                    rows = rows,
+                                                    bounds = rowBounds,
+                                                    node = row.id,
+                                                    pointerRootY = topLeft.y + offset.y,
+                                                )
+                                        }
+                                    },
+                                    onDrag = { change, _ ->
+                                        change.consume()
+                                        val topLeft: Offset =
+                                            rowBounds[row.id]?.topLeft ?: Offset.Zero
+                                        dragState =
+                                            treeDragAt(
+                                                document = document,
+                                                session = session,
+                                                rows = rows,
+                                                bounds = rowBounds,
+                                                node = row.id,
+                                                pointerRootY = topLeft.y + change.position.y,
+                                            )
+                                    },
+                                    onDragEnd = {
+                                        val drag = dragState
+                                        dragState = null
+                                        if (drag != null) {
+                                            val target = drag.target
+                                            if (target == null) {
+                                                refuse("That slot does not accept this node.")
+                                            } else {
+                                                commitMove(drag.node, target)
+                                            }
+                                        }
+                                    },
+                                    onDragCancel = { dragState = null },
+                                )
+                            }.combinedClickable(
+                                onClick = {
+                                    session.select(EditorSelection.Node(row.id))
+                                    focusRequester.requestFocus()
+                                    refusal = null
+                                },
+                                onDoubleClick = {
+                                    editingId = row.id
+                                    editText = node.name ?: ""
+                                },
+                            ),
                 ) {
                     if (row.hasChildren) {
                         IconButton(
@@ -465,63 +523,7 @@ internal fun TreePane(
                                 ),
                         )
                     } else {
-                        Column(
-                            Modifier
-                                .weight(1f)
-                                .onGloballyPositioned { rowBounds[row.id] = it.boundsInRoot() }
-                                .clickable {
-                                    session.select(EditorSelection.Node(row.id))
-                                    focusRequester.requestFocus()
-                                    refusal = null
-                                }.pointerInput(row.id) {
-                                    detectDragGesturesAfterLongPress(
-                                        onDragStart = { offset ->
-                                            val topLeft: Offset =
-                                                rowBounds[row.id]?.topLeft ?: Offset.Zero
-                                            if (session.isLockedNode(row.id)) {
-                                                refuse("Locked nodes cannot be moved")
-                                            } else {
-                                                dragState =
-                                                    treeDragAt(
-                                                        document = document,
-                                                        session = session,
-                                                        rows = rows,
-                                                        bounds = rowBounds,
-                                                        node = row.id,
-                                                        pointerRootY = topLeft.y + offset.y,
-                                                    )
-                                            }
-                                        },
-                                        onDrag = { change, _ ->
-                                            change.consume()
-                                            val topLeft: Offset =
-                                                rowBounds[row.id]?.topLeft ?: Offset.Zero
-                                            dragState =
-                                                treeDragAt(
-                                                    document = document,
-                                                    session = session,
-                                                    rows = rows,
-                                                    bounds = rowBounds,
-                                                    node = row.id,
-                                                    pointerRootY = topLeft.y + change.position.y,
-                                                )
-                                        },
-                                        onDragEnd = {
-                                            val drag = dragState
-                                            dragState = null
-                                            if (drag != null) {
-                                                val target = drag.target
-                                                if (target == null) {
-                                                    refuse("That slot does not accept this node.")
-                                                } else {
-                                                    commitMove(drag.node, target)
-                                                }
-                                            }
-                                        },
-                                        onDragCancel = { dragState = null },
-                                    )
-                                },
-                        ) {
+                        Column(Modifier.weight(1f)) {
                             Text(
                                 text = treeLabel(node),
                                 style = MaterialTheme.typography.bodyMedium,

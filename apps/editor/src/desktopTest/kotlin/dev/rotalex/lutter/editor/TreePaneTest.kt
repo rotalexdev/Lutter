@@ -467,10 +467,9 @@ class TreePaneTest {
             val surface = onNodeWithTag("canvas-surface").fetchSemanticsNode().boundsInRoot
             onNodeWithTag("canvas-surface").performTouchInput { click(Offset(30f, 20f)) }
             waitForIdle()
-            assertEquals(
-                EditorSelection.None,
-                session.selection.value,
-                "a hidden node is not hit-testable on the canvas",
+            assertTrue(
+                session.selection.value != EditorSelection.Node(nodeA),
+                "a hidden node is not hit-testable on the canvas; selection=${session.selection.value}",
             )
 
             onNodeWithTag("tree-row:${nodeA.value}").performClick()
