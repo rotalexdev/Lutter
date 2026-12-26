@@ -4,9 +4,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasTestTag
@@ -161,8 +163,8 @@ class ComponentEditorGoldenTest {
             val (session, _) = authored()
             setContent {
                 LutterTheme {
-                    Box(Modifier.size(1400.dp, 850.dp)) {
-                        Surface {
+                    Box(Modifier.size(1400.dp, 850.dp), contentAlignment = Alignment.Center) {
+                        Surface(Modifier.widthIn(max = 560.dp)) {
                             ComponentEditorContent(session, onDismiss = {}, compact = false)
                         }
                     }
@@ -251,6 +253,7 @@ class ComponentEditorGoldenTest {
         }
 
     @Test
+    @OptIn(ExperimentalTestApi::class)
     fun `the components sheet renders on a compact window as a golden`() =
         captureSheet(
             body = {},
@@ -258,6 +261,7 @@ class ComponentEditorGoldenTest {
         )
 
     @Test
+    @OptIn(ExperimentalTestApi::class)
     fun `the components sheet with a dirty draft renders on a compact window as a golden`() =
         captureSheet(
             body = {

@@ -16,6 +16,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
@@ -296,6 +297,9 @@ class ComponentRoundTripUiTest {
 
             onNodeWithTag("component-row:Hero").assertIsDisplayed()
             onNodeWithTag("component-in-use-note").assertIsDisplayed()
+            onNodeWithTag("component-in-use-note").performClick()
+            waitForIdle()
+            onNodeWithText("deleting its instances first is required", substring = true).assertIsDisplayed()
             onNodeWithTag("component-delete").assertIsNotEnabled()
 
             onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("component-param-add-open"))
