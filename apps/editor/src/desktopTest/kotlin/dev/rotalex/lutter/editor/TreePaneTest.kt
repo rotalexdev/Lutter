@@ -335,7 +335,18 @@ class TreePaneTest {
             }
             waitForIdle()
 
-            onNodeWithContentDescription("insertion-index-0").assertIsDisplayed()
+            val lineDescs =
+                onAllNodesWithTag("tree-insertion-line")
+                    .fetchSemanticsNodes()
+                    .map {
+                        it.config[
+                            androidx.compose.ui.semantics.SemanticsProperties.ContentDescription,
+                        ].firstOrNull()
+                    }
+            assertTrue(
+                "insertion-index-0" in lineDescs,
+                "reparent line index after move; lines=$lineDescs",
+            )
 
             onNodeWithTag("tree-row:${nodeB.value}").performTouchInput { up() }
             waitForIdle()
