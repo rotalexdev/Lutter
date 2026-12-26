@@ -7,6 +7,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.rotalex.lutter.analysis.Analyzer
@@ -293,6 +295,9 @@ class ComponentRoundTripUiTest {
             onNodeWithTag("component-in-use-note").assertIsDisplayed()
             onNodeWithTag("component-delete").assertIsNotEnabled()
 
+            onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("component-param-add-open"))
+            onNodeWithTag("component-param-add-open").performClick()
+            waitForIdle()
             onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("component-param-add-name"))
             onNodeWithTag("component-param-add-name").performTextInput("extra")
             onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("component-param-add"))
@@ -333,6 +338,9 @@ class ComponentRoundTripUiTest {
             onNodeWithTag("command-palette:document.components").performClick()
             waitForIdle()
 
+            onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("component-param-add-open"))
+            onNodeWithTag("component-param-add-open").performClick()
+            waitForIdle()
             onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("component-param-add-name"))
             onNodeWithTag("component-param-add-name").assertIsDisplayed()
             onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("component-param-add"))
@@ -358,5 +366,223 @@ class ComponentRoundTripUiTest {
                     .any { it.name == ParamName("compactParam") },
                 "the compact add did not land on the declaration",
             )
+        }
+
+    private fun androidx.compose.ui.test.ComposeUiTest.openComponentsDialog() {
+        onNodeWithTag("commands-open").performClick()
+        waitForIdle()
+        onNodeWithTag("command-palette-query").performTextInput("Components")
+        waitForIdle()
+        onNodeWithTag("command-palette:document.components").performClick()
+        waitForIdle()
+    }
+
+    private fun paramNames(session: EditorSession): List<String> =
+        session.document.components
+            .getValue(heroId)
+            .params
+            .map { it.name.value }
+
+    private fun androidx.compose.ui.test.ComposeUiTest.editableText(tag: String): String =
+        onNodeWithTag(tag).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+
+    @Test
+    fun `collapsed param rows show the human type and required state`() =
+        runComposeUiTest {
+            val schema = editorSchema()
+            val (session, _) = authoredSession()
+            val preview = EditorPreview(session, analyze = { Analyzer(schema).analyze(it) })
+
+            setContent {
+                LutterTheme {
+                    Surface(Modifier.size(1400.dp, 850.dp)) {
+                        EditorShell(session, preview, fakeRuntime(schema), save = null)
+                    }
+                }
+            }
+
+            openComponentsDialog()
+
+            onNodeWithText("String · Required").assertIsDisplayed()
+            onNodeWithText("Int · Optional").assertIsDisplayed()
+            onNodeWithText("str").assertDoesNotExist()
+        }
+
+    @Test
+    fun `expanding a param shows apply only with changes and discard restores the draft`() =
+        runComposeUiTest {
+            val schema = editorSchema()
+            val (session, _) = authoredSession()
+            val preview = EditorPreview(session, analyze = { Analyzer(schema).analyze(it) })
+            val before = paramNames(session)
+
+            setContent {
+                LutterTheme {
+                    Surface(Modifier.size(1400.dp, 850.dp)) {
+                        EditorShell(session, preview, fakeRuntime(schema), save = null)
+                    }
+                }
+            }
+
+            openComponentsDialog()
+            onNodeWithTag("component-param-row:label").performClick()
+            waitForIdle()
+
+            assertEquals("label", editableText("component-param-name:label"))
+            onNodeWithTag("component-param-apply:label").assertDoesNotExist()
+
+            onNodeWithTag("component-param-name:label").performTextReplacement("title")
+            waitForIdle()
+            onNodeWithTag("component-param-apply:label").assertIsDisplayed()
+
+            onNodeWithTag("component-param-discard:label").performClick()
+            waitForIdle()
+            assertEquals("label", editableText("component-param-name:label"))
+            onNodeWithTag("component-param-apply:label").assertDoesNotExist()
+            assertEquals(before, paramNames(session), "discard wrote to the declaration")
+
+            onNodeWithTag("component-param-name:label").performTextReplacement("title")
+            onNodeWithTag("component-param-apply:label").performClick()
+            waitForIdle()
+            assertEquals(listOf("title", "count"), paramNames(session))
+            assertTrue(session.undo())
+            assertEquals(before, paramNames(session), "one undo did not restore the declaration")
+        }
+
+    @Test
+    fun `param name validation shows empty invalid and duplicate inline`() =
+        runComposeUiTest {
+            val schema = editorSchema()
+            val (session, _) = authoredSession()
+            val preview = EditorPreview(session, analyze = { Analyzer(schema).analyze(it) })
+
+            setContent {
+                LutterTheme {
+                    Surface(Modifier.size(1400.dp, 850.dp)) {
+                        EditorShell(session, preview, fakeRuntime(schema), save = null)
+                    }
+                }
+            }
+
+            openComponentsDialog()
+            onNodeWithTag("component-param-row:label").performClick()
+            waitForIdle()
+
+            onNodeWithTag("component-param-name:label").performTextReplacement("")
+            waitForIdle()
+            onNodeWithTag("component-param-validation:label").assertIsDisplayed()
+            onNodeWithText("Enter a name.", substring = true).assertIsDisplayed()
+            onNodeWithTag("component-param-apply:label").assertIsNotEnabled()
+
+            onNodeWithTag("component-param-name:label").performTextReplacement("not a name")
+            waitForIdle()
+            onNodeWithText("is not a valid param name", substring = true).assertIsDisplayed()
+
+            onNodeWithTag("component-param-name:label").performTextReplacement("count")
+            waitForIdle()
+            onNodeWithText("already exists", substring = true).assertIsDisplayed()
+            assertTrue(paramNames(session) == listOf("label", "count"), "validation failures wrote to the declaration")
+        }
+
+    @Test
+    fun `remove and move live in the param overflow menu`() =
+        runComposeUiTest {
+            val schema = editorSchema()
+            val (session, _) = authoredSession()
+            val preview = EditorPreview(session, analyze = { Analyzer(schema).analyze(it) })
+
+            setContent {
+                LutterTheme {
+                    Surface(Modifier.size(1400.dp, 850.dp)) {
+                        EditorShell(session, preview, fakeRuntime(schema), save = null)
+                    }
+                }
+            }
+
+            openComponentsDialog()
+            onNodeWithTag("component-param-row:count").performClick()
+            waitForIdle()
+            onNodeWithTag("component-param-overflow:count").performClick()
+            waitForIdle()
+            onNodeWithTag("component-param-remove:count").performClick()
+            waitForIdle()
+            assertEquals(listOf("label"), paramNames(session), "overflow remove did not drop the param")
+            assertTrue(session.undo())
+            assertEquals(listOf("label", "count"), paramNames(session))
+
+            onNodeWithTag("component-param-row:count").performClick()
+            waitForIdle()
+            onNodeWithTag("component-param-overflow:count").performClick()
+            waitForIdle()
+            onNodeWithTag("component-param-up:count").performClick()
+            waitForIdle()
+            assertEquals(listOf("count", "label"), paramNames(session), "overflow move did not reorder")
+        }
+
+    @Test
+    fun `dragging the handle reorders a param in one undo step`() =
+        runComposeUiTest {
+            val schema = editorSchema()
+            val (session, _) = authoredSession()
+            val preview = EditorPreview(session, analyze = { Analyzer(schema).analyze(it) })
+
+            setContent {
+                LutterTheme {
+                    Surface(Modifier.size(1400.dp, 850.dp)) {
+                        EditorShell(session, preview, fakeRuntime(schema), save = null)
+                    }
+                }
+            }
+
+            openComponentsDialog()
+            onNodeWithTag("component-param-drag:count", useUnmergedTree = true).performTouchInput {
+                down(center)
+                moveBy(
+                    androidx.compose.ui.geometry
+                        .Offset(0f, -60f),
+                )
+                moveBy(
+                    androidx.compose.ui.geometry
+                        .Offset(0f, -60f),
+                )
+                up()
+            }
+            waitForIdle()
+
+            assertEquals(listOf("count", "label"), paramNames(session), "the drag did not reorder")
+            assertTrue(session.undo())
+            assertEquals(listOf("label", "count"), paramNames(session), "the drag took more than one undo step")
+        }
+
+    @Test
+    fun `the components dialog opens as a bottom sheet on compact`() =
+        runComposeUiTest {
+            val schema = editorSchema()
+            val (session, _) = authoredSession()
+            val preview = EditorPreview(session, analyze = { Analyzer(schema).analyze(it) })
+            var density: Float = 1f
+
+            setContent {
+                density = LocalDensity.current.density
+                LutterTheme {
+                    Surface(Modifier.size(390.dp, 700.dp)) {
+                        EditorShell(session, preview, fakeRuntime(schema), save = null)
+                    }
+                }
+            }
+
+            openComponentsDialog()
+
+            onNodeWithTag("component-editor-sheet").assertExists()
+            onNodeWithTag("component-row:Hero").assertIsDisplayed()
+            onNodeWithTag("component-editor-sheet")
+                .fetchSemanticsNode()
+                .boundsInRoot
+                .let {
+                    assertTrue(
+                        it.height / density >= 500f,
+                        "the compact sheet is ${it.height / density}dp high, not near-fullscreen",
+                    )
+                }
         }
 }

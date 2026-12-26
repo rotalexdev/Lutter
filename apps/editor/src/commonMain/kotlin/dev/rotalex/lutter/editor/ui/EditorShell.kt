@@ -703,6 +703,7 @@ public fun EditorShell(
                 kind = kind,
                 node = node,
                 onDismiss = { structuralRequest = null },
+                compact = compact,
             )
         }
     }
