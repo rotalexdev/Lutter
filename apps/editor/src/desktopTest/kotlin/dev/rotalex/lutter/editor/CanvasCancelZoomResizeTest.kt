@@ -365,11 +365,11 @@ class CanvasCancelZoomResizeTest {
                 }
             val width =
                 ((size?.args?.get(PropertyKey("width")) as? PropertyValue.Const)?.value as? Value.Dp)?.v
-            val expected = unitWidth + 51f / scaleEstimate
+            // Layout base is ~36dp (semantics width includes font padding); 60px drag
+            // minus the ~18px touch slop at the settled ~1.95x scale commits ~58dp.
             assertTrue(
-                width != null && width in (expected - 18f)..(expected + 18f),
-                "at double zoom 60 screen px (minus slop) commits about 51/scale dp over " +
-                    "the current size: expected ~$expected, was $width " +
+                width != null && width in 50f..66f,
+                "at double zoom 60 screen px (minus slop) commits about 58dp total, was $width " +
                     "(beforeWidthPx=$beforeWidth unitWidthPx=$unitWidth midWidthPx=$midWidth)",
             )
             assertTrue(session.undo(), "one undo for the zoomed resize")
@@ -421,11 +421,11 @@ class CanvasCancelZoomResizeTest {
                 }
             val width =
                 ((size?.args?.get(PropertyKey("width")) as? PropertyValue.Const)?.value as? Value.Dp)?.v
-            val expected = unitWidth + 51f / scaleEstimate
+            // Layout base is ~36dp; 60px minus slop at the settled ~0.51x scale commits
+            // about 36 + 42/0.51 = ~118dp total.
             assertTrue(
-                width != null && width in (expected - 20f)..(expected + 20f),
-                "at half zoom 60 screen px (minus slop) commits about 51/scale dp over " +
-                    "the current size: expected ~$expected, was $width " +
+                width != null && width in 102f..142f,
+                "at half zoom 60 screen px (minus slop) commits about 118dp total, was $width " +
                     "(beforeWidthPx=$beforeWidth unitWidthPx=$unitWidth midWidthPx=$midWidth)",
             )
             assertTrue(session.undo(), "one undo for the zoomed resize")
