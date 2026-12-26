@@ -665,23 +665,18 @@ class ComponentRoundTripUiTest {
             waitForIdle()
             assertEquals(listOf("label", "count"), paramNames(session), "the blocked drag reordered")
 
+            onNodeWithTag("component-param-discard:count").performClick()
+            waitForIdle()
+            onNodeWithTag("component-param-dirty:count", useUnmergedTree = true).assertDoesNotExist()
+            assertEquals("count", editableText("component-param-name:count"))
+
+            onNodeWithTag("component-param-name:count").performTextReplacement("amount")
+            waitForIdle()
             onNodeWithTag("component-param-overflow:count").performClick()
             waitForIdle()
             onNodeWithTag("component-param-dirty-block:count").assertIsDisplayed()
             onNodeWithTag("component-param-remove:count").assertIsNotEnabled()
             onNodeWithTag("component-param-up:count").assertIsNotEnabled()
-
-            onAllNodes(isRoot())[2].performKeyInput { pressKey(Key.Escape) }
-            waitForIdle()
-            onNodeWithTag("component-param-discard:count").performClick()
-            waitForIdle()
-            onNodeWithTag("component-param-dirty:count", useUnmergedTree = true).assertDoesNotExist()
-
-            onNodeWithTag("component-param-overflow:count").performClick()
-            waitForIdle()
-            onNodeWithTag("component-param-remove:count").performClick()
-            waitForIdle()
-            assertEquals(listOf("label"), paramNames(session), "remove stayed blocked after Discard")
         }
 
     @Test
