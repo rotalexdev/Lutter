@@ -151,7 +151,7 @@ internal fun ComponentEditorContent(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .widthIn(max = if (compact) androidx.compose.ui.unit.Dp.Unbounded else 560.dp)
+                .then(if (compact) Modifier else Modifier.widthIn(max = 560.dp))
                 .then(if (compact) Modifier.fillMaxHeight() else Modifier),
     ) {
         Row(
