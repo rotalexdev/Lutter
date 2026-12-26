@@ -104,7 +104,20 @@ public object Palette {
     public fun filter(
         sections: List<PaletteSection>,
         query: String,
-    ): List<PaletteSection> = sections
+    ): List<PaletteSection> {
+        val needle: String = folded(query.trim())
+        if (needle.isEmpty()) return sections
+        return sections.mapNotNull { section ->
+            val matched: List<PaletteEntry> =
+                section.entries.filter { entry ->
+                    folded(entry.displayName).contains(needle) ||
+                        folded(entry.type.value).contains(needle) ||
+                        folded(entry.description).contains(needle) ||
+                        entry.keywords.any { keyword -> folded(keyword).contains(needle) }
+                }
+            if (matched.isEmpty()) null else PaletteSection(section.category, matched)
+        }
+    }
 
     /**
      * The groups the pane draws for [query], [recents] and [favorites].
@@ -119,28 +132,57 @@ public object Palette {
         query: String,
         recents: List<String>,
         favorites: List<String>,
-    ): List<PaletteDisplaySection> =
-        sections.map { section ->
-            PaletteDisplaySection(section.category.name, section.category.name, section.entries)
+    ): List<PaletteDisplaySection> {
+        if (query.isNotBlank()) {
+            return filter(sections, query).map { section ->
+                PaletteDisplaySection(section.category.name, section.category.name, section.entries)
+            }
         }
+        val byType: Map<String, PaletteEntry> =
+            sections.flatMap { it.entries }.associateBy { it.type.value }
+        val favoriteEntries: List<PaletteEntry> = favorites.mapNotNull { byType[it] }.distinctBy { it.type }
+        val recentEntries: List<PaletteEntry> =
+            recents
+                .mapNotNull { byType[it] }
+                .filterNot { entry -> favoriteEntries.any { it.type == entry.type } }
+                .distinctBy { it.type }
+        val shown: Set<ComponentType> =
+            (favoriteEntries + recentEntries).map { it.type }.toSet()
+
+        val groups = mutableListOf<PaletteDisplaySection>()
+        if (recentEntries.isNotEmpty()) {
+            groups += PaletteDisplaySection(RECENTS_KEY, "Recents", recentEntries)
+        }
+        if (favoriteEntries.isNotEmpty()) {
+            groups += PaletteDisplaySection(FAVORITES_KEY, "Favorites", favoriteEntries)
+        }
+        for (section in sections) {
+            val remaining: List<PaletteEntry> = section.entries.filterNot { it.type in shown }
+            if (remaining.isNotEmpty()) {
+                groups +=
+                    PaletteDisplaySection(section.category.name, section.category.name, remaining)
+            }
+        }
+        return groups
+    }
 
     /** [recents] with [typeValue] first, its earlier occurrences dropped, capped at [MAX_RECENTS]. */
     public fun withRecent(
         recents: List<String>,
         typeValue: String,
-    ): List<String> = recents
+    ): List<String> = (listOf(typeValue) + recents.filterNot { it == typeValue }).take(MAX_RECENTS)
 
     /** [favorites] with [typeValue] toggled: added at the end, or removed when already present. */
     public fun toggleFavorite(
         favorites: List<String>,
         typeValue: String,
-    ): List<String> = favorites
+    ): List<String> = if (typeValue in favorites) favorites - typeValue else favorites + typeValue
 
     /** [collapsed] with [key]'s collapsed state flipped. */
     public fun toggled(
         collapsed: Set<String>,
         key: String,
-    ): Set<String> = collapsed
+    ): Set<String> = if (key in collapsed) collapsed - key else collapsed + key
 
     /**
      * Whether a person can put [spec] on a page and get something they can see, select and keep.
@@ -175,4 +217,119 @@ public object Palette {
 
     /** Types that exist for the engine's own use, with no page on which to place them. */
     private val PLUMBING: Set<ComponentType> = setOf(ComponentType("core.SlotOutlet"))
+
+    /** Display key of the synthetic recents group; no category spells it. */
+    private const val RECENTS_KEY: String = "recents"
+
+    /** Display key of the synthetic favorites group; no category spells it. */
+    private const val FAVORITES_KEY: String = "favorites"
+
+    /**
+     * [text] lowercased with diacritics folded to their base letters, so `Café`, `CAFE` and
+     * `cafe` are one search. The map covers the Latin letters a component name or description
+     * plausibly carries; anything unmapped passes through unchanged, matching itself.
+     */
+    private fun folded(text: String): String =
+        buildString {
+            for (char in text.lowercase()) {
+                append(DIACRITICS[char] ?: char.toString())
+            }
+        }
+
+    /** The diacritic folds [folded] applies, keyed by the lowercase letter. */
+    private val DIACRITICS: Map<Char, String> =
+        mapOf(
+            'à' to "a",
+            'á' to "a",
+            'â' to "a",
+            'ã' to "a",
+            'ä' to "a",
+            'å' to "a",
+            'ā' to "a",
+            'ă' to "a",
+            'ą' to "a",
+            'æ' to "ae",
+            'ç' to "c",
+            'ć' to "c",
+            'ĉ' to "c",
+            'ċ' to "c",
+            'č' to "c",
+            'ď' to "d",
+            'đ' to "d",
+            'ð' to "d",
+            'è' to "e",
+            'é' to "e",
+            'ê' to "e",
+            'ë' to "e",
+            'ē' to "e",
+            'ĕ' to "e",
+            'ė' to "e",
+            'ę' to "e",
+            'ě' to "e",
+            'ĝ' to "g",
+            'ğ' to "g",
+            'ġ' to "g",
+            'ģ' to "g",
+            'ĥ' to "h",
+            'ħ' to "h",
+            'ì' to "i",
+            'í' to "i",
+            'î' to "i",
+            'ï' to "i",
+            'ĩ' to "i",
+            'ī' to "i",
+            'ĭ' to "i",
+            'į' to "i",
+            'ı' to "i",
+            'ĵ' to "j",
+            'ķ' to "k",
+            'ĺ' to "l",
+            'ļ' to "l",
+            'ľ' to "l",
+            'ŀ' to "l",
+            'ł' to "l",
+            'ñ' to "n",
+            'ń' to "n",
+            'ņ' to "n",
+            'ň' to "n",
+            'ŋ' to "n",
+            'ò' to "o",
+            'ó' to "o",
+            'ô' to "o",
+            'õ' to "o",
+            'ö' to "o",
+            'ø' to "o",
+            'ō' to "o",
+            'ŏ' to "o",
+            'ő' to "o",
+            'œ' to "oe",
+            'ŕ' to "r",
+            'ŗ' to "r",
+            'ř' to "r",
+            'ś' to "s",
+            'ŝ' to "s",
+            'ş' to "s",
+            'š' to "s",
+            'ţ' to "t",
+            'ť' to "t",
+            'ŧ' to "t",
+            'þ' to "th",
+            'ù' to "u",
+            'ú' to "u",
+            'û' to "u",
+            'ü' to "u",
+            'ũ' to "u",
+            'ū' to "u",
+            'ŭ' to "u",
+            'ů' to "u",
+            'ű' to "u",
+            'ų' to "u",
+            'ý' to "y",
+            'ÿ' to "y",
+            'ŷ' to "y",
+            'ź' to "z",
+            'ż' to "z",
+            'ž' to "z",
+            'ß' to "ss",
+        )
 }

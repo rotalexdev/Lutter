@@ -19,6 +19,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
 import okio.Path.Companion.toPath
 
 /**
@@ -33,7 +36,26 @@ internal object PreferencesSettingsStoreKeys {
     val AUTOSAVE: Preferences.Key<Boolean> = booleanPreferencesKey("autosave")
     val MCP_HTTP: Preferences.Key<Boolean> = booleanPreferencesKey("mcp_http")
     val MCP_TOKEN: Preferences.Key<String> = stringPreferencesKey("mcp_token")
+
+    /** The palette memory as JSON lists: order is the meaning, so a set key would lose it. */
+    val PALETTE_RECENTS: Preferences.Key<String> = stringPreferencesKey("palette_recents")
+    val PALETTE_FAVORITES: Preferences.Key<String> = stringPreferencesKey("palette_favorites")
 }
+
+/** The JSON the palette memory is stored as: a plain list of type spellings. */
+private val PALETTE_MEMORY_JSON: Json = Json { ignoreUnknownKeys = true }
+
+/** [values] as the stored JSON list. */
+private fun encodePaletteMemory(values: List<String>): String =
+    PALETTE_MEMORY_JSON.encodeToString(ListSerializer(String.serializer()), values)
+
+/** The stored JSON list [raw], or empty when absent or unreadable: memory, never a crash. */
+private fun decodePaletteMemory(raw: String?): List<String> =
+    raw?.let { stored ->
+        runCatching {
+            PALETTE_MEMORY_JSON.decodeFromString(ListSerializer(String.serializer()), stored)
+        }.getOrNull()
+    } ?: emptyList()
 
 /**
  * The settings as a DataStore Preferences file, which is what both hosts actually use.
@@ -66,12 +88,12 @@ public class PreferencesSettingsStore(
     path: String,
     scope: CoroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
 ) : SettingsStore {
-
-    private val file: DataStore<Preferences> = PreferenceDataStoreFactory.createWithPath(
-        corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
-        scope = scope,
-        produceFile = { path.toPath() },
-    )
+    private val file: DataStore<Preferences> =
+        PreferenceDataStoreFactory.createWithPath(
+            corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+            scope = scope,
+            produceFile = { path.toPath() },
+        )
 
     private val state: MutableStateFlow<EditorSettings> = MutableStateFlow(EditorSettings.Default)
 
@@ -83,9 +105,7 @@ public class PreferencesSettingsStore(
             file.data
                 .catch { failure ->
                     if (failure is CancellationException) throw failure
-
-                }
-                .collect { preferences -> state.value = preferences.toSettings() }
+                }.collect { preferences -> state.value = preferences.toSettings() }
         }
     }
 
@@ -99,6 +119,10 @@ public class PreferencesSettingsStore(
             preferences[PreferencesSettingsStoreKeys.AUTOSAVE] = next.autosave
             preferences[PreferencesSettingsStoreKeys.MCP_HTTP] = next.mcpHttp
             preferences[PreferencesSettingsStoreKeys.MCP_TOKEN] = next.mcpToken
+            preferences[PreferencesSettingsStoreKeys.PALETTE_RECENTS] =
+                encodePaletteMemory(next.paletteRecents)
+            preferences[PreferencesSettingsStoreKeys.PALETTE_FAVORITES] =
+                encodePaletteMemory(next.paletteFavorites)
         }
     }
 }
@@ -110,12 +134,18 @@ public class PreferencesSettingsStore(
  * file written by a newer build with a theme this one has never heard of still has a code size
  * worth honouring.
  */
-internal fun Preferences.toSettings(): EditorSettings = EditorSettings(
-    theme = this[PreferencesSettingsStoreKeys.THEME]
-        ?.let { stored -> ThemeChoice.entries.firstOrNull { it.name == stored } }
-        ?: ThemeChoice.System,
-    codeTextScale = this[PreferencesSettingsStoreKeys.CODE_SCALE] ?: 1f,
-    autosave = this[PreferencesSettingsStoreKeys.AUTOSAVE] ?: true,
-    mcpHttp = this[PreferencesSettingsStoreKeys.MCP_HTTP] ?: false,
-    mcpToken = this[PreferencesSettingsStoreKeys.MCP_TOKEN] ?: "",
-).normalised()
+internal fun Preferences.toSettings(): EditorSettings =
+    EditorSettings(
+        theme =
+            this[PreferencesSettingsStoreKeys.THEME]
+                ?.let { stored -> ThemeChoice.entries.firstOrNull { it.name == stored } }
+                ?: ThemeChoice.System,
+        codeTextScale = this[PreferencesSettingsStoreKeys.CODE_SCALE] ?: 1f,
+        autosave = this[PreferencesSettingsStoreKeys.AUTOSAVE] ?: true,
+        mcpHttp = this[PreferencesSettingsStoreKeys.MCP_HTTP] ?: false,
+        mcpToken = this[PreferencesSettingsStoreKeys.MCP_TOKEN] ?: "",
+        paletteRecents =
+            decodePaletteMemory(this[PreferencesSettingsStoreKeys.PALETTE_RECENTS]),
+        paletteFavorites =
+            decodePaletteMemory(this[PreferencesSettingsStoreKeys.PALETTE_FAVORITES]),
+    ).normalised()
