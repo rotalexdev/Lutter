@@ -261,6 +261,7 @@ public fun EditorShell(
 
     var paletteOpen: Boolean by remember { mutableStateOf(false) }
     var inspectorOpen: Boolean by remember { mutableStateOf(false) }
+    var treeOpen: Boolean by remember { mutableStateOf(false) }
 
     var column: RightColumn by remember { mutableStateOf(RightColumn.Inspector) }
 
@@ -280,6 +281,11 @@ public fun EditorShell(
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         )
     val inspectorSheet =
+        rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        )
+    val treeSheet =
         rememberBottomSheetState(
             initialValue = SheetValue.Hidden,
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
@@ -473,7 +479,15 @@ public fun EditorShell(
                         DocumentTabBar(tabs = tabs)
                     }
                     if (onEditor) {
-                        PageBar(session = session)
+                        PageBar(
+                            session = session,
+                            onLayersClick =
+                                if (windowClass != EditorWindowClass.Expanded) {
+                                    { treeOpen = true }
+                                } else {
+                                    null
+                                },
+                        )
                     }
                     NavDisplay(
                         backStack = backStack,
@@ -610,6 +624,28 @@ public fun EditorShell(
                         selection = selection,
                         modifier =
                             Modifier.fillMaxWidth().heightIn(max = 400.dp).testTag("inspector"),
+                    )
+                }
+            }
+        }
+
+        if (treeOpen) {
+            val treePreviewState by preview.state.collectAsState()
+            ModalBottomSheet(
+                onDismissRequest = { dismiss(treeSheet, scope) { treeOpen = false } },
+                sheetState = treeSheet,
+                dragHandle = null,
+            ) {
+                Column(Modifier.fillMaxWidth()) {
+                    SheetTitle(
+                        title = "Layers",
+                        hint = "Every node on this page.",
+                    )
+                    TreePane(
+                        session = session,
+                        diagnostics = treePreviewState.findings(),
+                        modifier =
+                            Modifier.fillMaxWidth().heightIn(max = 460.dp).testTag("tree-sheet"),
                     )
                 }
             }
@@ -1193,28 +1229,37 @@ private fun ExpandedEditor(
     commandState: EditorCommandState,
 ) {
     var canvasOrigin: Offset by remember { mutableStateOf(Offset.Zero) }
+    val previewState by preview.state.collectAsState()
     Row(Modifier.fillMaxSize()) {
-        PalettePane(
-            sections = session.palette(),
-            onInsert = { entry ->
-                val target = session.dropTargets(entry.type).firstOrNull()
-                if (target != null) session.insert(entry.type, target)
-            },
-            onDrop = { entry, point ->
+        Column(Modifier.width(paletteWidth).fillMaxHeight()) {
+            PalettePane(
+                sections = session.palette(),
+                onInsert = { entry ->
+                    val target = session.dropTargets(entry.type).firstOrNull()
+                    if (target != null) session.insert(entry.type, target)
+                },
+                onDrop = { entry, point ->
 
-                val local: Offset = point - canvasOrigin
-                val hit: NodeId? =
-                    measuredBoxes.entries
-                        .filter { (_, box) -> local.x in box.left..box.right && local.y in box.top..box.bottom }
-                        .minByOrNull { (_, box) -> box.width * box.height }
-                        ?.key
-                val targets: List<DropTarget> = session.dropTargets(entry.type)
-                val target: DropTarget? =
-                    targets.firstOrNull { it.parent == hit } ?: targets.firstOrNull()
-                if (target != null) session.insert(entry.type, target)
-            },
-            modifier = Modifier.width(paletteWidth).fillMaxHeight().testTag("palette"),
-        )
+                    val local: Offset = point - canvasOrigin
+                    val hit: NodeId? =
+                        measuredBoxes.entries
+                            .filter { (_, box) -> local.x in box.left..box.right && local.y in box.top..box.bottom }
+                            .minByOrNull { (_, box) -> box.width * box.height }
+                            ?.key
+                    val targets: List<DropTarget> = session.dropTargets(entry.type)
+                    val target: DropTarget? =
+                        targets.firstOrNull { it.parent == hit } ?: targets.firstOrNull()
+                    if (target != null) session.insert(entry.type, target)
+                },
+                modifier = Modifier.weight(1f).fillMaxWidth().testTag("palette"),
+            )
+            HorizontalDivider()
+            TreePane(
+                session = session,
+                diagnostics = previewState.findings(),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            )
+        }
         VerticalDivider()
         CanvasArea(
             session = session,

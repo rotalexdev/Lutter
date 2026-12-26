@@ -16,6 +16,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -81,7 +82,13 @@ class EditorScreenTest {
             onNodeWithTag("canvas").fetchSemanticsNode()
             onNodeWithTag("inspector").fetchSemanticsNode()
 
-            onNode(hasText("Lutter")).fetchSemanticsNode()
+            // The layers tree also shows the document's "Lutter" label; the title is the one up top.
+            assertTrue(
+                onAllNodesWithText("Lutter").fetchSemanticsNodes().any {
+                    it.boundsInRoot.top < 200f
+                },
+                "the top bar title is on screen",
+            )
         }
 
     @Test
