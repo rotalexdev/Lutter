@@ -6,6 +6,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -15,12 +16,15 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.rotalex.lutter.analysis.Analyzer
@@ -293,6 +297,9 @@ class ComponentRoundTripUiTest {
 
             onNodeWithTag("component-row:Hero").assertIsDisplayed()
             onNodeWithTag("component-in-use-note").assertIsDisplayed()
+            onNodeWithTag("component-in-use-note").performClick()
+            waitForIdle()
+            onNodeWithText("deleting its instances first is required", substring = true).assertIsDisplayed()
             onNodeWithTag("component-delete").assertIsNotEnabled()
 
             onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("component-param-add-open"))
@@ -584,5 +591,127 @@ class ComponentRoundTripUiTest {
                         "the compact sheet is ${it.height / density}dp high, not near-fullscreen",
                     )
                 }
+        }
+
+    @Test
+    fun `a dirty draft survives collapse and another row expanding`() =
+        runComposeUiTest {
+            val schema = editorSchema()
+            val (session, _) = authoredSession()
+            val preview = EditorPreview(session, analyze = { Analyzer(schema).analyze(it) })
+
+            setContent {
+                LutterTheme {
+                    Surface(Modifier.size(1400.dp, 850.dp)) {
+                        EditorShell(session, preview, fakeRuntime(schema), save = null)
+                    }
+                }
+            }
+
+            openComponentsDialog()
+            onNodeWithTag("component-param-row:label").performClick()
+            waitForIdle()
+            onNodeWithTag("component-param-name:label").performTextReplacement("title")
+            waitForIdle()
+
+            onNodeWithTag("component-param-row:label").performClick()
+            waitForIdle()
+            onNodeWithTag("component-param-dirty:label", useUnmergedTree = true).assertIsDisplayed()
+            onNodeWithText("Unsaved changes", substring = true).assertIsDisplayed()
+
+            onNodeWithTag("component-param-row:count").performClick()
+            waitForIdle()
+            onNodeWithTag("component-param-row:label").performClick()
+            waitForIdle()
+
+            assertEquals("title", editableText("component-param-name:label"))
+            onNodeWithTag("component-param-apply:label").assertIsDisplayed()
+            assertEquals(listOf("label", "count"), paramNames(session), "the draft wrote before Apply")
+        }
+
+    @Test
+    fun `a dirty draft blocks remove move and drag until it is discarded`() =
+        runComposeUiTest {
+            val schema = editorSchema()
+            val (session, _) = authoredSession()
+            val preview = EditorPreview(session, analyze = { Analyzer(schema).analyze(it) })
+
+            setContent {
+                LutterTheme {
+                    Surface(Modifier.size(1400.dp, 850.dp)) {
+                        EditorShell(session, preview, fakeRuntime(schema), save = null)
+                    }
+                }
+            }
+
+            openComponentsDialog()
+            onNodeWithTag("component-param-row:count").performClick()
+            waitForIdle()
+            onNodeWithTag("component-param-name:count").performTextReplacement("amount")
+            waitForIdle()
+
+            onNodeWithTag("component-param-overflow:count").performClick()
+            waitForIdle()
+            onNodeWithTag("component-param-dirty-block:count").assertIsDisplayed()
+            onNodeWithTag("component-param-remove:count").assertIsNotEnabled()
+            onNodeWithTag("component-param-up:count").assertIsNotEnabled()
+            onRoot().performKeyInput { pressKey(Key.Escape) }
+            waitForIdle()
+
+            onNodeWithTag("component-param-drag:count", useUnmergedTree = true).performTouchInput {
+                down(center)
+                moveBy(
+                    androidx.compose.ui.geometry
+                        .Offset(0f, -60f),
+                )
+                moveBy(
+                    androidx.compose.ui.geometry
+                        .Offset(0f, -60f),
+                )
+                up()
+            }
+            waitForIdle()
+            assertEquals(listOf("label", "count"), paramNames(session), "the blocked drag reordered")
+
+            onNodeWithTag("component-param-discard:count").performClick()
+            waitForIdle()
+            onNodeWithTag("component-param-dirty:count", useUnmergedTree = true).assertDoesNotExist()
+
+            onNodeWithTag("component-param-overflow:count").performClick()
+            waitForIdle()
+            onNodeWithTag("component-param-remove:count").performClick()
+            waitForIdle()
+            assertEquals(listOf("label"), paramNames(session), "remove stayed blocked after Discard")
+        }
+
+    @Test
+    fun `the collapsed row overflow removes and moves without expanding`() =
+        runComposeUiTest {
+            val schema = editorSchema()
+            val (session, _) = authoredSession()
+            val preview = EditorPreview(session, analyze = { Analyzer(schema).analyze(it) })
+
+            setContent {
+                LutterTheme {
+                    Surface(Modifier.size(1400.dp, 850.dp)) {
+                        EditorShell(session, preview, fakeRuntime(schema), save = null)
+                    }
+                }
+            }
+
+            openComponentsDialog()
+            onNodeWithTag("component-param-name:count", useUnmergedTree = true).assertDoesNotExist()
+
+            onNodeWithTag("component-param-overflow:count", useUnmergedTree = true).performClick()
+            waitForIdle()
+            onNodeWithTag("component-param-up:count").performClick()
+            waitForIdle()
+            assertEquals(listOf("count", "label"), paramNames(session), "collapsed move did not reorder")
+
+            onNodeWithTag("component-param-overflow:count", useUnmergedTree = true).performClick()
+            waitForIdle()
+            onNodeWithTag("component-param-remove:count").performClick()
+            waitForIdle()
+            assertEquals(listOf("label"), paramNames(session), "collapsed remove did not drop the param")
         }
 }
