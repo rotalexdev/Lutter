@@ -18,7 +18,6 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class CoreUiComponentsTest {
-
     @Test
     fun `the overflow button opens its menu and an item click runs and closes`() =
         runComposeUiTest {

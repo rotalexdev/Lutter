@@ -61,6 +61,7 @@ import dev.rotalex.lutter.model.doc.ComponentDecl
 import dev.rotalex.lutter.model.doc.ParamDecl
 import dev.rotalex.lutter.model.ids.ComponentDeclId
 import dev.rotalex.lutter.model.ids.ParamName
+import dev.rotalex.lutter.model.type.TypeRef
 import dev.rotalex.lutter.ui.DragHandle
 import dev.rotalex.lutter.ui.DropdownField
 import dev.rotalex.lutter.ui.ExpandableRow
@@ -69,7 +70,6 @@ import dev.rotalex.lutter.ui.SectionHeader
 import dev.rotalex.lutter.ui.SheetOrDialog
 import dev.rotalex.lutter.ui.SwitchRow
 import dev.rotalex.lutter.ui.UnsavedMark
-import dev.rotalex.lutter.model.type.TypeRef
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -583,51 +583,51 @@ private fun ParamSectionRow(
                 .fillMaxWidth()
                 .graphicsLayer { translationY = dragOffset },
         header = {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = rowHeight)
-                    .padding(horizontal = 4.dp)
-                    .testTag("component-param-row:${param.name.value}"),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            DragHandle(
-                description = "Reorder ${param.name.value}",
-                tag = "component-param-drag:${param.name.value}",
-                enabled = !dirty,
-                minHeight = rowHeight,
-                onDelta = { dragOffset += it },
-                onDragStopped = {
-                    val steps = (dragOffset / rowHeightPx).roundToInt()
-                    dragOffset = 0f
-                    if (steps != 0) onReorderTo(index + steps)
-                },
-            )
-            Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
-                Text(
-                    text = param.name.value,
-                    style = MaterialTheme.typography.bodyLarge,
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = rowHeight)
+                        .padding(horizontal = 4.dp)
+                        .testTag("component-param-row:${param.name.value}"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DragHandle(
+                    description = "Reorder ${param.name.value}",
+                    tag = "component-param-drag:${param.name.value}",
+                    enabled = !dirty,
+                    minHeight = rowHeight,
+                    onDelta = { dragOffset += it },
+                    onDragStopped = {
+                        val steps = (dragOffset / rowHeightPx).roundToInt()
+                        dragOffset = 0f
+                        if (steps != 0) onReorderTo(index + steps)
+                    },
                 )
-                Text(
-                    text = captionText(session, param, dirty),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
+                    Text(
+                        text = param.name.value,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Text(
+                        text = captionText(session, param, dirty),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (dirty) {
+                    UnsavedMark(
+                        tag = "component-param-dirty:${param.name.value}",
+                        modifier = Modifier.padding(end = 8.dp),
+                    )
+                }
+                Icon(
+                    if (expanded) Icons.Filled.KeyboardArrowDown else Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                overflowMenu()
             }
-            if (dirty) {
-                UnsavedMark(
-                    tag = "component-param-dirty:${param.name.value}",
-                    modifier = Modifier.padding(end = 8.dp),
-                )
-            }
-            Icon(
-                if (expanded) Icons.Filled.KeyboardArrowDown else Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            overflowMenu()
-        }
         },
     ) {
         Surface(
