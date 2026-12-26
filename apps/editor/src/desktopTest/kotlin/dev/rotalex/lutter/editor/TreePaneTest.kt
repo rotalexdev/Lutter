@@ -149,6 +149,14 @@ class TreePaneTest {
             ?.flatten()
             .orEmpty()
 
+    /** Touches the row's label (its centre can sit over the action buttons at narrow widths). */
+    private fun androidx.compose.ui.test.SemanticsNodeInteraction.clickTreeLabel(depth: Int) {
+        val bounds = fetchSemanticsNode().boundsInRoot
+        performTouchInput {
+            click(Offset(depth * 16f + 56f, bounds.height / 2f))
+        }
+    }
+
     private fun warningFor(id: NodeId): Diagnostic =
         Diagnostic(
             Severity.Warning,
@@ -177,7 +185,7 @@ class TreePaneTest {
                 }
             }
 
-            onNodeWithTag("tree-row:${nodeB.value}").performClick()
+            onNodeWithTag("tree-row:${nodeB.value}").clickTreeLabel(1)
             waitForIdle()
             assertEquals(EditorSelection.Node(nodeB), session.selection.value)
             onNodeWithTag("tree-row:${nodeB.value}").assertIsSelected()
@@ -212,7 +220,7 @@ class TreePaneTest {
                 MaterialTheme { TreePane(session = session, diagnostics = emptyList()) }
             }
 
-            onNodeWithTag("tree-row:${inner.value}").performClick()
+            onNodeWithTag("tree-row:${inner.value}").clickTreeLabel(1)
             waitForIdle()
 
             assertEquals(EditorSelection.Node(inner), session.selection.value)
@@ -304,6 +312,8 @@ class TreePaneTest {
             onNodeWithTag("tree-row:${nodeB.value}").performTouchInput {
                 down(center)
                 advanceEventTime(500)
+                moveBy(Offset(0f, -5f))
+                advanceEventTime(50)
             }
             waitForIdle()
             val linesAtStart =
@@ -320,7 +330,7 @@ class TreePaneTest {
                     "bBounds=$bBounds aBounds=$aBounds",
             )
             onNodeWithTag("tree-row:${nodeB.value}").performTouchInput {
-                moveBy(Offset(0f, aBounds.center.y - bBounds.center.y - 10f))
+                moveBy(Offset(0f, aBounds.center.y - bBounds.center.y - 5f))
                 advanceEventTime(100)
             }
             waitForIdle()
@@ -479,7 +489,7 @@ class TreePaneTest {
                 "a hidden node is not hit-testable on the canvas; selection=${session.selection.value}",
             )
 
-            onNodeWithTag("tree-row:${nodeA.value}").performClick()
+            onNodeWithTag("tree-row:${nodeA.value}").clickTreeLabel(1)
             waitForIdle()
             assertEquals(
                 EditorSelection.Node(nodeA),
@@ -535,7 +545,7 @@ class TreePaneTest {
                 "a locked node does not move",
             )
 
-            onNodeWithTag("tree-row:${nodeA.value}").performClick()
+            onNodeWithTag("tree-row:${nodeA.value}").clickTreeLabel(1)
             waitForIdle()
             onNodeWithTag("canvas-handle-bottom-right").performTouchInput {
                 down(center)
