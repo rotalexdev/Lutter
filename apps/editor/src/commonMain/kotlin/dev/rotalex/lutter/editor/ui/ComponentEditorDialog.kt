@@ -18,7 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
@@ -533,7 +533,7 @@ private fun ParamSectionRow(
                 )
             }
             Icon(
-                if (expanded) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowRight,
+                if (expanded) Icons.Filled.KeyboardArrowDown else Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -656,14 +656,15 @@ private fun ParamEditor(
     }
     val rowHeight = if (compact) 48.dp else 36.dp
     val buttonHeight = if (compact) 48.dp else 40.dp
+    val isNew: Boolean = existing == null
     val changed: Boolean =
-        existing == null ||
+        isNew ||
             draftName != existing.name.value ||
             draftType != existing.type ||
             draftRequired != existing.required
     val problem: String? = paramNameProblem(decl, existing, draftName)
     val constructed: ParamName? = runCatching { ParamName(draftName) }.getOrNull()
-    val showProblem: Boolean = problem != null && (changed || existing == null)
+    val showProblem: Boolean = problem != null && changed
 
     Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
         Text("Name", style = MaterialTheme.typography.labelMedium)
