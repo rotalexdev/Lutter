@@ -299,6 +299,15 @@ class TreePaneTest {
             onNodeWithTag("tree-row:${nodeA.value}").performTouchInput {
                 down(center)
                 advanceEventTime(500)
+            }
+            waitForIdle()
+            val linesAtStart =
+                onAllNodesWithTag("tree-insertion-line").fetchSemanticsNodes()
+            assertTrue(
+                linesAtStart.isNotEmpty(),
+                "reparent drag started on long-press; lines=${linesAtStart.map { it.boundsInRoot }}",
+            )
+            onNodeWithTag("tree-row:${nodeA.value}").performTouchInput {
                 moveBy(Offset(0f, bBounds.center.y - aBounds.center.y + 10f))
                 advanceEventTime(100)
             }
