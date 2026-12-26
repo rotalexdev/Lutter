@@ -155,11 +155,11 @@ public class EditorSession(
      */
     public fun palette(): List<PaletteSection> {
         val resources = document.resources.values.toList()
-        val base: List<PaletteSection> = Palette.of(schema, resources)
+        val base: List<PaletteSection> = Palette.of(schema, resources, document.enums)
         if (document.components.isEmpty()) return base
         val own: List<PaletteEntry> =
             Palette
-                .of(SchemaOverlay(schema, document), resources)
+                .of(SchemaOverlay(schema, document), resources, document.enums)
                 .flatMap { it.entries }
                 .filter { documentDeclIdOf(it.type.value) != null }
         if (own.isEmpty()) return base
@@ -229,6 +229,7 @@ public class EditorSession(
                 fresh,
                 remapper::fresh,
                 document.resources.values.toList(),
+                document.enums,
             )
         val result =
             dispatch(

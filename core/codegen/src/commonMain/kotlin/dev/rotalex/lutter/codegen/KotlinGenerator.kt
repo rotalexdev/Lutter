@@ -25,11 +25,11 @@ import dev.rotalex.lutter.model.doc.ResourceSource
 import dev.rotalex.lutter.model.doc.ThemeDecl
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.expr.TypedExpr
+import dev.rotalex.lutter.model.ids.A11yPropertyKeys
 import dev.rotalex.lutter.model.ids.ComponentDeclId
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.PageId
 import dev.rotalex.lutter.model.ids.PropertyKey
-import dev.rotalex.lutter.model.ids.A11yPropertyKeys
 import dev.rotalex.lutter.model.ids.ResourceId
 import dev.rotalex.lutter.model.ids.SlotName
 import dev.rotalex.lutter.model.ids.StateId
@@ -41,11 +41,11 @@ import dev.rotalex.lutter.model.value.Value
 import dev.rotalex.lutter.schema.SchemaView
 import dev.rotalex.lutter.schema.component.CodegenBinding
 import dev.rotalex.lutter.schema.component.ComponentSpec
-import dev.rotalex.lutter.schema.component.EmitterId
 import dev.rotalex.lutter.schema.component.EmitCase
+import dev.rotalex.lutter.schema.component.EmitterId
 import dev.rotalex.lutter.schema.component.EventBinding
-import dev.rotalex.lutter.schema.component.KotlinSymbol
 import dev.rotalex.lutter.schema.component.IterationSpec
+import dev.rotalex.lutter.schema.component.KotlinSymbol
 import dev.rotalex.lutter.schema.component.LambdaTarget
 import dev.rotalex.lutter.schema.component.ParamBinding
 import dev.rotalex.lutter.schema.component.Positional
@@ -65,7 +65,9 @@ public fun interface CustomEmitter {
 }
 
 /** Override table for `Custom` bindings; empty means none are provided. */
-public class CodegenExtensions(public val emitters: Map<EmitterId, CustomEmitter>) {
+public class CodegenExtensions(
+    public val emitters: Map<EmitterId, CustomEmitter>,
+) {
     public companion object {
         /** No overrides: every `Custom` binding fails as `codegen.no_binding`. */
         public val None: CodegenExtensions = CodegenExtensions(emptyMap())
@@ -105,6 +107,12 @@ public class KotlinGenerator<A : Any, T : Any>(
 
     private var componentSpecs: Map<ComponentDeclId, ComponentSpec> = emptyMap()
 
+    /** The document's declared types as symbols, for spelling enum/object params and values. */
+    private var declaredSymbols: Map<TypeId, KotlinSymbol> = emptyMap()
+
+    /** The document's own enum declarations, whose entries the schema registry cannot name. */
+    private var documentEnums: Map<TypeId, EnumTypeDecl> = emptyMap()
+
     private val componentReceivers: MutableMap<ComponentDeclId, List<ActionReceiver>> = mutableMapOf()
 
     private var resources: Map<ResourceId, ResourceDecl> = emptyMap()
@@ -112,29 +120,29 @@ public class KotlinGenerator<A : Any, T : Any>(
     private var breakpoints: BreakpointSet? = null
 
     private val rememberSymbol: KotlinSymbol = KotlinSymbol("androidx.compose.runtime", "remember")
-    private val DisposableEffectSymbol: KotlinSymbol =
+    private val disposableEffectSymbol: KotlinSymbol =
         KotlinSymbol("androidx.compose.runtime", "DisposableEffect")
-    private val CoroutineScopeSymbol: KotlinSymbol = KotlinSymbol("kotlinx.coroutines", "CoroutineScope")
-    private val SupervisorJobSymbol: KotlinSymbol = KotlinSymbol("kotlinx.coroutines", "SupervisorJob")
-    private val CancelSymbol: KotlinSymbol = KotlinSymbol("kotlinx.coroutines", "cancel")
-    private val DispatchersSymbol: KotlinSymbol = KotlinSymbol("kotlinx.coroutines", "Dispatchers")
+    private val coroutineScopeSymbol: KotlinSymbol = KotlinSymbol("kotlinx.coroutines", "CoroutineScope")
+    private val supervisorJobSymbol: KotlinSymbol = KotlinSymbol("kotlinx.coroutines", "SupervisorJob")
+    private val cancelSymbol: KotlinSymbol = KotlinSymbol("kotlinx.coroutines", "cancel")
+    private val dispatchersSymbol: KotlinSymbol = KotlinSymbol("kotlinx.coroutines", "Dispatchers")
 
-    private val LazyItems: KotlinSymbol =
+    private val lazyItems: KotlinSymbol =
         KotlinSymbol("androidx.compose.foundation.lazy", "items")
 
-    private val BoxWithConstraints: KotlinSymbol =
+    private val boxWithConstraints: KotlinSymbol =
         KotlinSymbol("androidx.compose.foundation.layout", "BoxWithConstraints")
 
-    private val SemanticsSymbol: KotlinSymbol =
+    private val semanticsSymbol: KotlinSymbol =
         KotlinSymbol("androidx.compose.ui.semantics", "semantics")
-    private val RoleSymbol: KotlinSymbol = KotlinSymbol("androidx.compose.ui.semantics", "Role")
-    private val SemanticsPropertyKeySymbol: KotlinSymbol =
+    private val roleSymbol: KotlinSymbol = KotlinSymbol("androidx.compose.ui.semantics", "Role")
+    private val semanticsPropertyKeySymbol: KotlinSymbol =
         KotlinSymbol("androidx.compose.ui.semantics", "SemanticsPropertyKey")
-    private val ContentDescriptionSymbol: KotlinSymbol =
+    private val contentDescriptionSymbol: KotlinSymbol =
         KotlinSymbol("androidx.compose.ui.semantics", "contentDescription")
-    private val RolePropertySymbol: KotlinSymbol =
+    private val rolePropertySymbol: KotlinSymbol =
         KotlinSymbol("androidx.compose.ui.semantics", "role")
-    private val HideFromAccessibilitySymbol: KotlinSymbol =
+    private val hideFromAccessibilitySymbol: KotlinSymbol =
         KotlinSymbol("androidx.compose.ui.semantics", "hideFromAccessibility")
 
     init {
@@ -142,16 +150,18 @@ public class KotlinGenerator<A : Any, T : Any>(
     }
 
     /** Generates [document]; empty files plus errors is the refusal, never partial output. */
-    public fun generate(document: ResolvedDocument, incoming: List<Diagnostic> = emptyList()): CodegenResult =
-        emit(document, incoming).first
+    public fun generate(
+        document: ResolvedDocument,
+        incoming: List<Diagnostic> = emptyList(),
+    ): CodegenResult = emit(document, incoming).first
 
     /**
- * [generate] plus where each file puts each node (D43).
- *
- * Same generation, not a second one: the files are the same objects the ordinary path returns,
- * and the spans were discovered while printing rather than searched for afterwards. A caller
- * that only wants source calls [generate] and never pays for the markers.
- */
+     * [generate] plus where each file puts each node (D43).
+     *
+     * Same generation, not a second one: the files are the same objects the ordinary path returns,
+     * and the spans were discovered while printing rather than searched for afterwards. A caller
+     * that only wants source calls [generate] and never pays for the markers.
+     */
     public fun generateTraced(
         document: ResolvedDocument,
         incoming: List<Diagnostic> = emptyList(),
@@ -172,6 +182,8 @@ public class KotlinGenerator<A : Any, T : Any>(
         componentReceivers.clear()
         appStateHoist = null
         componentSpecs = document.componentSpecs
+        declaredSymbols = declaredTypeSymbols(document, modelPackage(options.basePackage))
+        documentEnums = document.enums
         theme = document.theme.theme
         resources = document.resources
         breakpoints = document.breakpoints
@@ -180,37 +192,40 @@ public class KotlinGenerator<A : Any, T : Any>(
 
         val refused: String? = options.injection.refusal(options.state, options.targetPlatforms)
         if (refused != null) {
-            diagnostics += Diagnostic(
-                Severity.Error,
-                DiagnosticCodes.CodegenStrategyUnsupported,
-                DiagnosticLocation(),
-                refused,
-            )
+            diagnostics +=
+                Diagnostic(
+                    Severity.Error,
+                    DiagnosticCodes.CodegenStrategyUnsupported,
+                    DiagnosticLocation(),
+                    refused,
+                )
         }
         state = StateEmitter(document, options, schema.functions)
         val reader: ExprEmitter = ExprEmitter(schema.functions, StateRead { id -> state?.readInScreen(id) })
         expressions = reader
 
-        actions = ActionEmitter(
-            schema.actions,
-            ExprEmitter(schema.functions, StateRead { id -> lambdaBoundStateRead(id) }),
-            document.pages,
-            HostDecl { name -> document.hostFunctions.firstOrNull { it.name == name } },
-            options,
-            diagnostics,
-            declaredModels(document),
-        )
+        actions =
+            ActionEmitter(
+                schema.actions,
+                ExprEmitter(schema.functions, StateRead { id -> lambdaBoundStateRead(id) }),
+                document.pages,
+                HostDecl { name -> document.hostFunctions.firstOrNull { it.name == name } },
+                options,
+                diagnostics,
+                declaredModels(document),
+            )
         val plan: GenPlan = planDocument(document, options.basePackage, options.injection)
         refuseCollisions(plan)
         val files: MutableList<GeneratedFile> = mutableListOf()
 
         val traced: MutableMap<String, TracedFile> = LinkedHashMap()
         if (diagnostics.none { it.severity == Severity.Error }) {
-
             val order: List<ComponentDeclId>? = componentOrder(document)
             val written: MutableMap<String, GeneratedFile> = LinkedHashMap()
-            val components: List<PlannedFile> = order.orEmpty()
-                .mapNotNull { id -> plan.files.firstOrNull { it.componentId == id } }
+            val components: List<PlannedFile> =
+                order
+                    .orEmpty()
+                    .mapNotNull { id -> plan.files.firstOrNull { it.componentId == id } }
 
             for (planned in components) {
                 emitPlanned(planned, document)?.let {
@@ -242,69 +257,111 @@ public class KotlinGenerator<A : Any, T : Any>(
         return CodegenResult(GeneratedFiles(files), incoming + diagnostics) to ordered
     }
 
-    private fun refuseCollisions(plan: GenPlan): Unit {
+    private fun refuseCollisions(plan: GenPlan) {
         val names: List<String> = plan.files.map { it.path }
         if (names.size != names.toSet().size) {
-            diagnostics += Diagnostic(
-                Severity.Error,
-                DiagnosticCodes.CodegenNameCollision,
-                DiagnosticLocation(),
-                "Generated file paths collide: " + names.sorted().toString(),
-            )
+            diagnostics +=
+                Diagnostic(
+                    Severity.Error,
+                    DiagnosticCodes.CodegenNameCollision,
+                    DiagnosticLocation(),
+                    "Generated file paths collide: " + names.sorted().toString(),
+                )
         }
     }
 
-    private fun emitPlanned(planned: PlannedFile, document: ResolvedDocument): Emitted? {
+    private fun emitPlanned(
+        planned: PlannedFile,
+        document: ResolvedDocument,
+    ): Emitted? {
         if (planned.kind == PlannedFileKind.TokensJson) {
             val decl: dev.rotalex.lutter.model.doc.ThemeDecl = document.theme.theme ?: return null
             val text: String = ThemeEmitter.tokensJson(decl)
             return Emitted(GeneratedFile(planned.path, text), TracedFile(planned.path, text, emptyList()))
         }
-        val file: KtFile? = when (planned.kind) {
-            PlannedFileKind.App -> options.navigation.emitAppRoot(document, fileContext())
-            PlannedFileKind.Navigation -> emitNavigation(planned, document)
-            PlannedFileKind.AppHost -> emitAppHost(planned, document)
-            PlannedFileKind.AppState -> emitAppState(planned, document)
-            PlannedFileKind.Store -> emitStore(planned)
-            PlannedFileKind.Injection -> emitInjection(planned, document)
-            PlannedFileKind.Model -> emitModels(planned, document)
-            PlannedFileKind.Theme -> emitTheme(planned, document)
-            PlannedFileKind.TokensJson -> null
-            PlannedFileKind.AppTokens -> emitAppTokens(planned, document)
-            PlannedFileKind.Screen -> {
-                val pageId = checkNotNull(planned.pageId) { "Plan marked '${planned.path}' with no page" }
-                val page: ResolvedPage = checkNotNull(document.pages[pageId]) {
-                    "Plan reached page '$pageId' outside the document"
+        val file: KtFile? =
+            when (planned.kind) {
+                PlannedFileKind.App -> {
+                    options.navigation.emitAppRoot(document, fileContext())
                 }
-                emitScreen(page, planned)
-            }
 
-            PlannedFileKind.Component -> {
-                val componentId = checkNotNull(planned.componentId) {
-                    "Plan marked '${planned.path}' with no component declaration"
+                PlannedFileKind.Navigation -> {
+                    emitNavigation(planned, document)
                 }
-                val root: ResolvedNode = checkNotNull(document.components[componentId]) {
-                    "Plan reached component '$componentId' outside the document"
+
+                PlannedFileKind.AppHost -> {
+                    emitAppHost(planned, document)
                 }
-                emitComponent(componentId, root, planned, document)
+
+                PlannedFileKind.AppState -> {
+                    emitAppState(planned, document)
+                }
+
+                PlannedFileKind.Store -> {
+                    emitStore(planned)
+                }
+
+                PlannedFileKind.Injection -> {
+                    emitInjection(planned, document)
+                }
+
+                PlannedFileKind.Model -> {
+                    emitModels(planned, document)
+                }
+
+                PlannedFileKind.Theme -> {
+                    emitTheme(planned, document)
+                }
+
+                PlannedFileKind.TokensJson -> {
+                    null
+                }
+
+                PlannedFileKind.AppTokens -> {
+                    emitAppTokens(planned, document)
+                }
+
+                PlannedFileKind.Screen -> {
+                    val pageId =
+                        checkNotNull(planned.pageId) { "Plan marked '${planned.path}' with no page" }
+                    val page: ResolvedPage =
+                        checkNotNull(document.pages[pageId]) {
+                            "Plan reached page '$pageId' outside the document"
+                        }
+                    emitScreen(page, planned)
+                }
+
+                PlannedFileKind.Component -> {
+                    val componentId =
+                        checkNotNull(planned.componentId) {
+                            "Plan marked '${planned.path}' with no component declaration"
+                        }
+                    val root: ResolvedNode =
+                        checkNotNull(document.components[componentId]) {
+                            "Plan reached component '$componentId' outside the document"
+                        }
+                    emitComponent(componentId, root, planned, document)
+                }
             }
-        }
         if (file == null) return null
         val (text, spans) = printer.printTraced(file)
         return Emitted(GeneratedFile(planned.path, text), TracedFile(planned.path, text, spans))
     }
 
     /** One planned file, and where it puts the nodes it emits. */
-    private data class Emitted(val file: GeneratedFile, val traced: TracedFile)
+    private data class Emitted(
+        val file: GeneratedFile,
+        val traced: TracedFile,
+    )
 
     /**
- * The context one emitted file is written into.
- *
- * Every file that has one sits in the base package, which is what `pkg` can be a constant;
- * `receivers` is read by `AppRoot` alone and is empty for the rest. The app-state wrapper is
- * offered to all of them because provider belongs to whichever file declares it, and a
- * document with no app state makes the wrapper the identity.
- */
+     * The context one emitted file is written into.
+     *
+     * Every file that has one sits in the base package, which is what `pkg` can be a constant;
+     * `receivers` is read by `AppRoot` alone and is empty for the rest. The app-state wrapper is
+     * offered to all of them because provider belongs to whichever file declares it, and a
+     * document with no app state makes the wrapper the identity.
+     */
     private fun fileContext(): FileContext {
         val store: KtExpr? = if (stateEmitter()?.savesAnything() == true) KtExpr.Name("store") else null
         return FileContext(
@@ -319,41 +376,50 @@ public class KotlinGenerator<A : Any, T : Any>(
     }
 
     /**
- * `store: PersistentStore? = null`: what `AppRoot` is handed when the document saves
- * anything, and the one place a host application wires its own file or database in.
- */
-    private fun storeParameter(): KtParam = KtParam(
-        "store",
-        KtExpr.Nullable(
-            KtExpr.Ref(KtSymbolRef(KotlinSymbol(options.basePackage + ".state", StateEmitter.PersistentStoreName))),
-        ),
-        KtExpr.Literal("null"),
-    )
+     * `store: PersistentStore? = null`: what `AppRoot` is handed when the document saves
+     * anything, and the one place a host application wires its own file or database in.
+     */
+    private fun storeParameter(): KtParam =
+        KtParam(
+            "store",
+            KtExpr.Nullable(
+                KtExpr.Ref(
+                    KtSymbolRef(
+                        KotlinSymbol(options.basePackage + ".state", StateEmitter.PersistentStoreName),
+                    ),
+                ),
+            ),
+            KtExpr.Literal("null"),
+        )
 
     /**
- * `di/Injection.kt`: the container's bindings, one per page holder this document generated.
- *
- * The holders are read off the state strategy's own parameter rather than named here, so a
- * container never spells a class the state strategy owns: what it declares is exactly what a
- * screen asks for.
- */
-    private fun emitInjection(planned: PlannedFile, document: ResolvedDocument): KtFile? {
+     * `di/Injection.kt`: the container's bindings, one per page holder this document generated.
+     *
+     * The holders are read off the state strategy's own parameter rather than named here, so a
+     * container never spells a class the state strategy owns: what it declares is exactly what a
+     * screen asks for.
+     */
+    private fun emitInjection(
+        planned: PlannedFile,
+        document: ResolvedDocument,
+    ): KtFile? {
         val emitter: StateEmitter = stateEmitter() ?: return null
 
-        val holders: List<KotlinSymbol> = document.pages.entries
-            .sortedBy { it.key.value }
-            .mapNotNull { (_, page) ->
-                if (emitter.hasHolder(page)) holderSymbol(emitter.pageParameter(page).type) else null
-            }
+        val holders: List<KotlinSymbol> =
+            document.pages.entries
+                .sortedBy { it.key.value }
+                .mapNotNull { (_, page) ->
+                    if (emitter.hasHolder(page)) holderSymbol(emitter.pageParameter(page).type) else null
+                }
         val declarations: List<KtDeclaration> = options.injection.module(holders)
         if (declarations.isEmpty()) return null
         return KtFile(planned.packageName, headerText(), declarations)
     }
 
     /**
- * The symbol a holder's type names, or null when the strategy spelled it as something other
- * than a generated class — a strategy whose parameter is not a class has no holder to declare.
- */
+     * The symbol a holder's type names, or null when the strategy spelled it as something other
+     * than a generated class — a strategy whose parameter is not a class has no holder to declare.
+     */
     private fun holderSymbol(type: KtExpr): KotlinSymbol? {
         val ref: KtSymbolRef = (type as? KtExpr.Ref)?.symbol ?: return null
         return ref.symbol
@@ -366,13 +432,19 @@ public class KotlinGenerator<A : Any, T : Any>(
     }
 
     /**
- * `Navigation.kt`, the strategy's own declarations.
- *
- * Refused for a document with no page: the navigator's stack is seeded with a route, and a
- * document that declares none has nothing to seed it with.
- */
-    private fun emitNavigation(planned: PlannedFile, document: ResolvedDocument): KtFile? {
-        val pages: List<ResolvedPage> = document.pages.entries.sortedBy { it.key.value }.map { it.value }
+     * `Navigation.kt`, the strategy's own declarations.
+     *
+     * Refused for a document with no page: the navigator's stack is seeded with a route, and a
+     * document that declares none has nothing to seed it with.
+     */
+    private fun emitNavigation(
+        planned: PlannedFile,
+        document: ResolvedDocument,
+    ): KtFile? {
+        val pages: List<ResolvedPage> =
+            document.pages.entries
+                .sortedBy { it.key.value }
+                .map { it.value }
         if (pages.isEmpty()) {
             refuse(
                 DiagnosticCodes.CodegenStrategyUnsupported,
@@ -381,98 +453,128 @@ public class KotlinGenerator<A : Any, T : Any>(
             )
             return null
         }
-        return KtFile(planned.packageName, headerText(), options.navigation.emitRoutes(pages, fileContext()))
+        return KtFile(
+            planned.packageName,
+            headerText(),
+            options.navigation.emitRoutes(pages, fileContext()),
+        )
     }
 
-    /**
- * `AppHost.kt`: the interfaces the embedding app implements.
- *
- * `SnackbarHost` sits here rather than in `Navigation.kt` because it is not strategy-owned: a
- * different navigation strategy would have to re-declare a presentation host it has no stake
- * in. lists no file for it, which is a gap in the plan rather than a decision.
- */
-    /**
- * `model/Models.kt`: every declared enum and data model, enums first, each in id order.
- *
- * spells a model as `data class User(val name: String, val age: Int)`, with `Nullable`
- * and `ListOf` already carried by [KotlinTypes]. A field typed by another declaration is
- * spelled by the name that declaration is emitted under, which is the fact carriage added:
- * before it, the mapper could only refuse and say the name was nowhere.
- *
- * A model with no fields is a plain class, not a data class: Kotlin refuses a data class
- * without a constructor parameter, and a declaration with no state has nothing to compare.
- */
-    private fun emitTheme(planned: PlannedFile, document: ResolvedDocument): KtFile? {
+    private fun emitTheme(
+        planned: PlannedFile,
+        document: ResolvedDocument,
+    ): KtFile? {
         val decl: dev.rotalex.lutter.model.doc.ThemeDecl = document.theme.theme ?: return null
         return ThemeEmitter.themeFile(planned, decl, headerText())
     }
 
-    private fun emitAppTokens(planned: PlannedFile, document: ResolvedDocument): KtFile? {
+    private fun emitAppTokens(
+        planned: PlannedFile,
+        document: ResolvedDocument,
+    ): KtFile? {
         val decl: dev.rotalex.lutter.model.doc.ThemeDecl = document.theme.theme ?: return null
         return ThemeEmitter.tokensFile(planned, decl, headerText())
     }
 
-    private fun emitModels(planned: PlannedFile, document: ResolvedDocument): KtFile? {
+    /**
+     * `model/Models.kt`: every declared enum and data model, enums first, each in id order.
+     *
+     * spells a model as `data class User(val name: String, val age: Int)`, with `Nullable`
+     * and `ListOf` already carried by [KotlinTypes]. A field typed by another declaration is
+     * spelled by the name that declaration is emitted under, which is the fact carriage added:
+     * before it, the mapper could only refuse and say the name was nowhere.
+     *
+     * A model with no fields is a plain class, not a data class: Kotlin refuses a data class
+     * without a constructor parameter, and a declaration with no state has nothing to compare.
+     */
+
+    private fun emitModels(
+        planned: PlannedFile,
+        document: ResolvedDocument,
+    ): KtFile? {
         val names: Map<TypeId, KotlinSymbol> = declaredTypeSymbols(document, planned.packageName)
         val declarations: MutableList<KtDeclaration> = mutableListOf()
         for (id in document.enums.keys.sortedBy { it.value }) {
-            val declaration: EnumTypeDecl = checkNotNull(document.enums[id]) {
-                "Plan reached enum '$id' outside the document"
-            }
-            declarations += KtDeclaration.Enum(
-                declaration.name,
-                emptyList(),
-                declaration.entries.map { it.name },
-            )
+            val declaration: EnumTypeDecl =
+                checkNotNull(document.enums[id]) {
+                    "Plan reached enum '$id' outside the document"
+                }
+            declarations +=
+                KtDeclaration.Enum(
+                    declaration.name,
+                    emptyList(),
+                    declaration.entries.map { it.name },
+                )
         }
         for (id in document.dataModels.keys.sortedBy { it.value }) {
-            val declaration: DataModelDecl = checkNotNull(document.dataModels[id]) {
-                "Plan reached model '$id' outside the document"
-            }
+            val declaration: DataModelDecl =
+                checkNotNull(document.dataModels[id]) {
+                    "Plan reached model '$id' outside the document"
+                }
             val properties: MutableList<KtDeclaration.Property> = mutableListOf()
             for (field in declaration.fields) {
-
                 val spelling: TypeSpelling = KotlinTypes.spellingFor(field.type, names)
-                val type: KtExpr = when (spelling) {
-                    is TypeSpelling.Spelled -> spelling.expr
-                    is TypeSpelling.Unspelled -> {
-                        refuse(
-                            DiagnosticCodes.CodegenNoTypeSpelling,
-                            DiagnosticLocation(
-                                path = listOf("dataModels", declaration.name, field.name.value),
-                            ),
-                            "Field '" + declaration.name + "." + field.name.value + "' is typed '" +
-                                field.type.serialTag + "', which has no Kotlin spelling: " +
-                                spelling.reason,
-                        )
-                        return null
+                val type: KtExpr =
+                    when (spelling) {
+                        is TypeSpelling.Spelled -> {
+                            spelling.expr
+                        }
+
+                        is TypeSpelling.Unspelled -> {
+                            refuse(
+                                DiagnosticCodes.CodegenNoTypeSpelling,
+                                DiagnosticLocation(
+                                    path = listOf("dataModels", declaration.name, field.name.value),
+                                ),
+                                "Field '" + declaration.name + "." + field.name.value + "' is typed '" +
+                                    field.type.serialTag + "', which has no Kotlin spelling: " +
+                                    spelling.reason,
+                            )
+                            return null
+                        }
                     }
-                }
-                properties += KtDeclaration.Property(
-                    name = field.name.value,
-                    annotations = emptyList(),
-                    type = type,
-                    mutable = false,
-                    initializer = null,
-                    delegate = null,
-                    getter = null,
-                )
+                properties +=
+                    KtDeclaration.Property(
+                        name = field.name.value,
+                        annotations = emptyList(),
+                        type = type,
+                        mutable = false,
+                        initializer = null,
+                        delegate = null,
+                        getter = null,
+                    )
             }
-            declarations += KtDeclaration.Class(
-                name = declaration.name,
-                annotations = emptyList(),
-                members = emptyList(),
-                constructorProperties = properties,
-                data = properties.isNotEmpty(),
-            )
+            declarations +=
+                KtDeclaration.Class(
+                    name = declaration.name,
+                    annotations = emptyList(),
+                    members = emptyList(),
+                    constructorProperties = properties,
+                    data = properties.isNotEmpty(),
+                )
         }
         return KtFile(planned.packageName, headerText(), declarations)
     }
 
-    private fun emitAppHost(planned: PlannedFile, document: ResolvedDocument): KtFile? {
+    /**
+     * `AppHost.kt`: the interfaces the embedding app implements.
+     *
+     * `SnackbarHost` sits here rather than in `Navigation.kt` because it is not strategy-owned: a
+     * different navigation strategy would have to re-declare a presentation host it has no stake
+     * in. lists no file for it, which is a gap in the plan rather than a decision.
+     */
+
+    private fun emitAppHost(
+        planned: PlannedFile,
+        document: ResolvedDocument,
+    ): KtFile? {
         val declarations: List<HostFunctionDecl> = document.hostFunctions
-        val repeated: String? = declarations.groupBy { it.name }
-            .filterValues { it.size > 1 }.keys.firstOrNull()
+        val repeated: String? =
+            declarations
+                .groupBy { it.name }
+                .filterValues { it.size > 1 }
+                .keys
+                .firstOrNull()
         if (repeated != null) {
             refuse(
                 DiagnosticCodes.CodegenStrategyUnsupported,
@@ -510,22 +612,24 @@ public class KotlinGenerator<A : Any, T : Any>(
     }
 
     /**
- * One `HostFunctionDecl` as the member `host.call` calls.
- *
- * The return type is written only when the declaration names one, and a type nothing can
- * spell is a finding rather than a guess: a member declared `Unit` that the hand-written
- * implementation returns something from does not compile, which is loud but late.
- */
+     * One `HostFunctionDecl` as the member `host.call` calls.
+     *
+     * The return type is written only when the declaration names one, and a type nothing can
+     * spell is a finding rather than a guess: a member declared `Unit` that the hand-written
+     * implementation returns something from does not compile, which is loud but late.
+     */
     private fun hostMember(declaration: HostFunctionDecl): KtDeclaration.Function? {
         val parameters: MutableList<KtParam> = mutableListOf()
         for (param in declaration.params) {
-            val label: String = "Host function '" + declaration.name + "' parameter '" + param.name.value + "'"
+            val label: String =
+                "Host function '" + declaration.name + "' parameter '" + param.name.value + "'"
             val spelled: KtExpr = spelledType(label, param.type) ?: return null
             parameters += KtParam(param.name.value, spelled, null)
         }
-        val returned: KtExpr? = declaration.returns?.let {
-            spelledType("Host function '" + declaration.name + "' return", it) ?: return null
-        }
+        val returned: KtExpr? =
+            declaration.returns?.let {
+                spelledType("Host function '" + declaration.name + "' return", it) ?: return null
+            }
         return KtDeclaration.Function(
             name = declaration.name,
             annotations = emptyList(),
@@ -537,21 +641,23 @@ public class KotlinGenerator<A : Any, T : Any>(
     }
 
     /**
- * One `fun <adapter>: Flow<T>` per external declaration, on the interface the app implements.
- *
- * The adapter is the whole of what external row asks of a host: not a call the
- * generated code makes, but a stream it is handed. Declared here rather than beside the
- * functions because the position is the same one and the reader should find both kinds of
- * "what the application must supply" in one place.
- *
- * A repeated name is a finding and not two members with one name: `AppHost` is one interface,
- * and two declarations asking for one adapter would leave the second screen reading the
- * first's stream with no way to say so.
- */
+     * One `fun <adapter>: Flow<T>` per external declaration, on the interface the app implements.
+     *
+     * The adapter is the whole of what external row asks of a host: not a call the
+     * generated code makes, but a stream it is handed. Declared here rather than beside the
+     * functions because the position is the same one and the reader should find both kinds of
+     * "what the application must supply" in one place.
+     *
+     * A repeated name is a finding and not two members with one name: `AppHost` is one interface,
+     * and two declarations asking for one adapter would leave the second screen reading the
+     * first's stream with no way to say so.
+     */
     private fun externalAdapters(document: ResolvedDocument): List<KtDeclaration.Function?> {
         val seen: MutableMap<String, String> = mutableMapOf()
         val members: MutableList<KtDeclaration.Function?> = mutableListOf()
-        for (page in document.pages.entries.sortedBy { it.key.value }.map { it.value }) {
+        for (page in document.pages.entries
+            .sortedBy { it.key.value }
+            .map { it.value }) {
             for (state in page.state) {
                 val external: ExternalStateDecl = state.decl.external ?: continue
                 val owner: String? = seen.put(external.adapter, state.decl.name)
@@ -565,17 +671,19 @@ public class KotlinGenerator<A : Any, T : Any>(
                     members += null
                     continue
                 }
-                val element: KtExpr = spelledType(
-                    "Host adapter '" + external.adapter + "'",
-                    state.decl.type,
-                ) ?: return members + null
-                members += KtDeclaration.Function(
-                    name = external.adapter,
-                    annotations = emptyList(),
-                    type = KtExpr.TypeApplication(KtExpr.Ref(KtSymbolRef(flowSymbol)), listOf(element)),
-                    params = emptyList(),
-                    body = emptyList(),
-                )
+                val element: KtExpr =
+                    spelledType(
+                        "Host adapter '" + external.adapter + "'",
+                        state.decl.type,
+                    ) ?: return members + null
+                members +=
+                    KtDeclaration.Function(
+                        name = external.adapter,
+                        annotations = emptyList(),
+                        type = KtExpr.TypeApplication(KtExpr.Ref(KtSymbolRef(flowSymbol)), listOf(element)),
+                        params = emptyList(),
+                        body = emptyList(),
+                    )
             }
         }
         return members
@@ -585,51 +693,62 @@ public class KotlinGenerator<A : Any, T : Any>(
     private val flowSymbol: KotlinSymbol = KotlinSymbol("kotlinx.coroutines.flow", "Flow")
 
     /** The interpreter's own one operation, so the two sides of a snackbar are the same call. */
-    private fun snackbarShow(): KtDeclaration.Function = KtDeclaration.Function(
-        name = "show",
-        annotations = emptyList(),
-        type = null,
-        params = listOf(KtParam("message", KtExpr.Name("String"), null)),
-        body = emptyList(),
-    )
+    private fun snackbarShow(): KtDeclaration.Function =
+        KtDeclaration.Function(
+            name = "show",
+            annotations = emptyList(),
+            type = null,
+            params = listOf(KtParam("message", KtExpr.Name("String"), null)),
+            body = emptyList(),
+        )
 
     /**
- * The two members the two dialog actions reach, spelled the same way `snackbarShow` is:
- * one operation per action family, and a title-plus-message payload the v1 contract fixed.
- */
-    private fun dialogShow(): KtDeclaration.Function = KtDeclaration.Function(
-        name = "show",
-        annotations = emptyList(),
-        type = null,
-        params = listOf(
-            KtParam("title", KtExpr.Name("String"), null),
-            KtParam("message", KtExpr.Name("String"), null),
-        ),
-        body = emptyList(),
-    )
+     * The two members the two dialog actions reach, spelled the same way `snackbarShow` is:
+     * one operation per action family, and a title-plus-message payload the v1 contract fixed.
+     */
+    private fun dialogShow(): KtDeclaration.Function =
+        KtDeclaration.Function(
+            name = "show",
+            annotations = emptyList(),
+            type = null,
+            params =
+                listOf(
+                    KtParam("title", KtExpr.Name("String"), null),
+                    KtParam("message", KtExpr.Name("String"), null),
+                ),
+            body = emptyList(),
+        )
 
-    private fun dialogShowSheet(): KtDeclaration.Function = KtDeclaration.Function(
-        name = "showSheet",
-        annotations = emptyList(),
-        type = null,
-        params = listOf(
-            KtParam("title", KtExpr.Name("String"), null),
-            KtParam("message", KtExpr.Name("String"), null),
-        ),
-        body = emptyList(),
-    )
+    private fun dialogShowSheet(): KtDeclaration.Function =
+        KtDeclaration.Function(
+            name = "showSheet",
+            annotations = emptyList(),
+            type = null,
+            params =
+                listOf(
+                    KtParam("title", KtExpr.Name("String"), null),
+                    KtParam("message", KtExpr.Name("String"), null),
+                ),
+            body = emptyList(),
+        )
 
     /**
- * A `TypeRef` as a declared parameter type, or null once a finding is recorded.
- *
- * Shared by the three places a document names a type the generator has to spell out — a host
- * function's parameters and return, and a document component's declared params — because they
- * ask one question and three copies of the refusal would be three wordings of one finding.
- * [label] is what the message names, so the caller says which declaration it is about.
- */
-    private fun spelledType(label: String, typeRef: TypeRef): KtExpr? =
-        when (val spelling = KotlinTypes.spellingFor(typeRef)) {
-            is TypeSpelling.Spelled -> spelling.expr
+     * A `TypeRef` as a declared parameter type, or null once a finding is recorded.
+     *
+     * Shared by the three places a document names a type the generator has to spell out — a host
+     * function's parameters and return, and a document component's declared params — because they
+     * ask one question and three copies of the refusal would be three wordings of one finding.
+     * [label] is what the message names, so the caller says which declaration it is about.
+     */
+    private fun spelledType(
+        label: String,
+        typeRef: TypeRef,
+    ): KtExpr? =
+        when (val spelling = KotlinTypes.spellingFor(typeRef, declaredSymbols)) {
+            is TypeSpelling.Spelled -> {
+                spelling.expr
+            }
+
             is TypeSpelling.Unspelled -> {
                 refuse(
                     DiagnosticCodes.CodegenNoTypeSpelling,
@@ -642,14 +761,20 @@ public class KotlinGenerator<A : Any, T : Any>(
         }
 
     /** `state/AppState.kt`: the holder and the composition local, in their own package. */
-    private fun emitAppState(planned: PlannedFile, document: ResolvedDocument): KtFile? {
+    private fun emitAppState(
+        planned: PlannedFile,
+        document: ResolvedDocument,
+    ): KtFile? {
         val emitter: StateEmitter = stateEmitter() ?: return null
         if (refuseState(document.appState, DiagnosticLocation())) return null
         val declarations: List<KtDeclaration> = emitter.appState() ?: return null
         return KtFile(planned.packageName, headerText(), declarations)
     }
 
-    private fun emitScreen(page: ResolvedPage, planned: PlannedFile): KtFile? {
+    private fun emitScreen(
+        page: ResolvedPage,
+        planned: PlannedFile,
+    ): KtFile? {
         val at: DiagnosticLocation = DiagnosticLocation(pageId = page.id)
         if (refuseState(page.state, at)) return null
         val emitter: StateEmitter = stateEmitter() ?: return null
@@ -659,8 +784,9 @@ public class KotlinGenerator<A : Any, T : Any>(
         val emitted: KtExpr = emitNode(page.root, true, emptyList()) ?: return null
         val root: KtExpr = wrapTheme(wrapBreakpoints(emitted))
 
-        val reads: Set<ActionReceiver> = drainReads() +
-            if (page.state.any { it.decl.external != null }) setOf(ActionReceiver.Host) else emptySet()
+        val reads: Set<ActionReceiver> =
+            drainReads() +
+                if (page.state.any { it.decl.external != null }) setOf(ActionReceiver.Host) else emptySet()
         recordDemand(page.id, reads)
         val declarations: MutableList<KtDeclaration> = mutableListOf()
         val params: MutableList<KtParam> = mutableListOf()
@@ -671,15 +797,15 @@ public class KotlinGenerator<A : Any, T : Any>(
             declarations += held
             params += emitter.pageParameter(page)
         }
-        declarations += KtDeclaration.Function(
-            page.name + ReservedCodegenNames.ScreenSuffix,
-            listOf(composable.toAnnotation()),
-            null,
-            params,
-
-            hoistAppState() + actionLocals(reads) + listOf(KtStmt.Expr(root)),
-            optIns = fileOptIns.sortedWith(compareBy({ it.packageName }, { it.name })),
-        )
+        declarations +=
+            KtDeclaration.Function(
+                page.name + ReservedCodegenNames.ScreenSuffix,
+                listOf(composable.toAnnotation()),
+                null,
+                params,
+                hoistAppState() + actionLocals(reads) + listOf(KtStmt.Expr(root)),
+                optIns = fileOptIns.sortedWith(compareBy({ it.packageName }, { it.name })),
+            )
         return KtFile(planned.packageName, headerText(), declarations)
     }
 
@@ -700,36 +826,40 @@ public class KotlinGenerator<A : Any, T : Any>(
         val body: KtExpr = wrapBreakpoints(emitted)
 
         val reads: Set<ActionReceiver> = drainReads()
-        componentReceivers[componentId] = withDispatcher(reads)
-            .filter { receiverType(it) != null }.sortedBy { it.member }
+        componentReceivers[componentId] =
+            withDispatcher(reads)
+                .filter { receiverType(it) != null }
+                .sortedBy { it.member }
         val declared: List<KtParam> = componentParams(componentId, document) ?: return null
-        val statements: List<KtStmt> = hoistAppState() +
-            emitter.componentLocals(held).orEmpty() +
-            actionLocals(reads) + listOf(KtStmt.Expr(body))
-        val function: KtDeclaration.Function = KtDeclaration.Function(
-            componentId.value,
-            listOf(composable.toAnnotation()),
-            null,
-            declared + environmentParams(reads) + modifierParam() + slotParams(document, componentId),
-            statements,
-            optIns = fileOptIns.sortedWith(compareBy({ it.packageName }, { it.name })),
-        )
+        val statements: List<KtStmt> =
+            hoistAppState() +
+                emitter.componentLocals(held).orEmpty() +
+                actionLocals(reads) + listOf(KtStmt.Expr(body))
+        val function: KtDeclaration.Function =
+            KtDeclaration.Function(
+                componentId.value,
+                listOf(composable.toAnnotation()),
+                null,
+                declared + environmentParams(reads) + modifierParam() + slotParams(document, componentId),
+                statements,
+                optIns = fileOptIns.sortedWith(compareBy({ it.packageName }, { it.name })),
+            )
         return KtFile(planned.packageName, headerText(), listOf(function))
     }
 
     /**
- * declared params, as the function's own parameters, or null once a finding is recorded.
- *
- * Declaration order rather than the sorted order pass 7 stores props in, because the order a
- * document wrote is the order a reader expects and the instantiation sites read the same spec —
- * so the two agree by construction rather than by two sorts happening to match.
- *
- * A declared parameter gets **no Kotlin default**, which is a decision and not an omission.
- * `ParamDecl` carries no default value, so there is nothing to write one from, and the
- * alternative — making an omitted parameter nullable — would change what the body's expression
- * against it typechecks as. An instance that omits one is refused at its own call site
- * ([emitInstance]) rather than producing a file that does not compile.
- */
+     * declared params, as the function's own parameters, or null once a finding is recorded.
+     *
+     * Declaration order rather than the sorted order pass 7 stores props in, because the order a
+     * document wrote is the order a reader expects and the instantiation sites read the same spec —
+     * so the two agree by construction rather than by two sorts happening to match.
+     *
+     * A declared parameter gets **no Kotlin default**, which is a decision and not an omission.
+     * `ParamDecl` carries no default value, so there is nothing to write one from, and the
+     * alternative — making an omitted parameter nullable — would change what the body's expression
+     * against it typechecks as. An instance that omits one is refused at its own call site
+     * ([emitInstance]) rather than producing a file that does not compile.
+     */
     private fun componentParams(
         componentId: ComponentDeclId,
         document: ResolvedDocument,
@@ -745,14 +875,17 @@ public class KotlinGenerator<A : Any, T : Any>(
     }
 
     /**
- * One `@Composable -> Unit` per declared slot, each defaulting to an empty one.
- *
- * The default is what makes an unfilled slot and an empty one the same drawing on both
- * backends: the runtime renders nothing for a slot no instance filled, and `{}` renders
- * nothing. Last in the signature so the first declared slot can be passed as a trailing
- * lambda, which is what every other slot binding in this generator does.
- */
-    private fun slotParams(document: ResolvedDocument, componentId: ComponentDeclId): List<KtParam> {
+     * One `@Composable -> Unit` per declared slot, each defaulting to an empty one.
+     *
+     * The default is what makes an unfilled slot and an empty one the same drawing on both
+     * backends: the runtime renders nothing for a slot no instance filled, and `{}` renders
+     * nothing. Last in the signature so the first declared slot can be passed as a trailing
+     * lambda, which is what every other slot binding in this generator does.
+     */
+    private fun slotParams(
+        document: ResolvedDocument,
+        componentId: ComponentDeclId,
+    ): List<KtParam> {
         val spec: ComponentSpec = document.componentSpecs[componentId] ?: return emptyList()
         return spec.slots.map { slot ->
             KtParam(slot.name.value, slotContentType(), KtExpr.Lambda(emptyList(), emptyList()))
@@ -760,37 +893,38 @@ public class KotlinGenerator<A : Any, T : Any>(
     }
 
     /**
- * `@Composable -> Unit`, as a type expression.
- *
- * A literal rather than a `Ref` because it is a type, not a symbol: `KtRef` would name one
- * identifier and record one import, and the annotation is what has to travel beside it. The
- * import rides on the literal's symbol list, which is how `KtPrinter` finds every symbol an
- * emitted file needs — including inside a parameter type.
- */
+     * `@Composable -> Unit`, as a type expression.
+     *
+     * A literal rather than a `Ref` because it is a type, not a symbol: `KtRef` would name one
+     * identifier and record one import, and the annotation is what has to travel beside it. The
+     * import rides on the literal's symbol list, which is how `KtPrinter` finds every symbol an
+     * emitted file needs — including inside a parameter type.
+     */
     private fun slotContentType(): KtExpr = KtExpr.Literal("@Composable () -> Unit", listOf(composable))
 
     /** The receivers the handlers in the file just written closed over, emptied by reading. */
     private fun drainReads(): Set<ActionReceiver> = actionEmitter()?.drainReads() ?: emptySet()
 
     /**
- * Component declarations in the order their files may be written, or null once a finding is
- * recorded.
- *
- * An instantiation site writes the callee's signature into the call, so the callee has to be
- * emitted first — and "the callee" is not `planDocument`'s alphabetical order when one
- * component instantiates another. Depth-first over the `doc.*` edges, which is a total order
- * for an acyclic declaration graph and the same one two runs over one document take.
- *
- * A cycle is the case the runtime reports at render time (a declaration's body is not a node
- * of the tree that instantiates it, so pass 1's cycle check never sees it) and the generator
- * reports here for the same reason: there is no order to write them in, and an order that
- * silently picked one would emit a component passing a receiver it never declared.
- */
+     * Component declarations in the order their files may be written, or null once a finding is
+     * recorded.
+     *
+     * An instantiation site writes the callee's signature into the call, so the callee has to be
+     * emitted first — and "the callee" is not `planDocument`'s alphabetical order when one
+     * component instantiates another. Depth-first over the `doc.*` edges, which is a total order
+     * for an acyclic declaration graph and the same one two runs over one document take.
+     *
+     * A cycle is the case the runtime reports at render time (a declaration's body is not a node
+     * of the tree that instantiates it, so pass 1's cycle check never sees it) and the generator
+     * reports here for the same reason: there is no order to write them in, and an order that
+     * silently picked one would emit a component passing a receiver it never declared.
+     */
     private fun componentOrder(document: ResolvedDocument): List<ComponentDeclId>? {
         val ids: List<ComponentDeclId> = document.components.keys.sortedBy { it.value }
         val out: MutableList<ComponentDeclId> = mutableListOf()
         val done: MutableSet<ComponentDeclId> = mutableSetOf()
         val onStack: MutableSet<ComponentDeclId> = mutableSetOf()
+
         fun visit(id: ComponentDeclId) {
             if (id in done) return
             if (!onStack.add(id)) {
@@ -808,7 +942,6 @@ public class KotlinGenerator<A : Any, T : Any>(
             out += id
         }
         for (id in ids) {
-
             if (diagnostics.any { it.severity == Severity.Error }) break
             visit(id)
         }
@@ -816,12 +949,12 @@ public class KotlinGenerator<A : Any, T : Any>(
     }
 
     /**
- * The components one declaration's own body instantiates, in id order.
- *
- * Walked over the body rather than the whole node table: two declarations sharing a subtree is
- * not a thing a document can express, and reading
- * the table would make one component's demand another's.
- */
+     * The components one declaration's own body instantiates, in id order.
+     *
+     * Walked over the body rather than the whole node table: two declarations sharing a subtree is
+     * not a thing a document can express, and reading
+     * the table would make one component's demand another's.
+     */
     private fun instantiatedIn(
         document: ResolvedDocument,
         id: ComponentDeclId,
@@ -829,6 +962,7 @@ public class KotlinGenerator<A : Any, T : Any>(
         val root: ResolvedNode = document.components[id] ?: return emptyList()
         val found: MutableSet<ComponentDeclId> = linkedSetOf()
         val seen: MutableSet<NodeId> = mutableSetOf()
+
         fun walk(node: ResolvedNode) {
             if (!seen.add(node.id)) return
             documentDeclIdOf(node.type.value)?.let { found += it }
@@ -839,17 +973,20 @@ public class KotlinGenerator<A : Any, T : Any>(
     }
 
     /**
- * What every screen written so far needs its caller to supply, per page.
- *
- * Recorded per page rather than as one set because `AppRoot` calls every screen: a receiver
- * only one page's handlers reached for is not a parameter of another page's screen, so it
- * cannot be handed to one. Emitted last and handed to the strategy, which declares each
- * receiver as a parameter and passes it down under the same name — already routes the
- * generated `AppHost` that way. Cleared per run beside [diagnostics], because one generator
- * serves many documents and a receiver the previous document's handlers used is not one this
- * one's screens declare.
- */
-    private fun recordDemand(page: PageId, reads: Set<ActionReceiver>): Unit {
+     * What every screen written so far needs its caller to supply, per page.
+     *
+     * Recorded per page rather than as one set because `AppRoot` calls every screen: a receiver
+     * only one page's handlers reached for is not a parameter of another page's screen, so it
+     * cannot be handed to one. Emitted last and handed to the strategy, which declares each
+     * receiver as a parameter and passes it down under the same name — already routes the
+     * generated `AppHost` that way. Cleared per run beside [diagnostics], because one generator
+     * serves many documents and a receiver the previous document's handlers used is not one this
+     * one's screens declare.
+     */
+    private fun recordDemand(
+        page: PageId,
+        reads: Set<ActionReceiver>,
+    ) {
         screenReceivers.getOrPut(page) { mutableSetOf() } += withDispatcher(reads)
     }
 
@@ -862,39 +999,59 @@ public class KotlinGenerator<A : Any, T : Any>(
     private fun actionEmitter(): ActionEmitter? = actions
 
     /**
- * The declared type of [receiver]'s parameter, or null when the composition owns it.
- *
- * The one place the mapping lives: a screen's signature, a component's signature, and the
- * navigation strategy's `AppRoot` all ask this, so none of them can name a receiver's class
- * the others do not. The navigator's is the strategy's answer; the rest are declarations this
- * generator emits into [CodegenOptions.basePackage]; scope is a composition local.
- */
-    private fun receiverType(receiver: ActionReceiver): KotlinSymbol? = when (receiver) {
-        ActionReceiver.Navigator -> options.navigation.navigatorType
-        ActionReceiver.Scope -> null
-        ActionReceiver.Snackbars -> KotlinSymbol(options.basePackage, ReservedCodegenNames.SnackbarHostName)
-        ActionReceiver.Dialogs -> KotlinSymbol(options.basePackage, ReservedCodegenNames.DialogHostName)
-        ActionReceiver.Host -> KotlinSymbol(options.basePackage, ReservedCodegenNames.AppHostName)
-        ActionReceiver.Dispatcher -> KotlinSymbol("kotlinx.coroutines", "CoroutineDispatcher")
-    }
+     * The declared type of [receiver]'s parameter, or null when the composition owns it.
+     *
+     * The one place the mapping lives: a screen's signature, a component's signature, and the
+     * navigation strategy's `AppRoot` all ask this, so none of them can name a receiver's class
+     * the others do not. The navigator's is the strategy's answer; the rest are declarations this
+     * generator emits into [CodegenOptions.basePackage]; scope is a composition local.
+     */
+    private fun receiverType(receiver: ActionReceiver): KotlinSymbol? =
+        when (receiver) {
+            ActionReceiver.Navigator -> {
+                options.navigation.navigatorType
+            }
+
+            ActionReceiver.Scope -> {
+                null
+            }
+
+            ActionReceiver.Snackbars -> {
+                KotlinSymbol(options.basePackage, ReservedCodegenNames.SnackbarHostName)
+            }
+
+            ActionReceiver.Dialogs -> {
+                KotlinSymbol(options.basePackage, ReservedCodegenNames.DialogHostName)
+            }
+
+            ActionReceiver.Host -> {
+                KotlinSymbol(options.basePackage, ReservedCodegenNames.AppHostName)
+            }
+
+            ActionReceiver.Dispatcher -> {
+                KotlinSymbol("kotlinx.coroutines", "CoroutineDispatcher")
+            }
+        }
 
     /**
- * One parameter per environment receiver the file's handlers used, sorted by name.
- *
- * Demand-driven because these parameters have no default: a document with no event would
- * otherwise be handed three it never passes, and a required parameter nothing supplies is a
- * screen its own `AppRoot` cannot call. Sorted so two runs over one document agree.
- */
+     * One parameter per environment receiver the file's handlers used, sorted by name.
+     *
+     * Demand-driven because these parameters have no default: a document with no event would
+     * otherwise be handed three it never passes, and a required parameter nothing supplies is a
+     * screen its own `AppRoot` cannot call. Sorted so two runs over one document agree.
+     */
     private fun environmentParams(reads: Set<ActionReceiver>): List<KtParam> {
         val effective: Set<ActionReceiver> = withDispatcher(reads)
-        return effective.sortedBy { it.member }
+        return effective
+            .sortedBy { it.member }
             .mapNotNull { receiver ->
                 receiverType(receiver)?.let { type ->
-                    val default: KtExpr? = if (receiver == ActionReceiver.Dispatcher) {
-                        KtExpr.Snippet("Dispatchers.Main", listOf(DispatchersSymbol))
-                    } else {
-                        null
-                    }
+                    val default: KtExpr? =
+                        if (receiver == ActionReceiver.Dispatcher) {
+                            KtExpr.Snippet("Dispatchers.Main", listOf(dispatchersSymbol))
+                        } else {
+                            null
+                        }
                     KtParam(receiver.member, KtExpr.Ref(KtSymbolRef(type)), default)
                 }
             }
@@ -905,11 +1062,11 @@ public class KotlinGenerator<A : Any, T : Any>(
         if (ActionReceiver.Scope in reads) reads + ActionReceiver.Dispatcher else reads
 
     /**
- * `val scope = rememberCoroutineScope` when a handler launched a coroutine.
- *
- * The one receiver that is a local rather than a parameter: scope is owned by the
- * composition, so a screen reads it out of itself the way it reads its own state.
- */
+     * `val scope = rememberCoroutineScope` when a handler launched a coroutine.
+     *
+     * The one receiver that is a local rather than a parameter: scope is owned by the
+     * composition, so a screen reads it out of itself the way it reads its own state.
+     */
     private fun actionLocals(reads: Set<ActionReceiver>): List<KtStmt> {
         if (ActionReceiver.Scope !in reads) return emptyList()
 
@@ -918,26 +1075,27 @@ public class KotlinGenerator<A : Any, T : Any>(
                 name = ActionReceiver.Scope.member,
                 type = null,
                 mutable = false,
-                initializer = KtExpr.Call(
-                    KtExpr.Ref(KtSymbolRef(rememberSymbol)),
-                    listOf(KtArg(null, KtExpr.Name(ActionReceiver.Dispatcher.member))),
-                    KtExpr.Lambda(
-                        emptyList(),
-                        listOf(
-                            KtStmt.Expr(
-                                KtExpr.Snippet(
-                                    "CoroutineScope(dispatcher + SupervisorJob())",
-                                    listOf(CoroutineScopeSymbol, SupervisorJobSymbol),
+                initializer =
+                    KtExpr.Call(
+                        KtExpr.Ref(KtSymbolRef(rememberSymbol)),
+                        listOf(KtArg(null, KtExpr.Name(ActionReceiver.Dispatcher.member))),
+                        KtExpr.Lambda(
+                            emptyList(),
+                            listOf(
+                                KtStmt.Expr(
+                                    KtExpr.Snippet(
+                                        "CoroutineScope(dispatcher + SupervisorJob())",
+                                        listOf(coroutineScopeSymbol, supervisorJobSymbol),
+                                    ),
                                 ),
                             ),
                         ),
                     ),
-                ),
                 delegate = null,
             ),
             KtStmt.Expr(
                 KtExpr.Call(
-                    KtExpr.Ref(KtSymbolRef(DisposableEffectSymbol)),
+                    KtExpr.Ref(KtSymbolRef(disposableEffectSymbol)),
                     listOf(KtArg(null, KtExpr.Name(ActionReceiver.Scope.member))),
                     KtExpr.Lambda(
                         emptyList(),
@@ -952,7 +1110,7 @@ public class KotlinGenerator<A : Any, T : Any>(
                                             KtStmt.Expr(
                                                 KtExpr.Snippet(
                                                     "scope.cancel()",
-                                                    listOf(CancelSymbol),
+                                                    listOf(cancelSymbol),
                                                 ),
                                             ),
                                         ),
@@ -967,215 +1125,289 @@ public class KotlinGenerator<A : Any, T : Any>(
     }
 
     /**
- * [id]'s read, spelled the way a handler's lambda needs it.
- *
- * Every statement [ActionEmitter] emits lands inside a lambda — the event lambda the caller
- * builds, or its own `launched(…)` wrapper — and a lambda is not a composable, so the app
- * scope's `LocalAppState.current` cannot be invoked where the statement runs. That is only a
- * spelling question at the argument boundary, which is why this sits at the [StateRead]
- * [ActionEmitter] is handed: [StateEmitter.readInScreen] still spells every read, and this
- * rewrites the accessor the app scope's receiver carries into
- * [ReservedCodegenNames.HoistedAppStateName], recording [appStateHoist] on the first hit so
- * the enclosing composable declares it. A page or component scope keeps its spelling —
- * `state` and a bare name bind to the lambda as lexically as they bind to the composable,
- * and rewriting either would leave a parameter nothing reads. The read answers with the
- * member [StateEmitter.readInScreen] spells, and the member a document re-spells over the
- * same reference meets it only at the argument's own boundary — where
- * [collapseAppStateRead] answers it, so one field is what reaches the file.
- */
+     * [id]'s read, spelled the way a handler's lambda needs it.
+     *
+     * Every statement [ActionEmitter] emits lands inside a lambda — the event lambda the caller
+     * builds, or its own `launched(…)` wrapper — and a lambda is not a composable, so the app
+     * scope's `LocalAppState.current` cannot be invoked where the statement runs. That is only a
+     * spelling question at the argument boundary, which is why this sits at the [StateRead]
+     * [ActionEmitter] is handed: [StateEmitter.readInScreen] still spells every read, and this
+     * rewrites the accessor the app scope's receiver carries into
+     * [ReservedCodegenNames.HoistedAppStateName], recording [appStateHoist] on the first hit so
+     * the enclosing composable declares it. A page or component scope keeps its spelling —
+     * `state` and a bare name bind to the lambda as lexically as they bind to the composable,
+     * and rewriting either would leave a parameter nothing reads. The read answers with the
+     * member [StateEmitter.readInScreen] spells, and the member a document re-spells over the
+     * same reference meets it only at the argument's own boundary — where
+     * [collapseAppStateRead] answers it, so one field is what reaches the file.
+     */
     private fun lambdaBoundStateRead(id: StateId): KtExpr? {
         val bound: KtExpr = state?.readInScreen(id) ?: return null
         return hoistedAppStateRead(bound)
     }
 
     /**
- * [expr] with every app-scope accessor spelled out of it.
- *
- * The descent covers the shapes [ExprEmitter] hands an argument — a member chain over the
- * accessors, a binary or unary over one of them, an `if`, a template, the calls an argument
- * can resolve to. A `snippet` filled by a header's pattern is text and never reaches here;
- * the remaining node kinds are screen assembly this reader is not given, so they are carried
- * over unchanged rather than recursed into.
- */
+     * [expr] with every app-scope accessor spelled out of it.
+     *
+     * The descent covers the shapes [ExprEmitter] hands an argument — a member chain over the
+     * accessors, a binary or unary over one of them, an `if`, a template, the calls an argument
+     * can resolve to. A `snippet` filled by a header's pattern is text and never reaches here;
+     * the remaining node kinds are screen assembly this reader is not given, so they are carried
+     * over unchanged rather than recursed into.
+     */
     private fun hoistedAppStateRead(expr: KtExpr): KtExpr {
         if (isAppStateAccessor(expr)) {
             if (appStateHoist == null) {
-                appStateHoist = KtStmt.LocalProperty(
-                    name = ReservedCodegenNames.HoistedAppStateName,
-                    type = null,
-                    mutable = false,
-
-                    initializer = expr,
-                    delegate = null,
-                )
+                appStateHoist =
+                    KtStmt.LocalProperty(
+                        name = ReservedCodegenNames.HoistedAppStateName,
+                        type = null,
+                        mutable = false,
+                        initializer = expr,
+                        delegate = null,
+                    )
             }
             return KtExpr.Name(ReservedCodegenNames.HoistedAppStateName)
         }
         return when (expr) {
-            is KtExpr.Member -> KtExpr.Member(hoistedAppStateRead(expr.receiver), expr.name, expr.safe)
-            is KtExpr.Binary -> KtExpr.Binary(
-                expr.op,
-                hoistedAppStateRead(expr.left),
-                hoistedAppStateRead(expr.right),
-            )
-            is KtExpr.Unary -> KtExpr.Unary(expr.op, hoistedAppStateRead(expr.operand))
-            is KtExpr.IfElse -> KtExpr.IfElse(
-                hoistedAppStateRead(expr.cond),
-                hoistedAppStateRead(expr.then),
-                hoistedAppStateRead(expr.otherwise),
-            )
-            is KtExpr.Call -> KtExpr.Call(
-                hoistedAppStateRead(expr.callee),
-                expr.args.map { arg -> KtArg(arg.name, hoistedAppStateRead(arg.value)) },
-                expr.trailing?.let { lambda -> KtExpr.Lambda(lambda.params, lambda.body) },
-            )
-            is KtExpr.PatternCall -> KtExpr.PatternCall(
-                expr.pattern,
-                expr.args.map { arg -> hoistedAppStateRead(arg) },
-                expr.imports,
-                expr.precedence,
-            )
-            is KtExpr.StringTemplate -> KtExpr.StringTemplate(
-                expr.parts.map { part ->
-                    if (part is KtTemplatePart.Interpolation) {
-                        KtTemplatePart.Interpolation(hoistedAppStateRead(part.expr))
-                    } else {
-                        part
-                    }
-                },
-            )
-            else -> expr
+            is KtExpr.Member -> {
+                KtExpr.Member(hoistedAppStateRead(expr.receiver), expr.name, expr.safe)
+            }
+
+            is KtExpr.Binary -> {
+                KtExpr.Binary(
+                    expr.op,
+                    hoistedAppStateRead(expr.left),
+                    hoistedAppStateRead(expr.right),
+                )
+            }
+
+            is KtExpr.Unary -> {
+                KtExpr.Unary(expr.op, hoistedAppStateRead(expr.operand))
+            }
+
+            is KtExpr.IfElse -> {
+                KtExpr.IfElse(
+                    hoistedAppStateRead(expr.cond),
+                    hoistedAppStateRead(expr.then),
+                    hoistedAppStateRead(expr.otherwise),
+                )
+            }
+
+            is KtExpr.Call -> {
+                KtExpr.Call(
+                    hoistedAppStateRead(expr.callee),
+                    expr.args.map { arg -> KtArg(arg.name, hoistedAppStateRead(arg.value)) },
+                    expr.trailing?.let { lambda -> KtExpr.Lambda(lambda.params, lambda.body) },
+                )
+            }
+
+            is KtExpr.PatternCall -> {
+                KtExpr.PatternCall(
+                    expr.pattern,
+                    expr.args.map { arg -> hoistedAppStateRead(arg) },
+                    expr.imports,
+                    expr.precedence,
+                )
+            }
+
+            is KtExpr.StringTemplate -> {
+                KtExpr.StringTemplate(
+                    expr.parts.map { part ->
+                        if (part is KtTemplatePart.Interpolation) {
+                            KtTemplatePart.Interpolation(hoistedAppStateRead(part.expr))
+                        } else {
+                            part
+                        }
+                    },
+                )
+            }
+
+            else -> {
+                expr
+            }
         }
     }
 
     /**
- * A body with a re-spelled field dropped, statement for statement.
- *
- * The arguments a handler runs carry both member layers the read is spelled in —
- * [collapseAppStateRead] walks them wherever they nest.
- */
+     * A body with a re-spelled field dropped, statement for statement.
+     *
+     * The arguments a handler runs carry both member layers the read is spelled in —
+     * [collapseAppStateRead] walks them wherever they nest.
+     */
     private fun collapseAppStateRead(statements: List<KtStmt>): List<KtStmt> =
         statements.map { collapseAppStateRead(it) }
 
     /**
- * [statement] with [collapseAppStateRead] applied to every expression it holds.
- *
- * Statements are the runs a handler becomes: the calls and assignments a step emits, the
- * conditionals whose arms are statements again, the `scope.launch` wrapper whose trailing
- * lambda carries more of them. Nothing here builds a member of its own — the walk is pure
- * descent, so a body with nothing to collapse is rebuilt equal to itself.
- */
-    private fun collapseAppStateRead(statement: KtStmt): KtStmt = when (statement) {
-        is KtStmt.Expr -> KtStmt.Expr(collapseAppStateRead(statement.expr))
-        is KtStmt.LocalProperty -> KtStmt.LocalProperty(
-            name = statement.name,
-            type = statement.type?.let { collapseAppStateRead(it) },
-            mutable = statement.mutable,
-            initializer = statement.initializer?.let { collapseAppStateRead(it) },
-            delegate = statement.delegate?.let { collapseAppStateRead(it) },
-        )
-        is KtStmt.Assign -> KtStmt.Assign(
-            collapseAppStateRead(statement.target),
-            collapseAppStateRead(statement.value),
-        )
-        is KtStmt.Return -> KtStmt.Return(statement.value?.let { collapseAppStateRead(it) })
-        is KtStmt.When -> KtStmt.When(
-            subject = collapseAppStateRead(statement.subject),
-            branches = statement.branches.map { branch ->
-                KtStmt.When.Branch(
-                    collapseAppStateRead(branch.value),
-                    collapseAppStateRead(branch.body),
-                )
-            },
-            otherwise = statement.otherwise?.let { collapseAppStateRead(it) },
-        )
-        is KtStmt.If -> KtStmt.If(
-            cond = collapseAppStateRead(statement.cond),
-            then = statement.then.map { collapseAppStateRead(it) },
-        )
-        is KtStmt.Try -> KtStmt.Try(
-            body = statement.body.map { collapseAppStateRead(it) },
-            catches = statement.catches.map { arm ->
-                KtStmt.Try.Catch(
-                    arm.name,
-                    collapseAppStateRead(arm.type),
-                    arm.body.map { collapseAppStateRead(it) },
-                )
-            },
-        )
-    }
+     * [statement] with [collapseAppStateRead] applied to every expression it holds.
+     *
+     * Statements are the runs a handler becomes: the calls and assignments a step emits, the
+     * conditionals whose arms are statements again, the `scope.launch` wrapper whose trailing
+     * lambda carries more of them. Nothing here builds a member of its own — the walk is pure
+     * descent, so a body with nothing to collapse is rebuilt equal to itself.
+     */
+    private fun collapseAppStateRead(statement: KtStmt): KtStmt =
+        when (statement) {
+            is KtStmt.Expr -> {
+                KtStmt.Expr(collapseAppStateRead(statement.expr))
+            }
 
-    /**
- * A re-spelled field dropped, and every other shape carried over.
- *
- * A read the argument-bound reader answered carries the member [StateEmitter.readInScreen]
- * spells (`lutterAppState.greeting`), and the document that binds the same reference through
- * its own `Expr.Member` can spell that member again once [ExprEmitter] wraps it — one field
- * named twice over one value, `lutterAppState.greeting.greeting`, which compiles against
- * nothing. A bare reference carries no wrapper, so the member the read carries is what
- * supplies the field there; the wrapper is what duplicates it. The read cannot see a wrapper
- * that follows and [ExprEmitter] cannot know the read carried the member, so the answer is
- * answered where both layers stand: a member whose name equals the one its receiver spells,
- * over the hoisted name, is the same field bound a second time, and the wrapper yields.
- * The descent recurses only into a structurally smaller subtree and answers every leaf as
- * itself, so it terminates on any input.
- */
-    private fun collapseAppStateRead(expr: KtExpr): KtExpr = when (expr) {
-        is KtExpr.Member -> {
-            val receiver: KtExpr = collapseAppStateRead(expr.receiver)
-            val doubled: KtExpr.Member? = (receiver as? KtExpr.Member)
-                ?.takeIf { it.name == expr.name && isHoistedAppStateRead(it.receiver) }
-            doubled ?: KtExpr.Member(receiver, expr.name, expr.safe)
+            is KtStmt.LocalProperty -> {
+                KtStmt.LocalProperty(
+                    name = statement.name,
+                    type = statement.type?.let { collapseAppStateRead(it) },
+                    mutable = statement.mutable,
+                    initializer = statement.initializer?.let { collapseAppStateRead(it) },
+                    delegate = statement.delegate?.let { collapseAppStateRead(it) },
+                )
+            }
+
+            is KtStmt.Assign -> {
+                KtStmt.Assign(
+                    collapseAppStateRead(statement.target),
+                    collapseAppStateRead(statement.value),
+                )
+            }
+
+            is KtStmt.Return -> {
+                KtStmt.Return(statement.value?.let { collapseAppStateRead(it) })
+            }
+
+            is KtStmt.When -> {
+                KtStmt.When(
+                    subject = collapseAppStateRead(statement.subject),
+                    branches =
+                        statement.branches.map { branch ->
+                            KtStmt.When.Branch(
+                                collapseAppStateRead(branch.value),
+                                collapseAppStateRead(branch.body),
+                            )
+                        },
+                    otherwise = statement.otherwise?.let { collapseAppStateRead(it) },
+                )
+            }
+
+            is KtStmt.If -> {
+                KtStmt.If(
+                    cond = collapseAppStateRead(statement.cond),
+                    then = statement.then.map { collapseAppStateRead(it) },
+                )
+            }
+
+            is KtStmt.Try -> {
+                KtStmt.Try(
+                    body = statement.body.map { collapseAppStateRead(it) },
+                    catches =
+                        statement.catches.map { arm ->
+                            KtStmt.Try.Catch(
+                                arm.name,
+                                collapseAppStateRead(arm.type),
+                                arm.body.map { collapseAppStateRead(it) },
+                            )
+                        },
+                )
+            }
         }
-        is KtExpr.Binary -> KtExpr.Binary(
-            expr.op,
-            collapseAppStateRead(expr.left),
-            collapseAppStateRead(expr.right),
-        )
-        is KtExpr.Unary -> KtExpr.Unary(expr.op, collapseAppStateRead(expr.operand))
-        is KtExpr.IfElse -> KtExpr.IfElse(
-            collapseAppStateRead(expr.cond),
-            collapseAppStateRead(expr.then),
-            collapseAppStateRead(expr.otherwise),
-        )
-        is KtExpr.Call -> KtExpr.Call(
-            collapseAppStateRead(expr.callee),
-            expr.args.map { arg -> KtArg(arg.name, collapseAppStateRead(arg.value)) },
-            expr.trailing?.let { lambda -> KtExpr.Lambda(lambda.params, collapseAppStateRead(lambda.body)) },
-        )
-        is KtExpr.Lambda -> KtExpr.Lambda(expr.params, collapseAppStateRead(expr.body))
-        is KtExpr.PatternCall -> KtExpr.PatternCall(
-            expr.pattern,
-            expr.args.map { arg -> collapseAppStateRead(arg) },
-            expr.imports,
-            expr.precedence,
-        )
-        is KtExpr.StringTemplate -> KtExpr.StringTemplate(
-            expr.parts.map { part ->
-                if (part is KtTemplatePart.Interpolation) {
-                    KtTemplatePart.Interpolation(collapseAppStateRead(part.expr))
-                } else {
-                    part
-                }
-            },
-        )
-        else -> expr
-    }
 
     /**
- * True when [expr] is the hoisted app read itself: the accessor renamed, spelled bare.
- * [ReservedCodegenNames.HoistedAppStateName] is what the rewrite spells and this match
- * names, so a rename there moves the two together.
- */
+     * A re-spelled field dropped, and every other shape carried over.
+     *
+     * A read the argument-bound reader answered carries the member [StateEmitter.readInScreen]
+     * spells (`lutterAppState.greeting`), and the document that binds the same reference through
+     * its own `Expr.Member` can spell that member again once [ExprEmitter] wraps it — one field
+     * named twice over one value, `lutterAppState.greeting.greeting`, which compiles against
+     * nothing. A bare reference carries no wrapper, so the member the read carries is what
+     * supplies the field there; the wrapper is what duplicates it. The read cannot see a wrapper
+     * that follows and [ExprEmitter] cannot know the read carried the member, so the answer is
+     * answered where both layers stand: a member whose name equals the one its receiver spells,
+     * over the hoisted name, is the same field bound a second time, and the wrapper yields.
+     * The descent recurses only into a structurally smaller subtree and answers every leaf as
+     * itself, so it terminates on any input.
+     */
+    private fun collapseAppStateRead(expr: KtExpr): KtExpr =
+        when (expr) {
+            is KtExpr.Member -> {
+                val receiver: KtExpr = collapseAppStateRead(expr.receiver)
+                val doubled: KtExpr.Member? =
+                    (receiver as? KtExpr.Member)
+                        ?.takeIf { it.name == expr.name && isHoistedAppStateRead(it.receiver) }
+                doubled ?: KtExpr.Member(receiver, expr.name, expr.safe)
+            }
+
+            is KtExpr.Binary -> {
+                KtExpr.Binary(
+                    expr.op,
+                    collapseAppStateRead(expr.left),
+                    collapseAppStateRead(expr.right),
+                )
+            }
+
+            is KtExpr.Unary -> {
+                KtExpr.Unary(expr.op, collapseAppStateRead(expr.operand))
+            }
+
+            is KtExpr.IfElse -> {
+                KtExpr.IfElse(
+                    collapseAppStateRead(expr.cond),
+                    collapseAppStateRead(expr.then),
+                    collapseAppStateRead(expr.otherwise),
+                )
+            }
+
+            is KtExpr.Call -> {
+                KtExpr.Call(
+                    collapseAppStateRead(expr.callee),
+                    expr.args.map { arg -> KtArg(arg.name, collapseAppStateRead(arg.value)) },
+                    expr.trailing?.let { lambda ->
+                        KtExpr.Lambda(lambda.params, collapseAppStateRead(lambda.body))
+                    },
+                )
+            }
+
+            is KtExpr.Lambda -> {
+                KtExpr.Lambda(expr.params, collapseAppStateRead(expr.body))
+            }
+
+            is KtExpr.PatternCall -> {
+                KtExpr.PatternCall(
+                    expr.pattern,
+                    expr.args.map { arg -> collapseAppStateRead(arg) },
+                    expr.imports,
+                    expr.precedence,
+                )
+            }
+
+            is KtExpr.StringTemplate -> {
+                KtExpr.StringTemplate(
+                    expr.parts.map { part ->
+                        if (part is KtTemplatePart.Interpolation) {
+                            KtTemplatePart.Interpolation(collapseAppStateRead(part.expr))
+                        } else {
+                            part
+                        }
+                    },
+                )
+            }
+
+            else -> {
+                expr
+            }
+        }
+
+    /**
+     * True when [expr] is the hoisted app read itself: the accessor renamed, spelled bare.
+     * [ReservedCodegenNames.HoistedAppStateName] is what the rewrite spells and this match
+     * names, so a rename there moves the two together.
+     */
     private fun isHoistedAppStateRead(expr: KtExpr): Boolean =
         expr is KtExpr.Name && expr.name == ReservedCodegenNames.HoistedAppStateName
 
     /**
- * True when [expr] is the accessor [StateStrategy.receiver] spells for the app scope: a
- * member read named `current` over the reference the strategy renders `LocalAppState` as.
- * [StateEmitter]'s own constant is what the comparison names, so a rename of the generated
- * local in `state/AppState.kt` moves this check and the spelling it answers together.
- */
+     * True when [expr] is the accessor [StateStrategy.receiver] spells for the app scope: a
+     * member read named `current` over the reference the strategy renders `LocalAppState` as.
+     * [StateEmitter]'s own constant is what the comparison names, so a rename of the generated
+     * local in `state/AppState.kt` moves this check and the spelling it answers together.
+     */
     private fun isAppStateAccessor(expr: KtExpr): Boolean {
         if (expr !is KtExpr.Member || expr.name != "current") return false
         val receiver: KtExpr.Ref = expr.receiver as? KtExpr.Ref ?: return false
@@ -1186,12 +1418,15 @@ public class KotlinGenerator<A : Any, T : Any>(
     private fun hoistAppState(): List<KtStmt> = appStateHoist?.let { listOf(it) } ?: emptyList()
 
     /**
- * Records the first declaration in [declarations] the strategy cannot emit; true when it did.
- *
- * One finding and a null file, the same shape every other refusal here takes: the result is
- * empty files once any error is recorded, so a second finding would change nothing.
- */
-    private fun refuseState(declarations: List<ResolvedState>, at: DiagnosticLocation): Boolean {
+     * Records the first declaration in [declarations] the strategy cannot emit; true when it did.
+     *
+     * One finding and a null file, the same shape every other refusal here takes: the result is
+     * empty files once any error is recorded, so a second finding would change nothing.
+     */
+    private fun refuseState(
+        declarations: List<ResolvedState>,
+        at: DiagnosticLocation,
+    ): Boolean {
         val emitter: StateEmitter = stateEmitter() ?: return true
         for (declaration in declarations) {
             val finding: Diagnostic = emitter.refusal(declaration, at) ?: continue
@@ -1213,13 +1448,21 @@ public class KotlinGenerator<A : Any, T : Any>(
     private fun headerText(): String? =
         if (options.header == HeaderPolicy.Minimal) "// Generated by Lutter. Do not edit." else null
 
-    private fun emitNode(node: ResolvedNode, isRoot: Boolean, scopes: List<ScopeId>): KtExpr? =
+    private fun emitNode(
+        node: ResolvedNode,
+        isRoot: Boolean,
+        scopes: List<ScopeId>,
+    ): KtExpr? =
         emitNodeCall(node, isRoot, scopes)?.also { expr ->
 
             if (expr is KtExpr.Call) expr.trace = EmitTrace(node.id)
         }
 
-    private fun emitNodeCall(node: ResolvedNode, isRoot: Boolean, scopes: List<ScopeId>): KtExpr? {
+    private fun emitNodeCall(
+        node: ResolvedNode,
+        isRoot: Boolean,
+        scopes: List<ScopeId>,
+    ): KtExpr? {
         val declared: ComponentDeclId? = documentDeclIdOf(node.type.value)
         if (declared != null) return emitInstance(node, declared, isRoot, scopes)
         val spec: ComponentSpec? = schema.components[node.type]
@@ -1247,8 +1490,10 @@ public class KotlinGenerator<A : Any, T : Any>(
         val kept: List<KeptParam> = keptParams(binding, node)
         for (keptParam in kept) {
             val value: KtExpr = paramValue(keptParam, spec, node) ?: return null
-            val positional: Boolean = keptParam.binding.positional == Positional.WhenSole &&
-                kept.size == 1 && keptParam.present.size == 1
+            val positional: Boolean =
+                keptParam.binding.positional == Positional.WhenSole &&
+                    kept.size == 1 &&
+                    keptParam.present.size == 1
             args += KtArg(if (positional) null else keptParam.binding.param, value)
         }
 
@@ -1275,32 +1520,33 @@ public class KotlinGenerator<A : Any, T : Any>(
     }
 
     /**
- * A `doc.*` node as the call says it is: the component function, its declared params, the
- * receivers its body closed over, and its filled slots.
- *
- * The whole of the difference from a `ComposeCall` is where the answer comes from. A library
- * component's signature is `CodegenBinding.ComposeCall` data in this generator's own schema; a
- * document component's is synthesized spec, which only exists on the resolved document —
- * so the callee is named from the declaration id and the arguments are read off that spec.
- *
- * Arguments are **named**, not positional. A component call always mixes value arguments, a
- * `modifier` argument and slot lambdas, and a positional argument is only unambiguous while it
- * is the first of them; naming each one is what lets the list grow without a call site moving.
- */
+     * A `doc.*` node as the call says it is: the component function, its declared params, the
+     * receivers its body closed over, and its filled slots.
+     *
+     * The whole of the difference from a `ComposeCall` is where the answer comes from. A library
+     * component's signature is `CodegenBinding.ComposeCall` data in this generator's own schema; a
+     * document component's is synthesized spec, which only exists on the resolved document —
+     * so the callee is named from the declaration id and the arguments are read off that spec.
+     *
+     * Arguments are **named**, not positional. A component call always mixes value arguments, a
+     * `modifier` argument and slot lambdas, and a positional argument is only unambiguous while it
+     * is the first of them; naming each one is what lets the list grow without a call site moving.
+     */
     private fun emitInstance(
         node: ResolvedNode,
         componentId: ComponentDeclId,
         isRoot: Boolean,
         scopes: List<ScopeId>,
     ): KtExpr? {
-        val spec: ComponentSpec = componentSpecs[componentId] ?: run {
-            refuse(
-                DiagnosticCodes.CodegenNoBinding,
-                node,
-                "No synthesized spec for component '${componentId.value}'",
-            )
-            return null
-        }
+        val spec: ComponentSpec =
+            componentSpecs[componentId] ?: run {
+                refuse(
+                    DiagnosticCodes.CodegenNoBinding,
+                    node,
+                    "No synthesized spec for component '${componentId.value}'",
+                )
+                return null
+            }
         val args: MutableList<KtArg> = mutableListOf()
         for (declared in spec.properties) {
             val prop: ResolvedProp? = node.props[declared.key]
@@ -1324,7 +1570,11 @@ public class KotlinGenerator<A : Any, T : Any>(
         args += modifierArg("modifier", node, isRoot, scopes)
             ?: KtArg("modifier", KtExpr.Ref(KtSymbolRef(modifierType)))
         var trailing: KtExpr.Lambda? = null
-        val lastSlot: String? = spec.slots.lastOrNull()?.name?.value
+        val lastSlot: String? =
+            spec.slots
+                .lastOrNull()
+                ?.name
+                ?.value
         for (slot in spec.slots) {
             val lambda: KtExpr.Lambda =
                 slotLambda(SlotBinding(slot.name, LambdaTarget.Trailing), node, spec, scopes)
@@ -1340,72 +1590,83 @@ public class KotlinGenerator<A : Any, T : Any>(
     }
 
     /**
- * Where a document component's function is written, which is the plan's own path.
- *
- * `GenPlan` decides the file, and the file's package is the only thing that can say where its
- * declaration lives — so the two are read from one place rather than the package being spelled
- * a second time here.
- */
+     * Where a document component's function is written, which is the plan's own path.
+     *
+     * `GenPlan` decides the file, and the file's package is the only thing that can say where its
+     * declaration lives — so the two are read from one place rather than the package being spelled
+     * a second time here.
+     */
     private fun componentSymbol(componentId: ComponentDeclId): KotlinSymbol =
         KotlinSymbol(options.basePackage + ".components", componentId.value)
 
     /**
- * An engine-owned intrinsic: the one the generator knows how to write.
- *
- * `core.SlotOutlet` draws a slot the *instance* filled, and in generated code that slot is the
- * component function's own parameter — so the outlet is the call `content`. It is a bare call
- * rather than an inlined copy of the children because the children were written in a different
- * tree, in the caller's scope; the runtime draws them by asking the open instance, and this is
- * the same question asked of a function parameter.
- *
- * Anything else declaring intrinsic emission is a gap on this side of the line, and says
- * a gap throws rather than refusing the document — which is what [CodegenCoverage] already
- * does at construction for everything in the static schema. The two arms are the two cases
- * there are: a table hit and a miss, so a new `IntrinsicNode` fails to compile here rather
- * than falling into the throw.
- */
-    private fun emitIntrinsic(node: ResolvedNode, spec: ComponentSpec): KtExpr? =
+     * An engine-owned intrinsic: the one the generator knows how to write.
+     *
+     * `core.SlotOutlet` draws a slot the *instance* filled, and in generated code that slot is the
+     * component function's own parameter — so the outlet is the call `content`. It is a bare call
+     * rather than an inlined copy of the children because the children were written in a different
+     * tree, in the caller's scope; the runtime draws them by asking the open instance, and this is
+     * the same question asked of a function parameter.
+     *
+     * Anything else declaring intrinsic emission is a gap on this side of the line, and says
+     * a gap throws rather than refusing the document — which is what [CodegenCoverage] already
+     * does at construction for everything in the static schema. The two arms are the two cases
+     * there are: a table hit and a miss, so a new `IntrinsicNode` fails to compile here rather
+     * than falling into the throw.
+     */
+    private fun emitIntrinsic(
+        node: ResolvedNode,
+        spec: ComponentSpec,
+    ): KtExpr? =
         when (IntrinsicNodes.kindOf(spec)) {
             IntrinsicNode.SlotOutlet -> emitSlotOutlet(node)
+
             null -> throw CodegenBug(
                 "Component '${spec.type}' declares intrinsic emission and has no emitter",
             )
         }
 
     /**
- * `content` — the named slot's parameter, invoked.
- *
- * The slot name is a `PropertyKey`, so it is the node's own property rather than a name chosen
- * here: the document decides which of the declaration's slots an outlet draws, exactly as it
- * decides on the runtime side. Read as a name and not as a property because the value is the
- * function's parameter name, and the two are the same string only because `SlotName` and
- * `PropertyKey` are both simple ids — which is what `InstanceScope` relies on too.
- */
+     * `content` — the named slot's parameter, invoked.
+     *
+     * The slot name is a `PropertyKey`, so it is the node's own property rather than a name chosen
+     * here: the document decides which of the declaration's slots an outlet draws, exactly as it
+     * decides on the runtime side. Read as a name and not as a property because the value is the
+     * function's parameter name, and the two are the same string only because `SlotName` and
+     * `PropertyKey` are both simple ids — which is what `InstanceScope` relies on too.
+     */
     private fun emitSlotOutlet(node: ResolvedNode): KtExpr? {
-        val written: ResolvedProp = node.props[IntrinsicNodes.slotName] ?: run {
-            refuse(DiagnosticCodes.CodegenStrategyUnsupported, node, "A slot outlet names no slot")
-            return null
-        }
+        val written: ResolvedProp =
+            node.props[IntrinsicNodes.slotName] ?: run {
+                refuse(DiagnosticCodes.CodegenStrategyUnsupported, node, "A slot outlet names no slot")
+                return null
+            }
         val constant: Value? = (written.value as? PropertyValue.Const)?.value
         if (constant == null) {
-
             refuse(
                 DiagnosticCodes.CodegenStrategyUnsupported,
                 node,
-                "A slot outlet names a computed slot, and a generated parameter has to be named in the source",
+                "A slot outlet names a computed slot, and a generated parameter has to be " +
+                    "named in the source",
             )
             return null
         }
-        val named: Value.Str = constant as? Value.Str ?: run {
-            refuse(DiagnosticCodes.CodegenStrategyUnsupported, node, "A slot outlet's slot is not a string")
-            return null
-        }
-        val name = try {
-            SlotName(named.v)
-        } catch (_: IllegalArgumentException) {
-            refuse(DiagnosticCodes.CodegenStrategyUnsupported, node, "'${named.v}' is not a slot name")
-            return null
-        }
+        val named: Value.Str =
+            constant as? Value.Str ?: run {
+                refuse(
+                    DiagnosticCodes.CodegenStrategyUnsupported,
+                    node,
+                    "A slot outlet's slot is not a string",
+                )
+                return null
+            }
+        val name =
+            try {
+                SlotName(named.v)
+            } catch (_: IllegalArgumentException) {
+                refuse(DiagnosticCodes.CodegenStrategyUnsupported, node, "'${named.v}' is not a slot name")
+                return null
+            }
         return KtExpr.Call(KtExpr.Name(name.value), emptyList())
     }
 
@@ -1417,9 +1678,10 @@ public class KotlinGenerator<A : Any, T : Any>(
         for (param in binding.params) {
             val present: List<PropertyKey> = param.from.filter { key -> valueful(node, key) }
             if (present.isEmpty()) {
-
-                val catchAll: Boolean = (param.emit as? ValueEmit.Cases)
-                    ?.cases?.any { it.whenPresent.isEmpty() } == true
+                val catchAll: Boolean =
+                    (param.emit as? ValueEmit.Cases)
+                        ?.cases
+                        ?.any { it.whenPresent.isEmpty() } == true
                 if (param.emit is ValueEmit.Literal || catchAll) kept += KeptParam(param, present)
                 continue
             }
@@ -1430,10 +1692,15 @@ public class KotlinGenerator<A : Any, T : Any>(
     }
 
     /** True when [key]'s arrival exists and is not a `Value.Null` the renderers fall through. */
-    private fun valueful(node: ResolvedNode, key: PropertyKey): Boolean =
-        node.props[key]?.let { carriesValue(it) } == true
+    private fun valueful(
+        node: ResolvedNode,
+        key: PropertyKey,
+    ): Boolean = node.props[key]?.let { carriesValue(it) } == true
 
-    private fun isDefault(node: ResolvedNode, key: PropertyKey): Boolean {
+    private fun isDefault(
+        node: ResolvedNode,
+        key: PropertyKey,
+    ): Boolean {
         val prop: ResolvedProp? = node.props[key]
         if (prop == null) return false
         return prop.origin == PropOrigin.Default
@@ -1447,7 +1714,6 @@ public class KotlinGenerator<A : Any, T : Any>(
         val binding: ParamBinding = kept.binding
         val emit = binding.emit
         if (emit is ValueEmit.Direct) {
-
             if (kept.present.size > 1) {
                 refuse(
                     DiagnosticCodes.CodegenStrategyUnsupported,
@@ -1456,29 +1722,34 @@ public class KotlinGenerator<A : Any, T : Any>(
                 )
                 return null
             }
-            val key: PropertyKey = kept.present.singleOrNull()
-                ?: throw CodegenBug("Param '${binding.param}' binds no present property")
-            val prop: ResolvedProp = checkNotNull(node.props[key]) {
-                "Present property '${key.value}' left the node"
-            }
+            val key: PropertyKey =
+                kept.present.singleOrNull()
+                    ?: throw CodegenBug("Param '${binding.param}' binds no present property")
+            val prop: ResolvedProp =
+                checkNotNull(node.props[key]) {
+                    "Present property '${key.value}' left the node"
+                }
 
-            val resourceKind: ResourceKind? = spec.properties
-                .firstOrNull { it.key == key }
-                ?.resourceKind
-            val ref: Value.Ref? = ((prop.value as? PropertyValue.Const)?.value as? Value.Ref)
-                ?.takeIf { it.kind == RefKind.Resource && resourceKind != null }
-            val base: KtExpr = if (ref != null) {
-                resourceValue(binding, node, ref) ?: return null
-            } else {
-                valueOf(prop, spec.properties, node) ?: return null
-            }
+            val resourceKind: ResourceKind? =
+                spec.properties
+                    .firstOrNull { it.key == key }
+                    ?.resourceKind
+            val ref: Value.Ref? =
+                ((prop.value as? PropertyValue.Const)?.value as? Value.Ref)
+                    ?.takeIf { it.kind == RefKind.Resource && resourceKind != null }
+            val base: KtExpr =
+                if (ref != null) {
+                    resourceValue(binding, node, ref) ?: return null
+                } else {
+                    valueOf(prop, spec.properties, node) ?: return null
+                }
             return withOverrides(binding, spec, node, key, base)
         }
         if (emit is ValueEmit.Cases) {
-
-            val match = emit.cases.firstOrNull { kase ->
-                kase.whenPresent.all { key -> key in kept.present }
-            }
+            val match =
+                emit.cases.firstOrNull { kase ->
+                    kase.whenPresent.all { key -> key in kept.present }
+                }
             if (match == null) {
                 refuse(DiagnosticCodes.CodegenStrategyUnsupported, node, "No emission case matches")
                 return null
@@ -1487,22 +1758,21 @@ public class KotlinGenerator<A : Any, T : Any>(
             return KtExpr.Snippet(filled.first, match.imports + filled.second)
         }
         if (emit is ValueEmit.Icon) {
-
             val symbol: KotlinSymbol? = iconSymbol(emit, node)
             if (symbol == null) return null
 
             val family = symbol.packageName.substringAfterLast('.').replaceFirstChar { it.uppercaseChar() }
-            val receiver = KotlinSymbol(
-                symbol.packageName.substringBeforeLast('.', missingDelimiterValue = symbol.packageName),
-                "Icons",
-            )
+            val receiver =
+                KotlinSymbol(
+                    symbol.packageName.substringBeforeLast('.', missingDelimiterValue = symbol.packageName),
+                    "Icons",
+                )
             return KtExpr.Literal("Icons." + family + "." + symbol.name, listOf(receiver, symbol))
         }
         if (emit is ValueEmit.Literal) {
             return KtExpr.Snippet(emit.text, emptyList())
         }
         if (emit is ValueEmit.Resource) {
-
             if (kept.present.size > 1) {
                 refuse(
                     DiagnosticCodes.CodegenStrategyUnsupported,
@@ -1511,11 +1781,13 @@ public class KotlinGenerator<A : Any, T : Any>(
                 )
                 return null
             }
-            val key: PropertyKey = kept.present.singleOrNull()
-                ?: throw CodegenBug("Param '${binding.param}' binds no present property")
-            val prop: ResolvedProp = checkNotNull(node.props[key]) {
-                "Present property '${key.value}' left the node"
-            }
+            val key: PropertyKey =
+                kept.present.singleOrNull()
+                    ?: throw CodegenBug("Param '${binding.param}' binds no present property")
+            val prop: ResolvedProp =
+                checkNotNull(node.props[key]) {
+                    "Present property '${key.value}' left the node"
+                }
             val ref = ((prop.value as? PropertyValue.Const)?.value as? Value.Ref)
             if (ref == null || ref.kind != RefKind.Resource) {
                 refuse(
@@ -1532,16 +1804,19 @@ public class KotlinGenerator<A : Any, T : Any>(
     }
 
     /**
- * A resource reference as the compose-resources call its kind names.
- *
- * Two emissions reach this: a param bound with [ValueEmit.Resource], where a reference is the
- * only value it can hold, and a param bound with [ValueEmit.Direct] on a property the schema
- * declares a `resourceKind` for. Sharing the body is the point — the package check, the
- * unknown-id refusal, the identifier check and the ambiguity check cannot drift between the
- * two arms that spell the same call.
- */
-    private fun resourceValue(binding: ParamBinding, node: ResolvedNode, ref: Value.Ref): KtExpr? {
-
+     * A resource reference as the compose-resources call its kind names.
+     *
+     * Two emissions reach this: a param bound with [ValueEmit.Resource], where a reference is the
+     * only value it can hold, and a param bound with [ValueEmit.Direct] on a property the schema
+     * declares a `resourceKind` for. Sharing the body is the point — the package check, the
+     * unknown-id refusal, the identifier check and the ambiguity check cannot drift between the
+     * two arms that spell the same call.
+     */
+    private fun resourceValue(
+        binding: ParamBinding,
+        node: ResolvedNode,
+        ref: Value.Ref,
+    ): KtExpr? {
         val resPackage = options.resources.resPackage
         if (resPackage == null) {
             refuse(
@@ -1554,7 +1829,6 @@ public class KotlinGenerator<A : Any, T : Any>(
         }
         val decl = resources[ResourceId(ref.id)]
         if (decl == null) {
-
             refuse(
                 DiagnosticCodes.CodegenStrategyUnsupported,
                 node,
@@ -1585,24 +1859,40 @@ public class KotlinGenerator<A : Any, T : Any>(
         val res = KotlinSymbol(resPackage, "Res")
         val accessor = KotlinSymbol(resPackage, name)
         return when (decl.kind) {
-            ResourceKind.Image -> KtExpr.Snippet(
-                "painterResource(Res.drawable." + name + ")",
-                listOf(res, accessor, KotlinSymbol("org.jetbrains.compose.resources", "painterResource")),
-            )
-            ResourceKind.String -> KtExpr.Snippet(
-                "stringResource(Res.string." + name + ")",
+            ResourceKind.Image -> {
+                KtExpr.Snippet(
+                    "painterResource(Res.drawable." + name + ")",
+                    listOf(
+                        res,
+                        accessor,
+                        KotlinSymbol("org.jetbrains.compose.resources", "painterResource"),
+                    ),
+                )
+            }
 
-                listOf(res, accessor, KotlinSymbol("org.jetbrains.compose.resources", "stringResource")),
-            )
-            ResourceKind.Font -> KtExpr.Snippet(
-                "FontFamily(Font(Res.font." + name + "))",
-                listOf(
-                    res,
-                    accessor,
-                    KotlinSymbol("androidx.compose.ui.text.font", "FontFamily"),
-                    KotlinSymbol("org.jetbrains.compose.resources", "Font"),
-                ),
-            )
+            ResourceKind.String -> {
+                KtExpr.Snippet(
+                    "stringResource(Res.string." + name + ")",
+                    listOf(
+                        res,
+                        accessor,
+                        KotlinSymbol("org.jetbrains.compose.resources", "stringResource"),
+                    ),
+                )
+            }
+
+            ResourceKind.Font -> {
+                KtExpr.Snippet(
+                    "FontFamily(Font(Res.font." + name + "))",
+                    listOf(
+                        res,
+                        accessor,
+                        KotlinSymbol("androidx.compose.ui.text.font", "FontFamily"),
+                        KotlinSymbol("org.jetbrains.compose.resources", "Font"),
+                    ),
+                )
+            }
+
             else -> {
                 refuse(
                     DiagnosticCodes.CodegenStrategyUnsupported,
@@ -1615,8 +1905,12 @@ public class KotlinGenerator<A : Any, T : Any>(
         }
     }
 
-    private fun iconSymbol(emit: ValueEmit.Icon, node: ResolvedNode): KotlinSymbol? {
-        val setValue: String? = (node.props[emit.setKey]?.value as? PropertyValue.Const)?.let { it.value as? Value.Str }?.v
+    private fun iconSymbol(
+        emit: ValueEmit.Icon,
+        node: ResolvedNode,
+    ): KotlinSymbol? {
+        val setValue: String? =
+            (node.props[emit.setKey]?.value as? PropertyValue.Const)?.let { it.value as? Value.Str }?.v
         val nameConst: Value? = (node.props[emit.nameKey]?.value as? PropertyValue.Const)?.value
         val ref = nameConst as? Value.Ref
         if (ref != null && ref.kind == RefKind.Resource) {
@@ -1644,13 +1938,17 @@ public class KotlinGenerator<A : Any, T : Any>(
     }
 
     /** The symbol an icon resource's `set/name` alias text resolves to, or a refusal. */
-    private fun iconSymbolForAlias(ref: Value.Ref, node: ResolvedNode): KotlinSymbol? {
+    private fun iconSymbolForAlias(
+        ref: Value.Ref,
+        node: ResolvedNode,
+    ): KotlinSymbol? {
         val decl = resources[ResourceId(ref.id)]
         if (decl == null) {
             refuse(
                 DiagnosticCodes.CodegenStrategyUnsupported,
                 node,
-                "Param 'imageVector' references resource '" + ref.id + "', which the document does not declare",
+                "Param 'imageVector' references resource '" + ref.id + "', which the document " +
+                    "does not declare",
             )
             return null
         }
@@ -1662,8 +1960,11 @@ public class KotlinGenerator<A : Any, T : Any>(
             )
             return null
         }
-        val alias: String? = decl.variants.firstOrNull { it.qualifiers.isEmpty() }
-            ?.let { it.source as? ResourceSource.Text }?.value
+        val alias: String? =
+            decl.variants
+                .firstOrNull { it.qualifiers.isEmpty() }
+                ?.let { it.source as? ResourceSource.Text }
+                ?.value
         val parts: List<String> = alias?.split('/', limit = 2).orEmpty()
         val setName: String? = parts.getOrNull(0)?.takeIf { it.isNotBlank() }
         val iconName: String? = parts.getOrNull(1)?.takeIf { it.isNotBlank() }
@@ -1694,7 +1995,6 @@ public class KotlinGenerator<A : Any, T : Any>(
         node: ResolvedNode,
         entries: Map<String, KotlinSymbol> = emptyMap(),
     ): Pair<String, List<KotlinSymbol>>? {
-
         val spelled: String = pattern.replace("{{", ESCAPED_OPEN).replace("}}", ESCAPED_CLOSE)
         val filled: StringBuilder = StringBuilder()
         val symbols: MutableList<KotlinSymbol> = mutableListOf()
@@ -1712,12 +2012,13 @@ public class KotlinGenerator<A : Any, T : Any>(
             }
             filled.append(spelled.substring(index, open))
             val raw: String = spelled.substring(open + 1, close)
-            val key: PropertyKey = try {
-                PropertyKey(raw)
-            } catch (_: IllegalArgumentException) {
-                refuse(DiagnosticCodes.CodegenStrategyUnsupported, node, "Bad pattern key '{$raw}'")
-                return null
-            }
+            val key: PropertyKey =
+                try {
+                    PropertyKey(raw)
+                } catch (_: IllegalArgumentException) {
+                    refuse(DiagnosticCodes.CodegenStrategyUnsupported, node, "Bad pattern key '{$raw}'")
+                    return null
+                }
             val prop: ResolvedProp? = values[key]
             if (prop == null) {
                 refuse(DiagnosticCodes.CodegenStrategyUnsupported, node, "Pattern key '{$raw}' is absent")
@@ -1742,47 +2043,54 @@ public class KotlinGenerator<A : Any, T : Any>(
     }
 
     /**
- * A property's value as a Kotlin expression, or a refusal.
- *
- * A computed value is codegen column: the checked expression, spelled by [ExprEmitter]
- * against the [StateRead] for the site the read appears in. A constant emits exactly as it
- * did before either arm existed, which is what keeps a document with no computed property
- * byte-identical.
- *
- * A constant token is the one place [LiteralPrinter] is handed anything but the value, and
- * it is handed it from [ResolvedProp.token]: pass 7 resolved that token against the selected
- * theme and attached what it decided, so this generator never re-derives it — it only has to
- * carry it one call deeper, plus the theme to read a document-owned value out of.
- */
+     * A property's value as a Kotlin expression, or a refusal.
+     *
+     * A computed value is codegen column: the checked expression, spelled by [ExprEmitter]
+     * against the [StateRead] for the site the read appears in. A constant emits exactly as it
+     * did before either arm existed, which is what keeps a document with no computed property
+     * byte-identical.
+     *
+     * A constant token is the one place [LiteralPrinter] is handed anything but the value, and
+     * it is handed it from [ResolvedProp.token]: pass 7 resolved that token against the selected
+     * theme and attached what it decided, so this generator never re-derives it — it only has to
+     * carry it one call deeper, plus the theme to read a document-owned value out of.
+     */
     private fun valueOf(
         prop: ResolvedProp,
         declared: List<PropertySpec<*>>,
         node: ResolvedNode,
         entries: Map<String, KotlinSymbol> = emptyMap(),
     ): KtExpr? {
-        val constant: Value = when (val stored = prop.value) {
-            is PropertyValue.Computed -> return computedOf(prop)
-            is PropertyValue.Const -> stored.value
-        }
+        val constant: Value =
+            when (val stored = prop.value) {
+                is PropertyValue.Computed -> return computedOf(prop)
+                is PropertyValue.Const -> stored.value
+            }
         if (constant is Value.Enum) return enumLiteral(constant.entry, declared, prop.key, node, entries)
         if (constant is Value.Plural) return pluralValue(constant, node)
 
         if (constant is Value.ListOf && constant.items.isEmpty()) {
-            val declaredElement: TypeRef? = (declared.firstOrNull { it.key == prop.key }?.type as? TypeRef.ListOf)?.element
+            val declaredElement: TypeRef? =
+                (declared.firstOrNull { it.key == prop.key }?.type as? TypeRef.ListOf)?.element
             if (declaredElement != null) {
-                return when (val spelling = KotlinTypes.spellingFor(declaredElement)) {
-                    is TypeSpelling.Spelled -> KtExpr.Call(
-                        callee = KtExpr.TypeApplication(
-                            KtExpr.Ref(KtSymbolRef(KotlinSymbol("kotlin.collections", "listOf"))),
-                            listOf(spelling.expr),
-                        ),
-                        args = emptyList(),
-                    )
+                return when (val spelling = KotlinTypes.spellingFor(declaredElement, declaredSymbols)) {
+                    is TypeSpelling.Spelled -> {
+                        KtExpr.Call(
+                            callee =
+                                KtExpr.TypeApplication(
+                                    KtExpr.Ref(KtSymbolRef(KotlinSymbol("kotlin.collections", "listOf"))),
+                                    listOf(spelling.expr),
+                                ),
+                            args = emptyList(),
+                        )
+                    }
+
                     is TypeSpelling.Unspelled -> {
                         refuse(
                             DiagnosticCodes.CodegenNoTypeSpelling,
                             node,
-                            "An empty list of '" + declaredElement.serialTag + "' has no spelling: " + spelling.reason,
+                            "An empty list of '" + declaredElement.serialTag + "' has no spelling: " +
+                                spelling.reason,
                         )
                         null
                     }
@@ -1800,26 +2108,38 @@ public class KotlinGenerator<A : Any, T : Any>(
             )
             return null
         }
-        val literal = LiteralPrinter.emit(
-            constant,
-            provenance,
-            theme,
-            themePackage = themePackage(options.basePackage),
-        )
+        val literal =
+            LiteralPrinter.emit(
+                constant,
+                provenance,
+                theme,
+                themePackage = themePackage(options.basePackage),
+            )
         if (literal == null) {
+            val message: String =
+                when (constant) {
+                    is Value.Token -> {
+                        when (constant.kind) {
+                            TokenKind.Color -> {
+                                "Token '" + constant.name + "' has no spelling: the selected theme " +
+                                    "declares no colour role by that name for the emitted theme to read"
+                            }
 
-            val message: String = when (constant) {
-                is Value.Token -> when (constant.kind) {
-                    TokenKind.Color ->
-                        "Token '" + constant.name + "' has no spelling: the selected theme " +
-                            "declares no colour role by that name for the emitted theme to read"
-                    TokenKind.Shape ->
-                        "Token '" + constant.name + "' has no spelling: the selected theme " +
-                            "declares no shape role by that name for the emitted theme to read"
-                    else -> "Value kind emits nothing yet"
+                            TokenKind.Shape -> {
+                                "Token '" + constant.name + "' has no spelling: the selected theme " +
+                                    "declares no shape role by that name for the emitted theme to read"
+                            }
+
+                            else -> {
+                                "Value kind emits nothing yet"
+                            }
+                        }
+                    }
+
+                    else -> {
+                        "Value kind emits nothing yet"
+                    }
                 }
-                else -> "Value kind emits nothing yet"
-            }
             refuse(DiagnosticCodes.CodegenStrategyUnsupported, node, message)
             return null
         }
@@ -1827,29 +2147,34 @@ public class KotlinGenerator<A : Any, T : Any>(
     }
 
     /**
- * A counted plural as `pluralStringResource(Res.plural.<name>, count, count)`.
- *
- * The count travels twice because compose-resources substitutes `%d` placeholders from
- * the format arguments after the quantity: once to choose the form, once to print it.
- */
-    private fun pluralValue(plural: Value.Plural, node: ResolvedNode): KtExpr? {
-        val resPackage: String = options.resources.resPackage ?: run {
-            refuse(
-                DiagnosticCodes.CodegenStrategyUnsupported,
-                node,
-                "Plural '" + plural.id + "' emits a resource reference and no resources " +
-                    "package is configured",
-            )
-            return null
-        }
-        val decl: dev.rotalex.lutter.model.doc.ResourceDecl = resources[ResourceId(plural.id)] ?: run {
-            refuse(
-                DiagnosticCodes.CodegenStrategyUnsupported,
-                node,
-                "Plural '" + plural.id + "' references a resource the document does not declare",
-            )
-            return null
-        }
+     * A counted plural as `pluralStringResource(Res.plural.<name>, count, count)`.
+     *
+     * The count travels twice because compose-resources substitutes `%d` placeholders from
+     * the format arguments after the quantity: once to choose the form, once to print it.
+     */
+    private fun pluralValue(
+        plural: Value.Plural,
+        node: ResolvedNode,
+    ): KtExpr? {
+        val resPackage: String =
+            options.resources.resPackage ?: run {
+                refuse(
+                    DiagnosticCodes.CodegenStrategyUnsupported,
+                    node,
+                    "Plural '" + plural.id + "' emits a resource reference and no resources " +
+                        "package is configured",
+                )
+                return null
+            }
+        val decl: dev.rotalex.lutter.model.doc.ResourceDecl =
+            resources[ResourceId(plural.id)] ?: run {
+                refuse(
+                    DiagnosticCodes.CodegenStrategyUnsupported,
+                    node,
+                    "Plural '" + plural.id + "' references a resource the document does not declare",
+                )
+                return null
+            }
         if (decl.kind != dev.rotalex.lutter.model.doc.ResourceKind.Plural) {
             refuse(
                 DiagnosticCodes.CodegenStrategyUnsupported,
@@ -1878,22 +2203,23 @@ public class KotlinGenerator<A : Any, T : Any>(
     }
 
     /**
- * A computed value as its checked expression, read the way a screen reads state.
- *
- * Both nulls are breaches rather than findings, and is why: pass 5 typechecks every
- * computed value, pass 7 attaches what it produced, and pass 7 runs only over a document no
- * pass has errored on. A `Computed` reaching here without one is a lost record.
- */
+     * A computed value as its checked expression, read the way a screen reads state.
+     *
+     * Both nulls are breaches rather than findings, and is why: pass 5 typechecks every
+     * computed value, pass 7 attaches what it produced, and pass 7 runs only over a document no
+     * pass has errored on. A `Computed` reaching here without one is a lost record.
+     */
     private fun computedOf(prop: ResolvedProp): KtExpr {
-
         val key: String = prop.key.value
-        val typed: TypedExpr = prop.typed ?: throw CodegenBug(
-            "Computed property '" + key + "' carries no checked expression; " +
-                "pass 5 refused an unchecked one",
-        )
-        val emitter: ExprEmitter = expressions ?: throw CodegenBug(
-            "Computed property '" + key + "' reached emission with no reader",
-        )
+        val typed: TypedExpr =
+            prop.typed ?: throw CodegenBug(
+                "Computed property '" + key + "' carries no checked expression; " +
+                    "pass 5 refused an unchecked one",
+            )
+        val emitter: ExprEmitter =
+            expressions ?: throw CodegenBug(
+                "Computed property '" + key + "' reached emission with no reader",
+            )
         return emitter.emit(typed)
     }
 
@@ -1905,9 +2231,18 @@ public class KotlinGenerator<A : Any, T : Any>(
         entries: Map<String, KotlinSymbol>,
     ): KtExpr.Literal? {
         val id: TypeId? = enumIdOf(declared.firstOrNull { it.key == key }?.type)
-        val symbol: KotlinSymbol? = entries[entry] ?: id?.let { typeId ->
-            enumEntries(typeId).firstOrNull { it.name == entry }?.kotlin
-        }
+        val symbol: KotlinSymbol? =
+            entries[entry] ?: id?.let { typeId ->
+                enumEntries(typeId).firstOrNull { it.name == entry }?.kotlin
+                    ?: documentEnums[typeId]
+                        ?.takeIf { decl -> decl.entries.any { it.name == entry } }
+                        ?.let { decl ->
+                            KotlinSymbol(
+                                modelPackage(options.basePackage),
+                                decl.name + "." + entry,
+                            )
+                        }
+            }
         if (symbol == null) {
             refuse(
                 DiagnosticCodes.CodegenStrategyUnsupported,
@@ -1931,24 +2266,28 @@ public class KotlinGenerator<A : Any, T : Any>(
         (schema.types[id] as? EnumTypeSpec)?.entries ?: emptyList()
 
     /**
- * One `EventBinding` as the lambda its Compose parameter receives.
- *
- * The three fields are three different facts and the sequence is the join: `event` selects it
- * out of [ResolvedNode.events], `lambdaParams` names the lambda's own parameters, and `param`
- * names the parameter it is written as.
- *
- * A binding whose event the node carries no sequence for emits an empty lambda rather than
- * refusing. That is what the runtime draws for the same absence: the renderer binds the
- * parameter unconditionally — `ButtonRenderer` passes
- * `onClick = { scope.Dispatch(node, ON_CLICK) }` whether the document wrote a handler or not —
- * and `Dispatch` answers a node holding nothing for the event by running nothing, so a
- * missing handler is a *running* no-op. `{}` is that no-op spelled, and a handler parameter
- * has no default to omit it with: a call without it would not compile.
- */
-    private fun eventLambda(binding: EventBinding, node: ResolvedNode): KtExpr.Lambda? {
+     * One `EventBinding` as the lambda its Compose parameter receives.
+     *
+     * The three fields are three different facts and the sequence is the join: `event` selects it
+     * out of [ResolvedNode.events], `lambdaParams` names the lambda's own parameters, and `param`
+     * names the parameter it is written as.
+     *
+     * A binding whose event the node carries no sequence for emits an empty lambda rather than
+     * refusing. That is what the runtime draws for the same absence: the renderer binds the
+     * parameter unconditionally — `ButtonRenderer` passes
+     * `onClick = { scope.Dispatch(node, ON_CLICK) }` whether the document wrote a handler or not —
+     * and `Dispatch` answers a node holding nothing for the event by running nothing, so a
+     * missing handler is a *running* no-op. `{}` is that no-op spelled, and a handler parameter
+     * has no default to omit it with: a call without it would not compile.
+     */
+    private fun eventLambda(
+        binding: EventBinding,
+        node: ResolvedNode,
+    ): KtExpr.Lambda? {
         val emitter: ActionEmitter = actionEmitter() ?: return null
-        val sequence: ActionSequence = node.events[binding.event]
-            ?: return KtExpr.Lambda(binding.lambdaParams, emptyList())
+        val sequence: ActionSequence =
+            node.events[binding.event]
+                ?: return KtExpr.Lambda(binding.lambdaParams, emptyList())
         val at: DiagnosticLocation = DiagnosticLocation(nodeId = node.id, event = binding.event)
 
         val body: List<KtStmt> = emitter.emit(sequence, at) ?: return null
@@ -1956,21 +2295,21 @@ public class KotlinGenerator<A : Any, T : Any>(
     }
 
     /**
- * One `SlotBinding` as the lambda its Compose parameter receives.
- *
- * The slot's own scopes go in front: a row inside a box is aligned by the row. Children
- * emit in document order, one statement each, and a refusal anywhere in the list keeps the
- * whole slot null.
- *
- * An iterating slot wraps that body once: the source property emits as the `items(...)`
- * argument and the children become the content lambda's body, whose parameter is the slot's
- * [dev.rotalex.lutter.schema.component.IterationSpec.itemName] — the name [ExprEmitter]
- * spells for an item read. The source emits through [valueOf], so a computed list binds
- * exactly like any other computed property and a constant list spells as the literal its
- * elements answer. A source the node never wrote refuses rather than emitting an empty
- * frame, because the renderer would draw no children and codegen must not turn a silent
- * document into silent output.
- */
+     * One `SlotBinding` as the lambda its Compose parameter receives.
+     *
+     * The slot's own scopes go in front: a row inside a box is aligned by the row. Children
+     * emit in document order, one statement each, and a refusal anywhere in the list keeps the
+     * whole slot null.
+     *
+     * An iterating slot wraps that body once: the source property emits as the `items(...)`
+     * argument and the children become the content lambda's body, whose parameter is the slot's
+     * [dev.rotalex.lutter.schema.component.IterationSpec.itemName] — the name [ExprEmitter]
+     * spells for an item read. The source emits through [valueOf], so a computed list binds
+     * exactly like any other computed property and a constant list spells as the literal its
+     * elements answer. A source the node never wrote refuses rather than emitting an empty
+     * frame, because the renderer would draw no children and codegen must not turn a silent
+     * document into silent output.
+     */
     private fun slotLambda(
         binding: SlotBinding,
         node: ResolvedNode,
@@ -1992,36 +2331,39 @@ public class KotlinGenerator<A : Any, T : Any>(
             body += guardedStatement(child, call) ?: KtStmt.Expr(call)
         }
         val iteration: IterationSpec? = slot?.iteration
-        val core: List<KtStmt> = if (iteration == null) {
-            body
-        } else {
-            val written: ResolvedProp = node.props[iteration.source] ?: run {
-                refuse(
-                    DiagnosticCodes.CodegenStrategyUnsupported,
-                    node,
-                    "Slot '" + binding.slot.value + "' iterates '" + iteration.source.value +
-                        "', which the node never wrote",
-                )
-                return null
-            }
-            val source: KtExpr = valueOf(written, spec.properties, node) ?: return null
+        val core: List<KtStmt> =
+            if (iteration == null) {
+                body
+            } else {
+                val written: ResolvedProp =
+                    node.props[iteration.source] ?: run {
+                        refuse(
+                            DiagnosticCodes.CodegenStrategyUnsupported,
+                            node,
+                            "Slot '" + binding.slot.value + "' iterates '" + iteration.source.value +
+                                "', which the node never wrote",
+                        )
+                        return null
+                    }
+                val source: KtExpr = valueOf(written, spec.properties, node) ?: return null
 
-            val frame: KtExpr.Call = KtExpr.Call(
-                callee = KtExpr.Ref(KtSymbolRef(LazyItems)),
-                args = listOf(KtArg(null, source)),
-                trailing = KtExpr.Lambda(listOf(iteration.itemName), body),
-            )
-            listOf(KtStmt.Expr(frame))
-        }
+                val frame: KtExpr.Call =
+                    KtExpr.Call(
+                        callee = KtExpr.Ref(KtSymbolRef(lazyItems)),
+                        args = listOf(KtArg(null, source)),
+                        trailing = KtExpr.Lambda(listOf(iteration.itemName), body),
+                    )
+                listOf(KtStmt.Expr(frame))
+            }
         return KtExpr.Lambda(emptyList(), wrapSlotSelection(core, node, binding.slot))
     }
 
     /**
- * [root] under the document theme wrapper when the theme earns the theme files.
- *
- * At the screen root rather than AppRoot: the screens are the units hosts and tests
- * compose, and a wrapper they bypass would be a theme only the full app ever saw.
- */
+     * [root] under the document theme wrapper when the theme earns the theme files.
+     *
+     * At the screen root rather than AppRoot: the screens are the units hosts and tests
+     * compose, and a wrapper they bypass would be a theme only the full app ever saw.
+     */
     private fun wrapTheme(root: KtExpr): KtExpr =
         if (!emitsTheme(theme)) {
             root
@@ -2041,33 +2383,50 @@ public class KotlinGenerator<A : Any, T : Any>(
             root
         } else {
             KtExpr.Call(
-                callee = KtExpr.Ref(KtSymbolRef(BoxWithConstraints)),
+                callee = KtExpr.Ref(KtSymbolRef(boxWithConstraints)),
                 args = emptyList(),
                 trailing = KtExpr.Lambda(emptyList(), listOf(KtStmt.Expr(root))),
             )
         }
 
     /**
- * The received width inside `[loDp], [hiDp])`, the condition one width range reads.
- *
- * The receiver is explicit because the conditions land inside slot lambdas nested under
- * other scopes (a `ColumnScope`, a `Scaffold` slot), where an implicit `maxWidth` no
- * longer resolves to the `BoxWithConstraints` that answered the width.
- */
-    private fun widthRange(loDp: Int, hiDp: Int?): KtExpr {
-        val text: String = when {
-            loDp == 0 && hiDp != null -> "this@BoxWithConstraints.maxWidth < $hiDp.dp"
-            hiDp == null -> "this@BoxWithConstraints.maxWidth >= $loDp.dp"
-            else -> "this@BoxWithConstraints.maxWidth >= $loDp.dp && this@BoxWithConstraints.maxWidth < $hiDp.dp"
-        }
+     * The received width inside `[loDp], [hiDp])`, the condition one width range reads.
+     *
+     * The receiver is explicit because the conditions land inside slot lambdas nested under
+     * other scopes (a `ColumnScope`, a `Scaffold` slot), where an implicit `maxWidth` no
+     * longer resolves to the `BoxWithConstraints` that answered the width.
+     */
+    private fun widthRange(
+        loDp: Int,
+        hiDp: Int?,
+    ): KtExpr {
+        val text: String =
+            when {
+                loDp == 0 && hiDp != null -> {
+                    "this@BoxWithConstraints.maxWidth < $hiDp.dp"
+                }
+
+                hiDp == null -> {
+                    "this@BoxWithConstraints.maxWidth >= $loDp.dp"
+                }
+
+                else -> {
+                    "this@BoxWithConstraints.maxWidth >= $loDp.dp && " +
+                        "this@BoxWithConstraints.maxWidth < $hiDp.dp"
+                }
+            }
         return KtExpr.Snippet(text, listOf(KotlinSymbol("androidx.compose.ui.unit", "dp")))
     }
 
     /**
- * [core] guarded by the width ranges where [slot] of [node] renders, or [core] itself when
- * no row selects slots for this node (the byte-identical path for breakpoint-free trees).
- */
-    private fun wrapSlotSelection(core: List<KtStmt>, node: ResolvedNode, slot: SlotName): List<KtStmt> {
+     * [core] guarded by the width ranges where [slot] of [node] renders, or [core] itself when
+     * no row selects slots for this node (the byte-identical path for breakpoint-free trees).
+     */
+    private fun wrapSlotSelection(
+        core: List<KtStmt>,
+        node: ResolvedNode,
+        slot: SlotName,
+    ): List<KtStmt> {
         val set: BreakpointSet = breakpoints ?: return core
         if (set.rows.none { node.id in it.slotSelections }) return core
         val bounds: List<Int> = (listOf(0) + set.rows.map { it.minWidthDp }).distinct().sorted()
@@ -2089,9 +2448,9 @@ public class KotlinGenerator<A : Any, T : Any>(
     }
 
     /**
- * [base] under the breakpoint overrides for [key] of [node], outermost row first,
- * or [base] itself when no row overrides it. Only the Direct arm reaches here.
- */
+     * [base] under the breakpoint overrides for [key] of [node], outermost row first,
+     * or [base] itself when no row overrides it. Only the Direct arm reaches here.
+     */
     private fun withOverrides(
         binding: ParamBinding,
         spec: ComponentSpec,
@@ -2103,50 +2462,59 @@ public class KotlinGenerator<A : Any, T : Any>(
         var expr: KtExpr = base
         for (row in set.rows.sortedBy { it.minWidthDp }) {
             val override: PropertyValue = row.propertyOverrides[node.id]?.get(key) ?: continue
-            val value: Value = (override as? PropertyValue.Const)?.value ?: run {
-                refuse(
-                    DiagnosticCodes.CodegenStrategyUnsupported,
-                    node,
-                    "Param '" + binding.param + "' override from breakpoint row " + row.breakpointClass.name +
-                        " is not a constant",
-                )
-                return null
-            }
-            val overrideExpr: KtExpr = if (value is Value.Ref && value.kind == RefKind.Resource) {
-                resourceValue(binding, node, value) ?: return null
-            } else if (value is Value.Token) {
-                refuse(
-                    DiagnosticCodes.CodegenStrategyUnsupported,
-                    node,
-                    "Param '" + binding.param + "' override from breakpoint row " + row.breakpointClass.name +
-                        " is a token, which generated code cannot spell yet",
-                )
-                return null
-            } else {
-                valueOf(ResolvedProp(key, override, PropOrigin.Specified, null), spec.properties, node) ?: return null
-            }
+            val value: Value =
+                (override as? PropertyValue.Const)?.value ?: run {
+                    refuse(
+                        DiagnosticCodes.CodegenStrategyUnsupported,
+                        node,
+                        "Param '" + binding.param + "' override from breakpoint row " +
+                            row.breakpointClass.name +
+                            " is not a constant",
+                    )
+                    return null
+                }
+            val overrideExpr: KtExpr =
+                if (value is Value.Ref && value.kind == RefKind.Resource) {
+                    resourceValue(binding, node, value) ?: return null
+                } else if (value is Value.Token) {
+                    refuse(
+                        DiagnosticCodes.CodegenStrategyUnsupported,
+                        node,
+                        "Param '" + binding.param + "' override from breakpoint row " +
+                            row.breakpointClass.name +
+                            " is a token, which generated code cannot spell yet",
+                    )
+                    return null
+                } else {
+                    valueOf(ResolvedProp(key, override, PropOrigin.Specified, null), spec.properties, node)
+                        ?: return null
+                }
             expr = KtExpr.IfElse(widthRange(row.minWidthDp, null), overrideExpr, expr)
         }
         return expr
     }
 
     /**
- * A guarded call becomes an `if` statement, not a parameter: Compose's windows (`Dialog`,
- * `ModalBottomSheet`) render by conditional composition, so the emitted screen composes the
- * call only while the guard's read holds. The guard names a property, not a call source:
- * the valueful rule applies first — a `Value.Null` arrival renders nothing, the same
- * reading the kept parameters make — and the condition is the value itself, whatever kind
- * it is. A node whose spec binds no guard answers `null`, and so does everything else the
- * wrap does not apply to: the caller falls through to the plain statement.
- */
-    private fun guardedStatement(node: ResolvedNode, call: KtExpr): KtStmt? {
+     * A guarded call becomes an `if` statement, not a parameter: Compose's windows (`Dialog`,
+     * `ModalBottomSheet`) render by conditional composition, so the emitted screen composes the
+     * call only while the guard's read holds. The guard names a property, not a call source:
+     * the valueful rule applies first — a `Value.Null` arrival renders nothing, the same
+     * reading the kept parameters make — and the condition is the value itself, whatever kind
+     * it is. A node whose spec binds no guard answers `null`, and so does everything else the
+     * wrap does not apply to: the caller falls through to the plain statement.
+     */
+    private fun guardedStatement(
+        node: ResolvedNode,
+        call: KtExpr,
+    ): KtStmt? {
         val spec: ComponentSpec = schema.components[node.type] ?: return null
         val binding: CodegenBinding.ComposeCall = spec.codegen as? CodegenBinding.ComposeCall ?: return null
         val guard: PropertyKey = binding.guard ?: return null
         if (!valueful(node, guard)) return null
-        val prop: ResolvedProp = checkNotNull(node.props[guard]) {
-            "Valueful guard '${guard.value}' left the node"
-        }
+        val prop: ResolvedProp =
+            checkNotNull(node.props[guard]) {
+                "Valueful guard '${guard.value}' left the node"
+            }
         val cond: KtExpr = valueOf(prop, spec.properties, node) ?: return null
         return KtStmt.If(cond, listOf(KtStmt.Expr(call)))
     }
@@ -2161,7 +2529,10 @@ public class KotlinGenerator<A : Any, T : Any>(
         val calls: MutableList<KtExpr> = mutableListOf()
         for (entry in node.modifiers) {
             when (val frag: ModifierFrag = emitModifier(entry, node, scopes) ?: return null) {
-                is ModifierFrag.Written -> calls += frag.expr
+                is ModifierFrag.Written -> {
+                    calls += frag.expr
+                }
+
                 ModifierFrag.Dropped -> {}
             }
         }
@@ -2180,23 +2551,29 @@ public class KotlinGenerator<A : Any, T : Any>(
     }
 
     /**
- * One modifier entry's per-shape answer: the chained call it writes, or a drop.
- *
- * [Dropped] is the answer the appliers give a modifier nothing applies: an argument the
- * renderers read as absent (`Value.Null`, which the fuzz batch mints on nullable Dp
- * properties) leaves the whole entry out of the chain rather than carrying `null` into a
- * `Dp` parameter, the same fall-through `PaddingApplier` and the size family spell with
- * `?: return modifier`. A case list whose every shape fails the null-aware walk drops the
- * entry for the same reason — an unmatched case once refused the document, which turned a
- * generated file into a refusal for what the runtime treats as an untouched modifier.
- */
+     * One modifier entry's per-shape answer: the chained call it writes, or a drop.
+     *
+     * [Dropped] is the answer the appliers give a modifier nothing applies: an argument the
+     * renderers read as absent (`Value.Null`, which the fuzz batch mints on nullable Dp
+     * properties) leaves the whole entry out of the chain rather than carrying `null` into a
+     * `Dp` parameter, the same fall-through `PaddingApplier` and the size family spell with
+     * `?: return modifier`. A case list whose every shape fails the null-aware walk drops the
+     * entry for the same reason — an unmatched case once refused the document, which turned a
+     * generated file into a refusal for what the runtime treats as an untouched modifier.
+     */
     private sealed class ModifierFrag {
-        class Written(val expr: KtExpr) : ModifierFrag()
+        class Written(
+            val expr: KtExpr,
+        ) : ModifierFrag()
 
         object Dropped : ModifierFrag()
     }
 
-    private fun emitModifier(entry: ResolvedModifier, node: ResolvedNode, scopes: List<ScopeId>): ModifierFrag? {
+    private fun emitModifier(
+        entry: ResolvedModifier,
+        node: ResolvedNode,
+        scopes: List<ScopeId>,
+    ): ModifierFrag? {
         val spec: ModifierSpec? = schema.modifiers[entry.type]
         if (spec == null) {
             refuse(DiagnosticCodes.CodegenNoBinding, node, "No spec for '${entry.type}'")
@@ -2215,22 +2592,23 @@ public class KotlinGenerator<A : Any, T : Any>(
         }
         val entries: Map<String, KotlinSymbol> = scope?.let { emit.scopeEntries.getValue(it) } ?: emptyMap()
         if (emit.cases.isEmpty()) {
-
             if (entry.args.values.any { !carriesValue(it) }) return ModifierFrag.Dropped
             val args: MutableList<KtArg> = mutableListOf()
             for (key in entry.args.keys.sortedBy { it.value }) {
-                val prop: ResolvedProp = checkNotNull(entry.args[key]) {
-                    "Present modifier arg '${key.value}' left the entry"
-                }
+                val prop: ResolvedProp =
+                    checkNotNull(entry.args[key]) {
+                        "Present modifier arg '${key.value}' left the entry"
+                    }
                 args += KtArg(key.value, valueOf(prop, spec.params, node, entries) ?: return null)
             }
 
             return ModifierFrag.Written(KtCall(emit.function, args, imported = !emit.scopeMember))
         }
 
-        val match: EmitCase? = emit.cases.firstOrNull { cased ->
-            cased.whenPresent.all { key -> entry.args[key]?.let { carriesValue(it) } == true }
-        }
+        val match: EmitCase? =
+            emit.cases.firstOrNull { cased ->
+                cased.whenPresent.all { key -> entry.args[key]?.let { carriesValue(it) } == true }
+            }
         if (match == null) return ModifierFrag.Dropped
         val filled = fillPattern(match.pattern, entry.args, spec.params, node, entries) ?: return null
 
@@ -2239,16 +2617,15 @@ public class KotlinGenerator<A : Any, T : Any>(
     }
 
     /**
- * The one semantics segment for the accessibility props [node] authors, or null.
- *
- * Only Specified-origin props count, so a default-filled role never grows a segment the
- * author did not ask for — and a breakpoint override, synthesized as Specified, does.
- * Focus order has no numeric semantics API (traversal is FocusRequester-based), so it
- * travels as a custom property instead of pretending to steer focus.
- */
+     * The one semantics segment for the accessibility props [node] authors, or null.
+     *
+     * Only Specified-origin props count, so a default-filled role never grows a segment the
+     * author did not ask for — and a breakpoint override, synthesized as Specified, does.
+     * Focus order has no numeric semantics API (traversal is FocusRequester-based), so it
+     * travels as a custom property instead of pretending to steer focus.
+     */
     private fun semanticsSegment(node: ResolvedNode): KtExpr? {
-        fun authored(key: PropertyKey): ResolvedProp? =
-            node.props[key]?.takeIf { it.origin == PropOrigin.Specified }
+        fun authored(key: PropertyKey): ResolvedProp? = node.props[key]?.takeIf { it.origin == PropOrigin.Specified }
 
         val label: ResolvedProp? = authored(A11yPropertyKeys.Label)
         val role: ResolvedProp? = authored(A11yPropertyKeys.Role)
@@ -2259,21 +2636,23 @@ public class KotlinGenerator<A : Any, T : Any>(
         val stmts: MutableList<KtStmt> = mutableListOf()
         if (label != null) {
             val expr: KtExpr = valueOf(label, spec.properties, node) ?: return null
-            stmts += KtStmt.Assign(
-                KtExpr.Snippet("contentDescription", listOf(ContentDescriptionSymbol)),
-                expr,
-            )
+            stmts +=
+                KtStmt.Assign(
+                    KtExpr.Snippet("contentDescription", listOf(contentDescriptionSymbol)),
+                    expr,
+                )
         }
         if (role != null) {
-            val name: String = ((role.value as? PropertyValue.Const)?.value as? Value.Str)?.v ?: run {
-                refuse(
-                    DiagnosticCodes.CodegenStrategyUnsupported,
-                    node,
-                    "Accessibility role must be a constant name",
-                )
-                return null
-            }
-            if (name !in RoleNames) {
+            val name: String =
+                ((role.value as? PropertyValue.Const)?.value as? Value.Str)?.v ?: run {
+                    refuse(
+                        DiagnosticCodes.CodegenStrategyUnsupported,
+                        node,
+                        "Accessibility role must be a constant name",
+                    )
+                    return null
+                }
+            if (name !in roleNames) {
                 refuse(
                     DiagnosticCodes.CodegenStrategyUnsupported,
                     node,
@@ -2281,24 +2660,29 @@ public class KotlinGenerator<A : Any, T : Any>(
                 )
                 return null
             }
-            stmts += KtStmt.Assign(
-                KtExpr.Snippet("role", listOf(RolePropertySymbol)),
-                KtExpr.Snippet("Role." + name, listOf(RoleSymbol)),
-            )
+            stmts +=
+                KtStmt.Assign(
+                    KtExpr.Snippet("role", listOf(rolePropertySymbol)),
+                    KtExpr.Snippet("Role." + name, listOf(roleSymbol)),
+                )
         }
         if (hidden != null) {
             when (val held: Value? = (hidden.value as? PropertyValue.Const)?.value) {
-                is Value.Bool -> if (held.v) {
-                    stmts += KtStmt.Expr(
-                        KtExpr.Call(
-                            KtExpr.Snippet(
-                                "hideFromAccessibility",
-                                listOf(HideFromAccessibilitySymbol),
-                            ),
-                            emptyList(),
-                        ),
-                    )
+                is Value.Bool -> {
+                    if (held.v) {
+                        stmts +=
+                            KtStmt.Expr(
+                                KtExpr.Call(
+                                    KtExpr.Snippet(
+                                        "hideFromAccessibility",
+                                        listOf(hideFromAccessibilitySymbol),
+                                    ),
+                                    emptyList(),
+                                ),
+                            )
+                    }
                 }
+
                 else -> {
                     refuse(
                         DiagnosticCodes.CodegenStrategyUnsupported,
@@ -2311,65 +2695,80 @@ public class KotlinGenerator<A : Any, T : Any>(
         }
         if (focusOrder != null) {
             val expr: KtExpr = valueOf(focusOrder, spec.properties, node) ?: return null
-            stmts += KtStmt.Expr(
-                KtExpr.Call(
-                    KtExpr.Name("set"),
-                    listOf(
-                        KtArg(
-                            null,
-                            KtExpr.Call(
-                                KtExpr.Ref(KtSymbolRef(SemanticsPropertyKeySymbol)),
-                                listOf(KtArg(null, KtExpr.Literal("\"lutterFocusOrder\""))),
+            stmts +=
+                KtStmt.Expr(
+                    KtExpr.Call(
+                        KtExpr.Name("set"),
+                        listOf(
+                            KtArg(
+                                null,
+                                KtExpr.Call(
+                                    KtExpr.Ref(KtSymbolRef(semanticsPropertyKeySymbol)),
+                                    listOf(KtArg(null, KtExpr.Literal("\"lutterFocusOrder\""))),
+                                ),
                             ),
+                            KtArg(null, expr),
                         ),
-                        KtArg(null, expr),
                     ),
-                ),
-            )
+                )
         }
         if (stmts.isEmpty()) return null
         return KtExpr.Call(
-            KtExpr.Ref(KtSymbolRef(SemanticsSymbol)),
+            KtExpr.Ref(KtSymbolRef(semanticsSymbol)),
             emptyList(),
             KtExpr.Lambda(emptyList(), stmts),
         )
     }
 
     /** True when [prop]'s value would emit as something, never as the `null` the printer spells. */
-    private fun carriesValue(prop: ResolvedProp): Boolean = when (val stored = prop.value) {
-        is PropertyValue.Computed -> true
-        is PropertyValue.Const -> stored.value != Value.Null
-    }
+    private fun carriesValue(prop: ResolvedProp): Boolean =
+        when (val stored = prop.value) {
+            is PropertyValue.Computed -> true
+            is PropertyValue.Const -> stored.value != Value.Null
+        }
 
-    private fun refuse(code: DiagnosticCode, node: ResolvedNode, message: String): Unit {
-        diagnostics += Diagnostic(
-            Severity.Error,
-            code,
-            DiagnosticLocation(nodeId = node.id),
-            message + " at '" + node.id + "'",
-        )
+    private fun refuse(
+        code: DiagnosticCode,
+        node: ResolvedNode,
+        message: String,
+    ) {
+        diagnostics +=
+            Diagnostic(
+                Severity.Error,
+                code,
+                DiagnosticLocation(nodeId = node.id),
+                message + " at '" + node.id + "'",
+            )
     }
 
     /**
- * The same refusal for a fault about the document rather than about one node.
- *
- * A file with no node of its own — `App.kt`, `Navigation.kt` — has nowhere to point, so the
- * location is the caller's and the message stands on its own without a node to name.
- */
-    private fun refuse(code: DiagnosticCode, at: DiagnosticLocation, message: String): Unit {
+     * The same refusal for a fault about the document rather than about one node.
+     *
+     * A file with no node of its own — `App.kt`, `Navigation.kt` — has nowhere to point, so the
+     * location is the caller's and the message stands on its own without a node to name.
+     */
+    private fun refuse(
+        code: DiagnosticCode,
+        at: DiagnosticLocation,
+        message: String,
+    ) {
         diagnostics += Diagnostic(Severity.Error, code, at, message)
     }
 
-    private class KeptParam(val binding: ParamBinding, val present: List<PropertyKey>)
+    private class KeptParam(
+        val binding: ParamBinding,
+        val present: List<PropertyKey>,
+    )
 }
 
 /** The `androidx.compose.ui.semantics.Role` members an authored role name may spell. */
-private val RoleNames: Set<String> = setOf(
-    "Button",
-    "Checkbox",
-    "DropdownList",
-    "Image",
-    "RadioButton",
-    "Switch",
-    "Tab",
-)
+private val roleNames: Set<String> =
+    setOf(
+        "Button",
+        "Checkbox",
+        "DropdownList",
+        "Image",
+        "RadioButton",
+        "Switch",
+        "Tab",
+    )

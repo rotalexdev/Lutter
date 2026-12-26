@@ -144,7 +144,7 @@ class AndroidEditorScreenTest {
         }
 
         compose.onNodeWithTag("selection-actions").assertExists()
-        compose.onNodeWithText("Properties").performClick()
+        compose.onNodeWithTag("selection-actions-edit").performClick()
         compose.waitForIdle()
 
         compose.onNodeWithTag("inspector-control:text").performTextClearance()
@@ -182,7 +182,7 @@ class AndroidEditorScreenTest {
             LutterTheme { EditorShell(session, editorPreview, BuiltinEngine.runtime(schema), save = null) }
         }
 
-        compose.onNodeWithText("Properties").performClick()
+        compose.onNodeWithTag("selection-actions-edit").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("inspector-control:text").performTextClearance()
         compose.onNodeWithTag("inspector-control:text").performTextInput("Outside")
@@ -212,7 +212,7 @@ class AndroidEditorScreenTest {
             LutterTheme { EditorShell(session, preview(session), BuiltinEngine.runtime(schema), save = null) }
         }
 
-        compose.onNodeWithText("Delete").performClick()
+        compose.onNodeWithTag("selection-actions-delete").performClick()
         compose.waitForIdle()
 
         assertNull(session.document.nodes[node])

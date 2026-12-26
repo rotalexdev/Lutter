@@ -22,8 +22,15 @@ import dev.rotalex.lutter.analysis.Analyzer
 import dev.rotalex.lutter.analysis.resolved.ResolvedNode
 import dev.rotalex.lutter.editor.ui.EditorShell
 import dev.rotalex.lutter.editor.ui.theme.LutterTheme
+import dev.rotalex.lutter.model.doc.AppSpec
 import dev.rotalex.lutter.model.doc.ComponentDecl
+import dev.rotalex.lutter.model.doc.DocumentMeta
+import dev.rotalex.lutter.model.doc.Node
+import dev.rotalex.lutter.model.doc.NodeTable
+import dev.rotalex.lutter.model.doc.Page
+import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.ids.ComponentDeclId
+import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.index.DocumentIndex
 import dev.rotalex.lutter.model.type.TypeRef
 import dev.rotalex.lutter.runtime.ComponentRenderer
@@ -109,12 +116,14 @@ class StructuralDialogsUiTest {
                 }
             }
 
-            onNodeWithTag("selection-actions-wrap")
+            onNodeWithTag("selection-actions-edit").performClick()
+            waitForIdle()
+            onNodeWithTag("structure-wrap")
                 .fetchSemanticsNode()
                 .boundsInRoot
                 .let { assertTrue(it.height / density >= 48f, "wrap touch target is ${it.height / density}dp") }
 
-            onNodeWithTag("selection-actions-rename").performClick()
+            onNodeWithTag("structure-rename").performClick()
             waitForIdle()
             onNodeWithTag("structural-rename-field").assertIsDisplayed()
             onNodeWithTag("structural-rename-field").performTextInput("Caption")
@@ -149,7 +158,9 @@ class StructuralDialogsUiTest {
                 }
             }
 
-            onNodeWithTag("selection-actions-wrap").performClick()
+            onNodeWithTag("selection-actions-edit").performClick()
+            waitForIdle()
+            onNodeWithTag("structure-wrap").performClick()
             waitForIdle()
             onNodeWithTag("structural-wrap-option:test.Panel:children").assertIsDisplayed()
 
@@ -158,7 +169,7 @@ class StructuralDialogsUiTest {
             assertEquals(before, encode(session), "cancelling the wrap wrote something")
             assertTrue(!session.controller.state.value.canUndo, "cancelling entered history")
 
-            onNodeWithTag("selection-actions-wrap").performClick()
+            onNodeWithTag("structure-wrap").performClick()
             waitForIdle()
             onNodeWithTag("structural-wrap-option:test.Panel:children").performClick()
             onNodeWithTag("structural-wrap-confirm").performClick()
@@ -270,7 +281,9 @@ class StructuralDialogsUiTest {
                 }
             }
 
-            onNodeWithTag("selection-actions-extract").performClick()
+            onNodeWithTag("selection-actions-edit").performClick()
+            waitForIdle()
+            onNodeWithTag("structure-extractComponent").performClick()
             waitForIdle()
             onNodeWithTag("structural-extract-field").performTextInput("not a name")
             waitForIdle()
@@ -286,5 +299,79 @@ class StructuralDialogsUiTest {
             waitForIdle()
             assertEquals(before, encode(session), "the refused extracts wrote something")
             assertTrue(!session.controller.state.value.canUndo, "a refused extract entered history")
+        }
+
+    /** Panel root, panel middle, label leaf: a container an unwrap can legally dissolve. */
+    private fun nestedDocument(): UiDocument {
+        val mid = NodeId("n_mid")
+        val table =
+            NodeTable.EMPTY
+                .with(Node(id = ROOT, type = PANEL, slots = mapOf(CHILDREN to listOf(mid))))
+                .with(Node(id = mid, type = PANEL, slots = mapOf(CHILDREN to listOf(LEAF))))
+                .with(Node(id = LEAF, type = LABEL, props = mapOf(TEXT to HELLO)))
+        return UiDocument(
+            meta = DocumentMeta("StructuralUi"),
+            app = AppSpec("com.example.editor", HOME),
+            pages = mapOf(HOME to Page(id = HOME, name = "Home", route = "/home", root = ROOT)),
+            components = emptyMap(),
+            nodes = table,
+        )
+    }
+
+    private val midNode: NodeId = NodeId("n_mid")
+
+    @Test
+    fun `the compact sheet shows why unwrap cannot run and clears when it can`() =
+        runComposeUiTest {
+            val schema = editorSchema()
+            val session = session(document = nestedDocument())
+            session.select(EditorSelection.Node(LEAF))
+            val preview = EditorPreview(session, analyze = { Analyzer(schema).analyze(it) })
+
+            setContent {
+                LutterTheme {
+                    Surface(Modifier.size(390.dp, 700.dp)) {
+                        EditorShell(session = session, preview = preview, runtime = runtime(schema), save = null)
+                    }
+                }
+            }
+
+            onNodeWithTag("selection-actions-edit").performClick()
+            waitForIdle()
+            onNodeWithTag("structure-section").assertIsDisplayed()
+            onNodeWithText("no children", substring = true).assertIsDisplayed()
+
+            session.select(EditorSelection.Node(midNode))
+            waitForIdle()
+            onNodeWithText("no children", substring = true).assertDoesNotExist()
+
+            onNodeWithTag("structure-unwrap").performClick()
+            waitForIdle()
+            assertTrue(midNode !in session.document.nodes, "the legal unwrap did not dissolve the middle panel")
+        }
+
+    @Test
+    fun `the expanded inspector column shows the Structure section with its reasons`() =
+        runComposeUiTest {
+            val schema = editorSchema()
+            val session = session(document = nestedDocument())
+            session.select(EditorSelection.Node(LEAF))
+            val preview = EditorPreview(session, analyze = { Analyzer(schema).analyze(it) })
+
+            setContent {
+                LutterTheme {
+                    Surface(Modifier.size(1400.dp, 850.dp)) {
+                        EditorShell(session = session, preview = preview, runtime = runtime(schema), save = null)
+                    }
+                }
+            }
+
+            onNodeWithTag("structure-section").assertIsDisplayed()
+            onNodeWithText("no children", substring = true).assertIsDisplayed()
+
+            session.select(EditorSelection.Node(midNode))
+            waitForIdle()
+            onNodeWithText("no children", substring = true).assertDoesNotExist()
+            onNodeWithTag("structure-unwrap").assertExists()
         }
 }

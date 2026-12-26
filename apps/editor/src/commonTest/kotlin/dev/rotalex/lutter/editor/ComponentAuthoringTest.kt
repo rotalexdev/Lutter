@@ -1,9 +1,13 @@
 package dev.rotalex.lutter.editor
 
 import dev.rotalex.lutter.analysis.Analyzer
+import dev.rotalex.lutter.builtins.compose.BuiltinEngine
 import dev.rotalex.lutter.editing.command.CommandResult
 import dev.rotalex.lutter.editing.command.EditCodes
+import dev.rotalex.lutter.model.diagnostic.Severity
 import dev.rotalex.lutter.model.doc.ComponentDecl
+import dev.rotalex.lutter.model.doc.EnumEntryDecl
+import dev.rotalex.lutter.model.doc.EnumTypeDecl
 import dev.rotalex.lutter.model.doc.Node
 import dev.rotalex.lutter.model.doc.ParamDecl
 import dev.rotalex.lutter.model.expr.PropertyValue
@@ -11,7 +15,10 @@ import dev.rotalex.lutter.model.ids.ComponentDeclId
 import dev.rotalex.lutter.model.ids.ComponentType
 import dev.rotalex.lutter.model.ids.NodeId
 import dev.rotalex.lutter.model.ids.ParamName
+import dev.rotalex.lutter.model.ids.PropertyKey
+import dev.rotalex.lutter.model.ids.TypeId
 import dev.rotalex.lutter.model.type.TypeRef
+import dev.rotalex.lutter.model.value.ColorArgb
 import dev.rotalex.lutter.model.value.Value
 import dev.rotalex.lutter.serialization.JsonDocumentCodec
 import kotlin.test.Test
@@ -209,5 +216,124 @@ class ComponentAuthoringTest {
                     ),
             )
         return analyzer.analyze(document).diagnostics
+    }
+
+    @Test
+    fun `required colour url and enum params appear in the palette and insert seeded instances`() {
+        seedCase(TypeRef.Color, emptyMap(), Value.Color(ColorArgb(0xFF808080.toInt())), "808080")
+        seedCase(TypeRef.Url, emptyMap(), Value.Url("https://example.com"), "https://example.com")
+        seedCase(
+            TypeRef.Enum(TypeId("size")),
+            mapOf(
+                TypeId("size") to
+                    EnumTypeDecl(
+                        id = TypeId("size"),
+                        name = "Size",
+                        entries = listOf(EnumEntryDecl("Small"), EnumEntryDecl("Large")),
+                    ),
+            ),
+            Value.Enum("Small"),
+            "Small",
+        )
+    }
+
+    @Test
+    fun `a required enum param over an empty enum stays out of the palette`() {
+        val (session, _) =
+            seededSession(
+                TypeRef.Enum(TypeId("size")),
+                mapOf(
+                    TypeId("size") to
+                        EnumTypeDecl(id = TypeId("size"), name = "Size", entries = emptyList()),
+                ),
+            )
+
+        val entries = session.palette().flatMap { it.entries }
+        assertTrue(
+            entries.none { it.type == ComponentType("doc.Hero") },
+            "a component whose enum has no seed value entered the palette: ${entries.map { it.type }}",
+        )
+        assertTrue(
+            ComponentDeclId("Hero") in session.document.components,
+            "the declaration itself vanished with the palette entry",
+        )
+    }
+
+    /**
+     * One required param of [type] on Hero: palette lists it, insert seeds it, the seeded
+     * instance and the document analyze clean, and generation carries the seed.
+     */
+    private fun seedCase(
+        type: TypeRef,
+        enums: Map<TypeId, EnumTypeDecl>,
+        expectedSeed: Value,
+        generatedNeedle: String,
+    ) {
+        val (session, firstInstance) = seededSession(type, enums)
+        val key = PropertyKey("seeded")
+
+        val paletteEntry =
+            session.palette().flatMap { it.entries }.singleOrNull { it.type == ComponentType("doc.Hero") }
+        assertNotNull(paletteEntry, "doc.Hero is missing from the palette for param type $type")
+        assertNotNull(session.dropTargets(ComponentType("doc.Hero")).firstOrNull(), "no legal drop target")
+
+        val inserted = session.insert(ComponentType("doc.Hero"), session.dropTargets(ComponentType("doc.Hero")).first())
+        assertTrue(inserted is CommandResult.Ok, "inserting the seeded instance was refused: $inserted")
+        val insertedId =
+            (session.selection.value as? EditorSelection.Node)?.id ?: error("the inserted instance was not selected")
+        assertEquals(
+            PropertyValue.Const(expectedSeed),
+            session.document.nodes
+                .require(insertedId)
+                .props[key],
+            "the inserted instance does not carry the seed value",
+        )
+
+        assertTrue(
+            session.setPropertyValue(firstInstance, key, PropertyValue.Const(expectedSeed)) is PropertyWrite.Applied,
+        )
+        val schema = BuiltinEngine.schema()
+        val analysis = Analyzer(schema).analyze(session.document)
+        assertTrue(
+            analysis.diagnostics.none { it.severity == Severity.Error },
+            "the seeded document does not analyze clean: ${analysis.diagnostics}",
+        )
+        val view = generatedCode(schema, assertNotNull(analysis.resolved), "com.example.app")
+        assertTrue(view.failure == null, "generation threw: ${view.failure}")
+        assertTrue(view.diagnostics.isEmpty(), "generation was refused: ${view.diagnostics}")
+        assertTrue(
+            view.files.joinToString("\n") { it.content }.contains(generatedNeedle),
+            "the generated code does not carry the seed '$generatedNeedle'",
+        )
+    }
+
+    /** Extract, then parameterize Hero with one required param named `seeded` of [type]. */
+    private fun seededSession(
+        type: TypeRef,
+        enums: Map<TypeId, EnumTypeDecl>,
+    ): Pair<EditorSession, dev.rotalex.lutter.model.ids.NodeId> {
+        val leaf =
+            Node(
+                id = LEAF,
+                type = ComponentType("m3.Text"),
+                props = mapOf(TEXT to HELLO),
+            )
+        val session =
+            session(
+                document =
+                    editorDocument(rootType = ComponentType("core.Column"), leaf = leaf).copy(enums = enums),
+                schema = BuiltinEngine.schema(),
+            )
+        session.select(EditorSelection.Node(LEAF))
+        val extracted = session.extractComponent(LEAF, "Hero")
+        assertTrue(extracted is CommandResult.Ok, "the extract was refused: $extracted")
+        val instance =
+            (session.selection.value as? EditorSelection.Node)?.id ?: error("instance was not selected")
+        val parameterized =
+            session.putComponent(
+                hero(session).copy(params = listOf(ParamDecl(ParamName("seeded"), type, required = true))),
+            )
+        assertTrue(parameterized is CommandResult.Ok, "parameterizing Hero was refused: $parameterized")
+        return session to instance
     }
 }

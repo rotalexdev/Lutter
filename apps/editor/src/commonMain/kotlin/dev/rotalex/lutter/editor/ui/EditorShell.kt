@@ -1,5 +1,6 @@
 package dev.rotalex.lutter.editor.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -16,9 +17,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Redo
@@ -29,6 +32,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.DataObject
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FindInPage
 import androidx.compose.material.icons.filled.MoreVert
@@ -55,7 +59,6 @@ import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.rememberBottomSheetState
@@ -85,6 +88,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -410,23 +414,7 @@ public fun EditorShell(
                                 compact = compact,
                                 windowClass = pinnedWindowClass,
                                 onWindowClass = { pinnedWindowClass = it },
-                                structural =
-                                    listOf(
-                                        structuralAction(WRAP, "Wrap node…", "structural-menu-wrap", commandState),
-                                        structuralAction(UNWRAP, "Unwrap node", "structural-menu-unwrap", commandState),
-                                        structuralAction(
-                                            RENAME,
-                                            "Rename node…",
-                                            "structural-menu-rename",
-                                            commandState,
-                                        ),
-                                        structuralAction(
-                                            EXTRACT,
-                                            "Extract component…",
-                                            "structural-menu-extract",
-                                            commandState,
-                                        ),
-                                    ),
+                                structural = structuralActions(commandState),
                             )
                         }
 
@@ -446,20 +434,14 @@ public fun EditorShell(
                     Column {
                         if (compact && onEditor && selected != null) {
                             SelectionActions(
+                                displayName = selected.displayName,
+                                typeValue = selected.type.value,
                                 onProperties = {
                                     sheetModel = selected
                                     inspectorOpen = true
                                 },
                                 onDuplicate = { CommandRegistry.run(DUPLICATE, commandState) },
                                 onDelete = { CommandRegistry.run(DELETE, commandState) },
-                                onWrap = { CommandRegistry.run(WRAP, commandState) },
-                                wrapEnabled = CommandRegistry.enabled(WRAP, commandState),
-                                onUnwrap = { CommandRegistry.run(UNWRAP, commandState) },
-                                unwrapEnabled = CommandRegistry.enabled(UNWRAP, commandState),
-                                onRename = { CommandRegistry.run(RENAME, commandState) },
-                                renameEnabled = CommandRegistry.enabled(RENAME, commandState),
-                                onExtract = { CommandRegistry.run(EXTRACT, commandState) },
-                                extractEnabled = CommandRegistry.enabled(EXTRACT, commandState),
                             )
                         }
                         if (save != null) {
@@ -531,6 +513,7 @@ public fun EditorShell(
                                                 column = column,
                                                 textScale = preferences.codeTextScale,
                                                 onDiagnosticSelect = onDiagnosticSelect,
+                                                commandState = commandState,
                                             )
                                         }
 
@@ -552,6 +535,7 @@ public fun EditorShell(
                                                 textScale = preferences.codeTextScale,
                                                 onDiagnosticSelect = onDiagnosticSelect,
                                                 measuredBoxes = measured,
+                                                commandState = commandState,
                                             )
                                         }
                                     }
@@ -614,8 +598,13 @@ public fun EditorShell(
                 sheetState = inspectorSheet,
                 dragHandle = null,
             ) {
-                Column(Modifier.fillMaxWidth()) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                ) {
                     SheetTitle(title = inspector.displayName, hint = inspector.type.value)
+                    StructureSection(actions = structuralActions(commandState))
                     InspectorPane(
                         session = session,
                         selection = selection,
@@ -1156,6 +1145,7 @@ private fun MoreOptions(
             )
             structural.forEach { action ->
                 DropdownMenuItem(
+                    leadingIcon = { Icon(action.icon, contentDescription = null) },
                     text = {
                         Column {
                             Text(action.label)
@@ -1199,6 +1189,7 @@ private fun ExpandedEditor(
     textScale: Float,
     onDiagnosticSelect: (Diagnostic) -> Unit,
     measuredBoxes: Map<NodeId, CanvasBox>,
+    commandState: EditorCommandState,
 ) {
     var canvasOrigin: Offset by remember { mutableStateOf(Offset.Zero) }
     Row(Modifier.fillMaxSize()) {
@@ -1250,6 +1241,7 @@ private fun ExpandedEditor(
             selected = selected,
             textScale = textScale,
             onDiagnosticSelect = onDiagnosticSelect,
+            commandState = commandState,
             modifier = Modifier.width(inspectorWidth).fillMaxHeight(),
         )
     }
@@ -1265,6 +1257,7 @@ private fun RightPane(
     selected: NodeId?,
     textScale: Float,
     onDiagnosticSelect: (Diagnostic) -> Unit,
+    commandState: EditorCommandState,
     modifier: Modifier = Modifier,
 ) {
     when (column) {
@@ -1305,11 +1298,14 @@ private fun RightPane(
         }
 
         RightColumn.Inspector -> {
-            InspectorPane(
-                session = session,
-                selection = selection,
-                modifier = modifier.testTag("inspector"),
-            )
+            Column(modifier) {
+                StructureSection(actions = structuralActions(commandState))
+                InspectorPane(
+                    session = session,
+                    selection = selection,
+                    modifier = Modifier.weight(1f).fillMaxWidth().testTag("inspector"),
+                )
+            }
         }
     }
 }
@@ -1337,6 +1333,7 @@ private fun MediumEditor(
     column: RightColumn,
     textScale: Float,
     onDiagnosticSelect: (Diagnostic) -> Unit,
+    commandState: EditorCommandState,
 ) {
     Row(Modifier.fillMaxSize()) {
         CanvasArea(
@@ -1359,6 +1356,7 @@ private fun MediumEditor(
             selected = selected,
             textScale = textScale,
             onDiagnosticSelect = onDiagnosticSelect,
+            commandState = commandState,
             modifier = Modifier.width(inspectorWidth).fillMaxHeight(),
         )
     }
@@ -1397,79 +1395,140 @@ private fun CanvasArea(
 }
 
 /**
- * The selection's three acts, docked above the save line on a narrow screen.
+ * The compact dock for a selection: who is selected, and how to reach its editing.
  *
- * Text rather than icons: "Properties" has no glyph in the set that says it better than the word,
- * and three labels in a row read faster than two icons and a guess. The actions are one line high
- * so the canvas keeps the rest.
+ * One line, three icon buttons. The edit button opens the inspector sheet, where the
+ * Structure section lives — structural acts deliberately do not dock here: seven labelled
+ * actions at 390dp pushed the save bar and the primary nav down and read as one flat row
+ * where destructive Delete weighed the same as Wrap. Duplicate and Delete stay because
+ * they are the two acts a phone reaches for mid-gesture; Delete sits last, separated by
+ * the identity column, in the error colour.
  */
 @Composable
 private fun SelectionActions(
+    displayName: String,
+    typeValue: String,
     onProperties: () -> Unit,
     onDuplicate: () -> Unit,
     onDelete: () -> Unit,
-    onWrap: () -> Unit,
-    wrapEnabled: Boolean,
-    onUnwrap: () -> Unit,
-    unwrapEnabled: Boolean,
-    onRename: () -> Unit,
-    renameEnabled: Boolean,
-    onExtract: () -> Unit,
-    extractEnabled: Boolean,
 ) {
     Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
-        Column {
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = LutterSpacing.sm)
-                        .testTag("selection-actions"),
-                horizontalArrangement = Arrangement.spacedBy(LutterSpacing.xs),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(onClick = onProperties) { Text("Properties") }
-                TextButton(onClick = onDuplicate) { Text("Duplicate") }
-                TextButton(onClick = onDelete) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
-                }
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = LutterSpacing.xs)
+                    .testTag("selection-actions"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onProperties, modifier = Modifier.testTag("selection-actions-edit")) {
+                Icon(Icons.Filled.Edit, contentDescription = "Edit selection")
             }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = displayName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = typeValue,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            IconButton(onClick = onDuplicate, modifier = Modifier.testTag("selection-actions-duplicate")) {
+                Icon(Icons.Filled.Add, contentDescription = "Duplicate")
+            }
+            IconButton(onClick = onDelete, modifier = Modifier.testTag("selection-actions-delete")) {
+                Icon(
+                    Icons.Filled.Delete,
+                    contentDescription = "Delete",
+                    tint = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The structural operations as full-width rows at the top of the inspector surface.
+ *
+ * One row per registry action: icon, label and its shortcut hint, and — when the action
+ * cannot run against this selection — the registry's own sentence under the label, as
+ * visible supporting text a phone user reads without guessing. A disabled row is greyed
+ * *and* carries that sentence, so state never travels by colour alone. The same
+ * [StructuralMenuAction] list feeds the overflow menu, so the two surfaces agree.
+ */
+@Composable
+private fun StructureSection(actions: List<StructuralMenuAction>) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = LutterSpacing.sm, vertical = LutterSpacing.xs)
+                .testTag("structure-section"),
+    ) {
+        Text(
+            text = "Structure",
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.padding(bottom = LutterSpacing.xs),
+        )
+        for (action in actions) {
             Row(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = LutterSpacing.sm)
-                        .testTag("selection-actions-structural"),
-                horizontalArrangement = Arrangement.spacedBy(LutterSpacing.xs),
+                        .heightIn(min = 48.dp)
+                        .clickable(enabled = action.enabled, onClick = action.run)
+                        .testTag(action.sectionTag),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(
-                    onClick = onWrap,
-                    enabled = wrapEnabled,
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("selection-actions-wrap"),
+                Icon(
+                    action.icon,
+                    contentDescription = null,
+                    tint =
+                        if (action.enabled) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                        },
+                )
+                Column(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .padding(start = LutterSpacing.sm, top = 6.dp, bottom = 6.dp),
                 ) {
-                    Text("Wrap")
-                }
-                TextButton(
-                    onClick = onUnwrap,
-                    enabled = unwrapEnabled,
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("selection-actions-unwrap"),
-                ) {
-                    Text("Unwrap")
-                }
-                TextButton(
-                    onClick = onRename,
-                    enabled = renameEnabled,
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("selection-actions-rename"),
-                ) {
-                    Text("Rename")
-                }
-                TextButton(
-                    onClick = onExtract,
-                    enabled = extractEnabled,
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("selection-actions-extract"),
-                ) {
-                    Text("Extract")
+                    Text(
+                        text = action.label,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color =
+                            if (action.enabled) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                            },
+                    )
+                    if (!action.enabled) {
+                        Text(
+                            text = action.reason,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.testTag(action.reasonTag),
+                        )
+                    }
+                    if (action.shortcut.isNotEmpty()) {
+                        Text(
+                            text = action.shortcut,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontFamily = FontFamily.Monospace,
+                        )
+                    }
                 }
             }
         }
@@ -1477,28 +1536,71 @@ private fun SelectionActions(
 }
 
 /**
- * One structural operation as the overflow menu lists it: its title, whether it can run
- * against the current selection, and why not when it cannot — the registry's own answers,
- * read once by the shell that owns the command state.
+ * One structural operation as the overflow menu and the Structure section list it: its
+ * title, icon and shortcut hint, whether it can run against the current selection, and why
+ * not when it cannot — the registry's own answers, read once by the shell that owns the
+ * command state. Both surfaces render this one list, so the menu and the section cannot
+ * disagree about what is possible.
  */
 private data class StructuralMenuAction(
+    val id: String,
     val label: String,
     val tag: String,
+    val icon: ImageVector,
+    val shortcut: String,
     val enabled: Boolean,
     val reason: String,
     val run: () -> Unit,
-)
+) {
+    /** How the Structure section tags this row. */
+    val sectionTag: String
+        get() =
+            when (id) {
+                WRAP -> "structure-wrap"
+                UNWRAP -> "structure-unwrap"
+                RENAME -> "structure-rename"
+                else -> "structure-extractComponent"
+            }
 
-/** [id]'s overflow-menu face: enabled and reason from the registry, run through it. */
+    /** How the Structure section tags this action's refusal line. */
+    val reasonTag: String
+        get() =
+            when (id) {
+                WRAP -> "structure-reason-wrap"
+                UNWRAP -> "structure-reason-unwrap"
+                RENAME -> "structure-reason-rename"
+                else -> "structure-reason-extractComponent"
+            }
+}
+
+/** The four structural operations against [state], in palette order. */
+private fun structuralActions(state: EditorCommandState): List<StructuralMenuAction> =
+    listOf(
+        structuralAction(WRAP, "Wrap node…", "structural-menu-wrap", Icons.Filled.Dashboard, state),
+        structuralAction(UNWRAP, "Unwrap node", "structural-menu-unwrap", Icons.AutoMirrored.Filled.Undo, state),
+        structuralAction(RENAME, "Rename node…", "structural-menu-rename", Icons.Filled.Edit, state),
+        structuralAction(EXTRACT, "Extract component…", "structural-menu-extract", Icons.Filled.DataObject, state),
+    )
+
+/** [id]'s menu and section face: enabled, reason and shortcut from the registry, run through it. */
 private fun structuralAction(
     id: String,
     label: String,
     tag: String,
+    icon: ImageVector,
     state: EditorCommandState,
 ): StructuralMenuAction =
     StructuralMenuAction(
+        id = id,
         label = label,
         tag = tag,
+        icon = icon,
+        shortcut =
+            CommandRegistry
+                .byId(id)
+                ?.shortcuts
+                ?.firstOrNull()
+                ?.label ?: "",
         enabled = CommandRegistry.enabled(id, state),
         reason = CommandRegistry.byId(id)?.reason(state) ?: "",
         run = { CommandRegistry.run(id, state) },

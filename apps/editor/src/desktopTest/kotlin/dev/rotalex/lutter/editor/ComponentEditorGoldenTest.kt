@@ -5,13 +5,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.RoborazziOptions
 import dev.rotalex.lutter.editing.command.CommandResult
-import dev.rotalex.lutter.editor.ui.ComponentEditorDialog
+import dev.rotalex.lutter.editor.ui.ComponentEditorContent
 import dev.rotalex.lutter.editor.ui.InspectorPane
 import dev.rotalex.lutter.editor.ui.theme.LutterTheme
 import dev.rotalex.lutter.model.doc.ParamDecl
@@ -65,13 +64,13 @@ class ComponentEditorGoldenTest {
                 LutterTheme {
                     Box(Modifier.size(1400.dp, 850.dp)) {
                         Surface {
-                            ComponentEditorDialog(session, onDismiss = {})
+                            ComponentEditorContent(session, onDismiss = {})
                         }
                     }
                 }
             }
             waitForIdle()
-            onAllNodes(isRoot())[1].captureRoboImage(
+            onRoot().captureRoboImage(
                 "src/desktopTest/snapshots/component-editor-expanded.png",
                 roborazziOptions =
                     RoborazziOptions(
@@ -89,13 +88,13 @@ class ComponentEditorGoldenTest {
                 LutterTheme {
                     Box(Modifier.size(400.dp, 800.dp)) {
                         Surface {
-                            ComponentEditorDialog(session, onDismiss = {})
+                            ComponentEditorContent(session, onDismiss = {})
                         }
                     }
                 }
             }
             waitForIdle()
-            onAllNodes(isRoot())[1].captureRoboImage(
+            onRoot().captureRoboImage(
                 "src/desktopTest/snapshots/component-editor-compact.png",
                 roborazziOptions =
                     RoborazziOptions(
