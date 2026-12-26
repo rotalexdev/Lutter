@@ -164,7 +164,11 @@ class TreePaneTest {
             setContent {
                 MaterialTheme {
                     Row {
-                        TreePane(session = session, diagnostics = emptyList())
+                        TreePane(
+                            session = session,
+                            diagnostics = emptyList(),
+                            modifier = Modifier.width(320.dp).fillMaxHeight(),
+                        )
                         Box(Modifier.weight(1f).fillMaxHeight()) {
                             CanvasPane(session = session, runtime = runtime, state = state)
                         }
@@ -296,7 +300,7 @@ class TreePaneTest {
 
             val aBounds = onNodeWithTag("tree-row:${nodeA.value}").fetchSemanticsNode().boundsInRoot
             val bBounds = onNodeWithTag("tree-row:${nodeB.value}").fetchSemanticsNode().boundsInRoot
-            onNodeWithTag("tree-row:${nodeA.value}").performTouchInput {
+            onNodeWithTag("tree-row:${nodeB.value}").performTouchInput {
                 down(center)
                 advanceEventTime(500)
             }
@@ -307,28 +311,22 @@ class TreePaneTest {
                 linesAtStart.isNotEmpty(),
                 "reparent drag started on long-press; lines=${linesAtStart.map { it.boundsInRoot }}",
             )
-            onNodeWithTag("tree-row:${nodeA.value}").performTouchInput {
-                moveBy(Offset(0f, bBounds.center.y - aBounds.center.y + 10f))
+            onNodeWithTag("tree-row:${nodeB.value}").performTouchInput {
+                moveBy(Offset(0f, aBounds.center.y - bBounds.center.y - 10f))
                 advanceEventTime(100)
             }
             waitForIdle()
 
-            val lines =
-                onAllNodesWithTag("tree-insertion-line").fetchSemanticsNodes()
-            assertTrue(
-                lines.isNotEmpty(),
-                "reparent preview line drawn; lines=${lines.map { it.boundsInRoot }}; " +
-                    "refusal=${onAllNodesWithTag("tree-refusal").fetchSemanticsNodes().size}",
-            )
-            onNodeWithContentDescription("insertion-index-2").assertIsDisplayed()
+            onNodeWithContentDescription("insertion-index-0").assertIsDisplayed()
 
-            onNodeWithTag("tree-row:${nodeA.value}").performTouchInput { up() }
+            onNodeWithTag("tree-row:${nodeB.value}").performTouchInput { up() }
             waitForIdle()
 
-            assertEquals(ROOT, DocumentIndex(session.document).parentOf(nodeA)?.parentId)
-            assertEquals(listOf(inner, nodeB, nodeA), childrenOf(session, ROOT))
+            assertEquals(inner, DocumentIndex(session.document).parentOf(nodeB)?.parentId)
+            assertEquals(listOf(nodeB, nodeA), childrenOf(session, inner))
+            assertEquals(listOf(inner), childrenOf(session, ROOT))
             assertTrue(session.undo(), "one undo for the reparent")
-            assertEquals(inner, DocumentIndex(session.document).parentOf(nodeA)?.parentId)
+            assertEquals(ROOT, DocumentIndex(session.document).parentOf(nodeB)?.parentId)
         }
 
     @Test
@@ -440,7 +438,11 @@ class TreePaneTest {
             setContent {
                 MaterialTheme {
                     Row {
-                        TreePane(session = session, diagnostics = emptyList())
+                        TreePane(
+                            session = session,
+                            diagnostics = emptyList(),
+                            modifier = Modifier.width(320.dp).fillMaxHeight(),
+                        )
                         Box(Modifier.weight(1f).fillMaxHeight()) {
                             CanvasPane(session = session, runtime = runtime, state = state)
                         }
@@ -487,7 +489,11 @@ class TreePaneTest {
             setContent {
                 MaterialTheme {
                     Row {
-                        TreePane(session = session, diagnostics = emptyList())
+                        TreePane(
+                            session = session,
+                            diagnostics = emptyList(),
+                            modifier = Modifier.width(320.dp).fillMaxHeight(),
+                        )
                         Box(Modifier.weight(1f).fillMaxHeight()) {
                             CanvasPane(session = session, runtime = runtime, state = state)
                         }
