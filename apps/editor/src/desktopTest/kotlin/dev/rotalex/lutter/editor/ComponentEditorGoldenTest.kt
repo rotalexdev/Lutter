@@ -93,6 +93,7 @@ class ComponentEditorGoldenTest {
         )
 
     /** Opens the components sheet in a 390dp-wide window and captures its surface. */
+    @OptIn(ExperimentalTestApi::class)
     private fun captureSheet(
         body: androidx.compose.ui.test.ComposeUiTest.() -> Unit,
         file: String,
