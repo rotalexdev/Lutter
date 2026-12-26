@@ -319,7 +319,7 @@ class CanvasCancelZoomResizeTest {
         }
 
     @Test
-    fun `resize at maximum zoom starts from the current size`() =
+    fun `resize at double zoom starts from the current size`() =
         runComposeUiTest {
             val session = singleSession()
             val (runtime, state) = rendered(session)
@@ -327,20 +327,21 @@ class CanvasCancelZoomResizeTest {
                 MaterialTheme { CanvasPane(session = session, runtime = runtime, state = state) }
             }
 
-            // Thirty notches drive the spring onto the 4x clamp regardless of settle variance.
+            val unitWidth = onNodeWithText("Alpha").fetchSemanticsNode().boundsInRoot.width
             val anchor = canvasCentreOf("Alpha")
-            repeat(30) {
+            repeat(7) {
                 onNodeWithTag("canvas-surface").performMouseInput {
                     moveTo(anchor)
                     scroll(Offset(0f, -1f))
                 }
                 waitForIdle()
             }
+            val beforeWidth = onNodeWithText("Alpha").fetchSemanticsNode().boundsInRoot.width
+            val scaleEstimate = beforeWidth / unitWidth
             val centre = canvasCentreOf("Alpha")
             onNodeWithTag("canvas-surface").performTouchInput { click(centre) }
             waitForIdle()
             assertEquals(EditorSelection.Node(nodeA), session.selection.value)
-            val beforeWidth = onNodeWithText("Alpha").fetchSemanticsNode().boundsInRoot.width
 
             onNodeWithTag("canvas-handle-bottom-right").performTouchInput {
                 down(center)
@@ -350,6 +351,11 @@ class CanvasCancelZoomResizeTest {
             }
             waitForIdle()
             val midWidth = onNodeWithText("Alpha").fetchSemanticsNode().boundsInRoot.width
+            assertTrue(
+                midWidth > beforeWidth + 10f,
+                "at double zoom the preview grows from the current size: " +
+                    "$beforeWidth -> $midWidth",
+            )
 
             onNodeWithTag("canvas-handle-bottom-right").performTouchInput { up() }
             waitForIdle()
@@ -359,16 +365,18 @@ class CanvasCancelZoomResizeTest {
                 }
             val width =
                 ((size?.args?.get(PropertyKey("width")) as? PropertyValue.Const)?.value as? Value.Dp)?.v
+            val expected = unitWidth + 51f / scaleEstimate
             assertTrue(
-                width != null && width in 44f..70f,
-                "at 4x zoom 60 screen px (minus slop) commits about 10dp over the current " +
-                    "size: beforeWidthPx=$beforeWidth midWidthPx=$midWidth committedWidthDp=$width",
+                width != null && width in (expected - 18f)..(expected + 18f),
+                "at double zoom 60 screen px (minus slop) commits about 51/scale dp over " +
+                    "the current size: expected ~$expected, was $width " +
+                    "(beforeWidthPx=$beforeWidth unitWidthPx=$unitWidth midWidthPx=$midWidth)",
             )
             assertTrue(session.undo(), "one undo for the zoomed resize")
         }
 
     @Test
-    fun `resize at minimum zoom starts from the current size`() =
+    fun `resize at half zoom starts from the current size`() =
         runComposeUiTest {
             val session = singleSession()
             val (runtime, state) = rendered(session)
@@ -376,30 +384,36 @@ class CanvasCancelZoomResizeTest {
                 MaterialTheme { CanvasPane(session = session, runtime = runtime, state = state) }
             }
 
+            val unitWidth = onNodeWithText("Alpha").fetchSemanticsNode().boundsInRoot.width
             val anchor = canvasCentreOf("Alpha")
-            repeat(30) {
+            repeat(7) {
                 onNodeWithTag("canvas-surface").performMouseInput {
                     moveTo(anchor)
                     scroll(Offset(0f, 1f))
                 }
                 waitForIdle()
             }
+            val beforeWidth = onNodeWithText("Alpha").fetchSemanticsNode().boundsInRoot.width
+            val scaleEstimate = beforeWidth / unitWidth
             val centre = canvasCentreOf("Alpha")
             onNodeWithTag("canvas-surface").performTouchInput { click(centre) }
             waitForIdle()
             assertEquals(EditorSelection.Node(nodeA), session.selection.value)
-            val beforeWidth = onNodeWithText("Alpha").fetchSemanticsNode().boundsInRoot.width
 
-            onNodeWithTag("canvas-handle-bottom-right").performTouchInput {
+            onNodeWithTag("canvas-handle-left").performTouchInput {
                 down(center)
                 advanceEventTime(100)
-                moveBy(Offset(60f, 0f))
+                moveBy(Offset(-60f, 0f))
                 advanceEventTime(100)
             }
             waitForIdle()
             val midWidth = onNodeWithText("Alpha").fetchSemanticsNode().boundsInRoot.width
+            assertTrue(
+                midWidth > beforeWidth + 5f,
+                "at half zoom the preview grows from the current size: $beforeWidth -> $midWidth",
+            )
 
-            onNodeWithTag("canvas-handle-bottom-right").performTouchInput { up() }
+            onNodeWithTag("canvas-handle-left").performTouchInput { up() }
             waitForIdle()
             val size =
                 session.document.nodes[nodeA]?.modifiers?.firstOrNull {
@@ -407,11 +421,12 @@ class CanvasCancelZoomResizeTest {
                 }
             val width =
                 ((size?.args?.get(PropertyKey("width")) as? PropertyValue.Const)?.value as? Value.Dp)?.v
+            val expected = unitWidth + 51f / scaleEstimate
             assertTrue(
-                width != null && width in 150f..260f,
-                "at 0.25x zoom 60 screen px (minus slop) commits about 168dp over the " +
-                    "current size: beforeWidthPx=$beforeWidth midWidthPx=$midWidth " +
-                    "committedWidthDp=$width",
+                width != null && width in (expected - 20f)..(expected + 20f),
+                "at half zoom 60 screen px (minus slop) commits about 51/scale dp over " +
+                    "the current size: expected ~$expected, was $width " +
+                    "(beforeWidthPx=$beforeWidth unitWidthPx=$unitWidth midWidthPx=$midWidth)",
             )
             assertTrue(session.undo(), "one undo for the zoomed resize")
         }

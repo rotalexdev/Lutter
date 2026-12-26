@@ -522,15 +522,15 @@ private fun EditorCanvas(
 
     fun resizeOf(resize: Drag.Resize): Resize? {
         val box: Rect = resize.frozenBox ?: bounds[resize.node] ?: return null
-        val perDp: Float = density.density * viewport.scale
-        if (perDp <= 0f) return null
-        // The frozen box is in unscaled pixels, so the current size converts by density alone;
-        // only the pointer delta is in screen pixels and scales by the viewport zoom.
+        // The box was frozen at drag start, so its size converts with the scale at that
+        // moment — converting with a later, still-settling zoom would jump the size.
+        val frozenPerDp: Float = density.density * resize.frozenScale
+        if (frozenPerDp <= 0f) return null
         return Resizing.apply(
-            width = box.width / density.density,
-            height = box.height / density.density,
+            width = box.width / frozenPerDp,
+            height = box.height / frozenPerDp,
             handle = resize.handle,
-            delta = ViewPoint(resize.delta.x / perDp, resize.delta.y / perDp),
+            delta = ViewPoint(resize.delta.x / frozenPerDp, resize.delta.y / frozenPerDp),
         )
     }
 
@@ -1134,6 +1134,7 @@ private fun EditorCanvas(
                                 handle,
                                 Offset.Zero,
                                 frozenBox = bounds[primary],
+                                frozenScale = viewport.scale,
                             )
                     },
                     onDrag = { amount ->
@@ -1347,6 +1348,7 @@ private sealed interface Drag {
         val handle: Handle,
         val delta: Offset,
         val frozenBox: Rect? = null,
+        val frozenScale: Float = 1f,
     ) : Drag
 
     /** A drag that started on the page's margin: a selection rectangle, in screen pixels. */
