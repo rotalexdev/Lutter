@@ -592,15 +592,11 @@ class CanvasGestureTest {
 
     @Test
     fun `golden mid-drag move compact`() =
-        runDesktopComposeUiTest {
+        runDesktopComposeUiTest(width = 390, height = 844) {
             val session = sessionOf(column(ROOT, listOf(nodeA)), listOf(textLeaf(nodeA, "Alpha")))
             val (runtime, state) = rendered(session)
             setContent {
-                MaterialTheme {
-                    Box(Modifier.size(400.dp, 800.dp)) {
-                        CanvasPane(session = session, runtime = runtime, state = state)
-                    }
-                }
+                MaterialTheme { CanvasPane(session = session, runtime = runtime, state = state) }
             }
 
             val surface = onNodeWithTag("canvas-surface").fetchSemanticsNode().boundsInRoot
