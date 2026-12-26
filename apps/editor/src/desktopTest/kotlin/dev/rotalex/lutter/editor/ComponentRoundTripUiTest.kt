@@ -367,7 +367,7 @@ class ComponentRoundTripUiTest {
                 "the compact add did not land on the declaration",
             )
         }
-    private fun openComponentsDialog() {
+    private fun androidx.compose.ui.test.ComposeUiTest.openComponentsDialog() {
         onNodeWithTag("commands-open").performClick()
         waitForIdle()
         onNodeWithTag("command-palette-query").performTextInput("Components")
