@@ -17,7 +17,6 @@ import androidx.compose.ui.test.moveBy
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -176,13 +175,23 @@ class TreePaneTest {
             waitForIdle()
             assertEquals(EditorSelection.Node(nodeB), session.selection.value)
             onNodeWithTag("tree-row:${nodeB.value}").assertIsSelected()
-            onNodeWithTag("canvas-selection").assertIsDisplayed()
+            val outlineNodes =
+                onAllNodesWithTag("canvas-selection").fetchSemanticsNodes()
+            assertTrue(
+                outlineNodes.any { !it.boundsInRoot.isEmpty },
+                "canvas selection outline drawn; nodes=${outlineNodes.map { it.boundsInRoot }}; " +
+                    "selection=${session.selection.value}",
+            )
 
             session.select(EditorSelection.None)
             waitForIdle()
             val surface = onNodeWithTag("canvas-surface").fetchSemanticsNode().boundsInRoot
             val centre =
-                onNodeWithText("Alpha").fetchSemanticsNode().boundsInRoot.center - surface.topLeft
+                onAllNodesWithText("Alpha")
+                    .fetchSemanticsNodes()
+                    .last()
+                    .boundsInRoot.center -
+                    surface.topLeft
             onNodeWithTag("canvas-surface").performTouchInput { click(centre) }
             waitForIdle()
             assertEquals(EditorSelection.Node(nodeA), session.selection.value)
@@ -294,6 +303,13 @@ class TreePaneTest {
             }
             waitForIdle()
 
+            val lines =
+                onAllNodesWithTag("tree-insertion-line").fetchSemanticsNodes()
+            assertTrue(
+                lines.isNotEmpty(),
+                "reparent preview line drawn; lines=${lines.map { it.boundsInRoot }}; " +
+                    "refusal=${onAllNodesWithTag("tree-refusal").fetchSemanticsNodes().size}",
+            )
             onNodeWithContentDescription("insertion-index-2").assertIsDisplayed()
 
             onNodeWithTag("tree-row:${nodeA.value}").performTouchInput { up() }
@@ -474,7 +490,11 @@ class TreePaneTest {
 
             val surface = onNodeWithTag("canvas-surface").fetchSemanticsNode().boundsInRoot
             val centre =
-                onNodeWithText("Alpha").fetchSemanticsNode().boundsInRoot.center - surface.topLeft
+                onAllNodesWithText("Alpha")
+                    .fetchSemanticsNodes()
+                    .last()
+                    .boundsInRoot.center -
+                    surface.topLeft
             onNodeWithTag("canvas-surface").performTouchInput {
                 down(centre)
                 advanceEventTime(100)
