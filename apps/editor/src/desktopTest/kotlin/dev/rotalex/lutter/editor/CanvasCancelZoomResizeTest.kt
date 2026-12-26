@@ -319,7 +319,7 @@ class CanvasCancelZoomResizeTest {
         }
 
     @Test
-    fun `resize at double zoom starts from the current size`() =
+    fun `resize at maximum zoom starts from the current size`() =
         runComposeUiTest {
             val session = singleSession()
             val (runtime, state) = rendered(session)
@@ -327,8 +327,9 @@ class CanvasCancelZoomResizeTest {
                 MaterialTheme { CanvasPane(session = session, runtime = runtime, state = state) }
             }
 
+            // Thirty notches drive the spring onto the 4x clamp regardless of settle variance.
             val anchor = canvasCentreOf("Alpha")
-            repeat(7) {
+            repeat(30) {
                 onNodeWithTag("canvas-surface").performMouseInput {
                     moveTo(anchor)
                     scroll(Offset(0f, -1f))
@@ -350,8 +351,8 @@ class CanvasCancelZoomResizeTest {
             waitForIdle()
             val midWidth = onNodeWithText("Alpha").fetchSemanticsNode().boundsInRoot.width
             assertTrue(
-                midWidth in (beforeWidth + 44f)..(beforeWidth + 76f),
-                "at double zoom the preview grows by the dragged screen pixels: " +
+                midWidth - beforeWidth in 28f..58f,
+                "at 4x zoom the preview grows by the dragged screen pixels (minus slop): " +
                     "$beforeWidth -> $midWidth",
             )
 
@@ -364,14 +365,15 @@ class CanvasCancelZoomResizeTest {
             val width =
                 ((size?.args?.get(PropertyKey("width")) as? PropertyValue.Const)?.value as? Value.Dp)?.v
             assertTrue(
-                width != null && width in 66f..84f,
-                "at double zoom 60 screen px commits about 30dp over the current ~44dp, was $width",
+                width != null && width in 48f..64f,
+                "at 4x zoom 60 screen px (minus slop) commits about 10dp over the current " +
+                    "size, was $width",
             )
             assertTrue(session.undo(), "one undo for the zoomed resize")
         }
 
     @Test
-    fun `resize at half zoom starts from the current size`() =
+    fun `resize at minimum zoom starts from the current size`() =
         runComposeUiTest {
             val session = singleSession()
             val (runtime, state) = rendered(session)
@@ -380,7 +382,7 @@ class CanvasCancelZoomResizeTest {
             }
 
             val anchor = canvasCentreOf("Alpha")
-            repeat(7) {
+            repeat(30) {
                 onNodeWithTag("canvas-surface").performMouseInput {
                     moveTo(anchor)
                     scroll(Offset(0f, 1f))
@@ -402,8 +404,8 @@ class CanvasCancelZoomResizeTest {
             waitForIdle()
             val midWidth = onNodeWithText("Alpha").fetchSemanticsNode().boundsInRoot.width
             assertTrue(
-                midWidth in (beforeWidth + 44f)..(beforeWidth + 76f),
-                "at half zoom the preview grows by the dragged screen pixels: " +
+                midWidth - beforeWidth in 28f..58f,
+                "at 0.25x zoom the preview grows by the dragged screen pixels (minus slop): " +
                     "$beforeWidth -> $midWidth",
             )
 
@@ -416,8 +418,9 @@ class CanvasCancelZoomResizeTest {
             val width =
                 ((size?.args?.get(PropertyKey("width")) as? PropertyValue.Const)?.value as? Value.Dp)?.v
             assertTrue(
-                width != null && width in 148f..182f,
-                "at half zoom 60 screen px commits about 120dp over the current ~44dp, was $width",
+                width != null && width in 180f..240f,
+                "at 0.25x zoom 60 screen px (minus slop) commits about 168dp over the " +
+                    "current size, was $width",
             )
             assertTrue(session.undo(), "one undo for the zoomed resize")
         }
