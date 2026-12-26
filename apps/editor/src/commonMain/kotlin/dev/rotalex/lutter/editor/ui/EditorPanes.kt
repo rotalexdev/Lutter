@@ -40,6 +40,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -452,6 +453,7 @@ private fun EditorCanvas(
     val theme = MaterialTheme.colorScheme
     var originInRoot: Offset by remember { mutableStateOf(Offset.Zero) }
     var drag: Drag by remember(document) { mutableStateOf<Drag>(Drag.None) }
+    var gestureCancel: Int by remember(document) { mutableIntStateOf(0) }
     var refusal: String? by remember(document) { mutableStateOf(null) }
     var viewport: EditorViewport by remember(document) { mutableStateOf(EditorViewport()) }
     val density: Density = LocalDensity.current
@@ -520,13 +522,15 @@ private fun EditorCanvas(
 
     fun resizeOf(resize: Drag.Resize): Resize? {
         val box: Rect = resize.frozenBox ?: bounds[resize.node] ?: return null
-        val perDp: Float = density.density * viewport.scale
-        if (perDp <= 0f) return null
+        // The box was frozen at drag start, so its size converts with the scale at that
+        // moment — converting with a later, still-settling zoom would jump the size.
+        val frozenPerDp: Float = density.density * resize.frozenScale
+        if (frozenPerDp <= 0f) return null
         return Resizing.apply(
-            width = box.width / perDp,
-            height = box.height / perDp,
+            width = box.width / frozenPerDp,
+            height = box.height / frozenPerDp,
             handle = resize.handle,
-            delta = ViewPoint(resize.delta.x / perDp, resize.delta.y / perDp),
+            delta = ViewPoint(resize.delta.x / frozenPerDp, resize.delta.y / frozenPerDp),
         )
     }
 
@@ -578,6 +582,7 @@ private fun EditorCanvas(
         if (event.type != KeyEventType.KeyDown) return false
         if (event.key == Key.Escape && drag != Drag.None) {
             drag = Drag.None
+            gestureCancel++
             return true
         }
         val command: EditorCommand =
@@ -742,6 +747,7 @@ private fun EditorCanvas(
                                 down.consume()
                                 cancelMotion()
                                 refusal = null
+                                val cancelAtStart: Int = gestureCancel
                                 val start: Offset = down.position
                                 val hit: NodeId? =
                                     deepestNodeAt(document, bounds, boundsPoint(start))
@@ -803,7 +809,9 @@ private fun EditorCanvas(
                                             cancelled = true
                                             null
                                         }
-                                    if (cancelled) {
+                                    if (cancelled || gestureCancel != cancelAtStart) {
+                                        // Esc (or a pointer cancellation) abandons this gesture:
+                                        // nothing below runs, so release writes nothing.
                                         drag = Drag.None
                                         break
                                     }
@@ -1126,6 +1134,7 @@ private fun EditorCanvas(
                                 handle,
                                 Offset.Zero,
                                 frozenBox = bounds[primary],
+                                frozenScale = viewport.scale,
                             )
                     },
                     onDrag = { amount ->
@@ -1339,6 +1348,7 @@ private sealed interface Drag {
         val handle: Handle,
         val delta: Offset,
         val frozenBox: Rect? = null,
+        val frozenScale: Float = 1f,
     ) : Drag
 
     /** A drag that started on the page's margin: a selection rectangle, in screen pixels. */

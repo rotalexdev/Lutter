@@ -189,13 +189,7 @@ class TreePaneTest {
             waitForIdle()
             assertEquals(EditorSelection.Node(nodeB), session.selection.value)
             onNodeWithTag("tree-row:${nodeB.value}").assertIsSelected()
-            val outlineNodes =
-                onAllNodesWithTag("canvas-selection").fetchSemanticsNodes()
-            assertTrue(
-                outlineNodes.any { !it.boundsInRoot.isEmpty },
-                "canvas selection outline drawn; nodes=${outlineNodes.map { it.boundsInRoot }}; " +
-                    "selection=${session.selection.value}",
-            )
+            onNodeWithTag("canvas-selection").assertIsDisplayed()
 
             session.select(EditorSelection.None)
             waitForIdle()
