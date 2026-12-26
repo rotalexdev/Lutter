@@ -2,10 +2,8 @@ package dev.rotalex.lutter.editor.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,8 +15,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -48,7 +44,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -76,7 +71,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -85,8 +79,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
 import dev.rotalex.lutter.analysis.Analyzer
 import dev.rotalex.lutter.analysis.resolved.ResolvedDocument
 import dev.rotalex.lutter.editing.policy.DropTarget
@@ -104,8 +96,6 @@ import dev.rotalex.lutter.editor.Gap
 import dev.rotalex.lutter.editor.Guide
 import dev.rotalex.lutter.editor.Handle
 import dev.rotalex.lutter.editor.InspectorModel
-import dev.rotalex.lutter.editor.PaletteEntry
-import dev.rotalex.lutter.editor.PaletteSection
 import dev.rotalex.lutter.editor.Physics
 import dev.rotalex.lutter.editor.Placement
 import dev.rotalex.lutter.editor.PreviewState
@@ -146,141 +136,6 @@ import kotlin.math.roundToInt
 public fun FollowPreview(preview: EditorPreview) {
     LaunchedEffect(preview) {
         preview.follow()
-    }
-}
-
-/**
- * The three panes: what may be added, what it looks like, what it
- * holds.
- *
- * ### Here, not in a host
- *
- * These live in `:apps:editor` because two hosts draw them: the desktop window in a row and the
- * Android activity in a narrow column. A host owns the frame, the window or the activity, and
- * the arrangement; the panes themselves are the editor's, and a second copy in the second host
- * would be the copy that goes stale.
- *
- * ### One source of truth per question
- *
- * The palette is the schema's metadata, the canvas is the preview's last render, and the
- * inspector is the session's selection. None of them keeps a copy: the palette asks
- * [EditorSession.palette], the inspector asks [EditorSession.inspector], and the canvas draws
- * [PreviewState.Rendered] — the session's document lowered, not a second reading of it.
- *
- * ### Two ways in, one command
- *
- * A palette click asks [EditorSession.dropTargets] for the first place the type fits and inserts
- * there; a long press on a node and a drop on a container asks the same question and calls
- * [EditorSession.move]. The click is what makes the pane usable and testable without a gesture,
- * and the drag is what makes it an editor. Both go through `dispatch`, so an illegal drop is
- * refused by the planner rather than by the gesture.
- *
- * Each pane carries a `testTag` so a host's UI test can find it: `palette`, `canvas`,
- * `inspector`, `palette:<type>`, `inspector:<key>`. The canvas adds `canvas-surface` (the overlay
- * that owns pointers), `canvas-selection` and `canvas-drop-target` (the two outlines).
- */
-
-@Composable
-public fun PalettePane(
-    sections: List<PaletteSection>,
-    onInsert: (PaletteEntry) -> Unit,
-    modifier: Modifier = Modifier,
-    onDrop: ((PaletteEntry, Offset) -> Unit)? = null,
-) {
-    val theme = MaterialTheme.colorScheme
-
-    var dragEntry: PaletteEntry? by remember { mutableStateOf(null) }
-    var dragPoint: Offset by remember { mutableStateOf(Offset.Zero) }
-    var paneOrigin: Offset by remember { mutableStateOf(Offset.Zero) }
-    LazyColumn(
-        modifier
-            .onGloballyPositioned { paneOrigin = it.positionInRoot() }
-            .background(theme.surface)
-            .padding(horizontal = 8.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        item(key = "hint") {
-            Text(
-                text = "Tap a component to add it",
-                style = MaterialTheme.typography.labelMedium,
-                color = theme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            )
-        }
-        sections.forEach { section ->
-            item(key = "section:${section.category.name}") {
-                Text(
-                    text = section.category.name,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = theme.primary,
-                    modifier = Modifier.padding(start = 8.dp, top = 10.dp, bottom = 4.dp),
-                )
-            }
-            items(section.entries, key = { it.type.value }) { entry ->
-
-                var rowOrigin: Offset by remember(entry.type) { mutableStateOf(Offset.Zero) }
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .onGloballyPositioned { rowOrigin = it.positionInRoot() }
-                            .clickable { onInsert(entry) }
-                            .pointerInput(entry.type, onDrop != null) {
-                                if (onDrop != null) {
-                                    detectDragGesturesAfterLongPress(
-                                        onDragStart = { down: Offset ->
-                                            dragEntry = entry
-                                            dragPoint = rowOrigin + down
-                                        },
-                                        onDrag = { change, dragAmount: Offset ->
-                                            change.consume()
-                                            dragPoint += dragAmount
-                                        },
-                                        onDragEnd = {
-                                            onDrop(entry, dragPoint)
-                                            dragEntry = null
-                                        },
-                                        onDragCancel = { dragEntry = null },
-                                    )
-                                }
-                            }.padding(horizontal = 8.dp, vertical = 8.dp)
-                            .testTag("palette:${entry.type.value}"),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = entry.displayName,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = entry.type.value,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = theme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-    }
-    val carried: PaletteEntry? = dragEntry
-    if (carried != null && onDrop != null) {
-        Popup(
-            alignment = Alignment.TopStart,
-            offset =
-                IntOffset(
-                    x = (dragPoint.x - paneOrigin.x).roundToInt(),
-                    y = (dragPoint.y - paneOrigin.y).roundToInt(),
-                ),
-            properties = PopupProperties(focusable = false),
-        ) {
-            Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
-                Text(
-                    text = carried.displayName,
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                )
-            }
-        }
     }
 }
 

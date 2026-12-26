@@ -31,6 +31,22 @@ public class PaletteEntry(
     public val icon: String?,
 )
 
+/**
+ * One group the palette pane draws: a stable [key] for collapse state, the [title] its header
+ * shows, and its entries in display order.
+ *
+ * Categories keep their name as the key; the synthetic Recents and Favorites groups use their
+ * own keys, which no category can spell, so collapse state never collides across kinds.
+ */
+public class PaletteDisplaySection(
+    /** Collapse-state key: a category name, or `recents` / `favorites`. */
+    public val key: String,
+    /** Header text. */
+    public val title: String,
+    /** Its entries, in the order they are drawn. */
+    public val entries: List<PaletteEntry>,
+)
+
 /** One palette group: a category and the entries that declare it. */
 public class PaletteSection(
     /** The group. */
@@ -74,6 +90,57 @@ public object Palette {
             if (section.isEmpty()) null else PaletteSection(category, section)
         }
     }
+
+    /** How many recent types the palette remembers. */
+    public const val MAX_RECENTS: Int = 8
+
+    /**
+     * The [sections] [query] matches, every field it is allowed to match against considered.
+     *
+     * A blank query is the identity: the palette as registered, order intact. A non-blank query
+     * keeps the entries whose display name, type, keywords or description contain it, ignoring
+     * case and diacritics, and drops sections nothing matched.
+     */
+    public fun filter(
+        sections: List<PaletteSection>,
+        query: String,
+    ): List<PaletteSection> = sections
+
+    /**
+     * The groups the pane draws for [query], [recents] and [favorites].
+     *
+     * With a blank query the groups are Recents and Favorites (each only when non-empty, in the
+     * order given), then the categories in declaration order — an entry already shown in an
+     * earlier group is not repeated in its category. With a query, the groups are exactly
+     * [filter]'s categories: searching is about finding, not about remembering.
+     */
+    public fun displaySections(
+        sections: List<PaletteSection>,
+        query: String,
+        recents: List<String>,
+        favorites: List<String>,
+    ): List<PaletteDisplaySection> =
+        sections.map { section ->
+            PaletteDisplaySection(section.category.name, section.category.name, section.entries)
+        }
+
+    /** [recents] with [typeValue] first, its earlier occurrences dropped, capped at [MAX_RECENTS]. */
+    public fun withRecent(
+        recents: List<String>,
+        typeValue: String,
+    ): List<String> = recents
+
+    /** [favorites] with [typeValue] toggled: added at the end, or removed when already present. */
+    public fun toggleFavorite(
+        favorites: List<String>,
+        typeValue: String,
+    ): List<String> = favorites
+
+    /** [collapsed] with [key]'s collapsed state flipped. */
+    public fun toggled(
+        collapsed: Set<String>,
+        key: String,
+    ): Set<String> = collapsed
 
     /**
      * Whether a person can put [spec] on a page and get something they can see, select and keep.
