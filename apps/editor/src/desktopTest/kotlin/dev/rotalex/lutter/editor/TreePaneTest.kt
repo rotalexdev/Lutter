@@ -308,9 +308,14 @@ class TreePaneTest {
             waitForIdle()
             val linesAtStart =
                 onAllNodesWithTag("tree-insertion-line").fetchSemanticsNodes()
+            val dragProbe =
+                onNodeWithTag("tree-pane").fetchSemanticsNode().config[
+                    androidx.compose.ui.semantics.SemanticsProperties.ContentDescription,
+                ].firstOrNull()
             assertTrue(
                 linesAtStart.isNotEmpty(),
-                "reparent drag started on long-press; lines=${linesAtStart.map { it.boundsInRoot }}",
+                "reparent drag started on long-press; lines=${linesAtStart.map { it.boundsInRoot }}; " +
+                    "dragState=$dragProbe",
             )
             onNodeWithTag("tree-row:${nodeB.value}").performTouchInput {
                 moveBy(Offset(0f, aBounds.center.y - bBounds.center.y - 10f))

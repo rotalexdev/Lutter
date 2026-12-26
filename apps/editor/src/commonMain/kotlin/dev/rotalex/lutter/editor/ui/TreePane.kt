@@ -357,7 +357,10 @@ internal fun TreePane(
 
     Column(
         modifier
-            .testTag("tree-pane")
+            .semantics(mergeDescendants = false) {
+                contentDescription =
+                    "drag-boundary-${dragState?.boundary}-target-${dragState?.target?.index}"
+            }.testTag("tree-pane")
             .focusRequester(focusRequester)
             .focusable()
             .onPreviewKeyEvent { onTreeKey(it) },
@@ -410,8 +413,7 @@ internal fun TreePane(
                             ).onGloballyPositioned { rowBounds[row.id] = it.boundsInRoot() }
                             .semantics(mergeDescendants = false) {
                                 selected = row.id in selectedIds
-                            }.testTag("tree-row:${row.id.value}")
-                            .padding(start = (row.depth * 16).dp)
+                            }.padding(start = (row.depth * 16).dp)
                             .pointerInput(row.id) {
                                 detectDragGesturesAfterLongPress(
                                     onDragStart = { offset ->
@@ -469,7 +471,7 @@ internal fun TreePane(
                                     editingId = row.id
                                     editText = node.name ?: ""
                                 },
-                            ),
+                            ).testTag("tree-row:${row.id.value}"),
                 ) {
                     if (row.hasChildren) {
                         IconButton(
