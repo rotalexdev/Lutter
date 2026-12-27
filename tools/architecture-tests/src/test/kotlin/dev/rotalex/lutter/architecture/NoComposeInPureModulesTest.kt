@@ -85,14 +85,10 @@ class NoComposeInPureModulesTest {
         const val COMPOSE_IMPORT = "androidx.compose"
 
         /**
- * The three modules lets reach Compose: the renderer, the Compose bindings, and
- * the harness that drives both.
+ * The modules lets reach Compose: the renderer, the Compose bindings, the harness that
+ * drives both, and `ui` — the leaf of shared editor primitives, whose whole subject is
+ * Compose components the editor composes, declared here deliberately rather than by drift.
  */
-        /**
-         * `ui` joined this set when the shared editor primitives moved to `:core:ui`: a leaf
-         * module with no engine dependency whose whole subject is Compose components the
-         * editor composes, declared here deliberately rather than by drift.
-         */
         val COMPOSE_DECLARING_MODULES = setOf("builtins-compose", "runtime", "test-support", "ui")
 
         /**
