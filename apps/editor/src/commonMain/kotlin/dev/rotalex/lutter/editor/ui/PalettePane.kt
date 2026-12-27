@@ -277,7 +277,9 @@ public fun PalettePane(
                         true
                     }
 
-                    else -> false
+                    else -> {
+                        false
+                    }
                 }
             }
 
@@ -309,7 +311,9 @@ public fun PalettePane(
                 }
             }
 
-            else -> false
+            else -> {
+                false
+            }
         }
     }
 
