@@ -50,16 +50,12 @@ class CoreUiComponentsTest {
     @Test
     fun `an expandable row shows its content only while expanded`() =
         runComposeUiTest {
+            val expandedState = androidx.compose.runtime.mutableStateOf(false)
             setContent {
-                var expanded: Boolean by androidx.compose.runtime.remember {
-                    androidx.compose.runtime.mutableStateOf(
-                        false,
-                    )
-                }
                 MaterialTheme {
                     ExpandableRow(
-                        expanded = expanded,
-                        onToggle = { expanded = !expanded },
+                        expanded = expandedState.value,
+                        onToggle = { expandedState.value = !expandedState.value },
                         header = { Text("Header", modifier = Modifier.testTag("header")) },
                     ) {
                         Text("Body")
@@ -70,7 +66,7 @@ class CoreUiComponentsTest {
             onNodeWithText("Body").assertDoesNotExist()
             onNodeWithText("Header").performClick()
             waitForIdle()
-            assertTrue(expanded)
+            assertTrue(expandedState.value)
             onNodeWithText("Body").assertExists()
         }
 }
