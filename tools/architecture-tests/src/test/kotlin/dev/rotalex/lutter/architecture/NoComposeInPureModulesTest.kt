@@ -1,9 +1,9 @@
 package dev.rotalex.lutter.architecture
 
-import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.nio.file.Path
 
 /**
  * /: the core engine modules have no Compose dependency.
@@ -39,7 +39,6 @@ import org.junit.jupiter.api.Test
  * that it found both kinds and names them.
  */
 class NoComposeInPureModulesTest {
-
     @Test
     fun `an engine module that declares no compose dependency does not import compose`() {
         val pure = mutableListOf<String>()
@@ -61,9 +60,11 @@ class NoComposeInPureModulesTest {
 
     @Test
     fun `only the runtime layer declares compose`() {
-        val declared = RepositoryRoot.engineModules()
-            .filter { (_, sourceRoot) -> declaresCompose(sourceRoot) }
-            .keys
+        val declared =
+            RepositoryRoot
+                .engineModules()
+                .filter { (_, sourceRoot) -> declaresCompose(sourceRoot) }
+                .keys
 
         assertEquals(
             COMPOSE_DECLARING_MODULES,
@@ -75,32 +76,33 @@ class NoComposeInPureModulesTest {
         }
     }
 
-    private fun declaresCompose(sourceRoot: Path): Boolean = COMPOSE_DECLARATION
-        .containsMatchIn(RepositoryRoot.buildFileText(sourceRoot, BUILD_FILE))
+    private fun declaresCompose(sourceRoot: Path): Boolean =
+        COMPOSE_DECLARATION
+            .containsMatchIn(RepositoryRoot.buildFileText(sourceRoot, BUILD_FILE))
 
     private companion object {
-
         const val BUILD_FILE = "build.gradle.kts"
 
         const val COMPOSE_IMPORT = "androidx.compose"
 
         /**
- * The modules lets reach Compose: the renderer, the Compose bindings, the harness that
- * drives both, and `ui` — the leaf of shared editor primitives, whose whole subject is
- * Compose components the editor composes, declared here deliberately rather than by drift.
- */
+         * The modules lets reach Compose: the renderer, the Compose bindings, the harness that
+         * drives both, and `ui` — the leaf of shared editor primitives, whose whole subject is
+         * Compose components the editor composes, declared here deliberately rather than by drift.
+         */
         val COMPOSE_DECLARING_MODULES = setOf("builtins-compose", "runtime", "test-support", "ui")
 
         /**
- * The three declarations, and nothing looser.
- *
- * Anchored on the declaration so a comment cannot classify a module as exempt —
- * `:core:runtime`'s own build file has a comment saying a property is Compose UI's —
- * and so a hyphenated project name is not one: `:samples:compose-preview` reads as pure,
- * because `-` is neither a word character nor a dot.
- */
-        val COMPOSE_DECLARATION = Regex(
-            """id\(\s*"lutter\.kmp\.compose"|[\w.]*compose[\w.]*\s*\)|project\(":core:builtins-compose"\)""",
-        )
+         * The three declarations, and nothing looser.
+         *
+         * Anchored on the declaration so a comment cannot classify a module as exempt —
+         * `:core:runtime`'s own build file has a comment saying a property is Compose UI's —
+         * and so a hyphenated project name is not one: `:samples:compose-preview` reads as pure,
+         * because `-` is neither a word character nor a dot.
+         */
+        val COMPOSE_DECLARATION =
+            Regex(
+                """id\(\s*"lutter\.kmp\.compose"|[\w.]*compose[\w.]*\s*\)|project\(":core:builtins-compose"\)""",
+            )
     }
 }
