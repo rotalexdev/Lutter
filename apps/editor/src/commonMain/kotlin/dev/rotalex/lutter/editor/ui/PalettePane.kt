@@ -633,19 +633,23 @@ private fun PaletteRow(
                             val event = awaitPointerEvent()
                             event.changes.forEach { it.consume() }
                             when (event.type) {
-                                PointerEventType.Enter ->
+                                PointerEventType.Enter -> {
                                     if (!inside) {
                                         inside = true
                                         onHover()
                                     }
+                                }
 
-                                PointerEventType.Exit ->
+                                PointerEventType.Exit -> {
                                     if (inside) {
                                         inside = false
                                         onHoverExit()
                                     }
+                                }
 
-                                else -> Unit
+                                else -> {
+                                    Unit
+                                }
                             }
                         }
                     }
