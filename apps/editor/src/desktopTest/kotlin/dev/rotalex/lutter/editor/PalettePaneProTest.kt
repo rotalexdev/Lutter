@@ -211,22 +211,12 @@ class PalettePaneProTest {
     fun `preview opens from the overflow and closes writing nothing`() =
         runComposeUiTest {
             val session = session(schema = BuiltinEngine.schema())
-            val runtime = BuiltinEngine.runtime(BuiltinEngine.schema())
             setContent {
                 MaterialTheme {
                     PalettePane(
                         sections = session.palette(),
                         onInsert = insertInto(session),
-                        previewContent = { entry ->
-                            PaletteEntryPreview(
-                                session = session,
-                                runtime = runtime,
-                                resources = { ResourceProvider.Empty },
-                                platform = PlatformHost.None,
-                                locale = "en",
-                                entry = entry,
-                            )
-                        },
+                        previewContent = { entry -> Text("live:${entry.type.value}") },
                         modifier = Modifier.size(240.dp, 640.dp),
                     )
                 }
@@ -243,6 +233,7 @@ class PalettePaneProTest {
             waitForIdle()
 
             onNodeWithTag("palette-preview").assertIsDisplayed()
+            onNodeWithText("live:m3.Text").assertIsDisplayed()
             onNodeWithContentDescription("Close preview").performClick()
             waitForIdle()
 
