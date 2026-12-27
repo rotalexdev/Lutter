@@ -648,7 +648,6 @@ private fun PaletteRow(
                                 }
 
                                 else -> {
-                                    Unit
                                 }
                             }
                         }
