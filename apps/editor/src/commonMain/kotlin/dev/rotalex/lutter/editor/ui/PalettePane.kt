@@ -50,7 +50,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -66,7 +65,6 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -595,7 +593,6 @@ private fun PaletteSectionHeader(
  * One palette row: icon, name and type, click to insert, long-press to drag, and the overflow
  * menu carrying the secondary actions (favorite, preview) — one primary action per row.
  */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun PaletteRow(
     entry: PaletteEntry,
@@ -629,9 +626,17 @@ private fun PaletteRow(
                     shape = RoundedCornerShape(8.dp),
                 ).onGloballyPositioned { rowOrigin = it.positionInRoot() }
                 .onFocusChanged { focus -> if (focus.isFocused) onFocused() }
-                .onPointerEvent(PointerEventType.Enter) { onHover() }
-                .onPointerEvent(PointerEventType.Exit) { onHoverExit() }
-                .clickable(onClick = onInsert)
+                .pointerInput(entry.type) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            when (awaitPointerEvent().type) {
+                                PointerEventType.Enter -> onHover()
+                                PointerEventType.Exit -> onHoverExit()
+                                else -> Unit
+                            }
+                        }
+                    }
+                }.clickable(onClick = onInsert)
                 .pointerInput(entry.type, onDropAvailable) {
                     if (onDropAvailable) {
                         detectDragGesturesAfterLongPress(
