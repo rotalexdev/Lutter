@@ -64,7 +64,6 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -626,33 +625,8 @@ private fun PaletteRow(
                     shape = RoundedCornerShape(8.dp),
                 ).onGloballyPositioned { rowOrigin = it.positionInRoot() }
                 .onFocusChanged { focus -> if (focus.isFocused) onFocused() }
-                .pointerInput(entry.type) {
-                    awaitPointerEventScope {
-                        var inside = false
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            event.changes.forEach { it.consume() }
-                            when (event.type) {
-                                PointerEventType.Enter -> {
-                                    if (!inside) {
-                                        inside = true
-                                        onHover()
-                                    }
-                                }
-
-                                PointerEventType.Exit -> {
-                                    if (inside) {
-                                        inside = false
-                                        onHoverExit()
-                                    }
-                                }
-
-                                else -> {
-                                }
-                            }
-                        }
-                    }
-                }.clickable(onClick = onInsert)
+                .paletteHover(onEnter = onHover, onExit = onHoverExit)
+                .clickable(onClick = onInsert)
                 .pointerInput(entry.type, onDropAvailable) {
                     if (onDropAvailable) {
                         detectDragGesturesAfterLongPress(
