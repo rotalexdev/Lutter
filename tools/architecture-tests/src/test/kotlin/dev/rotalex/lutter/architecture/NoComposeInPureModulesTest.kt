@@ -88,7 +88,12 @@ class NoComposeInPureModulesTest {
  * The three modules lets reach Compose: the renderer, the Compose bindings, and
  * the harness that drives both.
  */
-        val COMPOSE_DECLARING_MODULES = setOf("builtins-compose", "runtime", "test-support")
+        /**
+         * `ui` joined this set when the shared editor primitives moved to `:core:ui`: a leaf
+         * module with no engine dependency whose whole subject is Compose components the
+         * editor composes, declared here deliberately rather than by drift.
+         */
+        val COMPOSE_DECLARING_MODULES = setOf("builtins-compose", "runtime", "test-support", "ui")
 
         /**
  * The three declarations, and nothing looser.
