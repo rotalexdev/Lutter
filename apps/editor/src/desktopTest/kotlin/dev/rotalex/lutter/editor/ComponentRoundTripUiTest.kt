@@ -15,7 +15,6 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
@@ -32,9 +31,14 @@ import dev.rotalex.lutter.editing.command.CommandResult
 import dev.rotalex.lutter.editor.ui.EditorShell
 import dev.rotalex.lutter.editor.ui.InspectorPane
 import dev.rotalex.lutter.editor.ui.theme.LutterTheme
+import dev.rotalex.lutter.model.doc.AppSpec
 import dev.rotalex.lutter.model.doc.ComponentDecl
+import dev.rotalex.lutter.model.doc.DocumentMeta
 import dev.rotalex.lutter.model.doc.Node
+import dev.rotalex.lutter.model.doc.NodeTable
+import dev.rotalex.lutter.model.doc.Page
 import dev.rotalex.lutter.model.doc.ParamDecl
+import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.expr.Expr
 import dev.rotalex.lutter.model.expr.PropertyValue
 import dev.rotalex.lutter.model.expr.RefTarget
@@ -705,5 +709,199 @@ class ComponentRoundTripUiTest {
             onNodeWithTag("component-param-remove:count").performClick()
             waitForIdle()
             assertEquals(listOf("label"), paramNames(session), "collapsed remove did not drop the param")
+        }
+
+    /** A document declaring Hero and Badge over two detached bodies, with no instances. */
+    private fun twoDeclSession(): EditorSession {
+        val heroBody =
+            dev.rotalex.lutter.model.ids
+                .NodeId("n_hero_body")
+        val badgeBody =
+            dev.rotalex.lutter.model.ids
+                .NodeId("n_badge_body")
+        val badgeId = ComponentDeclId("Badge")
+        val table =
+            NodeTable.EMPTY
+                .with(Node(id = ROOT, type = PANEL, slots = mapOf(CHILDREN to listOf(LEAF))))
+                .with(Node(id = LEAF, type = LABEL, props = mapOf(TEXT to HELLO)))
+                .with(Node(id = heroBody, type = LABEL, props = mapOf(TEXT to HELLO)))
+                .with(Node(id = badgeBody, type = LABEL, props = mapOf(TEXT to HELLO)))
+        val document =
+            UiDocument(
+                meta = DocumentMeta("TwoDecl"),
+                app = AppSpec("com.example.editor", HOME),
+                pages = mapOf(HOME to Page(id = HOME, name = "Home", route = "/home", root = ROOT)),
+                components =
+                    mapOf(
+                        heroId to
+                            ComponentDecl(
+                                id = heroId,
+                                name = "Hero",
+                                params = listOf(ParamDecl(ParamName("label"), TypeRef.Str, required = true)),
+                                slots = emptyList(),
+                                root = heroBody,
+                            ),
+                        badgeId to
+                            ComponentDecl(
+                                id = badgeId,
+                                name = "Badge",
+                                params = listOf(ParamDecl(ParamName("shade"), TypeRef.Color, required = true)),
+                                slots = emptyList(),
+                                root = badgeBody,
+                            ),
+                    ),
+                nodes = table,
+            )
+        return session(document = document)
+    }
+
+    @Test
+    fun `a dirty draft survives switching the selected declaration`() =
+        runComposeUiTest {
+            val schema = editorSchema()
+            val session = twoDeclSession()
+            val preview = EditorPreview(session, analyze = { Analyzer(schema).analyze(it) })
+
+            setContent {
+                LutterTheme {
+                    Surface(Modifier.size(1400.dp, 850.dp)) {
+                        EditorShell(session, preview, fakeRuntime(schema), save = null)
+                    }
+                }
+            }
+
+            openComponentsDialog()
+            onNodeWithTag("component-row:Hero").performClick()
+            waitForIdle()
+            onNodeWithTag("component-param-row:label").performClick()
+            waitForIdle()
+            onNodeWithTag("component-param-name:label").performTextReplacement("title")
+            waitForIdle()
+
+            onNodeWithTag("component-row:Badge").performClick()
+            waitForIdle()
+            onNodeWithTag("component-row:Hero").performClick()
+            waitForIdle()
+            onNodeWithTag("component-param-dirty:label", useUnmergedTree = true).assertIsDisplayed()
+
+            onNodeWithTag("component-param-row:label").performClick()
+            waitForIdle()
+            assertEquals("title", editableText("component-param-name:label"))
+            onNodeWithTag("component-param-apply:label").assertIsDisplayed()
+        }
+
+    @Test
+    fun `a dirty draft survives renaming its declaration`() =
+        runComposeUiTest {
+            val schema = editorSchema()
+            val session = twoDeclSession()
+            val preview = EditorPreview(session, analyze = { Analyzer(schema).analyze(it) })
+
+            setContent {
+                LutterTheme {
+                    Surface(Modifier.size(1400.dp, 850.dp)) {
+                        EditorShell(session, preview, fakeRuntime(schema), save = null)
+                    }
+                }
+            }
+
+            openComponentsDialog()
+            onNodeWithTag("component-row:Hero").performClick()
+            waitForIdle()
+            onNodeWithTag("component-param-row:label").performClick()
+            waitForIdle()
+            onNodeWithTag("component-param-name:label").performTextReplacement("title")
+            waitForIdle()
+
+            onNodeWithTag("component-name-field").performTextReplacement("Hero2")
+            waitForIdle()
+            onNodeWithTag("component-rename").performClick()
+            waitForIdle()
+            onNodeWithTag("component-row:Hero2").assertIsDisplayed()
+            onNodeWithTag("component-param-dirty:label", useUnmergedTree = true).assertIsDisplayed()
+
+            onNodeWithTag("component-param-row:label").performClick()
+            waitForIdle()
+            assertEquals("title", editableText("component-param-name:label"))
+        }
+
+    @Test
+    fun `closing with a dirty draft asks before discarding it`() =
+        runComposeUiTest {
+            val schema = editorSchema()
+            val (session, _) = authoredSession()
+            val preview = EditorPreview(session, analyze = { Analyzer(schema).analyze(it) })
+
+            setContent {
+                LutterTheme {
+                    Surface(Modifier.size(1400.dp, 850.dp)) {
+                        EditorShell(session, preview, fakeRuntime(schema), save = null)
+                    }
+                }
+            }
+
+            openComponentsDialog()
+            onNodeWithTag("component-param-row:label").performClick()
+            waitForIdle()
+            onNodeWithTag("component-param-name:label").performTextReplacement("title")
+            waitForIdle()
+
+            onNodeWithTag("component-editor-close").performClick()
+            waitForIdle()
+            onNodeWithTag("component-discard-prompt").assertIsDisplayed()
+            onNodeWithTag("component-row:Hero").assertIsDisplayed()
+
+            onNodeWithTag("component-discard-keep").performClick()
+            waitForIdle()
+            assertEquals("title", editableText("component-param-name:label"))
+
+            onNodeWithTag("component-editor-close").performClick()
+            waitForIdle()
+            onNodeWithTag("component-discard-confirm").performClick()
+            waitForIdle()
+            onNodeWithTag("component-row:Hero").assertDoesNotExist()
+            assertEquals(listOf("label", "count"), paramNames(session), "the discarded draft was applied")
+        }
+
+    @Test
+    fun `the compact sheet guards closing and its overflow target is at least 48dp`() =
+        runComposeUiTest {
+            val schema = editorSchema()
+            val (session, _) = authoredSession()
+            val preview = EditorPreview(session, analyze = { Analyzer(schema).analyze(it) })
+            var density: Float = 1f
+
+            setContent {
+                density = LocalDensity.current.density
+                LutterTheme {
+                    Surface(Modifier.size(390.dp, 700.dp)) {
+                        EditorShell(session, preview, fakeRuntime(schema), save = null)
+                    }
+                }
+            }
+
+            openComponentsDialog()
+            onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("component-param-row:label"))
+            onNodeWithTag("component-param-overflow:label")
+                .fetchSemanticsNode()
+                .boundsInRoot
+                .let {
+                    assertTrue(
+                        it.height / density >= 48f,
+                        "the collapsed overflow target is ${it.height / density}dp high",
+                    )
+                }
+            onNodeWithTag("component-param-row:label").performClick()
+            waitForIdle()
+            onNodeWithTag("component-param-name:label").performTextReplacement("title")
+            waitForIdle()
+
+            onNodeWithTag("component-editor-close").performClick()
+            waitForIdle()
+            onNodeWithTag("component-discard-prompt").assertIsDisplayed()
+
+            onNodeWithTag("component-discard-keep").performClick()
+            waitForIdle()
+            assertEquals("title", editableText("component-param-name:label"))
         }
 }
