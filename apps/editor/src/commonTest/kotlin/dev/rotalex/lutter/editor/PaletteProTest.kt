@@ -126,9 +126,10 @@ class PaletteProTest {
 
         assertEquals(listOf("recents", "Layout"), groups.map { it.key })
         assertEquals(listOf(LABEL), groups.first().entries.map { it.type })
-        assertTrue(
-            groups.flatMap { it.entries }.none { it.type == LABEL && it.category == Category.Basic },
-            "the recent entry is not repeated in its category",
+        assertEquals(
+            1,
+            groups.flatMap { it.entries }.count { it.type == LABEL },
+            "the recent entry appears once across every group, not repeated in its category",
         )
     }
 

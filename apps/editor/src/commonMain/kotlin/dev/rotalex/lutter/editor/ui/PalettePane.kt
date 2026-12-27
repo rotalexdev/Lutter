@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -316,106 +317,119 @@ public fun PalettePane(
         if (autofocusSearch) runCatching { searchField.requestFocus() }
     }
 
-    Column(
+    // The preview card overlays the list instead of pushing it: a hover that moved the row
+    // out from under the pointer would close itself and flicker, and a click aimed at the
+    // hovered row would land on whatever slid into its place.
+    Box(
         modifier
             .onGloballyPositioned { paneOrigin = it.positionInRoot() }
             .background(theme.surface)
-            .onPreviewKeyEvent { event -> onKey(event) }
-            .padding(horizontal = 8.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+            .onPreviewKeyEvent { event -> onKey(event) },
     ) {
-        OutlinedTextField(
-            value = state.query,
-            onValueChange = { query ->
-                state.query = query
-                previewEntry = null
-            },
-            modifier =
-                Modifier.fillMaxWidth().focusRequester(searchField).testTag("palette-search"),
-            singleLine = true,
-            placeholder = { Text("Search components") },
-            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Search components") },
-            trailingIcon = {
-                if (state.query.isNotEmpty()) {
-                    IconButton(onClick = { state.query = "" }) {
-                        Icon(Icons.Filled.Close, contentDescription = "Clear search")
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            OutlinedTextField(
+                value = state.query,
+                onValueChange = { query ->
+                    state.query = query
+                    previewEntry = null
+                },
+                modifier =
+                    Modifier.fillMaxWidth().focusRequester(searchField).testTag("palette-search"),
+                singleLine = true,
+                placeholder = { Text("Search components") },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Search components") },
+                trailingIcon = {
+                    if (state.query.isNotEmpty()) {
+                        IconButton(onClick = { state.query = "" }) {
+                            Icon(Icons.Filled.Close, contentDescription = "Clear search")
+                        }
                     }
-                }
-            },
-            shape = RoundedCornerShape(10.dp),
-        )
-        val previewed: PaletteEntry? = previewEntry
-        if (previewed != null) {
-            PalettePreviewCard(
-                entry = previewed,
-                previewContent = previewContent,
-                onClose = { previewEntry = null },
+                },
+                shape = RoundedCornerShape(10.dp),
             )
-        }
-        if (state.query.isNotBlank() && groups.isEmpty()) {
-            PaletteEmptyState(
-                query = state.query,
-                onClear = { state.query = "" },
-                modifier = Modifier.weight(1f),
-            )
-        } else {
-            LazyColumn(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                for (group in groups) {
-                    val groupCollapsed: Boolean = group.key in state.collapsed
-                    item(key = "group:${group.key}") {
-                        PaletteSectionHeader(
-                            group = group,
-                            collapsed = groupCollapsed,
-                            onToggle = { state.collapsed = Palette.toggled(state.collapsed, group.key) },
-                        )
-                    }
-                    if (!groupCollapsed) {
-                        items(group.entries, key = { it.type.value }) { entry ->
-                            PaletteRow(
-                                entry = entry,
-                                active = entry == activeEntry,
-                                compact = compact,
-                                favorite = entry.type.value in favorites,
-                                onInsert = { insertEntry(entry) },
-                                onToggleFavorite = {
-                                    onFavoritesChange(
-                                        Palette.toggleFavorite(favorites, entry.type.value),
-                                    )
-                                },
-                                onPreview = { previewEntry = entry },
-                                onHover = { previewEntry = entry },
-                                onHoverExit = { if (previewEntry == entry) previewEntry = null },
-                                onFocused = {
-                                    val index = visibleEntries.indexOf(entry)
-                                    if (index >= 0) activeIndex = index
-                                    previewEntry = entry
-                                },
-                                onDropAvailable = onDrop != null,
-                                onDragStart = { down: Offset, rowOrigin: Offset ->
-                                    dragEntry = entry
-                                    dragPoint = rowOrigin + down
-                                    previewEntry = entry
-                                },
-                                onDrag = { amount: Offset -> dragPoint += amount },
-                                onDragEnd = {
-                                    onDrop?.invoke(entry, dragPoint)
-                                    onRecentsChange(
-                                        Palette.withRecent(recents, entry.type.value),
-                                    )
-                                    dragEntry = null
-                                    if (previewEntry == entry) previewEntry = null
-                                },
-                                onDragCancel = {
-                                    dragEntry = null
-                                    if (previewEntry == entry) previewEntry = null
-                                },
+            if (state.query.isNotBlank() && groups.isEmpty()) {
+                PaletteEmptyState(
+                    query = state.query,
+                    onClear = { state.query = "" },
+                    modifier = Modifier.weight(1f),
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    for (group in groups) {
+                        val groupCollapsed: Boolean = group.key in state.collapsed
+                        item(key = "group:${group.key}") {
+                            PaletteSectionHeader(
+                                group = group,
+                                collapsed = groupCollapsed,
+                                onToggle = { state.collapsed = Palette.toggled(state.collapsed, group.key) },
                             )
+                        }
+                        if (!groupCollapsed) {
+                            items(group.entries, key = { it.type.value }) { entry ->
+                                PaletteRow(
+                                    entry = entry,
+                                    active = entry == activeEntry,
+                                    compact = compact,
+                                    favorite = entry.type.value in favorites,
+                                    onInsert = { insertEntry(entry) },
+                                    onToggleFavorite = {
+                                        onFavoritesChange(
+                                            Palette.toggleFavorite(favorites, entry.type.value),
+                                        )
+                                    },
+                                    onPreview = { previewEntry = entry },
+                                    onHover = { previewEntry = entry },
+                                    onHoverExit = { if (previewEntry == entry) previewEntry = null },
+                                    onFocused = {
+                                        val index = visibleEntries.indexOf(entry)
+                                        if (index >= 0) activeIndex = index
+                                        previewEntry = entry
+                                    },
+                                    onDropAvailable = onDrop != null,
+                                    onDragStart = { down: Offset, rowOrigin: Offset ->
+                                        dragEntry = entry
+                                        dragPoint = rowOrigin + down
+                                        previewEntry = entry
+                                    },
+                                    onDrag = { amount: Offset -> dragPoint += amount },
+                                    onDragEnd = {
+                                        onDrop?.invoke(entry, dragPoint)
+                                        onRecentsChange(
+                                            Palette.withRecent(recents, entry.type.value),
+                                        )
+                                        dragEntry = null
+                                        if (previewEntry == entry) previewEntry = null
+                                    },
+                                    onDragCancel = {
+                                        dragEntry = null
+                                        if (previewEntry == entry) previewEntry = null
+                                    },
+                                )
+                            }
                         }
                     }
                 }
+            }
+        }
+        val previewed: PaletteEntry? = previewEntry
+        if (previewed != null) {
+            Box(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .padding(start = 8.dp, end = 8.dp, top = 64.dp),
+            ) {
+                PalettePreviewCard(
+                    entry = previewed,
+                    previewContent = previewContent,
+                    onClose = { previewEntry = null },
+                )
             }
         }
     }
