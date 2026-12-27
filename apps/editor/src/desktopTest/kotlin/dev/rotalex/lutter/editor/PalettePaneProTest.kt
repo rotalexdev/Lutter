@@ -12,6 +12,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.moveBy
 import androidx.compose.ui.test.onAllNodesWithText
@@ -162,7 +163,7 @@ class PalettePaneProTest {
             waitForIdle()
 
             onNodeWithTag("palette-empty").assertIsDisplayed()
-            onNodeWithText("zzzz", substring = true).assertIsDisplayed()
+            onNodeWithTag("palette-empty").assertTextEquals("No components match \"zzzz\"")
             onNodeWithTag("palette-empty-clear").performClick()
             waitForIdle()
 
@@ -233,6 +234,9 @@ class PalettePaneProTest {
             val before = JsonDocumentCodec.encode(session.document)
             val textType = "palette:m3.Text"
 
+            // Filter first: the full builtin catalog virtualizes m3.Text off-screen.
+            onNodeWithTag("palette-search").performTextInput("Text")
+            waitForIdle()
             onNodeWithTag("palette-overflow:m3.Text").performClick()
             waitForIdle()
             onNodeWithText("Preview").performClick()
@@ -432,6 +436,8 @@ class PalettePaneProTest {
                     }
                 }
             }
+            onNodeWithTag("palette-search").performTextInput("Text")
+            waitForIdle()
             onNodeWithTag("palette-overflow:m3.Text").performClick()
             waitForIdle()
             onNodeWithText("Preview").performClick()

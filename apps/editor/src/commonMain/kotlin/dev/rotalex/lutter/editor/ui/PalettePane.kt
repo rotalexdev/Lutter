@@ -628,10 +628,23 @@ private fun PaletteRow(
                 .onFocusChanged { focus -> if (focus.isFocused) onFocused() }
                 .pointerInput(entry.type) {
                     awaitPointerEventScope {
+                        var inside = false
                         while (true) {
-                            when (awaitPointerEvent().type) {
-                                PointerEventType.Enter -> onHover()
-                                PointerEventType.Exit -> onHoverExit()
+                            val event = awaitPointerEvent()
+                            event.changes.forEach { it.consume() }
+                            when (event.type) {
+                                PointerEventType.Enter ->
+                                    if (!inside) {
+                                        inside = true
+                                        onHover()
+                                    }
+
+                                PointerEventType.Exit ->
+                                    if (inside) {
+                                        inside = false
+                                        onHoverExit()
+                                    }
+
                                 else -> Unit
                             }
                         }
