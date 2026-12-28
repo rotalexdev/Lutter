@@ -672,20 +672,23 @@ private fun PaletteRow(
             tint = theme.onSurfaceVariant,
             modifier = Modifier.size(24.dp),
         )
-        Text(
-            text = entry.displayName,
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(start = 8.dp),
-        )
-        Text(
-            text = entry.type.value,
-            style = MaterialTheme.typography.labelSmall,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            color = theme.onSurfaceVariant,
-        )
+        // Name over type, one line each: at 240dp there is no honest way to fit both on
+        // one line, and the type is the subtitle that disambiguates same-named entries.
+        Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
+            Text(
+                text = entry.displayName,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = entry.type.value,
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = theme.onSurfaceVariant,
+            )
+        }
         OverflowMenuButton(
             tag = "palette-overflow:${entry.type.value}",
             description = "More actions for ${entry.displayName}",
