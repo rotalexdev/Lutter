@@ -225,13 +225,14 @@ class PalettePaneProTest {
             val before = JsonDocumentCodec.encode(session.document)
             val textType = "palette:m3.Text"
 
-            // Filter first: the full builtin catalog virtualizes m3.Text off-screen.
-            onNodeWithTag("palette-search").performTextInput("Text")
+            // Open by keyboard (arrows move the active row and preview it) rather than the
+            // overflow here: the menu path is proven by the favorites test and the golden.
+            onNodeWithTag("palette-search").performClick()
+            onNodeWithTag("palette-search").performKeyInput { repeat(12) { pressKey(Key.DirectionDown) } }
             waitForIdle()
-            onNodeWithTag("palette-overflow:m3.Text").performClick()
-            waitForIdle()
-            onNodeWithText("Preview").performClick()
-            waitForIdle()
+            onAllNodesWithText("m3.Text").fetchSemanticsNodes().let {
+                assertTrue(it.isNotEmpty(), "the previewed entry is m3.Text: $it")
+            }
 
             onNodeWithTag("palette-preview").assertIsDisplayed()
             onNodeWithText("live:m3.Text").assertIsDisplayed()
