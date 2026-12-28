@@ -146,7 +146,7 @@ jobs:
       - name: Commit the regenerated ABI dumps
         id: baseline
         if: failure() && steps.verify.outcome == 'failure' && steps.regenerate.outcome == 'success'
-        uses: stefanzweifel/git-auto-commit-action@v6
+        uses: stefanzweifel/git-auto-commit-action@v7
         with:
           file_pattern: '**/api/**'
           commit_message: "chore(build): record the reference ABI dumps"
