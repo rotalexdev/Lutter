@@ -6,16 +6,22 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
@@ -903,5 +909,77 @@ class ComponentRoundTripUiTest {
             onNodeWithTag("component-discard-keep").performClick()
             waitForIdle()
             assertEquals("title", editableText("component-param-name:label"))
+        }
+
+    private fun androidx.compose.ui.test.ComposeUiTest.openCompactSheetWithDirtyDraft() {
+        val schema = editorSchema()
+        val (session, _) = authoredSession()
+        val preview = EditorPreview(session, analyze = { Analyzer(schema).analyze(it) })
+
+        setContent {
+            LutterTheme {
+                Surface(Modifier.size(390.dp, 700.dp)) {
+                    EditorShell(session, preview, fakeRuntime(schema), save = null)
+                }
+            }
+        }
+
+        openComponentsDialog()
+        onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("component-param-row:label"))
+        onNodeWithTag("component-param-row:label").performClick()
+        waitForIdle()
+        onNodeWithTag("component-param-name:label").performTextReplacement("title")
+        waitForIdle()
+    }
+
+    private fun androidx.compose.ui.test.ComposeUiTest.assertKeepEditingRestoresSheet() {
+        onNodeWithTag("component-discard-prompt").assertIsDisplayed()
+        onNodeWithTag("component-discard-keep").performClick()
+        waitForIdle()
+        onNodeWithTag("component-editor-sheet").assertIsDisplayed()
+        onNodeWithTag("component-param-name:label").assertIsDisplayed()
+        onNodeWithTag("component-param-dirty:label").assertExists()
+        assertEquals("title", editableText("component-param-name:label"))
+    }
+
+    @Test
+    fun `swiping the compact sheet down with a dirty draft asks first and keep editing restores it`() =
+        runComposeUiTest {
+            openCompactSheetWithDirtyDraft()
+
+            onNodeWithTag("component-editor-sheet").performTouchInput {
+                down(Offset(center.x, 20f))
+                advanceEventTime(50)
+                moveBy(Offset(0f, size.height.toFloat() * 0.6f))
+                advanceEventTime(50)
+                up()
+            }
+            waitForIdle()
+
+            assertKeepEditingRestoresSheet()
+        }
+
+    @Test
+    fun `tapping the scrim with a dirty draft asks first and keep editing restores it`() =
+        runComposeUiTest {
+            openCompactSheetWithDirtyDraft()
+
+            val sheetBounds =
+                onNodeWithTag("component-editor-sheet").fetchSemanticsNode().boundsInRoot
+            onRoot().performTouchInput { click(Offset(sheetBounds.center.x, sheetBounds.top / 2f)) }
+            waitForIdle()
+
+            assertKeepEditingRestoresSheet()
+        }
+
+    @Test
+    fun `pressing back with a dirty draft asks first and keep editing restores it`() =
+        runComposeUiTest {
+            openCompactSheetWithDirtyDraft()
+
+            onNodeWithTag("component-editor-sheet").performKeyInput { pressKey(Key.Escape) }
+            waitForIdle()
+
+            assertKeepEditingRestoresSheet()
         }
 }
