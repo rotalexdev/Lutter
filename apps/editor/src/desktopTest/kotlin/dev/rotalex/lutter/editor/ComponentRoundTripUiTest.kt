@@ -11,13 +11,13 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -947,10 +947,12 @@ class ComponentRoundTripUiTest {
         runComposeUiTest {
             openCompactSheetWithDirtyDraft()
 
+            val sheetBounds =
+                onNodeWithTag("component-editor-sheet").fetchSemanticsNode().boundsInRoot
             onNodeWithTag("component-editor-sheet").performTouchInput {
                 down(Offset(center.x, 20f))
                 advanceEventTime(50)
-                moveBy(Offset(0f, size.height.toFloat() * 0.6f))
+                moveBy(Offset(0f, sheetBounds.height * 0.6f))
                 advanceEventTime(50)
                 up()
             }
