@@ -1,8 +1,8 @@
 public final class dev/rotalex/lutter/ui/ComposableSingletons$SheetOrDialogKt {
 	public static final field INSTANCE Ldev/rotalex/lutter/ui/ComposableSingletons$SheetOrDialogKt;
 	public fun <init> ()V
-	public final fun getLambda$304618120$dev_rotalex_lutter_ui ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$642905670$dev_rotalex_lutter_ui ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-1535874500$dev_rotalex_lutter_ui ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-2147143558$dev_rotalex_lutter_ui ()Lkotlin/jvm/functions/Function2;
 }
 
 public final class dev/rotalex/lutter/ui/DragHandleKt {
@@ -26,7 +26,7 @@ public final class dev/rotalex/lutter/ui/SectionHeaderKt {
 }
 
 public final class dev/rotalex/lutter/ui/SheetOrDialogKt {
-	public static final fun SheetOrDialog (ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun SheetOrDialog (ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/rotalex/lutter/ui/SwitchRowKt {
