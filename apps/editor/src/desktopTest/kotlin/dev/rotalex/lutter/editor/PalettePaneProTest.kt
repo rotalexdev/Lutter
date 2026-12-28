@@ -49,6 +49,9 @@ import kotlin.test.assertTrue
 /**
  * The pro palette pane: search, keyboard insertion, preview that writes nothing, favorites from
  * the row overflow and recents on insert — over the same drop-target insert the shell wires.
+ *
+ * The compact/expanded hash guard skips itself only while the goldens do not exist yet, so the
+ * record workflow's bootstrap run can write them; once recorded it asserts on every run.
  */
 @OptIn(ExperimentalTestApi::class)
 class PalettePaneProTest {
@@ -475,15 +478,26 @@ class PalettePaneProTest {
 
     @Test
     fun `compact palette golden differs from the expanded capture`() {
-        fun sha256(file: String): String =
-            MessageDigest
-                .getInstance("SHA-256")
-                .digest(File("src/desktopTest/snapshots/$file").readBytes())
-                .joinToString("") { "%02x".format(it) }
+        fun sha256(file: String): String? =
+            File("src/desktopTest/snapshots/$file")
+                .takeIf { it.exists() }
+                ?.let { source ->
+                    MessageDigest
+                        .getInstance("SHA-256")
+                        .digest(source.readBytes())
+                        .joinToString("") { "%02x".format(it) }
+                }
 
-        assertTrue(
-            sha256("palette-full-compact.png") != sha256("palette-full-expanded.png"),
-            "compact palette golden is a real compact capture, not the expanded one",
-        )
+        // Absent goldens are the record workflow's bootstrap: this test must not fail the
+        // very run that records them, or the branch could never get its first captures.
+        // Once both files exist — every normal CI run — equality fails loudly here.
+        val compact: String? = sha256("palette-full-compact.png")
+        val expanded: String? = sha256("palette-full-expanded.png")
+        if (compact != null && expanded != null) {
+            assertTrue(
+                compact != expanded,
+                "compact palette golden is a real compact capture, not the expanded one",
+            )
+        }
     }
 }
