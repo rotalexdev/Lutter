@@ -204,7 +204,7 @@ private fun palettePreviewDocument(
  * `EditorSession` (`dropTargets` then `insert`), so the insert semantics, the template seeding
  * and the placeability rules are exactly what they were before this pane grew a search box.
  * Inserting — by click, by Enter, by drop — records the type in [recents]; nothing else here
- * writes: search, collapse, hover, focus and preview are pane state and never dispatch.
+ * writes: search, collapse, focus and preview are pane state and never dispatch.
  *
  * ### Keys
  *
@@ -245,11 +245,11 @@ public fun PalettePane(
     var paneOrigin: Offset by remember { mutableStateOf(Offset.Zero) }
     var previewEntry: PaletteEntry? by remember { mutableStateOf(null) }
 
-    // A preview opened explicitly — overflow menu, keyboard, drag — stays until the author
-    // closes it (close button, Escape or the next explicit open). Only a hover preview
-    // follows the pointer out. Without this distinction the card's own entrance moves the
-    // hovered row out from under the pointer, the exit closes the card, focus returns to
-    // the row and reopens it: an idle loop that never settles.
+    // A preview opened explicitly — overflow menu or keyboard — stays until the author
+    // closes it (close button, Escape or the next explicit open). There is deliberately no
+    // hover preview: following the pointer out of the row fought the card's own entrance
+    // and the overflow menu's focus restore in an idle loop, and shared Compose has no
+    // hover seam (the session's own KDoc says the same of drag targets).
     var pinnedPreview: PaletteEntry? by remember { mutableStateOf(null) }
     var activeIndex: Int by remember(state.query) { mutableIntStateOf(0) }
 
@@ -331,9 +331,9 @@ public fun PalettePane(
         if (autofocusSearch) runCatching { searchField.requestFocus() }
     }
 
-    // The preview card overlays the list instead of pushing it: a hover that moved the row
-    // out from under the pointer would close itself and flicker, and a click aimed at the
-    // hovered row would land on whatever slid into its place.
+    // The preview card overlays the list instead of pushing it: a card in the flow would
+    // move every row under it, and a click aimed at a row would land on whatever slid into
+    // its place.
     Box(
         modifier
             .onGloballyPositioned { paneOrigin = it.positionInRoot() }
@@ -402,16 +402,10 @@ public fun PalettePane(
                                         previewEntry = entry
                                         pinnedPreview = entry
                                     },
-                                    onHover = { previewEntry = entry },
-                                    onHoverExit = {
-                                        if (previewEntry == entry && pinnedPreview != entry) {
-                                            previewEntry = null
-                                        }
-                                    },
                                     // Focus alone never opens the preview: regaining it
-                                    // after the overflow menu closes would fight the hover
-                                    // exit that the closing card itself fires, in an idle
-                                    // loop. Keyboard navigation opens it in onKey instead.
+                                    // after the overflow menu closes must not reopen a card
+                                    // the author just closed. Keyboard navigation opens it
+                                    // in onKey instead.
                                     onFocused = {
                                         val index = visibleEntries.indexOf(entry)
                                         if (index >= 0) activeIndex = index
@@ -631,8 +625,6 @@ private fun PaletteRow(
     onInsert: () -> Unit,
     onToggleFavorite: () -> Unit,
     onPreview: () -> Unit,
-    onHover: () -> Unit,
-    onHoverExit: () -> Unit,
     onFocused: () -> Unit,
     onDropAvailable: Boolean,
     onDragStart: (Offset, Offset) -> Unit,
@@ -655,7 +647,6 @@ private fun PaletteRow(
                     shape = RoundedCornerShape(8.dp),
                 ).onGloballyPositioned { rowOrigin = it.positionInRoot() }
                 .onFocusChanged { focus -> if (focus.isFocused) onFocused() }
-                .paletteHover(onEnter = onHover, onExit = onHoverExit)
                 .clickable(onClick = onInsert)
                 .pointerInput(entry.type, onDropAvailable) {
                     if (onDropAvailable) {
