@@ -28,13 +28,11 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -93,6 +91,7 @@ import dev.rotalex.lutter.runtime.UiApp
 import dev.rotalex.lutter.runtime.UiRuntime
 import dev.rotalex.lutter.schema.component.Category
 import dev.rotalex.lutter.schema.overlay.SchemaOverlay
+import dev.rotalex.lutter.ui.OverflowMenuButton
 import kotlin.math.roundToInt
 
 /**
@@ -634,7 +633,6 @@ private fun PaletteRow(
 ) {
     val theme = MaterialTheme.colorScheme
     var rowOrigin: Offset by remember(entry.type) { mutableStateOf(Offset.Zero) }
-    var menuOpen: Boolean by remember(entry.type) { mutableStateOf(false) }
 
     Row(
         modifier =
@@ -680,37 +678,27 @@ private fun PaletteRow(
             style = MaterialTheme.typography.labelSmall,
             color = theme.onSurfaceVariant,
         )
-        Box {
-            IconButton(
-                onClick = { menuOpen = true },
-                modifier =
-                    Modifier
-                        .size(if (compact) 48.dp else 40.dp)
-                        .testTag("palette-overflow:${entry.type.value}"),
-            ) {
-                Icon(
-                    Icons.Filled.MoreVert,
-                    contentDescription = "More actions for ${entry.displayName}",
-                )
-            }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(
-                    text = { Text(if (favorite) "Remove from favorites" else "Add to favorites") },
-                    leadingIcon = { Icon(Icons.Filled.Favorite, contentDescription = null) },
-                    onClick = {
-                        menuOpen = false
-                        onToggleFavorite()
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text("Preview") },
-                    leadingIcon = { Icon(Icons.Filled.Visibility, contentDescription = null) },
-                    onClick = {
-                        menuOpen = false
-                        onPreview()
-                    },
-                )
-            }
+        OverflowMenuButton(
+            tag = "palette-overflow:${entry.type.value}",
+            description = "More actions for ${entry.displayName}",
+            touchTarget = if (compact) 48.dp else 40.dp,
+        ) { close ->
+            DropdownMenuItem(
+                text = { Text(if (favorite) "Remove from favorites" else "Add to favorites") },
+                leadingIcon = { Icon(Icons.Filled.Favorite, contentDescription = null) },
+                onClick = {
+                    close()
+                    onToggleFavorite()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text("Preview") },
+                leadingIcon = { Icon(Icons.Filled.Visibility, contentDescription = null) },
+                onClick = {
+                    close()
+                    onPreview()
+                },
+            )
         }
     }
 }
@@ -720,7 +708,8 @@ private fun PaletteRow(
  * vocabulary, or a neutral glyph for its category when it declares none — never a blank slot.
  *
  * The name map mirrors the editor's existing icon lookup (`TypedInspector`'s picker resolves the
- * same names); both are candidates for the shared component kit when `core/ui` lands.
+ * same names); deduplicating the two maps into one shared lookup is `core/ui` work, not this
+ * pane's.
  */
 private fun paletteIcon(entry: PaletteEntry): ImageVector =
     entry.icon?.let(::materialPaletteGlyph) ?: categoryGlyph(entry.category)
