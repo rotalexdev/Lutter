@@ -18,7 +18,7 @@ public final class dev/rotalex/lutter/ui/ExpandableRowKt {
 }
 
 public final class dev/rotalex/lutter/ui/OverflowMenuButtonKt {
-	public static final fun OverflowMenuButton (Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun OverflowMenuButton-hGBTI10 (Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/Modifier;FLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/rotalex/lutter/ui/SectionHeaderKt {
