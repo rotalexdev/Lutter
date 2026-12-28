@@ -264,6 +264,11 @@ public fun PalettePane(
         return when (event.key) {
             Key.Escape -> {
                 when {
+                    previewEntry != null -> {
+                        previewEntry = null
+                        true
+                    }
+
                     state.query.isNotEmpty() -> {
                         state.query = ""
                         true
@@ -387,16 +392,18 @@ public fun PalettePane(
                                     onPreview = { previewEntry = entry },
                                     onHover = { previewEntry = entry },
                                     onHoverExit = { if (previewEntry == entry) previewEntry = null },
+                                    // Focus alone never opens the preview: regaining it
+                                    // after the overflow menu closes would fight the hover
+                                    // exit that the closing card itself fires, in an idle
+                                    // loop. Keyboard navigation opens it in onKey instead.
                                     onFocused = {
                                         val index = visibleEntries.indexOf(entry)
                                         if (index >= 0) activeIndex = index
-                                        previewEntry = entry
                                     },
                                     onDropAvailable = onDrop != null,
                                     onDragStart = { down: Offset, rowOrigin: Offset ->
                                         dragEntry = entry
                                         dragPoint = rowOrigin + down
-                                        previewEntry = entry
                                     },
                                     onDrag = { amount: Offset -> dragPoint += amount },
                                     onDragEnd = {
