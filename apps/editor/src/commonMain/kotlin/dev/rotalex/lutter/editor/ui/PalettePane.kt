@@ -244,6 +244,13 @@ public fun PalettePane(
     var dragPoint: Offset by remember { mutableStateOf(Offset.Zero) }
     var paneOrigin: Offset by remember { mutableStateOf(Offset.Zero) }
     var previewEntry: PaletteEntry? by remember { mutableStateOf(null) }
+
+    // A preview opened explicitly — overflow menu, keyboard, drag — stays until the author
+    // closes it (close button, Escape or the next explicit open). Only a hover preview
+    // follows the pointer out. Without this distinction the card's own entrance moves the
+    // hovered row out from under the pointer, the exit closes the card, focus returns to
+    // the row and reopens it: an idle loop that never settles.
+    var pinnedPreview: PaletteEntry? by remember { mutableStateOf(null) }
     var activeIndex: Int by remember(state.query) { mutableIntStateOf(0) }
 
     val groups: List<PaletteDisplaySection> =
@@ -266,6 +273,7 @@ public fun PalettePane(
                 when {
                     previewEntry != null -> {
                         previewEntry = null
+                        pinnedPreview = null
                         true
                     }
 
@@ -341,6 +349,7 @@ public fun PalettePane(
                 onValueChange = { query ->
                     state.query = query
                     previewEntry = null
+                    pinnedPreview = null
                 },
                 modifier =
                     Modifier.fillMaxWidth().focusRequester(searchField).testTag("palette-search"),
@@ -389,9 +398,16 @@ public fun PalettePane(
                                             Palette.toggleFavorite(favorites, entry.type.value),
                                         )
                                     },
-                                    onPreview = { previewEntry = entry },
+                                    onPreview = {
+                                        previewEntry = entry
+                                        pinnedPreview = entry
+                                    },
                                     onHover = { previewEntry = entry },
-                                    onHoverExit = { if (previewEntry == entry) previewEntry = null },
+                                    onHoverExit = {
+                                        if (previewEntry == entry && pinnedPreview != entry) {
+                                            previewEntry = null
+                                        }
+                                    },
                                     // Focus alone never opens the preview: regaining it
                                     // after the overflow menu closes would fight the hover
                                     // exit that the closing card itself fires, in an idle
@@ -412,11 +428,15 @@ public fun PalettePane(
                                             Palette.withRecent(recents, entry.type.value),
                                         )
                                         dragEntry = null
-                                        if (previewEntry == entry) previewEntry = null
+                                        if (previewEntry == entry && pinnedPreview != entry) {
+                                            previewEntry = null
+                                        }
                                     },
                                     onDragCancel = {
                                         dragEntry = null
-                                        if (previewEntry == entry) previewEntry = null
+                                        if (previewEntry == entry && pinnedPreview != entry) {
+                                            previewEntry = null
+                                        }
                                     },
                                 )
                             }
@@ -436,7 +456,10 @@ public fun PalettePane(
                 PalettePreviewCard(
                     entry = previewed,
                     previewContent = previewContent,
-                    onClose = { previewEntry = null },
+                    onClose = {
+                        previewEntry = null
+                        pinnedPreview = null
+                    },
                 )
             }
         }
