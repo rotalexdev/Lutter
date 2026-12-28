@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -67,6 +68,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
@@ -638,81 +640,107 @@ private fun PaletteRow(
     val theme = MaterialTheme.colorScheme
     var rowOrigin: Offset by remember(entry.type) { mutableStateOf(Offset.Zero) }
 
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = if (compact) 48.dp else 40.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(
-                    color = if (active) theme.primaryContainer else Color.Transparent,
-                    shape = RoundedCornerShape(8.dp),
-                ).onGloballyPositioned { rowOrigin = it.positionInRoot() }
-                .onFocusChanged { focus -> if (focus.isFocused) onFocused() }
-                .clickable(onClick = onInsert)
-                .pointerInput(entry.type, onDropAvailable) {
-                    if (onDropAvailable) {
-                        detectDragGesturesAfterLongPress(
-                            onDragStart = { down: Offset -> onDragStart(down, rowOrigin) },
-                            onDrag = { change, dragAmount: Offset ->
-                                change.consume()
-                                onDrag(dragAmount)
-                            },
-                            onDragEnd = onDragEnd,
-                            onDragCancel = onDragCancel,
-                        )
-                    }
-                }.padding(horizontal = 8.dp, vertical = 8.dp)
-                .testTag("palette:${entry.type.value}"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            paletteIcon(entry),
-            contentDescription = null,
-            tint = theme.onSurfaceVariant,
-            modifier = Modifier.size(24.dp),
-        )
-        // Name over type, one line each: at 240dp there is no honest way to fit both on
-        // one line, and the type is the subtitle that disambiguates same-named entries.
-        Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
-            Text(
-                text = entry.displayName,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+    // The type sits as a subtitle under the name only where the row is too narrow for
+    // both on one line — the compact sheet, or any pane under the minimum width below.
+    // Wider rows keep name and type on one line, so the pane reads the same at every size
+    // that can honestly fit it.
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val stacked: Boolean = compact || maxWidth < MIN_SINGLE_LINE_WIDTH
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = if (compact) 48.dp else 40.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(
+                        color = if (active) theme.primaryContainer else Color.Transparent,
+                        shape = RoundedCornerShape(8.dp),
+                    ).onGloballyPositioned { rowOrigin = it.positionInRoot() }
+                    .onFocusChanged { focus -> if (focus.isFocused) onFocused() }
+                    .clickable(onClick = onInsert)
+                    .pointerInput(entry.type, onDropAvailable) {
+                        if (onDropAvailable) {
+                            detectDragGesturesAfterLongPress(
+                                onDragStart = { down: Offset -> onDragStart(down, rowOrigin) },
+                                onDrag = { change, dragAmount: Offset ->
+                                    change.consume()
+                                    onDrag(dragAmount)
+                                },
+                                onDragEnd = onDragEnd,
+                                onDragCancel = onDragCancel,
+                            )
+                        }
+                    }.padding(horizontal = 8.dp, vertical = 8.dp)
+                    .testTag("palette:${entry.type.value}"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                paletteIcon(entry),
+                contentDescription = null,
+                tint = theme.onSurfaceVariant,
+                modifier = Modifier.size(24.dp),
             )
-            Text(
-                text = entry.type.value,
-                style = MaterialTheme.typography.labelSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                color = theme.onSurfaceVariant,
-            )
+            if (stacked) {
+                Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
+                    Text(
+                        text = entry.displayName,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = entry.type.value,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        color = theme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                Text(
+                    text = entry.displayName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(start = 8.dp),
+                )
+                Text(
+                    text = entry.type.value,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = theme.onSurfaceVariant,
+                )
+            }
+            OverflowMenuButton(
+                tag = "palette-overflow:${entry.type.value}",
+                description = "More actions for ${entry.displayName}",
+                touchTarget = if (compact) 48.dp else 40.dp,
+            ) { close ->
+                DropdownMenuItem(
+                    text = { Text(if (favorite) "Remove from favorites" else "Add to favorites") },
+                    leadingIcon = { Icon(Icons.Filled.Favorite, contentDescription = null) },
+                    onClick = {
+                        close()
+                        onToggleFavorite()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text("Preview") },
+                    leadingIcon = { Icon(Icons.Filled.Visibility, contentDescription = null) },
+                    onClick = {
+                        close()
+                        onPreview()
+                    },
+                )
+            }
         }
-        OverflowMenuButton(
-            tag = "palette-overflow:${entry.type.value}",
-            description = "More actions for ${entry.displayName}",
-            touchTarget = if (compact) 48.dp else 40.dp,
-        ) { close ->
-            DropdownMenuItem(
-                text = { Text(if (favorite) "Remove from favorites" else "Add to favorites") },
-                leadingIcon = { Icon(Icons.Filled.Favorite, contentDescription = null) },
-                onClick = {
-                    close()
-                    onToggleFavorite()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text("Preview") },
-                leadingIcon = { Icon(Icons.Filled.Visibility, contentDescription = null) },
-                onClick = {
-                    close()
-                    onPreview()
-                },
-            )
         }
     }
 }
+
+/** Below this row width the type stacks as a subtitle instead of sharing the name's line. */
+private val MIN_SINGLE_LINE_WIDTH: Dp = 300.dp
 
 /**
  * The glyph a row draws: the component's own declared icon resolved through the host's icon
