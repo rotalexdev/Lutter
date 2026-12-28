@@ -26,6 +26,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.NavigationEvent
 import androidx.navigationevent.NavigationEventDispatcher
 import androidx.navigationevent.NavigationEventDispatcherOwner
@@ -1002,8 +1003,10 @@ class ComponentRoundTripUiTest {
                     progress = 1f,
                     swipeEdge = NavigationEvent.EDGE_LEFT,
                 )
-            dispatcher.dispatchOnStarted(backEvent)
-            dispatcher.dispatchOnCompleted(backEvent)
+            val input = DirectNavigationEventInput(backEvent)
+            dispatcher.addInput(input)
+            input.dispatchOnBackStarted(backEvent)
+            input.dispatchOnBackCompleted(backEvent)
             waitForIdle()
 
             assertKeepEditingRestoresSheet()
