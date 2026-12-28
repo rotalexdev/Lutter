@@ -5,9 +5,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -20,14 +20,16 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
-import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import androidx.navigationevent.NavigationEvent
+import androidx.navigationevent.NavigationEventDispatcher
+import androidx.navigationevent.NavigationEventDispatcherOwner
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import dev.rotalex.lutter.analysis.Analyzer
 import dev.rotalex.lutter.analysis.resolved.ResolvedNode
 import dev.rotalex.lutter.builtins.compose.BuiltinEngine
@@ -910,7 +912,9 @@ class ComponentRoundTripUiTest {
             assertEquals("title", editableText("component-param-name:label"))
         }
 
-    private fun androidx.compose.ui.test.ComposeUiTest.openCompactSheetWithDirtyDraft() {
+    private fun androidx.compose.ui.test.ComposeUiTest.openCompactSheetWithDirtyDraft(
+        backDispatcher: NavigationEventDispatcher? = null,
+    ) {
         val schema = editorSchema()
         val (session, _) = authoredSession()
         val preview = EditorPreview(session, analyze = { Analyzer(schema).analyze(it) })
@@ -918,7 +922,19 @@ class ComponentRoundTripUiTest {
         setContent {
             LutterTheme {
                 Surface(Modifier.size(390.dp, 700.dp)) {
-                    EditorShell(session, preview, fakeRuntime(schema), save = null)
+                    if (backDispatcher == null) {
+                        EditorShell(session, preview, fakeRuntime(schema), save = null)
+                    } else {
+                        CompositionLocalProvider(
+                            LocalNavigationEventDispatcherOwner provides
+                                object : NavigationEventDispatcherOwner {
+                                    override val navigationEventDispatcher: NavigationEventDispatcher =
+                                        backDispatcher
+                                },
+                        ) {
+                            EditorShell(session, preview, fakeRuntime(schema), save = null)
+                        }
+                    }
                 }
             }
         }
@@ -965,9 +981,9 @@ class ComponentRoundTripUiTest {
         runComposeUiTest {
             openCompactSheetWithDirtyDraft()
 
-            val sheetBounds =
-                onNodeWithTag("component-editor-sheet").fetchSemanticsNode().boundsInRoot
-            onAllNodes(isRoot())[1].performTouchInput { click(Offset(sheetBounds.center.x, sheetBounds.top / 2f)) }
+            val closeBounds =
+                onNodeWithTag("component-editor-close").fetchSemanticsNode().boundsInRoot
+            onAllNodes(isRoot())[1].performTouchInput { click(Offset(closeBounds.center.x, 2f)) }
             waitForIdle()
 
             assertKeepEditingRestoresSheet()
@@ -976,9 +992,18 @@ class ComponentRoundTripUiTest {
     @Test
     fun `pressing back with a dirty draft asks first and keep editing restores it`() =
         runComposeUiTest {
-            openCompactSheetWithDirtyDraft()
+            val dispatcher = NavigationEventDispatcher()
+            openCompactSheetWithDirtyDraft(dispatcher)
 
-            onAllNodes(isRoot())[1].performKeyInput { pressKey(Key.Escape) }
+            val backEvent =
+                NavigationEvent(
+                    touchX = 0f,
+                    touchY = 0f,
+                    progress = 1f,
+                    swipeEdge = NavigationEvent.SwipeEdge.EDGE_LEFT,
+                )
+            dispatcher.dispatchOnStarted(backEvent)
+            dispatcher.dispatchOnCompleted(backEvent)
             waitForIdle()
 
             assertKeepEditingRestoresSheet()
