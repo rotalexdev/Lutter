@@ -1000,7 +1000,7 @@ class ComponentRoundTripUiTest {
                     touchX = 0f,
                     touchY = 0f,
                     progress = 1f,
-                    swipeEdge = NavigationEvent.SwipeEdge.EDGE_LEFT,
+                    swipeEdge = NavigationEvent.EDGE_LEFT,
                 )
             dispatcher.dispatchOnStarted(backEvent)
             dispatcher.dispatchOnCompleted(backEvent)
