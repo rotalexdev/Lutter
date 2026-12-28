@@ -1003,10 +1003,10 @@ class ComponentRoundTripUiTest {
                     progress = 1f,
                     swipeEdge = NavigationEvent.EDGE_LEFT,
                 )
-            val input = DirectNavigationEventInput(backEvent)
+            val input = DirectNavigationEventInput()
             dispatcher.addInput(input)
-            input.dispatchOnBackStarted(backEvent)
-            input.dispatchOnBackCompleted(backEvent)
+            input.backStarted(backEvent)
+            input.backCompleted()
             waitForIdle()
 
             assertKeepEditingRestoresSheet()
