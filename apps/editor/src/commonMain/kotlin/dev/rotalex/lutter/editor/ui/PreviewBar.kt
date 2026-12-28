@@ -71,7 +71,7 @@ internal fun PreviewBar(
         color = MaterialTheme.colorScheme.surfaceVariant,
         modifier = modifier.fillMaxWidth().testTag("preview-bar"),
     ) {
-        Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = if (compact) 6.dp else 2.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -79,7 +79,7 @@ internal fun PreviewBar(
                 Button(
                     onClick = { onRunningChange(!running) },
                     modifier =
-                        Modifier.heightIn(min = if (compact) 48.dp else 40.dp).testTag("run-toggle"),
+                        Modifier.heightIn(min = if (compact) 48.dp else 36.dp).testTag("run-toggle"),
                 ) {
                     Icon(
                         if (running) Icons.Filled.Stop else Icons.Filled.PlayArrow,
@@ -93,7 +93,7 @@ internal fun PreviewBar(
                 IconButton(
                     onClick = { open = !open },
                     modifier =
-                        Modifier.size(if (compact) 48.dp else 40.dp).testTag("preview-controls-toggle"),
+                        Modifier.size(if (compact) 48.dp else 36.dp).testTag("preview-controls-toggle"),
                 ) {
                     Icon(
                         Icons.Filled.ScreenRotation,
