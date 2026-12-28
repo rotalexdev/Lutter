@@ -372,7 +372,7 @@ public fun PalettePane(
                 )
             } else {
                 LazyColumn(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    modifier = Modifier.weight(1f).fillMaxWidth().testTag("palette-list"),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     for (group in groups) {
