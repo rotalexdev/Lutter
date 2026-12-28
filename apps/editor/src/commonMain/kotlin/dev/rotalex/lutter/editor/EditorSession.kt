@@ -34,6 +34,7 @@ import dev.rotalex.lutter.model.ids.SequentialIdGenerator
 import dev.rotalex.lutter.model.ids.SlotName
 import dev.rotalex.lutter.model.ids.StateId
 import dev.rotalex.lutter.model.index.DocumentIndex
+import dev.rotalex.lutter.model.index.NodeOwner
 import dev.rotalex.lutter.model.index.ParentRef
 import dev.rotalex.lutter.model.type.RefKind
 import dev.rotalex.lutter.model.value.Value
@@ -122,9 +123,46 @@ public class EditorSession(
     /** The document as the controller currently holds it, never a copy this class maintains. */
     public val document: UiDocument get() = controller.state.value.document
 
+    private val activePageFlow: MutableStateFlow<PageId?> = MutableStateFlow(null)
+
+    /**
+     * The page being edited, as session state distinct from [selection]: a node selection
+     * never loses it, a page chip sets it, and it writes nothing — no dispatch, no undo entry,
+     * no document change. Null only when the document holds no page at all.
+     */
+    public val activePage: StateFlow<PageId?> = activePageFlow.asStateFlow()
+
+    /** The active page, resolved against the current document; null when it holds no page. */
+    public fun activePageId(): PageId? {
+        val resolved: PageId? = resolveActivePage(document, activePageFlow.value)
+        if (resolved != activePageFlow.value) activePageFlow.value = resolved
+        return resolved
+    }
+
+    /**
+     * The page [candidate] names in [document]: itself when the document holds it, else the
+     * start page, else the first page in the document's own order, else null. A stale id is a
+     * fallback, never a crash and never a blank canvas pretending to be a page.
+     */
+    public fun resolveActivePage(
+        document: UiDocument,
+        candidate: PageId? = activePageFlow.value,
+    ): PageId? =
+        when {
+            candidate != null && candidate in document.pages -> candidate
+            document.app.startPage in document.pages -> document.app.startPage
+            else -> document.pages.keys.firstOrNull()
+        }
+
+    /** Activates [page] when the document holds it; a page the document lacks is ignored. */
+    public fun activatePage(page: PageId) {
+        if (page in document.pages) activePageFlow.value = page
+    }
+
     /** Selects [value], which is a plain assignment: a selection cannot be illegal. */
     public fun select(value: EditorSelection) {
         selectionFlow.value = value
+        reconcile()
     }
 
     /**
@@ -140,6 +178,7 @@ public class EditorSession(
                 1 -> EditorSelection.Node(present.first())
                 else -> EditorSelection.Nodes(present.toSet(), present.first())
             }
+        reconcile()
     }
 
     // --- Lock and hide: editor-session state, deliberately not document state. ---
@@ -840,7 +879,10 @@ public class EditorSession(
                 Command.AddPage(page, NodeTemplate(listOf(Node(id = rootId, type = rootType)))),
                 label = "Add page $name",
             )
-        if (result is CommandResult.Ok) selectionFlow.value = EditorSelection.Page(page.id)
+        if (result is CommandResult.Ok) {
+            selectionFlow.value = EditorSelection.Page(page.id)
+            activePageFlow.value = page.id
+        }
         return result
     }
 
@@ -1461,7 +1503,29 @@ public class EditorSession(
         ): EditorSession = EditorSession(DocumentController(document, schema, ids), schema, ids)
     }
 
+    /**
+     * Reconciles selection and active page against the document after every change path:
+     * undo, redo, dispatch, selection, tab switch and document replacement all land here, so a
+     * page that no longer exists can never stay active and a node selected from another page
+     * always brings its page with it. A component-declaration node changes neither: its owner
+     * is not a page.
+     */
     private fun reconcile() {
+        val doc: UiDocument = document
+        val index = DocumentIndex(doc)
+        val ownerPage: (NodeId) -> PageId? = { nodeId ->
+            (index.ownerOf(nodeId) as? NodeOwner.Page)?.id
+        }
+        activePageFlow.value =
+            resolveActivePage(
+                doc,
+                when (val current = selectionFlow.value) {
+                    is EditorSelection.Page -> current.id
+                    is EditorSelection.Node -> ownerPage(current.id) ?: activePageFlow.value
+                    is EditorSelection.Nodes -> ownerPage(current.primary) ?: activePageFlow.value
+                    EditorSelection.None -> activePageFlow.value
+                },
+            )
         selectionFlow.value =
             when (val current = selectionFlow.value) {
                 EditorSelection.None -> {
