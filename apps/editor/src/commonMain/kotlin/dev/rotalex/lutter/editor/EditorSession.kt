@@ -123,7 +123,8 @@ public class EditorSession(
     /** The document as the controller currently holds it, never a copy this class maintains. */
     public val document: UiDocument get() = controller.state.value.document
 
-    private val activePageFlow: MutableStateFlow<PageId?> = MutableStateFlow(null)
+    private val activePageFlow: MutableStateFlow<PageId?> =
+        MutableStateFlow(resolveActivePage(controller.state.value.document, null))
 
     /**
      * The page being edited, as session state distinct from [selection]: a node selection

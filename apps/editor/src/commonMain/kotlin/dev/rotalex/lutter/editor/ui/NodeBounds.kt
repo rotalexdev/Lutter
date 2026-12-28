@@ -78,8 +78,11 @@ internal fun deepestNodeAt(
     document: UiDocument,
     bounds: Map<NodeId, Rect>,
     point: Offset,
+    pageId: dev.rotalex.lutter.model.ids.PageId? = null,
 ): NodeId? {
-    val root: NodeId = document.pages[document.app.startPage]?.root ?: return null
+    val root: NodeId =
+        (pageId?.let { document.pages[it] } ?: document.pages[document.app.startPage])?.root
+            ?: return null
 
     fun descend(id: NodeId): NodeId? {
         val box: Rect = bounds[id] ?: return null
@@ -114,10 +117,13 @@ internal fun dropTargetAt(
     bounds: Map<NodeId, Rect>,
     targets: List<DropTarget>,
     point: Offset,
+    pageId: dev.rotalex.lutter.model.ids.PageId? = null,
 ): DropTarget? {
     if (targets.isEmpty()) return null
     val byParent: Map<NodeId, DropTarget> = targets.associateBy { it.parent }
-    val root: NodeId = document.pages[document.app.startPage]?.root ?: return null
+    val root: NodeId =
+        (pageId?.let { document.pages[it] } ?: document.pages[document.app.startPage])?.root
+            ?: return null
 
     fun descend(id: NodeId): DropTarget? {
         val box: Rect = bounds[id] ?: return null

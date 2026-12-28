@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -100,8 +101,11 @@ internal fun buildTreeRows(
     document: UiDocument,
     collapsed: Set<NodeId>,
     query: String,
+    pageId: dev.rotalex.lutter.model.ids.PageId? = null,
 ): List<TreeRow> {
-    val root: NodeId = document.pages[document.app.startPage]?.root ?: return emptyList()
+    val root: NodeId =
+        (pageId?.let { document.pages[it] } ?: document.pages[document.app.startPage])?.root
+            ?: return emptyList()
     val needle: String = query.trim().lowercase()
     val searching: Boolean = needle.isNotEmpty()
 
@@ -209,7 +213,20 @@ internal fun TreePane(
     val focusRequester: FocusRequester = remember { FocusRequester() }
     val rowBounds = remember { mutableStateMapOf<NodeId, Rect>() }
 
-    val rows: List<TreeRow> = buildTreeRows(document, collapsed, query)
+    val activePageId: dev.rotalex.lutter.model.ids.PageId? by session.activePage.collectAsState()
+    val activePage = activePageId?.let { document.pages[it] }
+    var collapsedByPage: Map<dev.rotalex.lutter.model.ids.PageId, Set<NodeId>> by remember {
+        mutableStateOf(emptyMap())
+    }
+    var queryByPage: Map<dev.rotalex.lutter.model.ids.PageId, String> by remember {
+        mutableStateOf(emptyMap())
+    }
+    LaunchedEffect(activePageId) {
+        val page = activePageId ?: return@LaunchedEffect
+        collapsed = collapsedByPage[page].orEmpty()
+        query = queryByPage[page].orEmpty()
+    }
+    val rows: List<TreeRow> = buildTreeRows(document, collapsed, query, pageId = activePageId)
     val shownRows: List<TreeRow> =
         remember(rows, dragState) {
             val drag = dragState
@@ -363,9 +380,18 @@ internal fun TreePane(
             .focusable()
             .onPreviewKeyEvent { onTreeKey(it) },
     ) {
+        Text(
+            text = activePage?.let { "Page: ${it.name} · ${it.route}" } ?: "No page",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).testTag("tree-page"),
+        )
         OutlinedTextField(
             value = query,
-            onValueChange = { query = it },
+            onValueChange = { next ->
+                query = next
+                activePageId?.let { page -> queryByPage = queryByPage + (page to next) }
+            },
             label = { Text("Search layers") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("tree-search"),
@@ -477,6 +503,9 @@ internal fun TreePane(
                                 onClick = {
                                     collapsed =
                                         if (row.id in collapsed) collapsed - row.id else collapsed + row.id
+                                    activePageId?.let { page ->
+                                        collapsedByPage = collapsedByPage + (page to collapsed)
+                                    }
                                 },
                                 modifier = Modifier.size(48.dp).testTag("tree-expand:${row.id.value}"),
                             ) {

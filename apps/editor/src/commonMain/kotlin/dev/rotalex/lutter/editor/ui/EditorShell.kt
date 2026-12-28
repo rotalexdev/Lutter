@@ -110,6 +110,7 @@ import dev.rotalex.lutter.editor.EditorTab
 import dev.rotalex.lutter.editor.EditorTabs
 import dev.rotalex.lutter.editor.EditorWindowClass
 import dev.rotalex.lutter.editor.InspectorModel
+import dev.rotalex.lutter.editor.PreviewConfiguration
 import dev.rotalex.lutter.editor.PreviewState
 import dev.rotalex.lutter.editor.SaveStatusBar
 import dev.rotalex.lutter.editor.StructuralDialogKind
@@ -225,6 +226,34 @@ public fun EditorShell(
     // The palette's query and collapsed headers live above both arrangements: the compact
     // sheet unmounts its pane on close, and the search a person typed is not theirs to lose.
     val paletteState: PalettePaneState = remember(session) { PalettePaneState() }
+
+    // Preview configuration and run mode are session state too: they survive arrangement
+    // changes and sheet openings, they never enter the document, and run mode's exact
+    // pre-run selection is restored on exit.
+    var previewConfig: PreviewConfiguration by remember(session) {
+        mutableStateOf(PreviewConfiguration.DEFAULT.copy(locale = locale))
+    }
+    var running: Boolean by remember(session) { mutableStateOf(false) }
+    var selectionBeforeRun: EditorSelection? by remember(session) { mutableStateOf(null) }
+    var pageBeforeRun: dev.rotalex.lutter.model.ids.PageId? by remember(session) {
+        mutableStateOf(null)
+    }
+    val onRunningChange: (Boolean) -> Unit = { next ->
+        if (next && !running) {
+            selectionBeforeRun = session.selection.value
+            pageBeforeRun = session.activePage.value
+        }
+        running = next
+        if (!next) {
+            selectionBeforeRun?.let { saved ->
+                session.select(saved)
+                if (saved is EditorSelection.Page) session.activatePage(saved.id)
+            }
+            pageBeforeRun?.let { session.activatePage(it) }
+            selectionBeforeRun = null
+            pageBeforeRun = null
+        }
+    }
 
     val selected: InspectorModel? =
         remember(selection, history.document) { session.inspector() }
@@ -491,6 +520,16 @@ public fun EditorShell(
                                 } else {
                                     null
                                 },
+                            compact = compact,
+                        )
+                        PreviewBar(
+                            document = session.document,
+                            hostLocale = locale,
+                            config = previewConfig,
+                            onConfigChange = { previewConfig = it },
+                            running = running,
+                            onRunningChange = onRunningChange,
+                            compact = compact,
                         )
                     }
                     NavDisplay(
@@ -512,6 +551,9 @@ public fun EditorShell(
                                                 resources = resources,
                                                 modifier = Modifier.fillMaxSize().testTag("canvas"),
                                                 onMeasured = { measured = it },
+                                                previewConfig = previewConfig,
+                                                running = running,
+                                                onExitRun = { onRunningChange(false) },
                                             )
                                         }
 
@@ -532,6 +574,9 @@ public fun EditorShell(
                                                 textScale = preferences.codeTextScale,
                                                 onDiagnosticSelect = onDiagnosticSelect,
                                                 commandState = commandState,
+                                                previewConfig = previewConfig,
+                                                running = running,
+                                                onExitRun = { onRunningChange(false) },
                                             )
                                         }
 
@@ -571,6 +616,9 @@ public fun EditorShell(
                                                         }
                                                     }
                                                 },
+                                                previewConfig = previewConfig,
+                                                running = running,
+                                                onExitRun = { onRunningChange(false) },
                                             )
                                         }
                                     }
@@ -1275,6 +1323,9 @@ private fun ExpandedEditor(
     paletteFavorites: List<String>,
     onPaletteRecentsChange: (List<String>) -> Unit,
     onPaletteFavoritesChange: (List<String>) -> Unit,
+    previewConfig: PreviewConfiguration,
+    running: Boolean,
+    onExitRun: () -> Unit,
 ) {
     var canvasOrigin: Offset by remember { mutableStateOf(Offset.Zero) }
     val previewState by preview.state.collectAsState()
@@ -1339,6 +1390,9 @@ private fun ExpandedEditor(
                     .onGloballyPositioned { canvasOrigin = it.positionInRoot() }
                     .testTag("canvas"),
             onMeasured = onMeasured,
+            previewConfig = previewConfig,
+            running = running,
+            onExitRun = onExitRun,
         )
         VerticalDivider()
 
@@ -1443,6 +1497,9 @@ private fun MediumEditor(
     textScale: Float,
     onDiagnosticSelect: (Diagnostic) -> Unit,
     commandState: EditorCommandState,
+    previewConfig: PreviewConfiguration,
+    running: Boolean,
+    onExitRun: () -> Unit,
 ) {
     Row(Modifier.fillMaxSize()) {
         CanvasArea(
@@ -1455,6 +1512,9 @@ private fun MediumEditor(
             resources = resources,
             modifier = Modifier.weight(1f).fillMaxHeight().testTag("canvas"),
             onMeasured = onMeasured,
+            previewConfig = previewConfig,
+            running = running,
+            onExitRun = onExitRun,
         )
         VerticalDivider()
         RightPane(
@@ -1488,6 +1548,9 @@ private fun CanvasArea(
     pinnedWindowClass: EditorWindowClass? = null,
     platform: PlatformHost = PlatformHost.None,
     locale: String = "en",
+    previewConfig: PreviewConfiguration = PreviewConfiguration.DEFAULT,
+    running: Boolean = false,
+    onExitRun: () -> Unit = {},
 ) {
     val rendered: PreviewState by preview.state.collectAsState()
     CanvasPane(
@@ -1500,6 +1563,9 @@ private fun CanvasArea(
         pinnedWindowClass = pinnedWindowClass,
         platform = platform,
         locale = locale,
+        previewConfig = previewConfig,
+        running = running,
+        onExitRun = onExitRun,
     )
 }
 

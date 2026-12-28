@@ -4,8 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,6 +34,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -74,9 +77,11 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.rotalex.lutter.analysis.Analyzer
@@ -98,6 +103,7 @@ import dev.rotalex.lutter.editor.Handle
 import dev.rotalex.lutter.editor.InspectorModel
 import dev.rotalex.lutter.editor.Physics
 import dev.rotalex.lutter.editor.Placement
+import dev.rotalex.lutter.editor.PreviewConfiguration
 import dev.rotalex.lutter.editor.PreviewState
 import dev.rotalex.lutter.editor.PropertyEdit
 import dev.rotalex.lutter.editor.PropertyRow
@@ -181,8 +187,12 @@ internal fun CanvasPane(
     pinnedWindowClass: EditorWindowClass? = null,
     platform: PlatformHost = PlatformHost.None,
     locale: String = "en",
+    previewConfig: PreviewConfiguration = PreviewConfiguration.DEFAULT,
+    running: Boolean = false,
+    onExitRun: () -> Unit = {},
 ) {
     val theme = MaterialTheme.colorScheme
+    val activePageId: dev.rotalex.lutter.model.ids.PageId? by session.activePage.collectAsState()
     Column(modifier.background(theme.surfaceVariant).padding(12.dp)) {
         when (state) {
             PreviewState.Empty -> {
@@ -200,14 +210,44 @@ internal fun CanvasPane(
 
             is PreviewState.Rendered -> {
                 val document: UiDocument = state.document
-                if (document.nodes.size == 0) {
+                val activePage =
+                    activePageId?.let { document.pages[it] } ?: document.pages[document.app.startPage]
+                if (activePage == null) {
+                    PaneMessage(
+                        text = "This document has no pages yet.",
+                        isError = false,
+                    )
+                } else if (document.nodes.size == 0) {
                     PaneMessage(
                         text = "This page has nothing on it yet — tap a component in the palette.",
                         isError = false,
                     )
                 } else {
-                    val navigator = remember(document) { BackStackNavigator(document.app.startPage) }
-
+                    val effectiveLocale: String =
+                        if (previewConfig.locale.isBlank()) locale else previewConfig.locale
+                    val legacyPinned: PreviewConfiguration? =
+                        pinnedWindowClass?.let { pinned ->
+                            PreviewConfiguration.DEFAULT.copy(
+                                device = PreviewConfiguration.forWindowClass(pinned),
+                                customWidthDp =
+                                    when (pinned) {
+                                        EditorWindowClass.Compact -> 390
+                                        EditorWindowClass.Medium -> EditorWindowClass.MediumWidthDp
+                                        EditorWindowClass.Expanded -> EditorWindowClass.ExpandedWidthDp
+                                    },
+                                customHeightDp =
+                                    when (pinned) {
+                                        EditorWindowClass.Compact -> 844
+                                        EditorWindowClass.Medium -> 800
+                                        EditorWindowClass.Expanded -> 800
+                                    },
+                            )
+                        }
+                    val effectiveConfig: PreviewConfiguration = legacyPinned ?: previewConfig
+                    val navigator =
+                        remember(document, activePage.id, running) {
+                            BackStackNavigator(activePage.id)
+                        }
                     val hiddenNow: Set<NodeId> by session.hiddenNodes.collectAsState()
                     val visibleDocument: UiDocument =
                         remember(document, hiddenNow) { withoutHidden(document, hiddenNow) }
@@ -220,33 +260,73 @@ internal fun CanvasPane(
                                     ?: state.resolved
                             }
                         }
-                    val bounds = remember(document) { NodeBounds() }
+                    val bounds = remember(document, activePage.id) { NodeBounds() }
                     val environment =
-                        remember(document, navigator, bounds, pinnedWindowClass, platform, locale) {
+                        remember(
+                            document,
+                            navigator,
+                            bounds,
+                            effectiveConfig,
+                            pinnedWindowClass,
+                            platform,
+                            effectiveLocale,
+                        ) {
                             RuntimeEnvironment(
                                 navigator = navigator,
                                 hooks = bounds,
                                 resources = resources(document),
-                                forcedWidthDp = pinnedWindowClass?.previewWidthDp(),
+                                forcedWidthDp = effectiveConfig.forcedWidthDp(),
                                 platform = platform,
-                                locale = locale,
+                                locale = effectiveLocale,
+                                darkTheme = effectiveConfig.dark,
                             )
                         }
-                    Surface(
+                    BoxWithConstraints(
                         modifier = Modifier.fillMaxSize(),
-                        color = theme.surface,
-                        shape = MaterialTheme.shapes.medium,
-                        shadowElevation = 1.dp,
+                        contentAlignment = Alignment.Center,
                     ) {
-                        EditorCanvas(
-                            session = session,
-                            runtime = runtime,
-                            resolved = visibleResolved,
-                            document = visibleDocument,
-                            environment = environment,
-                            bounds = bounds.measured,
-                            onMeasured = onMeasured,
-                        )
+                        val frame = effectiveConfig.frameDp()
+                        val frameModifier: Modifier =
+                            if (frame == null) {
+                                Modifier.fillMaxSize()
+                            } else {
+                                val fit: Float =
+                                    minOf(
+                                        maxWidth.value / frame.first.toFloat(),
+                                        maxHeight.value / frame.second.toFloat(),
+                                    )
+                                Modifier.size(
+                                    width = (frame.first * fit).dp,
+                                    height = (frame.second * fit).dp,
+                                )
+                            }
+                        CompositionLocalProvider(
+                            LocalDensity provides
+                                Density(
+                                    density = LocalDensity.current.density,
+                                    fontScale = LocalDensity.current.fontScale * effectiveConfig.fontScale,
+                                ),
+                        ) {
+                            Surface(
+                                modifier = frameModifier.testTag("preview-frame"),
+                                color = theme.surface,
+                                shape = MaterialTheme.shapes.medium,
+                                shadowElevation = 1.dp,
+                            ) {
+                                EditorCanvas(
+                                    session = session,
+                                    runtime = runtime,
+                                    resolved = visibleResolved,
+                                    document = visibleDocument,
+                                    environment = environment,
+                                    bounds = bounds.measured,
+                                    onMeasured = onMeasured,
+                                    pageId = activePage.id,
+                                    running = running,
+                                    onExitRun = onExitRun,
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -301,6 +381,9 @@ private fun EditorCanvas(
     environment: RuntimeEnvironment,
     bounds: Map<NodeId, Rect>,
     onMeasured: (Map<NodeId, CanvasBox>) -> Unit,
+    pageId: dev.rotalex.lutter.model.ids.PageId,
+    running: Boolean = false,
+    onExitRun: () -> Unit = {},
 ) {
     val selection: EditorSelection by session.selection.collectAsState()
 
@@ -435,11 +518,16 @@ private fun EditorCanvas(
      */
     fun onKey(event: KeyEvent): Boolean {
         if (event.type != KeyEventType.KeyDown) return false
+        if (running && event.key == Key.Escape) {
+            onExitRun()
+            return true
+        }
         if (event.key == Key.Escape && drag != Drag.None) {
             drag = Drag.None
             gestureCancel++
             return true
         }
+        if (running) return false
         val command: EditorCommand =
             CommandRegistry.binding(
                 key = event.key,
@@ -492,369 +580,372 @@ private fun EditorCanvas(
                 UiApp(runtime, previewResolved ?: resolved, environment)
             }
         }
-        Box(
-            modifier =
-                Modifier
-                    .matchParentSize()
-                    .testTag("canvas-surface")
-                    .pointerInput(Unit) {
-                        awaitPointerEventScope {
-                            var panning = false
-                            var last: Offset? = null
-                            val tracker = VelocityTracker()
-                            while (true) {
-                                val event = awaitPointerEvent(PointerEventPass.Initial)
-                                val change = event.changes.firstOrNull() ?: continue
-                                if (!panning) {
-                                    if (event.type == PointerEventType.Press && event.buttons.isTertiaryPressed) {
-                                        panning = true
+        if (!running) {
+            Box(
+                modifier =
+                    Modifier
+                        .matchParentSize()
+                        .testTag("canvas-surface")
+                        .pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                var panning = false
+                                var last: Offset? = null
+                                val tracker = VelocityTracker()
+                                while (true) {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    val change = event.changes.firstOrNull() ?: continue
+                                    if (!panning) {
+                                        if (event.type == PointerEventType.Press && event.buttons.isTertiaryPressed) {
+                                            panning = true
+                                            last = change.position
+                                            tracker.resetTracking()
+                                            tracker.addPosition(change.uptimeMillis, change.position)
+                                            change.consume()
+                                        }
+                                        continue
+                                    }
+                                    change.consume()
+                                    val previous = last
+                                    if (previous != null) {
+                                        val delta = change.position - previous
+                                        if (delta != Offset.Zero) {
+                                            viewport = viewport.panned(delta.x, delta.y)
+                                            tracker.addPosition(change.uptimeMillis, change.position)
+                                        }
                                         last = change.position
-                                        tracker.resetTracking()
-                                        tracker.addPosition(change.uptimeMillis, change.position)
-                                        change.consume()
                                     }
-                                    continue
-                                }
-                                change.consume()
-                                val previous = last
-                                if (previous != null) {
-                                    val delta = change.position - previous
-                                    if (delta != Offset.Zero) {
-                                        viewport = viewport.panned(delta.x, delta.y)
-                                        tracker.addPosition(change.uptimeMillis, change.position)
-                                    }
-                                    last = change.position
-                                }
-                                if (event.type == PointerEventType.Release || !change.pressed) {
-                                    panning = false
-                                    last = null
-                                    val velocity = tracker.calculateVelocity()
-                                    fling(Offset(velocity.x, velocity.y))
-                                }
-                            }
-                        }
-                    }.pointerInput(Unit) {
-                        awaitPointerEventScope {
-                            var tracker: VelocityTracker? = null
-                            while (true) {
-                                val event = awaitPointerEvent()
-                                val pressed = event.changes.filter { it.pressed }
-                                if (pressed.size >= 2) {
-                                    cancelMotion()
-
-                                    val total: Offset =
-                                        pressed.fold(Offset.Zero) { sum, change ->
-                                            sum + (change.position - change.previousPosition)
-                                        }
-                                    val count: Float = pressed.size.toFloat()
-                                    val centre: Offset =
-                                        pressed.fold(Offset.Zero) { sum, change ->
-                                            sum + change.position
-                                        } / count
-                                    val track: VelocityTracker =
-                                        tracker ?: VelocityTracker().also {
-                                            tracker = it
-                                        }
-                                    track.addPosition(event.changes.first().uptimeMillis, centre)
-                                    if (total != Offset.Zero) {
-                                        pressed.forEach { it.consume() }
-                                        viewport = viewport.panned(total.x / count, total.y / count)
-                                    }
-                                    continue
-                                }
-                                if (pressed.isEmpty()) {
-                                    val track: VelocityTracker? = tracker
-                                    if (track != null) {
-                                        tracker = null
-                                        val velocity = track.calculateVelocity()
+                                    if (event.type == PointerEventType.Release || !change.pressed) {
+                                        panning = false
+                                        last = null
+                                        val velocity = tracker.calculateVelocity()
                                         fling(Offset(velocity.x, velocity.y))
                                     }
                                 }
-                                val change = event.changes.firstOrNull() ?: continue
-                                val scroll = change.scrollDelta
-                                if (scroll.y == 0f) continue
-                                change.consume()
-                                zoom(
-                                    anchor = ViewPoint(change.position.x, change.position.y),
-                                    factor =
-                                        if (scroll.y < 0f) {
-                                            EditorViewport.Step
-                                        } else {
-                                            1f / EditorViewport.Step
-                                        },
-                                )
                             }
-                        }
-                    }.pointerInput(document) {
-                        // One detector owns plain drags, taps, marquee and long-press reorder:
-                        // separate competing detectors starve each other (the first to cross the
-                        // slop locks the pointer), so arbitration happens here, in one state
-                        // machine, from the hit test taken at the press — see the canvas KDoc.
-                        val longPressMillis: Long = viewConfiguration.longPressTimeoutMillis
-                        val touchSlop: Float = viewConfiguration.touchSlop
-                        awaitPointerEventScope {
-                            while (true) {
-                                val downEvent = awaitPointerEvent()
-                                val down =
-                                    downEvent.changes.firstOrNull {
-                                        it.changedToDown() && !it.isConsumed
-                                    } ?: continue
-                                down.consume()
-                                cancelMotion()
-                                refusal = null
-                                val cancelAtStart: Int = gestureCancel
-                                val start: Offset = down.position
-                                val hit: NodeId? =
-                                    deepestNodeAt(document, bounds, boundsPoint(start))
-                                var mode = 0
-                                var marquee: Drag.Marquee? = null
-                                var moving: Drag.Move? = null
-                                var reorderTargets: List<DropTarget> = emptyList()
-                                var frozen: Map<NodeId, Rect> = bounds
-                                var last: Offset = start
-                                var lastUptime: Long = down.uptimeMillis
-                                var finished = false
+                        }.pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                var tracker: VelocityTracker? = null
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    val pressed = event.changes.filter { it.pressed }
+                                    if (pressed.size >= 2) {
+                                        cancelMotion()
 
-                                fun startReorder() {
-                                    val id = hit ?: return
-                                    if (session.isLockedNode(id)) {
-                                        refusal = "Locked nodes cannot be moved"
-                                        mode = 4
-                                        return
-                                    }
-                                    val type: ComponentType = document.nodes[id]?.type ?: return
-                                    val own: Set<NodeId> = subtreeOf(document, id)
-                                    frozen = bounds.toMap()
-                                    reorderTargets =
-                                        session.dropTargets(type).filterNot { it.parent in own }
-                                    mode = 3
-                                    val point: Offset = boundsPoint(start)
-                                    drag =
-                                        Drag.Reorder(
-                                            node = id,
-                                            target =
-                                                dropTargetAt(document, frozen, reorderTargets, point)
-                                                    ?.let {
-                                                        insertionTarget(document, frozen, id, it, point)
-                                                    },
-                                            frozenBounds = frozen,
-                                        )
-                                }
-
-                                while (!finished) {
-                                    val remaining: Long? =
-                                        if (mode == 0 && hit != null) {
-                                            (
-                                                down.uptimeMillis + longPressMillis - lastUptime
-                                            ).coerceAtLeast(0L)
-                                        } else {
-                                            null
-                                        }
-                                    var cancelled = false
-                                    val event =
-                                        try {
-                                            if (remaining != null && remaining > 0L) {
-                                                withTimeoutOrNull(remaining) { awaitPointerEvent() }
-                                            } else {
-                                                awaitPointerEvent()
+                                        val total: Offset =
+                                            pressed.fold(Offset.Zero) { sum, change ->
+                                                sum + (change.position - change.previousPosition)
                                             }
-                                        } catch (cancelledEvent: kotlinx.coroutines.CancellationException) {
-                                            // A cancelled pointer lands here; a cancelled scope
-                                            // rethrows at the outer await below and ends the input.
-                                            cancelled = true
-                                            null
+                                        val count: Float = pressed.size.toFloat()
+                                        val centre: Offset =
+                                            pressed.fold(Offset.Zero) { sum, change ->
+                                                sum + change.position
+                                            } / count
+                                        val track: VelocityTracker =
+                                            tracker ?: VelocityTracker().also {
+                                                tracker = it
+                                            }
+                                        track.addPosition(event.changes.first().uptimeMillis, centre)
+                                        if (total != Offset.Zero) {
+                                            pressed.forEach { it.consume() }
+                                            viewport = viewport.panned(total.x / count, total.y / count)
                                         }
-                                    if (cancelled || gestureCancel != cancelAtStart) {
-                                        // Esc (or a pointer cancellation) abandons this gesture:
-                                        // nothing below runs, so release writes nothing.
-                                        drag = Drag.None
-                                        break
-                                    }
-                                    if (event == null) {
-                                        startReorder()
                                         continue
                                     }
+                                    if (pressed.isEmpty()) {
+                                        val track: VelocityTracker? = tracker
+                                        if (track != null) {
+                                            tracker = null
+                                            val velocity = track.calculateVelocity()
+                                            fling(Offset(velocity.x, velocity.y))
+                                        }
+                                    }
                                     val change = event.changes.firstOrNull() ?: continue
-                                    lastUptime = change.uptimeMillis
-                                    if (mode == 0 && change.isConsumed) {
-                                        // An inner handler (a resize grip) claimed this gesture at
-                                        // the slop crossing; abandon it without touching drag state.
-                                        finished = true
-                                        break
-                                    }
-                                    if (
-                                        mode == 0 &&
-                                        hit != null &&
-                                        change.uptimeMillis - down.uptimeMillis >= longPressMillis &&
-                                        (change.position - start).getDistance() <= touchSlop
-                                    ) {
-                                        startReorder()
-                                    }
-                                    if (change.changedToUp() || !change.pressed) {
-                                        when (mode) {
-                                            0 -> {
-                                                runCatching { keyboardFocus.requestFocus() }
-                                                session.select(
-                                                    if (hit == null) {
-                                                        EditorSelection.None
-                                                    } else {
-                                                        EditorSelection.Node(hit)
-                                                    },
-                                                )
-                                            }
+                                    val scroll = change.scrollDelta
+                                    if (scroll.y == 0f) continue
+                                    change.consume()
+                                    zoom(
+                                        anchor = ViewPoint(change.position.x, change.position.y),
+                                        factor =
+                                            if (scroll.y < 0f) {
+                                                EditorViewport.Step
+                                            } else {
+                                                1f / EditorViewport.Step
+                                            },
+                                    )
+                                }
+                            }
+                        }.pointerInput(document) {
+                            // One detector owns plain drags, taps, marquee and long-press reorder:
+                            // separate competing detectors starve each other (the first to cross the
+                            // slop locks the pointer), so arbitration happens here, in one state
+                            // machine, from the hit test taken at the press — see the canvas KDoc.
+                            val longPressMillis: Long = viewConfiguration.longPressTimeoutMillis
+                            val touchSlop: Float = viewConfiguration.touchSlop
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val downEvent = awaitPointerEvent()
+                                    val down =
+                                        downEvent.changes.firstOrNull {
+                                            it.changedToDown() && !it.isConsumed
+                                        } ?: continue
+                                    down.consume()
+                                    cancelMotion()
+                                    refusal = null
+                                    val cancelAtStart: Int = gestureCancel
+                                    val start: Offset = down.position
+                                    val hit: NodeId? =
+                                        deepestNodeAt(document, bounds, boundsPoint(start), pageId)
+                                    var mode = 0
+                                    var marquee: Drag.Marquee? = null
+                                    var moving: Drag.Move? = null
+                                    var reorderTargets: List<DropTarget> = emptyList()
+                                    var frozen: Map<NodeId, Rect> = bounds
+                                    var last: Offset = start
+                                    var lastUptime: Long = down.uptimeMillis
+                                    var finished = false
 
+                                    fun startReorder() {
+                                        val id = hit ?: return
+                                        if (session.isLockedNode(id)) {
+                                            refusal = "Locked nodes cannot be moved"
+                                            mode = 4
+                                            return
+                                        }
+                                        val type: ComponentType = document.nodes[id]?.type ?: return
+                                        val own: Set<NodeId> = subtreeOf(document, id)
+                                        frozen = bounds.toMap()
+                                        reorderTargets =
+                                            session.dropTargets(type).filterNot { it.parent in own }
+                                        mode = 3
+                                        val point: Offset = boundsPoint(start)
+                                        drag =
+                                            Drag.Reorder(
+                                                node = id,
+                                                target =
+                                                    dropTargetAt(document, frozen, reorderTargets, point, pageId)
+                                                        ?.let {
+                                                            insertionTarget(document, frozen, id, it, point)
+                                                        },
+                                                frozenBounds = frozen,
+                                            )
+                                    }
+
+                                    while (!finished) {
+                                        val remaining: Long? =
+                                            if (mode == 0 && hit != null) {
+                                                (
+                                                    down.uptimeMillis + longPressMillis - lastUptime
+                                                ).coerceAtLeast(0L)
+                                            } else {
+                                                null
+                                            }
+                                        var cancelled = false
+                                        val event =
+                                            try {
+                                                if (remaining != null && remaining > 0L) {
+                                                    withTimeoutOrNull(remaining) { awaitPointerEvent() }
+                                                } else {
+                                                    awaitPointerEvent()
+                                                }
+                                            } catch (cancelledEvent: kotlinx.coroutines.CancellationException) {
+                                                // A cancelled pointer lands here; a cancelled scope
+                                                // rethrows at the outer await below and ends the input.
+                                                cancelled = true
+                                                null
+                                            }
+                                        if (cancelled || gestureCancel != cancelAtStart) {
+                                            // Esc (or a pointer cancellation) abandons this gesture:
+                                            // nothing below runs, so release writes nothing.
+                                            drag = Drag.None
+                                            break
+                                        }
+                                        if (event == null) {
+                                            startReorder()
+                                            continue
+                                        }
+                                        val change = event.changes.firstOrNull() ?: continue
+                                        lastUptime = change.uptimeMillis
+                                        if (mode == 0 && change.isConsumed) {
+                                            // An inner handler (a resize grip) claimed this gesture at
+                                            // the slop crossing; abandon it without touching drag state.
+                                            finished = true
+                                            break
+                                        }
+                                        if (
+                                            mode == 0 &&
+                                            hit != null &&
+                                            change.uptimeMillis - down.uptimeMillis >= longPressMillis &&
+                                            (change.position - start).getDistance() <= touchSlop
+                                        ) {
+                                            startReorder()
+                                        }
+                                        if (change.changedToUp() || !change.pressed) {
+                                            when (mode) {
+                                                0 -> {
+                                                    runCatching { keyboardFocus.requestFocus() }
+                                                    session.select(
+                                                        if (hit == null) {
+                                                            EditorSelection.None
+                                                        } else {
+                                                            EditorSelection.Node(hit)
+                                                        },
+                                                    )
+                                                }
+
+                                                1 -> {
+                                                    val current = moving
+                                                    if (
+                                                        current != null &&
+                                                        (current.delta.x != 0f || current.delta.y != 0f)
+                                                    ) {
+                                                        val snap = snapOf(current)
+                                                        session.moveBy(
+                                                            nodes = current.ids,
+                                                            dx = with(density) { snap.dx.toDp().value },
+                                                            dy = with(density) { snap.dy.toDp().value },
+                                                        )
+                                                    }
+                                                }
+
+                                                2 -> {
+                                                    val current = marquee
+                                                    if (current != null) {
+                                                        session.selectNodes(
+                                                            marqueeSelection(
+                                                                current,
+                                                                ::boundsPoint,
+                                                                document,
+                                                                bounds,
+                                                            ),
+                                                        )
+                                                    }
+                                                }
+
+                                                else -> {
+                                                    val current = drag as? Drag.Reorder
+                                                    val target = current?.target
+                                                    if (mode == 3 && current != null && target != null) {
+                                                        session.move(
+                                                            current.node,
+                                                            realIndexForVisible(
+                                                                session.document,
+                                                                session.hiddenNodes.value,
+                                                                current.node,
+                                                                target,
+                                                            ),
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                            drag = Drag.None
+                                            finished = true
+                                            break
+                                        }
+                                        val amount: Offset = change.position - last
+                                        last = change.position
+                                        if (mode == 0) {
+                                            if ((change.position - start).getDistance() > touchSlop) {
+                                                if (hit != null) {
+                                                    val chosen: Set<NodeId> =
+                                                        when (val current = session.selection.value) {
+                                                            is EditorSelection.Node -> setOf(current.id)
+                                                            is EditorSelection.Nodes -> current.ids
+                                                            else -> emptySet()
+                                                        }
+                                                    if (session.isLockedNode(hit)) {
+                                                        refusal = "Locked nodes cannot be moved"
+                                                        mode = 4
+                                                        drag = Drag.None
+                                                        continue
+                                                    }
+                                                    frozen = bounds.toMap()
+                                                    val startedMove =
+                                                        Drag.Move(
+                                                            ids = if (hit in chosen) chosen else setOf(hit),
+                                                            primary = hit,
+                                                            delta =
+                                                                Offset(
+                                                                    (change.position.x - start.x) /
+                                                                        viewport.scale,
+                                                                    (change.position.y - start.y) /
+                                                                        viewport.scale,
+                                                                ),
+                                                            frozenBounds = frozen,
+                                                        )
+                                                    moving = startedMove
+                                                    mode = 1
+                                                    drag = startedMove
+                                                } else {
+                                                    marquee =
+                                                        Drag.Marquee(
+                                                            start = start,
+                                                            current = change.position,
+                                                        )
+                                                    mode = 2
+                                                    drag = marquee
+                                                }
+                                                change.consume()
+                                            }
+                                            continue
+                                        }
+                                        change.consume()
+                                        when (mode) {
                                             1 -> {
                                                 val current = moving
-                                                if (
-                                                    current != null &&
-                                                    (current.delta.x != 0f || current.delta.y != 0f)
-                                                ) {
-                                                    val snap = snapOf(current)
-                                                    session.moveBy(
-                                                        nodes = current.ids,
-                                                        dx = with(density) { snap.dx.toDp().value },
-                                                        dy = with(density) { snap.dy.toDp().value },
-                                                    )
+                                                if (current != null) {
+                                                    val scale: Float = viewport.scale
+                                                    moving =
+                                                        current.copy(
+                                                            delta =
+                                                                Offset(
+                                                                    (change.position.x - start.x) / scale,
+                                                                    (change.position.y - start.y) / scale,
+                                                                ),
+                                                        )
+                                                    drag = moving
                                                 }
                                             }
 
                                             2 -> {
                                                 val current = marquee
                                                 if (current != null) {
-                                                    session.selectNodes(
-                                                        marqueeSelection(
-                                                            current,
-                                                            ::boundsPoint,
-                                                            document,
-                                                            bounds,
-                                                        ),
-                                                    )
+                                                    marquee = current.copy(current = change.position)
+                                                    drag = marquee
                                                 }
                                             }
 
                                             else -> {
                                                 val current = drag as? Drag.Reorder
-                                                val target = current?.target
-                                                if (mode == 3 && current != null && target != null) {
-                                                    session.move(
-                                                        current.node,
-                                                        realIndexForVisible(
-                                                            session.document,
-                                                            session.hiddenNodes.value,
-                                                            current.node,
-                                                            target,
-                                                        ),
-                                                    )
-                                                }
-                                            }
-                                        }
-                                        drag = Drag.None
-                                        finished = true
-                                        break
-                                    }
-                                    val amount: Offset = change.position - last
-                                    last = change.position
-                                    if (mode == 0) {
-                                        if ((change.position - start).getDistance() > touchSlop) {
-                                            if (hit != null) {
-                                                val chosen: Set<NodeId> =
-                                                    when (val current = session.selection.value) {
-                                                        is EditorSelection.Node -> setOf(current.id)
-                                                        is EditorSelection.Nodes -> current.ids
-                                                        else -> emptySet()
-                                                    }
-                                                if (session.isLockedNode(hit)) {
-                                                    refusal = "Locked nodes cannot be moved"
-                                                    mode = 4
-                                                    drag = Drag.None
-                                                    continue
-                                                }
-                                                frozen = bounds.toMap()
-                                                val startedMove =
-                                                    Drag.Move(
-                                                        ids = if (hit in chosen) chosen else setOf(hit),
-                                                        primary = hit,
-                                                        delta =
-                                                            Offset(
-                                                                (change.position.x - start.x) /
-                                                                    viewport.scale,
-                                                                (change.position.y - start.y) /
-                                                                    viewport.scale,
-                                                            ),
-                                                        frozenBounds = frozen,
-                                                    )
-                                                moving = startedMove
-                                                mode = 1
-                                                drag = startedMove
-                                            } else {
-                                                marquee =
-                                                    Drag.Marquee(
-                                                        start = start,
-                                                        current = change.position,
-                                                    )
-                                                mode = 2
-                                                drag = marquee
-                                            }
-                                            change.consume()
-                                        }
-                                        continue
-                                    }
-                                    change.consume()
-                                    when (mode) {
-                                        1 -> {
-                                            val current = moving
-                                            if (current != null) {
-                                                val scale: Float = viewport.scale
-                                                moving =
-                                                    current.copy(
-                                                        delta =
-                                                            Offset(
-                                                                (change.position.x - start.x) / scale,
-                                                                (change.position.y - start.y) / scale,
-                                                            ),
-                                                    )
-                                                drag = moving
-                                            }
-                                        }
-
-                                        2 -> {
-                                            val current = marquee
-                                            if (current != null) {
-                                                marquee = current.copy(current = change.position)
-                                                drag = marquee
-                                            }
-                                        }
-
-                                        else -> {
-                                            val current = drag as? Drag.Reorder
-                                            if (current != null) {
-                                                val point: Offset = boundsPoint(change.position)
-                                                drag =
-                                                    current.copy(
-                                                        target =
-                                                            dropTargetAt(
-                                                                document,
-                                                                frozen,
-                                                                reorderTargets,
-                                                                point,
-                                                            )?.let {
-                                                                insertionTarget(
+                                                if (current != null) {
+                                                    val point: Offset = boundsPoint(change.position)
+                                                    drag =
+                                                        current.copy(
+                                                            target =
+                                                                dropTargetAt(
                                                                     document,
                                                                     frozen,
-                                                                    current.node,
-                                                                    it,
+                                                                    reorderTargets,
                                                                     point,
-                                                                )
-                                                            },
-                                                    )
+                                                                    pageId,
+                                                                )?.let {
+                                                                    insertionTarget(
+                                                                        document,
+                                                                        frozen,
+                                                                        current.node,
+                                                                        it,
+                                                                        point,
+                                                                    )
+                                                                },
+                                                        )
+                                                }
                                             }
                                         }
                                     }
                                 }
                             }
-                        }
-                    },
-        )
+                        },
+            )
+        }
 
         (drag as? Drag.Reorder)?.let { reorder ->
             val frozen: Map<NodeId, Rect> = reorder.frozenBounds.ifEmpty { bounds }
@@ -930,22 +1021,24 @@ private fun EditorCanvas(
                 )
             }
         }
-        refusal?.let { message ->
-            Box(
-                Modifier
-                    .align(Alignment.TopStart)
-                    .padding(8.dp)
-                    .background(
-                        MaterialTheme.colorScheme.errorContainer,
-                        RoundedCornerShape(8.dp),
-                    ).padding(horizontal = 12.dp, vertical = 8.dp)
-                    .testTag("canvas-refusal"),
-            ) {
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                )
+        if (!running) {
+            refusal?.let { message ->
+                Box(
+                    Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp)
+                        .background(
+                            MaterialTheme.colorScheme.errorContainer,
+                            RoundedCornerShape(8.dp),
+                        ).padding(horizontal = 12.dp, vertical = 8.dp)
+                        .testTag("canvas-refusal"),
+                ) {
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                    )
+                }
             }
         }
 
@@ -961,16 +1054,19 @@ private fun EditorCanvas(
                 is EditorSelection.Nodes -> current.primary
                 else -> null
             }
-        selectedIds.forEach { id ->
-            Outline(
-                screenRect = bounds[id]?.let { screenRectOf(it) },
-                color = theme.primary,
-                fill = theme.primary.copy(alpha = if (id == primary) 0.06f else 0.04f),
-                tag = "canvas-selection",
-            )
+        if (!running) {
+            selectedIds.forEach { id ->
+                Outline(
+                    screenRect = bounds[id]?.let { screenRectOf(it) },
+                    color = theme.primary,
+                    fill = theme.primary.copy(alpha = if (id == primary) 0.06f else 0.04f),
+                    tag = "canvas-selection",
+                )
+            }
         }
 
-        val selectedBox: Rect? = if (selectedIds.size == 1) primary?.let { bounds[it] } else null
+        val selectedBox: Rect? =
+            if (!running && selectedIds.size == 1) primary?.let { bounds[it] } else null
         if (primary != null && selectedBox != null && (drag == Drag.None || drag is Drag.Resize)) {
             Handle.entries.forEach { handle ->
                 ResizeHandleGrip(
@@ -1729,54 +1825,90 @@ internal fun EditableField(
 }
 
 /**
- * The document's pages as chips: tap one to select it, tap the add chip for a new page.
+ * The document's pages as chips: tap one to activate it, tap the add chip for a new page.
  *
- * Selection is the whole of what a chip does today — the canvas still starts at the
- * document's start page — but the bar is what makes the pages a document holds visible,
- * and the add chip is the only way to grow that list without leaving the editor.
+ * The active page is session state: selecting a chip activates it, and selecting a node on
+ * another page from anywhere moves the active page with it. The row scrolls horizontally, so
+ * many pages never overflow or shrink their targets; compact chips are 48dp tall, desktop
+ * chips 36dp, with the same structure at both widths.
  */
 @Composable
 public fun PageBar(
     session: EditorSession,
     modifier: Modifier = Modifier,
     onLayersClick: (() -> Unit)? = null,
+    compact: Boolean = false,
 ) {
     val document = session.document
-    val selected: EditorSelection by session.selection.collectAsState()
+    val activePageId: dev.rotalex.lutter.model.ids.PageId? by session.activePage.collectAsState()
+    val target: Dp = if (compact) 48.dp else 36.dp
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
                 .testTag("page-bar")
                 .padding(horizontal = 8.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        for (page in document.pages.values) {
-            val isSelected = (selected as? EditorSelection.Page)?.id == page.id
-            Surface(
-                onClick = { session.select(EditorSelection.Page(page.id)) },
-                shape = RoundedCornerShape(8.dp),
-                color =
-                    if (isSelected) {
-                        MaterialTheme.colorScheme.secondaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant
-                    },
-                modifier = Modifier.testTag("page:${page.id.value}"),
-            ) {
-                Text(
-                    text = page.name,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                )
+        Row(
+            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            for (page in document.pages.values) {
+                val isActive: Boolean = activePageId == page.id
+                val isSelected: Boolean = isActive
+                Surface(
+                    onClick = { session.select(EditorSelection.Page(page.id)) },
+                    shape = RoundedCornerShape(8.dp),
+                    color =
+                        if (isSelected) {
+                            MaterialTheme.colorScheme.secondaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant
+                        },
+                    modifier =
+                        Modifier.heightIn(min = target).testTag("page:${page.id.value}").semantics {
+                            selected = isSelected
+                            contentDescription =
+                                if (page.id == document.app.startPage) {
+                                    "${page.name}, start page, ${page.route}"
+                                } else {
+                                    "${page.name}, ${page.route}"
+                                }
+                        },
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    ) {
+                        Text(
+                            text = page.name,
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                        )
+                        if (page.id == document.app.startPage) {
+                            Text(
+                                text = "start",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 6.dp).testTag("page-start:${page.id.value}"),
+                            )
+                        }
+                        Text(
+                            text = page.route,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 6.dp),
+                        )
+                    }
+                }
             }
         }
         if (onLayersClick != null) {
             IconButton(
                 onClick = onLayersClick,
-                modifier = Modifier.size(48.dp).testTag("page-layers"),
+                modifier = Modifier.size(if (compact) 48.dp else 40.dp).testTag("page-layers"),
             ) {
                 Icon(Icons.Filled.Layers, contentDescription = "Layers")
             }
@@ -1785,7 +1917,7 @@ public fun PageBar(
             onClick = { addPageFromBar(session) },
             shape = RoundedCornerShape(8.dp),
             color = MaterialTheme.colorScheme.surfaceVariant,
-            modifier = Modifier.testTag("page-add"),
+            modifier = Modifier.heightIn(min = target).testTag("page-add"),
         ) {
             Text(
                 text = "+ Page",
