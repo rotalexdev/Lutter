@@ -18,7 +18,6 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
@@ -938,7 +937,7 @@ class ComponentRoundTripUiTest {
         waitForIdle()
         onNodeWithTag("component-editor-sheet").assertIsDisplayed()
         onNodeWithTag("component-param-name:label").assertIsDisplayed()
-        onNodeWithTag("component-param-dirty:label").assertExists()
+        onNodeWithTag("component-param-dirty:label", useUnmergedTree = true).assertIsDisplayed()
         assertEquals("title", editableText("component-param-name:label"))
     }
 
@@ -968,7 +967,7 @@ class ComponentRoundTripUiTest {
 
             val sheetBounds =
                 onNodeWithTag("component-editor-sheet").fetchSemanticsNode().boundsInRoot
-            onRoot().performTouchInput { click(Offset(sheetBounds.center.x, sheetBounds.top / 2f)) }
+            onAllNodes(isRoot())[1].performTouchInput { click(Offset(sheetBounds.center.x, sheetBounds.top / 2f)) }
             waitForIdle()
 
             assertKeepEditingRestoresSheet()
@@ -979,7 +978,7 @@ class ComponentRoundTripUiTest {
         runComposeUiTest {
             openCompactSheetWithDirtyDraft()
 
-            onNodeWithTag("component-editor-sheet").performKeyInput { pressKey(Key.Escape) }
+            onAllNodes(isRoot())[1].performKeyInput { pressKey(Key.Escape) }
             waitForIdle()
 
             assertKeepEditingRestoresSheet()
