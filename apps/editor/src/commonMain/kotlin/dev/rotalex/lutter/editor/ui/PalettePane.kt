@@ -735,7 +735,6 @@ private fun PaletteRow(
                 )
             }
         }
-        }
     }
 }
 
