@@ -66,6 +66,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
@@ -675,14 +676,14 @@ private fun PaletteRow(
             text = entry.displayName,
             style = MaterialTheme.typography.bodyMedium,
             maxLines = 1,
-            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(start = 8.dp),
         )
         Text(
             text = entry.type.value,
             style = MaterialTheme.typography.labelSmall,
             maxLines = 1,
-            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
             color = theme.onSurfaceVariant,
         )
         OverflowMenuButton(
