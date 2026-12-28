@@ -1,12 +1,7 @@
 package dev.rotalex.lutter.editor.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,29 +18,24 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,7 +43,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.rotalex.lutter.editing.command.CommandResult
 import dev.rotalex.lutter.editor.EditorSession
@@ -66,11 +55,9 @@ import dev.rotalex.lutter.ui.DragHandle
 import dev.rotalex.lutter.ui.DropdownField
 import dev.rotalex.lutter.ui.ExpandableRow
 import dev.rotalex.lutter.ui.OverflowMenuButton
-import dev.rotalex.lutter.ui.SectionHeader
 import dev.rotalex.lutter.ui.SheetOrDialog
 import dev.rotalex.lutter.ui.SwitchRow
 import dev.rotalex.lutter.ui.UnsavedMark
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
@@ -102,14 +89,93 @@ internal fun ComponentEditorDialog(
     onDismiss: () -> Unit,
     compact: Boolean = false,
 ) {
+    val drafts: ParamDraftStore = remember { ParamDraftStore() }
+    var showDiscardPrompt: Boolean by remember { mutableStateOf(false) }
+    val guardedDismiss: () -> Unit = {
+        if (drafts.hasUnsaved) {
+            showDiscardPrompt = true
+        } else {
+            onDismiss()
+        }
+    }
     SheetOrDialog(
         compact = compact,
-        onDismiss = onDismiss,
+        onDismiss = guardedDismiss,
         modifier = Modifier.testTag("component-editor-sheet"),
     ) {
-        ComponentEditorContent(session, onDismiss, compact = compact)
+        ComponentEditorContent(session, guardedDismiss, compact = compact, drafts = drafts)
+    }
+    if (showDiscardPrompt) {
+        AlertDialog(
+            onDismissRequest = { showDiscardPrompt = false },
+            title = { Text("Discard unsaved changes?") },
+            text = { Text("You have unsaved parameter edits. Closing now will lose them.") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        drafts.clearAll()
+                        showDiscardPrompt = false
+                        onDismiss()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("component-discard-confirm"),
+                ) {
+                    Text("Discard changes")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showDiscardPrompt = false },
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("component-discard-keep"),
+                ) {
+                    Text("Keep editing")
+                }
+            },
+            modifier = Modifier.testTag("component-discard-prompt"),
+        )
     }
 }
+
+/**
+ * Unsaved param drafts for the whole surface, keyed by declaration and param name.
+ *
+ * Held above any single declaration editor so a draft survives switching the selected
+ * declaration and renaming it (the key migrates with the rename): only its own Apply
+ * writes it and its own Discard drops it. Entries exist only while dirty — storing a
+ * draft equal to the declared param removes the entry. Closing the surface with
+ * entries standing is guarded by the dialog, never a silent loss.
+ */
+internal class ParamDraftStore {
+    val drafts: MutableMap<ParamKey, ParamDraft> = mutableStateMapOf()
+    val addDrafts: MutableMap<ComponentDeclId, ParamDraft> = mutableStateMapOf()
+
+    val hasUnsaved: Boolean
+        get() = drafts.isNotEmpty() || addDrafts.isNotEmpty()
+
+    fun clearAll() {
+        drafts.clear()
+        addDrafts.clear()
+    }
+
+    /** Moves every draft of [oldId] to [newId] after a declaration rename lands. */
+    fun migrateDecl(
+        oldId: ComponentDeclId,
+        newId: ComponentDeclId,
+    ) {
+        if (oldId == newId) return
+        val moved: Map<ParamKey, ParamDraft> = drafts.filterKeys { it.declId == oldId }
+        drafts.keys.removeAll(moved.keys)
+        for ((key, draft) in moved) {
+            drafts[ParamKey(newId, key.paramName)] = draft
+        }
+        addDrafts.remove(oldId)?.let { addDrafts[newId] = it }
+    }
+}
+
+internal data class ParamKey(
+    val declId: ComponentDeclId,
+    val paramName: String,
+)
 
 /**
  * The components surface's whole content: header, declarations, the selected declaration's
@@ -121,6 +187,7 @@ internal fun ComponentEditorContent(
     session: EditorSession,
     onDismiss: () -> Unit,
     compact: Boolean = false,
+    drafts: ParamDraftStore = remember { ParamDraftStore() },
 ) {
     val declarations: List<ComponentDecl> =
         session.document.components.values
@@ -222,8 +289,12 @@ internal fun ComponentEditorContent(
                     session = session,
                     decl = selected,
                     compact = compact,
+                    drafts = drafts,
                     onRefusal = { refusal = it },
-                    onRenamed = { newId -> selectedId = newId },
+                    onRenamed = { newId ->
+                        drafts.migrateDecl(selected.id, newId)
+                        selectedId = newId
+                    },
                     onDeleted = { selectedId = declarations.firstOrNull { it.id != selected.id }?.id },
                 )
             }
@@ -245,6 +316,7 @@ private fun DeclarationEditor(
     session: EditorSession,
     decl: ComponentDecl,
     compact: Boolean,
+    drafts: ParamDraftStore,
     onRefusal: (String?) -> Unit,
     onRenamed: (ComponentDeclId) -> Unit,
     onDeleted: () -> Unit,
@@ -267,7 +339,7 @@ private fun DeclarationEditor(
             }
         }
     var expandedName: String? by remember(decl.id) { mutableStateOf(null) }
-    var adding: Boolean by remember(decl.id) { mutableStateOf(false) }
+    var adding: Boolean by remember(decl.id) { mutableStateOf(drafts.addDrafts.containsKey(decl.id)) }
 
     /**
      * Unsaved param drafts keyed by the param's declared name, held here rather than in
@@ -275,20 +347,19 @@ private fun DeclarationEditor(
      * until its own Apply writes it or its own Discard drops it, and the row carrying
      * one is marked (and its Remove/Move/drag blocked) while it stands.
      */
-    var drafts: Map<String, ParamDraft> by remember(decl.id) { mutableStateOf(emptyMap()) }
-    var newDraft: ParamDraft by remember(decl.id) { mutableStateOf(ParamDraft("", TypeRef.Str, true)) }
+    val newDraft: ParamDraft = drafts.addDrafts[decl.id] ?: ParamDraft("", TypeRef.Str, true)
     var noteExpanded: Boolean by remember(decl.id) { mutableStateOf(false) }
 
     fun storeDraft(
         param: ParamDecl,
         draft: ParamDraft,
     ) {
-        drafts =
-            if (draft == param.toDraft()) {
-                drafts - param.name.value
-            } else {
-                drafts + (param.name.value to draft)
-            }
+        val key = ParamKey(decl.id, param.name.value)
+        if (draft == param.toDraft()) {
+            drafts.drafts.remove(key)
+        } else {
+            drafts.drafts[key] = draft
+        }
     }
 
     fun putParams(
@@ -423,18 +494,18 @@ private fun DeclarationEditor(
                     onToggle = {
                         expandedName = if (expandedName == param.name.value) null else param.name.value
                     },
-                    draft = drafts[param.name.value],
+                    draft = drafts.drafts[ParamKey(decl.id, param.name.value)],
                     onDraftChange = { changed -> storeDraft(param, changed) },
-                    onDiscardDraft = { drafts = drafts - param.name.value },
+                    onDiscardDraft = { drafts.drafts.remove(ParamKey(decl.id, param.name.value)) },
                     onApply = { edited ->
                         putParams(decl.params.map { if (it.name == param.name) edited else it }) {
-                            drafts = drafts - param.name.value
+                            drafts.drafts.remove(ParamKey(decl.id, param.name.value))
                             expandedName = null
                         }
                     },
                     onRemove = {
                         putParams(decl.params.filterNot { it.name == param.name }) {
-                            drafts = drafts - param.name.value
+                            drafts.drafts.remove(ParamKey(decl.id, param.name.value))
                             expandedName = null
                         }
                     },
@@ -458,19 +529,19 @@ private fun DeclarationEditor(
                     typeTag = "component-param-add-type",
                     requiredTag = "component-param-add-required",
                     validationTag = "component-param-validation:new",
-                    onNameChange = { newDraft = newDraft.copy(name = it) },
-                    onTypeChange = { newDraft = newDraft.copy(type = it) },
-                    onRequiredChange = { newDraft = newDraft.copy(required = it) },
+                    onNameChange = { drafts.addDrafts[decl.id] = newDraft.copy(name = it) },
+                    onTypeChange = { drafts.addDrafts[decl.id] = newDraft.copy(type = it) },
+                    onRequiredChange = { drafts.addDrafts[decl.id] = newDraft.copy(required = it) },
                     onApply = { created ->
                         putParams(decl.params + created) {
                             adding = false
-                            newDraft = ParamDraft("", TypeRef.Str, true)
+                            drafts.addDrafts.remove(decl.id)
                         }
                     },
                     discardTag = "component-param-add-discard",
                     onDiscard = {
                         adding = false
-                        newDraft = ParamDraft("", TypeRef.Str, true)
+                        drafts.addDrafts.remove(decl.id)
                     },
                 )
             }
@@ -836,7 +907,7 @@ private fun ParamEditor(
 }
 
 /** One param's unsaved edit, held by the declaration editor across row collapse. */
-private data class ParamDraft(
+internal data class ParamDraft(
     val name: String,
     val type: TypeRef,
     val required: Boolean,
