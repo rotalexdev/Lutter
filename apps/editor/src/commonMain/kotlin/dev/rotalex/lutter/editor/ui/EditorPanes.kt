@@ -165,8 +165,20 @@ public fun CanvasPane(
     runtime: UiRuntime,
     state: PreviewState,
     modifier: Modifier = Modifier,
+    previewConfig: PreviewConfiguration = PreviewConfiguration.DEFAULT,
+    running: Boolean = false,
+    onExitRun: () -> Unit = {},
 ) {
-    CanvasPane(session = session, runtime = runtime, state = state, modifier = modifier, onMeasured = {})
+    CanvasPane(
+        session = session,
+        runtime = runtime,
+        state = state,
+        modifier = modifier,
+        onMeasured = {},
+        previewConfig = previewConfig,
+        running = running,
+        onExitRun = onExitRun,
+    )
 }
 
 /**

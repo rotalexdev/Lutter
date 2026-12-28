@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -188,7 +191,7 @@ class ActivePageUiTest {
         runComposeUiTest {
             val session = twoPageSession()
             val (runtime, state) = rendered(session)
-            var running by androidx.compose.runtime.mutableStateOf(false)
+            var running by mutableStateOf(false)
             session.select(EditorSelection.Node(homeLeaf))
             val beforeBytes = JsonDocumentCodec.encode(session.document).toList()
             val beforeRevision = session.controller.state.value.revision
