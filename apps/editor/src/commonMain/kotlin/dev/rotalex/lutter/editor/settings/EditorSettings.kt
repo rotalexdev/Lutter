@@ -1,5 +1,6 @@
 package dev.rotalex.lutter.editor.settings
 
+import dev.rotalex.lutter.editor.Palette
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,7 +25,7 @@ public enum class ThemeChoice {
  *
  * Deliberately small. A setting is a promise that somebody will maintain it, so a value lands here
  * only when it changes what a person sees and has no better home: the document holds what the app
- * *is*, and these three hold how it is shown.
+ * *is*, and these hold how it is shown and what its surfaces remember between openings.
  *
  * The defaults are today's behaviour — follow the platform, code at its normal size, autosave on —
  * because an editor that changes itself for someone who never opened this screen is an editor that
@@ -37,10 +38,10 @@ public data class EditorSettings(
     /** When false, the frame offers a `Save` action and writes nothing on its own. */
     val autosave: Boolean = true,
     /**
- * Whether the host serves this editor over MCP-HTTP. Off by default on every host:
- * an agent surface nobody asked for is a port nobody asked for, and the desktop's
- * stdio mode needs no toggle at all because spawning the process is the opt-in.
- */
+     * Whether the host serves this editor over MCP-HTTP. Off by default on every host:
+     * an agent surface nobody asked for is a port nobody asked for, and the desktop's
+     * stdio mode needs no toggle at all because spawning the process is the opt-in.
+     */
     val mcpHttp: Boolean = false,
     /**
      * The bearer token the MCP HTTP server requires, or empty when none has been minted yet.
@@ -49,16 +50,37 @@ public data class EditorSettings(
      * person asks, because regenerating invalidates the previous token immediately.
      */
     val mcpToken: String = "",
+    /**
+     * Component types last inserted from the palette, most recent first, capped at
+     * [Palette.MAX_RECENTS]. Usage memory, not document state: it never enters a document or
+     * its codegen, and an empty list is a palette with no Recents group.
+     */
+    val paletteRecents: List<String> = emptyList(),
+    /**
+     * Component types the author pinned as palette favorites, in the order pinned. Pinned
+     * beside [paletteRecents] for the same reason: the palette is one surface's memory.
+     */
+    val paletteFavorites: List<String> = emptyList(),
 ) {
-
     /** This settings value with a freshly minted MCP token. */
     public fun withFreshMcpToken(): EditorSettings = copy(mcpToken = newMcpToken())
 
-    /** [codeTextScale] brought inside the range the screen offers, whatever the file said. */
-    public fun normalised(): EditorSettings = if (codeTextScale in CODE_SCALE_RANGE) {
-        this
-    } else {
-        copy(codeTextScale = codeTextScale.coerceIn(CODE_SCALE_RANGE))
+    /**
+     * [codeTextScale] brought inside the range the screen offers, whatever the file said, and
+     * the palette memory brought inside its own rules: recents deduplicated and capped,
+     * favorites deduplicated, both keeping their stored order.
+     */
+    public fun normalised(): EditorSettings {
+        val scale: Float = codeTextScale.coerceIn(CODE_SCALE_RANGE)
+        val recents: List<String> = paletteRecents.distinct().take(Palette.MAX_RECENTS)
+        val favorites: List<String> = paletteFavorites.distinct()
+        return if (
+            scale == codeTextScale && recents == paletteRecents && favorites == paletteFavorites
+        ) {
+            this
+        } else {
+            copy(codeTextScale = scale, paletteRecents = recents, paletteFavorites = favorites)
+        }
     }
 
     public companion object {
@@ -81,15 +103,14 @@ public data class EditorSettings(
  * answers, and the file's answer arrives as the next emission.
  */
 public interface SettingsStore {
-
     public val settings: StateFlow<EditorSettings>
 
     /**
- * Replaces the settings with [transform]'s answer and persists the result.
- *
- * Suspends until the write is done, so a caller that shows "saved" after this returns is
- * telling the truth. A store with nowhere to write still updates [settings].
- */
+     * Replaces the settings with [transform]'s answer and persists the result.
+     *
+     * Suspends until the write is done, so a caller that shows "saved" after this returns is
+     * telling the truth. A store with nowhere to write still updates [settings].
+     */
     public suspend fun update(transform: (EditorSettings) -> EditorSettings)
 }
 
@@ -102,7 +123,6 @@ public interface SettingsStore {
 public class InMemorySettingsStore(
     initial: EditorSettings = EditorSettings.Default,
 ) : SettingsStore {
-
     private val state: MutableStateFlow<EditorSettings> = MutableStateFlow(initial.normalised())
 
     override val settings: StateFlow<EditorSettings> = state.asStateFlow()

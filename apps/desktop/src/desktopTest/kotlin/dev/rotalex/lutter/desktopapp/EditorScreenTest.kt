@@ -22,6 +22,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
@@ -147,6 +148,7 @@ class EditorScreenTest {
                 LutterTheme { EditorShell(session, preview, BuiltinEngine.runtime(schema), save = null) }
             }
 
+            onNodeWithTag("palette-list").performScrollToNode(hasTestTag("palette:m3.Text"))
             onNodeWithTag("palette:m3.Text").performClick()
             waitForIdle()
 
@@ -163,6 +165,7 @@ class EditorScreenTest {
                 LutterTheme { EditorShell(session, preview, BuiltinEngine.runtime(schema), save = null) }
             }
 
+            onNodeWithTag("palette-list").performScrollToNode(hasTestTag("palette:m3.Text"))
             onNodeWithTag("palette:m3.Text").performClick()
             waitForIdle()
             assertEquals(before + 1, session.document.nodes.size)

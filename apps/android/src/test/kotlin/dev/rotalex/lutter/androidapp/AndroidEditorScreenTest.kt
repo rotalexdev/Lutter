@@ -116,7 +116,7 @@ class AndroidEditorScreenTest {
 
         compose.onNodeWithText("Add component").assertExists()
 
-        compose.onNodeWithTag("palette").performScrollToNode(hasTestTag("palette:m3.Text"))
+        compose.onNodeWithTag("palette-list").performScrollToNode(hasTestTag("palette:m3.Text"))
         compose.onNodeWithTag("palette:m3.Text").performClick()
         compose.waitForIdle()
 

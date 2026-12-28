@@ -222,6 +222,10 @@ public fun EditorShell(
     val selection: EditorSelection by session.selection.collectAsState()
     val history by session.controller.state.collectAsState()
 
+    // The palette's query and collapsed headers live above both arrangements: the compact
+    // sheet unmounts its pane on close, and the search a person typed is not theirs to lose.
+    val paletteState: PalettePaneState = remember(session) { PalettePaneState() }
+
     val selected: InspectorModel? =
         remember(selection, history.document) { session.inspector() }
 
@@ -550,6 +554,23 @@ public fun EditorShell(
                                                 onDiagnosticSelect = onDiagnosticSelect,
                                                 measuredBoxes = measured,
                                                 commandState = commandState,
+                                                paletteState = paletteState,
+                                                paletteRecents = preferences.paletteRecents,
+                                                paletteFavorites = preferences.paletteFavorites,
+                                                onPaletteRecentsChange = { next ->
+                                                    scope.launch {
+                                                        settings.update {
+                                                            it.copy(paletteRecents = next)
+                                                        }
+                                                    }
+                                                },
+                                                onPaletteFavoritesChange = { next ->
+                                                    scope.launch {
+                                                        settings.update {
+                                                            it.copy(paletteFavorites = next)
+                                                        }
+                                                    }
+                                                },
                                             )
                                         }
                                     }
@@ -600,6 +621,28 @@ public fun EditorShell(
                                 .invokeOnCompletion { paletteOpen = false }
                         },
                         modifier = Modifier.fillMaxWidth().height(360.dp).testTag("palette"),
+                        state = paletteState,
+                        recents = preferences.paletteRecents,
+                        favorites = preferences.paletteFavorites,
+                        onRecentsChange = { next ->
+                            scope.launch { settings.update { it.copy(paletteRecents = next) } }
+                        },
+                        onFavoritesChange = { next ->
+                            scope.launch { settings.update { it.copy(paletteFavorites = next) } }
+                        },
+                        onEscape = { dismiss(paletteSheet, scope) { paletteOpen = false } },
+                        compact = true,
+                        autofocusSearch = true,
+                        previewContent = { entry ->
+                            PaletteEntryPreview(
+                                session = session,
+                                runtime = runtime,
+                                resources = resources,
+                                platform = platform,
+                                locale = locale,
+                                entry = entry,
+                            )
+                        },
                     )
                 }
             }
@@ -1227,6 +1270,11 @@ private fun ExpandedEditor(
     onDiagnosticSelect: (Diagnostic) -> Unit,
     measuredBoxes: Map<NodeId, CanvasBox>,
     commandState: EditorCommandState,
+    paletteState: PalettePaneState,
+    paletteRecents: List<String>,
+    paletteFavorites: List<String>,
+    onPaletteRecentsChange: (List<String>) -> Unit,
+    onPaletteFavoritesChange: (List<String>) -> Unit,
 ) {
     var canvasOrigin: Offset by remember { mutableStateOf(Offset.Zero) }
     val previewState by preview.state.collectAsState()
@@ -1252,6 +1300,21 @@ private fun ExpandedEditor(
                     if (target != null) session.insert(entry.type, target)
                 },
                 modifier = Modifier.weight(1f).fillMaxWidth().testTag("palette"),
+                state = paletteState,
+                recents = paletteRecents,
+                favorites = paletteFavorites,
+                onRecentsChange = onPaletteRecentsChange,
+                onFavoritesChange = onPaletteFavoritesChange,
+                previewContent = { entry ->
+                    PaletteEntryPreview(
+                        session = session,
+                        runtime = runtime,
+                        resources = resources,
+                        platform = platform,
+                        locale = locale,
+                        entry = entry,
+                    )
+                },
             )
             HorizontalDivider()
             TreePane(
