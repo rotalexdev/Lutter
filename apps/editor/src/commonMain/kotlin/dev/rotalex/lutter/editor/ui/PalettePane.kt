@@ -535,8 +535,11 @@ private fun PalettePreviewCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (previewContent != null) {
+                // The live render is bounded: an isolated subtree with no surface of its
+                // own can claim the whole card height, and the preview is a glimpse,
+                // not a page.
                 Box(
-                    Modifier.fillMaxWidth().heightIn(max = 180.dp).clip(RoundedCornerShape(8.dp)),
+                    Modifier.fillMaxWidth().heightIn(max = 120.dp).clip(RoundedCornerShape(8.dp)),
                 ) {
                     previewContent(entry)
                 }
@@ -671,11 +674,15 @@ private fun PaletteRow(
         Text(
             text = entry.displayName,
             style = MaterialTheme.typography.bodyMedium,
+            maxLines = 1,
+            softWrap = false,
             modifier = Modifier.weight(1f).padding(start = 8.dp),
         )
         Text(
             text = entry.type.value,
             style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            softWrap = false,
             color = theme.onSurfaceVariant,
         )
         OverflowMenuButton(
