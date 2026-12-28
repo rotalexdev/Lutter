@@ -976,10 +976,10 @@ public final class dev/rotalex/lutter/editor/ui/ComposableSingletons$CrashReport
 public final class dev/rotalex/lutter/editor/ui/ComposableSingletons$EditorPanesKt {
 	public static final field INSTANCE Ldev/rotalex/lutter/editor/ui/ComposableSingletons$EditorPanesKt;
 	public fun <init> ()V
+	public final fun getLambda$-1112333358$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-1384063041$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-908316060$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$1732248808$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$2017996150$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$321515016$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
 }
 
 public final class dev/rotalex/lutter/editor/ui/ComposableSingletons$EditorShellKt {
@@ -1043,6 +1043,17 @@ public final class dev/rotalex/lutter/editor/ui/ComposableSingletons$PalettePane
 	public final fun getLambda$627690402$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$835998136$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$841489227$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
+}
+
+public final class dev/rotalex/lutter/editor/ui/ComposableSingletons$PreviewBarKt {
+	public static final field INSTANCE Ldev/rotalex/lutter/editor/ui/ComposableSingletons$PreviewBarKt;
+	public fun <init> ()V
+	public final fun getLambda$-126801467$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-1291719733$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-810465017$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$172637021$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$766243412$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$812319110$dev_rotalex_lutter_editor ()Lkotlin/jvm/functions/Function2;
 }
 
 public final class dev/rotalex/lutter/editor/ui/ComposableSingletons$SettingsScreenKt {
@@ -1132,7 +1143,7 @@ public final class dev/rotalex/lutter/editor/ui/EditorPanesKt {
 	public static final fun FollowPreview (Ldev/rotalex/lutter/editor/EditorPreview;Landroidx/compose/runtime/Composer;I)V
 	public static final fun InspectorPane (Ldev/rotalex/lutter/editor/EditorSession;Ldev/rotalex/lutter/editor/EditorSelection;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun OpenDocumentMenu (Ljava/util/List;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
-	public static final fun PageBar (Ldev/rotalex/lutter/editor/EditorSession;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
+	public static final fun PageBar (Ldev/rotalex/lutter/editor/EditorSession;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;ZLandroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/rotalex/lutter/editor/ui/EditorShellKt {
