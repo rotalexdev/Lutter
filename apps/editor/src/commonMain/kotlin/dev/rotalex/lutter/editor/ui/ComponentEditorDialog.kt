@@ -640,6 +640,7 @@ private fun ParamSectionRow(
             paramName = param.name.value,
             canMoveUp = index > 0,
             canMoveDown = index < decl.params.lastIndex,
+            touchTarget = rowHeight,
             blockedReason = blockedReason,
             onRemove = onRemove,
             onMove = onMove,
@@ -747,6 +748,7 @@ private fun ParamOverflowMenu(
     paramName: String,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
+    touchTarget: androidx.compose.ui.unit.Dp = 48.dp,
     blockedReason: String? = null,
     onRemove: () -> Unit,
     onMove: (Int) -> Unit,
@@ -754,6 +756,7 @@ private fun ParamOverflowMenu(
     OverflowMenuButton(
         tag = "component-param-overflow:$paramName",
         description = "Param actions for $paramName",
+        touchTarget = touchTarget,
     ) { close ->
         if (blockedReason != null) {
             DropdownMenuItem(
