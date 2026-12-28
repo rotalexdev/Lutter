@@ -145,7 +145,7 @@ internal fun ComponentEditorDialog(
  * draft equal to the declared param removes the entry. Closing the surface with
  * entries standing is guarded by the dialog, never a silent loss.
  */
-private class ParamDraftStore {
+internal class ParamDraftStore {
     val drafts: MutableMap<ParamKey, ParamDraft> = mutableStateMapOf()
     val addDrafts: MutableMap<ComponentDeclId, ParamDraft> = mutableStateMapOf()
 
@@ -172,7 +172,7 @@ private class ParamDraftStore {
     }
 }
 
-private data class ParamKey(
+internal data class ParamKey(
     val declId: ComponentDeclId,
     val paramName: String,
 )
@@ -907,7 +907,7 @@ private fun ParamEditor(
 }
 
 /** One param's unsaved edit, held by the declaration editor across row collapse. */
-private data class ParamDraft(
+internal data class ParamDraft(
     val name: String,
     val type: TypeRef,
     val required: Boolean,
