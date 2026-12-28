@@ -100,8 +100,16 @@ internal fun ComponentEditorDialog(
     }
     SheetOrDialog(
         compact = compact,
-        onDismiss = guardedDismiss,
+        onDismiss = onDismiss,
         modifier = Modifier.testTag("component-editor-sheet"),
+        confirmDismiss = {
+            if (drafts.hasUnsaved) {
+                showDiscardPrompt = true
+                false
+            } else {
+                true
+            }
+        },
     ) {
         ComponentEditorContent(session, guardedDismiss, compact = compact, drafts = drafts)
     }

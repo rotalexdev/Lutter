@@ -18,6 +18,12 @@ import kotlinx.coroutines.launch
  * hides the fields the surface exists for; dismissing hides first and only then removes
  * the host, so the sheet never vanishes mid-animation. Desktop keeps the dialog, whose
  * own width cap keeps the same content at reading width instead of stretching it.
+ *
+ * [confirmDismiss] decides before anything hides: swipe, scrim and back all funnel
+ * through the sheet's dismiss request only after the sheet has settled hidden, so a
+ * veto re-expands it instead of leaving the host's content invisible behind the
+ * host's own prompt. Returning false keeps the surface standing; the host shows
+ * whatever explains the refusal.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -25,6 +31,7 @@ public fun SheetOrDialog(
     compact: Boolean,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    confirmDismiss: () -> Boolean = { true },
     content: @Composable () -> Unit,
 ) {
     if (compact) {
@@ -36,7 +43,11 @@ public fun SheetOrDialog(
         val scope = rememberCoroutineScope()
         ModalBottomSheet(
             onDismissRequest = {
-                scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
+                if (confirmDismiss()) {
+                    scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
+                } else {
+                    scope.launch { sheetState.expand() }
+                }
             },
             sheetState = sheetState,
             dragHandle = null,
@@ -46,7 +57,7 @@ public fun SheetOrDialog(
         }
     } else {
         AlertDialog(
-            onDismissRequest = onDismiss,
+            onDismissRequest = { if (confirmDismiss()) onDismiss() },
             confirmButton = {},
             dismissButton = {},
             modifier = modifier,
