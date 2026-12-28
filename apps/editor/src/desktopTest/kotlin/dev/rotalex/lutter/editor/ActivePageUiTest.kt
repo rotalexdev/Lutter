@@ -221,7 +221,7 @@ class ActivePageUiTest {
                 "run mode has no edit overlay surface; the app receives the taps",
             )
 
-            onNodeWithTag("canvas-surface").performKeyInput { pressKey(Key.Escape) }
+            onNodeWithText("HomeAlpha").performKeyInput { pressKey(Key.Escape) }
             waitForIdle()
             assertFalse(running, "Esc exits run mode")
 
