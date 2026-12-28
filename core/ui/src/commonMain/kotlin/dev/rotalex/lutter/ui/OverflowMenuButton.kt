@@ -1,6 +1,7 @@
 package dev.rotalex.lutter.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
@@ -13,6 +14,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
 /**
  * The trailing overflow affordance: a vertical-dots button opening one dropdown menu.
@@ -25,20 +28,25 @@ import androidx.compose.ui.platform.testTag
  * The menu content receives a [close] action: items call it before running so the menu
  * never outlives the action it chose. Disabled and reason-carrying items are the
  * caller's composition inside [menu]; this primitive owns only the button, the anchor
- * and the open state.
+ * and the open state. [touchTarget] is the button's minimum size — 48dp on compact,
+ * where a thumb needs it, smaller on desktop where density is deliberate.
  */
 @Composable
 public fun OverflowMenuButton(
     tag: String,
     description: String,
     modifier: Modifier = Modifier,
+    touchTarget: Dp = 48.dp,
     menu: @Composable (close: () -> Unit) -> Unit,
 ) {
     var open: Boolean by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
         IconButton(
             onClick = { open = true },
-            modifier = Modifier.testTag(tag),
+            modifier =
+                Modifier
+                    .sizeIn(minWidth = touchTarget, minHeight = touchTarget)
+                    .testTag(tag),
         ) {
             Icon(Icons.Filled.MoreVert, contentDescription = description)
         }
