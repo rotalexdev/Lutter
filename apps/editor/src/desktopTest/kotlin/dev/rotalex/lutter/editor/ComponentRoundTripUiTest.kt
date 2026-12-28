@@ -5,12 +5,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onNodeWithTag
@@ -23,6 +26,11 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import androidx.navigationevent.DirectNavigationEventInput
+import androidx.navigationevent.NavigationEvent
+import androidx.navigationevent.NavigationEventDispatcher
+import androidx.navigationevent.NavigationEventDispatcherOwner
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import dev.rotalex.lutter.analysis.Analyzer
 import dev.rotalex.lutter.analysis.resolved.ResolvedNode
 import dev.rotalex.lutter.builtins.compose.BuiltinEngine
@@ -903,5 +911,104 @@ class ComponentRoundTripUiTest {
             onNodeWithTag("component-discard-keep").performClick()
             waitForIdle()
             assertEquals("title", editableText("component-param-name:label"))
+        }
+
+    private fun androidx.compose.ui.test.ComposeUiTest.openCompactSheetWithDirtyDraft(
+        backDispatcher: NavigationEventDispatcher? = null,
+    ) {
+        val schema = editorSchema()
+        val (session, _) = authoredSession()
+        val preview = EditorPreview(session, analyze = { Analyzer(schema).analyze(it) })
+
+        setContent {
+            LutterTheme {
+                Surface(Modifier.size(390.dp, 700.dp)) {
+                    if (backDispatcher == null) {
+                        EditorShell(session, preview, fakeRuntime(schema), save = null)
+                    } else {
+                        CompositionLocalProvider(
+                            LocalNavigationEventDispatcherOwner provides
+                                object : NavigationEventDispatcherOwner {
+                                    override val navigationEventDispatcher: NavigationEventDispatcher =
+                                        backDispatcher
+                                },
+                        ) {
+                            EditorShell(session, preview, fakeRuntime(schema), save = null)
+                        }
+                    }
+                }
+            }
+        }
+
+        openComponentsDialog()
+        onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("component-param-row:label"))
+        onNodeWithTag("component-param-row:label").performClick()
+        waitForIdle()
+        onNodeWithTag("component-param-name:label").performTextReplacement("title")
+        waitForIdle()
+    }
+
+    private fun androidx.compose.ui.test.ComposeUiTest.assertKeepEditingRestoresSheet() {
+        onNodeWithTag("component-discard-prompt").assertIsDisplayed()
+        onNodeWithTag("component-discard-keep").performClick()
+        waitForIdle()
+        onNodeWithTag("component-editor-sheet").assertIsDisplayed()
+        onNodeWithTag("component-param-name:label").assertIsDisplayed()
+        onNodeWithTag("component-param-dirty:label", useUnmergedTree = true).assertIsDisplayed()
+        assertEquals("title", editableText("component-param-name:label"))
+    }
+
+    @Test
+    fun `swiping the compact sheet down with a dirty draft asks first and keep editing restores it`() =
+        runComposeUiTest {
+            openCompactSheetWithDirtyDraft()
+
+            val sheetBounds =
+                onNodeWithTag("component-editor-sheet").fetchSemanticsNode().boundsInRoot
+            onNodeWithTag("component-editor-sheet").performTouchInput {
+                down(Offset(center.x, 20f))
+                advanceEventTime(50)
+                moveBy(Offset(0f, sheetBounds.height * 0.6f))
+                advanceEventTime(50)
+                up()
+            }
+            waitForIdle()
+
+            assertKeepEditingRestoresSheet()
+        }
+
+    @Test
+    fun `tapping the scrim with a dirty draft asks first and keep editing restores it`() =
+        runComposeUiTest {
+            openCompactSheetWithDirtyDraft()
+
+            val closeBounds =
+                onNodeWithTag("component-editor-close").fetchSemanticsNode().boundsInRoot
+            onAllNodes(isRoot())[1].performTouchInput { click(Offset(closeBounds.center.x, 2f)) }
+            waitForIdle()
+
+            assertKeepEditingRestoresSheet()
+        }
+
+    @Test
+    fun `pressing back with a dirty draft asks first and keep editing restores it`() =
+        runComposeUiTest {
+            val dispatcher = NavigationEventDispatcher()
+            openCompactSheetWithDirtyDraft(dispatcher)
+
+            val backEvent =
+                NavigationEvent(
+                    touchX = 0f,
+                    touchY = 0f,
+                    progress = 1f,
+                    swipeEdge = NavigationEvent.EDGE_LEFT,
+                )
+            val input = DirectNavigationEventInput()
+            dispatcher.addInput(input)
+            input.backStarted(backEvent)
+            input.backCompleted()
+            waitForIdle()
+
+            assertKeepEditingRestoresSheet()
         }
 }
