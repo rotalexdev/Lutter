@@ -1,12 +1,14 @@
 package dev.rotalex.lutter.editor.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -16,6 +18,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -111,162 +114,168 @@ internal fun PreviewBar(
                     modifier = Modifier.weight(1f),
                 )
             }
-            if (open) {
-                Column(
-                    modifier = Modifier.padding(top = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+            Box(modifier = Modifier.weight(1f, fill = false)) {
+                DropdownMenu(
+                    expanded = open,
+                    onDismissRequest = { open = false },
+                    modifier = Modifier.widthIn(min = 280.dp, max = 360.dp),
                 ) {
-                    DropdownField(
-                        value = config.device,
-                        label = { device ->
-                            when (device) {
-                                PreviewDevice.Fit -> "Fit"
-                                PreviewDevice.Custom -> "Custom"
-                                else -> device.name
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        DropdownField(
+                            value = config.device,
+                            label = { device ->
+                                when (device) {
+                                    PreviewDevice.Fit -> "Fit"
+                                    PreviewDevice.Custom -> "Custom"
+                                    else -> device.name
+                                }
+                            },
+                            options = PreviewDevice.entries,
+                            onSelect = { device ->
+                                onConfigChange(config.copy(device = device))
+                                customOpen = device == PreviewDevice.Custom
+                            },
+                            tag = "preview-device",
+                            compact = compact,
+                        )
+                        if (customOpen || config.device == PreviewDevice.Custom) {
+                            var widthText: String by remember(config.customWidthDp) {
+                                mutableStateOf(config.customWidthDp.toString())
                             }
-                        },
-                        options = PreviewDevice.entries,
-                        onSelect = { device ->
-                            onConfigChange(config.copy(device = device))
-                            customOpen = device == PreviewDevice.Custom
-                        },
-                        tag = "preview-device",
-                        compact = compact,
-                    )
-                    if (customOpen || config.device == PreviewDevice.Custom) {
-                        var widthText: String by remember(config.customWidthDp) {
-                            mutableStateOf(config.customWidthDp.toString())
+                            var heightText: String by remember(config.customHeightDp) {
+                                mutableStateOf(config.customHeightDp.toString())
+                            }
+                            val width = widthText.toIntOrNull() ?: -1
+                            val height = heightText.toIntOrNull() ?: -1
+                            val error = PreviewConfiguration.customError(width, height)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedTextField(
+                                    value = widthText,
+                                    onValueChange = { widthText = it },
+                                    label = { Text("Width dp") },
+                                    singleLine = true,
+                                    isError = error != null,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    modifier = Modifier.weight(1f).testTag("preview-custom-width"),
+                                )
+                                OutlinedTextField(
+                                    value = heightText,
+                                    onValueChange = { heightText = it },
+                                    label = { Text("Height dp") },
+                                    singleLine = true,
+                                    isError = error != null,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    modifier = Modifier.weight(1f).testTag("preview-custom-height"),
+                                )
+                            }
+                            if (error != null) {
+                                Text(
+                                    text = error,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.testTag("preview-custom-error"),
+                                )
+                            } else {
+                                Button(
+                                    onClick = {
+                                        onConfigChange(
+                                            config.copy(
+                                                device = PreviewDevice.Custom,
+                                                customWidthDp = width,
+                                                customHeightDp = height,
+                                            ),
+                                        )
+                                    },
+                                    modifier = Modifier.testTag("preview-custom-apply"),
+                                ) {
+                                    Text("Apply size")
+                                }
+                            }
                         }
-                        var heightText: String by remember(config.customHeightDp) {
-                            mutableStateOf(config.customHeightDp.toString())
-                        }
-                        val width = widthText.toIntOrNull() ?: -1
-                        val height = heightText.toIntOrNull() ?: -1
-                        val error = PreviewConfiguration.customError(width, height)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(
-                                value = widthText,
-                                onValueChange = { widthText = it },
-                                label = { Text("Width dp") },
-                                singleLine = true,
-                                isError = error != null,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                modifier = Modifier.weight(1f).testTag("preview-custom-width"),
-                            )
-                            OutlinedTextField(
-                                value = heightText,
-                                onValueChange = { heightText = it },
-                                label = { Text("Height dp") },
-                                singleLine = true,
-                                isError = error != null,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                modifier = Modifier.weight(1f).testTag("preview-custom-height"),
-                            )
-                        }
-                        if (error != null) {
-                            Text(
-                                text = error,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.testTag("preview-custom-error"),
-                            )
-                        } else {
-                            Button(
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            IconButton(
                                 onClick = {
                                     onConfigChange(
                                         config.copy(
-                                            device = PreviewDevice.Custom,
-                                            customWidthDp = width,
-                                            customHeightDp = height,
+                                            orientation =
+                                                if (config.orientation == PreviewOrientation.Portrait) {
+                                                    PreviewOrientation.Landscape
+                                                } else {
+                                                    PreviewOrientation.Portrait
+                                                },
                                         ),
                                     )
                                 },
-                                modifier = Modifier.testTag("preview-custom-apply"),
+                                modifier =
+                                    Modifier
+                                        .size(if (compact) 48.dp else 40.dp)
+                                        .testTag("preview-orientation")
+                                        .semantics {
+                                            contentDescription =
+                                                if (config.orientation == PreviewOrientation.Portrait) {
+                                                    "Landscape"
+                                                } else {
+                                                    "Portrait"
+                                                }
+                                        },
                             ) {
-                                Text("Apply size")
+                                Icon(Icons.Filled.ScreenRotation, contentDescription = null)
                             }
-                        }
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        IconButton(
-                            onClick = {
-                                onConfigChange(
-                                    config.copy(
-                                        orientation =
-                                            if (config.orientation == PreviewOrientation.Portrait) {
-                                                PreviewOrientation.Landscape
-                                            } else {
-                                                PreviewOrientation.Portrait
-                                            },
-                                    ),
+                            IconButton(
+                                onClick = { onConfigChange(config.copy(dark = !config.dark)) },
+                                modifier =
+                                    Modifier
+                                        .size(if (compact) 48.dp else 40.dp)
+                                        .testTag("preview-dark")
+                                        .semantics {
+                                            contentDescription =
+                                                if (config.dark) "Light preview" else "Dark preview"
+                                        },
+                            ) {
+                                Icon(
+                                    if (config.dark) Icons.Filled.LightMode else Icons.Filled.DarkMode,
+                                    contentDescription = null,
                                 )
-                            },
-                            modifier =
-                                Modifier
-                                    .size(if (compact) 48.dp else 40.dp)
-                                    .testTag("preview-orientation")
-                                    .semantics {
-                                        contentDescription =
-                                            if (config.orientation == PreviewOrientation.Portrait) {
-                                                "Landscape"
-                                            } else {
-                                                "Portrait"
-                                            }
+                            }
+                            Text(
+                                text =
+                                    if (config.orientation == PreviewOrientation.Portrait) {
+                                        "Portrait"
+                                    } else {
+                                        "Landscape"
                                     },
-                        ) {
-                            Icon(Icons.Filled.ScreenRotation, contentDescription = null)
-                        }
-                        IconButton(
-                            onClick = { onConfigChange(config.copy(dark = !config.dark)) },
-                            modifier =
-                                Modifier
-                                    .size(if (compact) 48.dp else 40.dp)
-                                    .testTag("preview-dark")
-                                    .semantics {
-                                        contentDescription =
-                                            if (config.dark) "Light preview" else "Dark preview"
-                                    },
-                        ) {
-                            Icon(
-                                if (config.dark) Icons.Filled.LightMode else Icons.Filled.DarkMode,
-                                contentDescription = null,
+                                style = MaterialTheme.typography.labelMedium,
                             )
                         }
-                        Text(
-                            text =
-                                if (config.orientation == PreviewOrientation.Portrait) {
-                                    "Portrait"
-                                } else {
-                                    "Landscape"
-                                },
-                            style = MaterialTheme.typography.labelMedium,
+                        DropdownField(
+                            value = config.locale,
+                            label = { it },
+                            options = locales,
+                            onSelect = { onConfigChange(config.copy(locale = it)) },
+                            tag = "preview-locale",
+                            compact = compact,
                         )
-                    }
-                    DropdownField(
-                        value = config.locale,
-                        label = { it },
-                        options = locales,
-                        onSelect = { onConfigChange(config.copy(locale = it)) },
-                        tag = "preview-locale",
-                        compact = compact,
-                    )
-                    DropdownField(
-                        value = config.fontScale,
-                        label = { "${it}x" },
-                        options = PreviewConfiguration.FONT_SCALES,
-                        onSelect = { onConfigChange(config.copy(fontScale = it)) },
-                        tag = "preview-font-scale",
-                        compact = compact,
-                    )
-                    Surface(shape = RoundedCornerShape(8.dp)) {
-                        Button(
-                            onClick = { onConfigChange(config.reset(hostLocale)) },
-                            modifier = Modifier.testTag("preview-reset"),
-                        ) {
-                            Text("Reset preview")
+                        DropdownField(
+                            value = config.fontScale,
+                            label = { "${it}x" },
+                            options = PreviewConfiguration.FONT_SCALES,
+                            onSelect = { onConfigChange(config.copy(fontScale = it)) },
+                            tag = "preview-font-scale",
+                            compact = compact,
+                        )
+                        Surface(shape = RoundedCornerShape(8.dp)) {
+                            Button(
+                                onClick = { onConfigChange(config.reset(hostLocale)) },
+                                modifier = Modifier.testTag("preview-reset"),
+                            ) {
+                                Text("Reset preview")
+                            }
                         }
                     }
                 }
