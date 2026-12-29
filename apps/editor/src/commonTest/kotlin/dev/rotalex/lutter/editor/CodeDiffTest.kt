@@ -53,8 +53,22 @@ class CodeDiffTest {
 
         val diff = diffCode(mapOf("F.kt" to before), mapOf("F.kt" to after))
 
+        // Prefix/suffix trimming leaves b() as the whole middle on both sides: the move
+        // is reported honestly as one removal and one addition of the same line.
         assertEquals(1, diff.added)
         assertEquals(1, diff.removed)
+        val flagged: List<DiffLine> =
+            diff.files
+                .single()
+                .lines
+                .filter { it.kind != DiffLine.Kind.Context }
+        assertEquals(
+            listOf(
+                DiffLine(DiffLine.Kind.Removed, "b()"),
+                DiffLine(DiffLine.Kind.Added, "b()"),
+            ),
+            flagged,
+        )
     }
 
     @Test

@@ -63,11 +63,11 @@ internal data class FileDiff(
 /**
  * The diff of [baseline] against [current], both keyed by path.
  *
- * The algorithm is deliberately the bounded one: trim the common prefix and the common suffix
- * line by line, then report the middle as removals followed by additions. That is linear in the
- * size of both inputs, never quadratic, and exact for the changes an editor makes — one edit
- * inside a large file touches only its middle. A moved block therefore reads as a removal plus
- * an addition of the same lines, which is honest: positionally it did move.
+ * The algorithm is deliberately the bounded one: trim the common prefix, then the common
+ * suffix of what remains, then report the middle as removals followed by additions. That is
+ * linear in the size of both inputs, never quadratic, and exact for the changes an editor
+ * makes — one edit inside a large file touches only its middle. A moved block therefore reads
+ * as a removal plus an addition of the same lines, which is honest: positionally it did move.
  */
 internal fun diffCode(
     baseline: Map<String, String>,
