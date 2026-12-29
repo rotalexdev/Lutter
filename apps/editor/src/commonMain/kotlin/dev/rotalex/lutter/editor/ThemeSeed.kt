@@ -74,7 +74,7 @@ public val STANDARD_ON_PAIRS: List<Pair<String, String>> =
         "onErrorContainer" to "errorContainer",
     )
 
-private data class Hsl(
+internal data class Hsl(
     val h: Float,
     val s: Float,
     val l: Float,

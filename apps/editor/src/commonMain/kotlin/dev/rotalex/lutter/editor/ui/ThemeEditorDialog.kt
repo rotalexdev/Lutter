@@ -47,7 +47,7 @@ import dev.rotalex.lutter.editor.contrastRatio
 import dev.rotalex.lutter.editor.generateRoles
 import dev.rotalex.lutter.model.doc.ColorRole
 import dev.rotalex.lutter.model.doc.ColorSpec
-import dev.rotalex.lutter.model.doc.PropertyKey
+import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.model.doc.ShapeRole
 import dev.rotalex.lutter.model.doc.TextRole
 import dev.rotalex.lutter.model.doc.ThemeBase
@@ -327,24 +327,25 @@ internal fun ThemeEditorContent(
                     expanded = expanded,
                     onToggle = { expanded = !expanded },
                     headerTag = "theme-role-row:$roleName",
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = rowHeight),
-                    ) {
-                        Text(roleName, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                        SwatchDot(argb = shownLight.argb)
-                        Spacer(Modifier.width(4.dp))
-                        SwatchDot(argb = shownDark.argb)
-                        if (spec == null) {
-                            Text(
-                                "Inherited",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                    header = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = rowHeight),
+                        ) {
+                            Text(roleName, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                            SwatchDot(argb = shownLight.argb)
+                            Spacer(Modifier.width(4.dp))
+                            SwatchDot(argb = shownDark.argb)
+                            if (spec == null) {
+                                Text(
+                                    "Inherited",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
-                    }
-                } {
+                    },
+                ) {
                     ColorRoleEditor(
                         roleName = roleName,
                         spec = spec,
@@ -354,10 +355,9 @@ internal fun ThemeEditorContent(
                         onCommit = { newSpec ->
                             commitTheme(decl.copy(colors = decl.colors + (role to newSpec)), "Edit colour $roleName")
                         },
-                        onClear = { removed ->
+                        onClear = {
                             val next = decl.colors - role
                             commitTheme(decl.copy(colors = next), "Clear colour $roleName")
-                            removed()
                         },
                     )
                 }
@@ -370,22 +370,23 @@ internal fun ThemeEditorContent(
                     expanded = expanded,
                     onToggle = { expanded = !expanded },
                     headerTag = "theme-role-row:${role.value}",
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = rowHeight),
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(role.value, style = MaterialTheme.typography.bodyLarge)
-                            Text(
-                                "Unknown role — token.unknown",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.error,
-                            )
+                    header = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = rowHeight),
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(role.value, style = MaterialTheme.typography.bodyLarge)
+                                Text(
+                                    "Unknown role — token.unknown",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            }
+                            SwatchDot(argb = spec.light.argb)
                         }
-                        SwatchDot(argb = spec.light.argb)
-                    }
-                } {
+                    },
+                ) {
                     ColorRoleEditor(
                         roleName = role.value,
                         spec = spec,
