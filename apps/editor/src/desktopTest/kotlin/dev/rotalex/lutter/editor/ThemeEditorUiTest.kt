@@ -15,6 +15,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -179,6 +180,7 @@ class ThemeEditorUiTest {
             setShellContent(session)
             openThemesDialog()
 
+            onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("theme-role-row:primary"))
             onNodeWithTag("theme-role-row:primary").performClick()
             waitForIdle()
             onNodeWithText("Light: #FF6750A4 (inherited)").assertIsDisplayed()
@@ -212,8 +214,10 @@ class ThemeEditorUiTest {
             setShellContent(session)
             openThemesDialog()
 
+            onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("theme-role-row:primary"))
             onNodeWithTag("theme-role-row:primary").performClick()
             waitForIdle()
+            onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("theme-color-clear-dark-primary"))
             onNodeWithTag("theme-color-clear-dark-primary").performClick()
             waitForIdle()
             val spec =
@@ -292,7 +296,7 @@ class ThemeEditorUiTest {
             openThemesDialog()
             onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("theme-contrast-warning"))
 
-            onNodeWithTag("theme-contrast-warning").assertIsDisplayed()
+            onAllNodesWithTag("theme-contrast-warning").assertCountEquals(2)
         }
 
     @Test
@@ -327,7 +331,7 @@ class ThemeEditorUiTest {
             openThemesDialog()
             onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("theme-dimensions-rename:brand.gap"))
 
-            onNodeWithTag("theme-dimensions-rename:brand.gap").performTextReplacement("brand.space")
+            onNodeWithTag("theme-dimensions-rename:brand.gap").performTextInput("brand.space")
             onNodeWithTag("theme-dimensions-rename-apply:brand.gap").performClick()
             waitForIdle()
             onNodeWithText("Referenced by 1 node(s); rename blocked").assertIsDisplayed()
@@ -367,7 +371,8 @@ class ThemeEditorUiTest {
             onNodeWithText("Unknown role — token.unknown").assertIsDisplayed()
             onNodeWithTag("theme-role-row:brandPink").performClick()
             waitForIdle()
-            onNodeWithTag("theme-color-light-brandPink").assertIsDisplayed()
+            onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("theme-color-light-brandPink-pick"))
+            onNodeWithTag("theme-color-light-brandPink-pick").assertIsDisplayed()
         }
 
     @Test
@@ -396,9 +401,11 @@ class ThemeEditorUiTest {
             setShellContent(session)
             openThemesDialog()
 
+            onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("theme-role-row:primary"))
             onNodeWithTag("theme-role-row:primary").performClick()
             waitForIdle()
-            onNodeWithTag("theme-color-light-primary").performClick()
+            onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("theme-color-light-primary-pick"))
+            onNodeWithTag("theme-color-light-primary-pick").performClick()
             waitForIdle()
             onNodeWithTag("color-field-apply").performClick()
             waitForIdle()
