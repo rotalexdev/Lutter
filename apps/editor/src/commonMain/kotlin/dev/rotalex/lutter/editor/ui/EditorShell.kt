@@ -521,16 +521,17 @@ public fun EditorShell(
                                     null
                                 },
                             compact = compact,
-                        )
-                        PreviewBar(
-                            document = session.document,
-                            hostLocale = locale,
-                            config = previewConfig,
-                            onConfigChange = { previewConfig = it },
-                            running = running,
-                            onRunningChange = onRunningChange,
-                            compact = compact,
-                        )
+                        ) {
+                            PreviewBar(
+                                document = session.document,
+                                hostLocale = locale,
+                                config = previewConfig,
+                                onConfigChange = { previewConfig = it },
+                                running = running,
+                                onRunningChange = onRunningChange,
+                                compact = compact,
+                            )
+                        }
                     }
                     NavDisplay(
                         backStack = backStack,

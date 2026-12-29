@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -68,10 +67,10 @@ internal fun PreviewBar(
             PreviewConfiguration.locales(document, hostLocale)
         }
     Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = modifier.fillMaxWidth().testTag("preview-bar"),
+        color = androidx.compose.ui.graphics.Color.Transparent,
+        modifier = modifier.testTag("preview-bar"),
     ) {
-        Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = if (compact) 6.dp else 2.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 4.dp, vertical = if (compact) 2.dp else 0.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),

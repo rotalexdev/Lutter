@@ -1851,6 +1851,7 @@ public fun PageBar(
     modifier: Modifier = Modifier,
     onLayersClick: (() -> Unit)? = null,
     compact: Boolean = false,
+    trailing: @Composable () -> Unit = {},
 ) {
     val document = session.document
     val activePageId: dev.rotalex.lutter.model.ids.PageId? by session.activePage.collectAsState()
@@ -1939,6 +1940,7 @@ public fun PageBar(
                 maxLines = 1,
             )
         }
+        trailing()
     }
 }
 
