@@ -1147,7 +1147,6 @@ internal fun countTokenReferences(
             }
 
             else -> {
-                Unit
             }
         }
     }
