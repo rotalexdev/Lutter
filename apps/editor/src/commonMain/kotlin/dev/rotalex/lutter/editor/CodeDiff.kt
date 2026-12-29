@@ -63,11 +63,12 @@ internal data class FileDiff(
 /**
  * The diff of [baseline] against [current], both keyed by path.
  *
- * The algorithm is deliberately the bounded one: trim the common prefix, then the common
- * suffix of what remains, then report the middle as removals followed by additions. That is
- * linear in the size of both inputs, never quadratic, and exact for the changes an editor
- * makes — one edit inside a large file touches only its middle. A moved block therefore reads
- * as a removal plus an addition of the same lines, which is honest: positionally it did move.
+ * The algorithm trims the common prefix and suffix first — linear, and exact for the single
+ * edit an editor usually makes — then runs a longest-common-subsequence pass over what
+ * remains. The middle of a 5,000-line file with one changed line is one line, so the
+ * quadratic step never sees the file; a wholesale rewrite degrades to the same LCS over the
+ * whole middle, bounded by the product of the middle sizes. A moved block reads as one
+ * removal plus one addition of the same line.
  */
 internal fun diffCode(
     baseline: Map<String, String>,
@@ -107,7 +108,7 @@ internal fun diffCode(
     return CodeDiff(files)
 }
 
-/** The diff of one file's lines: common prefix, removed middle, added middle, common suffix. */
+/** The diff of one file's lines: trimmed spine, then an LCS pass over the differing middle. */
 private fun diffLines(
     path: String,
     before: List<String>,
@@ -129,20 +130,79 @@ private fun diffLines(
     val afterEnd: Int = after.size - suffix
     if (prefix == before.size && prefix == after.size) return null
 
+    val beforeMiddle: List<String> = before.subList(prefix, beforeEnd)
+    val afterMiddle: List<String> = after.subList(prefix, afterEnd)
+    val middle: List<DiffLine> = lcsDiff(beforeMiddle, afterMiddle)
+
     val lines: MutableList<DiffLine> = mutableListOf()
     for (index in 0 until prefix) {
         lines += DiffLine(DiffLine.Kind.Context, before[index])
     }
-    for (index in prefix until beforeEnd) {
-        lines += DiffLine(DiffLine.Kind.Removed, before[index])
-    }
-    for (index in prefix until afterEnd) {
-        lines += DiffLine(DiffLine.Kind.Added, after[index])
-    }
+    lines += middle
     for (index in 0 until suffix) {
         lines += DiffLine(DiffLine.Kind.Context, before[beforeEnd + index])
     }
     return FileDiff(path = path, lines = lines)
+}
+
+/**
+ * The longest-common-subsequence diff of two middles: shared lines as context in order,
+ * the rest as removals and additions around them.
+ *
+ * Dynamic programming over the middle sizes only. For the editor's usual case — one edit in a
+ * large file — the middle after trimming is a handful of lines, so this never approaches the
+ * file size squared.
+ */
+private fun lcsDiff(
+    before: List<String>,
+    after: List<String>,
+): List<DiffLine> {
+    if (before.isEmpty()) return after.map { line -> DiffLine(DiffLine.Kind.Added, line) }
+    if (after.isEmpty()) return before.map { line -> DiffLine(DiffLine.Kind.Removed, line) }
+    val rows: Int = before.size
+    val cols: Int = after.size
+    val dp: Array<IntArray> = Array(rows + 1) { IntArray(cols + 1) }
+    for (row in rows - 1 downTo 0) {
+        for (col in cols - 1 downTo 0) {
+            dp[row][col] =
+                if (before[row] == after[col]) {
+                    dp[row + 1][col + 1] + 1
+                } else {
+                    maxOf(dp[row + 1][col], dp[row][col + 1])
+                }
+        }
+    }
+    val result: MutableList<DiffLine> = mutableListOf()
+    var row: Int = 0
+    var col: Int = 0
+    while (row < rows && col < cols) {
+        when {
+            before[row] == after[col] -> {
+                result += DiffLine(DiffLine.Kind.Context, before[row])
+                row++
+                col++
+            }
+
+            dp[row + 1][col] >= dp[row][col + 1] -> {
+                result += DiffLine(DiffLine.Kind.Removed, before[row])
+                row++
+            }
+
+            else -> {
+                result += DiffLine(DiffLine.Kind.Added, after[col])
+                col++
+            }
+        }
+    }
+    while (row < rows) {
+        result += DiffLine(DiffLine.Kind.Removed, before[row])
+        row++
+    }
+    while (col < cols) {
+        result += DiffLine(DiffLine.Kind.Added, after[col])
+        col++
+    }
+    return result
 }
 
 /** [text] split into lines, with the final newline not inventing an empty line at the end. */
