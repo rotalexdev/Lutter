@@ -296,7 +296,7 @@ class ThemeEditorUiTest {
             openThemesDialog()
             onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("theme-contrast-warning"))
 
-            onAllNodesWithTag("theme-contrast-warning").assertCountEquals(2)
+            assertEquals(2, onAllNodesWithTag("theme-contrast-warning").fetchSemanticsNodes().size)
         }
 
     @Test
