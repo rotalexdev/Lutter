@@ -79,22 +79,29 @@ internal fun diffCode(
             val before: String? = baseline[path]
             val after: String? = current[path]
             when {
-                before == null && after != null ->
+                before == null && after != null -> {
                     FileDiff(
                         path = path,
                         addedFile = true,
                         lines = linesOf(after).map { line -> DiffLine(DiffLine.Kind.Added, line) },
                     )
+                }
 
-                after == null && before != null ->
+                after == null && before != null -> {
                     FileDiff(
                         path = path,
                         removedFile = true,
                         lines = linesOf(before).map { line -> DiffLine(DiffLine.Kind.Removed, line) },
                     )
+                }
 
-                before != null && after != null -> diffLines(path, linesOf(before), linesOf(after))
-                else -> null
+                before != null && after != null -> {
+                    diffLines(path, linesOf(before), linesOf(after))
+                }
+
+                else -> {
+                    null
+                }
             }
         }
     return CodeDiff(files)
