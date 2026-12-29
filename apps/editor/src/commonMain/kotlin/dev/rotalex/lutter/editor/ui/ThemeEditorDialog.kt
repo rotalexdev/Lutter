@@ -1143,14 +1143,10 @@ internal fun countTokenReferences(
             is PropertyValue.Computed -> Unit
         }
     }
-    for (node in document.nodes.values) {
+    for (id in document.nodes.ids()) {
+        val node = document.nodes.require(id)
         node.props.values.forEach(::visitProp)
         node.modifiers.forEach { modifier -> modifier.args.values.forEach(::visitProp) }
-    }
-    for (component in document.components.values) {
-        for (param in component.params) {
-            visitProp(param.defaultValue)
-        }
     }
     return count
 }
@@ -1195,7 +1191,7 @@ internal fun parseSpecText(raw: String): Map<PropertyKey, Value>? {
         val eq = entry.indexOf('=')
         if (eq <= 0) return null
         val key = PropertyKey(entry.substring(0, eq).trim())
-        val parsed = parseCustomValue(entry.substring(eq + 1))
+        val parsed = parseCustomValue(entry.substring(eq + 1)) ?: return null
         out[key] = parsed
     }
     return out
