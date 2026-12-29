@@ -32,12 +32,13 @@ import dev.rotalex.lutter.editor.ui.ThemeEditorContent
 import dev.rotalex.lutter.editor.ui.theme.LutterTheme
 import dev.rotalex.lutter.model.doc.ColorRole
 import dev.rotalex.lutter.model.doc.ColorSpec
-import dev.rotalex.lutter.model.doc.ComponentType
 import dev.rotalex.lutter.model.doc.Node
 import dev.rotalex.lutter.model.doc.ThemeDecl
 import dev.rotalex.lutter.model.doc.TokenName
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.expr.PropertyValue
+import dev.rotalex.lutter.model.ids.ComponentType
+import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.model.ids.ThemeId
 import dev.rotalex.lutter.model.type.TokenKind
 import dev.rotalex.lutter.model.value.ColorArgb
@@ -50,7 +51,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import dev.rotalex.lutter.model.doc.PropertyKey as DocPropertyKey
 
 /**
  * The theme/token editor contract, asserted through the real dialog surface and the
@@ -305,7 +305,7 @@ class ThemeEditorUiTest {
                     props =
                         mapOf(
                             TEXT to HELLO,
-                            DocPropertyKey("weight") to
+                            PropertyKey("weight") to
                                 PropertyValue.Const(Value.Token(TokenKind.Dimension, "brand.gap")),
                         ),
                 )
@@ -376,7 +376,7 @@ class ThemeEditorUiTest {
             val defaults =
                 mapOf(
                     ComponentType("test.Label") to
-                        mapOf(DocPropertyKey("text") to PropertyValue.Const(Value.Str("Default"))),
+                        mapOf(PropertyKey("text") to PropertyValue.Const(Value.Str("Default"))),
                 )
             val doc =
                 baseDocument().copy(
