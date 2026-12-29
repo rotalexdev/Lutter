@@ -47,7 +47,6 @@ import dev.rotalex.lutter.editor.contrastRatio
 import dev.rotalex.lutter.editor.generateRoles
 import dev.rotalex.lutter.model.doc.ColorRole
 import dev.rotalex.lutter.model.doc.ColorSpec
-import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.model.doc.ShapeRole
 import dev.rotalex.lutter.model.doc.TextRole
 import dev.rotalex.lutter.model.doc.ThemeBase
@@ -55,6 +54,7 @@ import dev.rotalex.lutter.model.doc.ThemeDecl
 import dev.rotalex.lutter.model.doc.TokenName
 import dev.rotalex.lutter.model.doc.UiDocument
 import dev.rotalex.lutter.model.expr.PropertyValue
+import dev.rotalex.lutter.model.ids.PropertyKey
 import dev.rotalex.lutter.model.ids.ThemeId
 import dev.rotalex.lutter.model.type.TokenKind
 import dev.rotalex.lutter.model.value.ColorArgb
