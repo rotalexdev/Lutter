@@ -183,6 +183,7 @@ class ThemeEditorUiTest {
             onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("theme-role-row:primary"))
             onNodeWithTag("theme-role-row:primary").performClick()
             waitForIdle()
+            onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("theme-color-light-primary"))
             onNodeWithText("Light: #FF6750A4 (inherited)").assertIsDisplayed()
         }
 
@@ -331,7 +332,7 @@ class ThemeEditorUiTest {
             openThemesDialog()
             onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("theme-dimensions-rename:brand.gap"))
 
-            onNodeWithTag("theme-dimensions-rename:brand.gap").performTextInput("brand.space")
+            onNodeWithTag("theme-dimensions-rename:brand.gap").performTextInput("_space")
             onNodeWithTag("theme-dimensions-rename-apply:brand.gap").performClick()
             waitForIdle()
             onNodeWithText("Referenced by 1 node(s); rename blocked").assertIsDisplayed()
@@ -407,7 +408,7 @@ class ThemeEditorUiTest {
             onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("theme-color-light-primary-pick"))
             onNodeWithTag("theme-color-light-primary-pick").performClick()
             waitForIdle()
-            onNodeWithTag("color-field-apply").performClick()
+            onNodeWithTag("theme-color-light-primary-apply").performClick()
             waitForIdle()
             val after = session.document.themes.getValue(ThemeId("themeA"))
             assertEquals(defaults, after.componentDefaults)
