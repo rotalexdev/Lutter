@@ -30,20 +30,19 @@ import dev.rotalex.lutter.model.ids.NodeId
 internal data class CodeMirror(
     /** The generated file these lines are, as the generator named it: `screens/HomeScreen.kt`. */
     val path: String,
-
     /** The file's lines, in order, without the trailing empty line a final newline would add. */
     val lines: List<String>,
-
     /** The lines the selected node occupies, or null when nothing is selected or nothing traced. */
     val highlight: IntRange?,
+    /** Every selected node's lines, primary first; empty when nothing traced is selected. */
+    val highlights: List<IntRange> = emptyList(),
 ) {
-
     /**
- * Where the pane anchors: the line it scrolls to the top.
- *
- * Two lines above the range when the file has them, so the call is read in context — a
- * highlighted line pinned to the very top edge reads as if the function began there.
- */
+     * Where the pane anchors: the line it scrolls to the top.
+     *
+     * Two lines above the range when the file has them, so the call is read in context — a
+     * highlighted line pinned to the very top edge reads as if the function began there.
+     */
     val anchor: Int get() = maxOf(0, (highlight?.first ?: 0) - CONTEXT_LINES)
 
     private companion object {
@@ -67,24 +66,113 @@ internal data class CodeMirror(
  * 3. **Null only when nothing was generated.** A refused document has no files, which is a fact the
  * pane says in words rather than an empty list it draws as a blank.
  */
-internal fun codeMirror(traces: List<TracedFile>, selected: NodeId?): CodeMirror? {
+internal fun codeMirror(
+    traces: List<TracedFile>,
+    selected: NodeId?,
+): CodeMirror? {
     if (traces.isEmpty()) return null
-    val chosen: TracedFile = selected
-        ?.let { node -> traces.firstOrNull { it.spanOf(node) != null } }
-        ?: traces.first()
+    val chosen: TracedFile =
+        selected
+            ?.let { node -> traces.firstOrNull { it.spanOf(node) != null } }
+            ?: traces.first()
     val span: EmitSpan? = selected?.let { chosen.spanOf(it) }
+    val primary: IntRange? = span?.let { lineRange(chosen.text, it) }
     return CodeMirror(
         path = chosen.path,
         lines = linesOf(chosen.text),
-        highlight = span?.let { lineRange(chosen.text, it) },
+        highlight = primary,
+        highlights = listOfNotNull(primary),
     )
+}
+
+/**
+ * The file that emits any of [selection], following the primary, with every selected node's
+ * range in that file and the primary's range first.
+ *
+ * A multi-selection can span files in principle; the pane shows the primary's file and the
+ * ranges of the selected nodes that file traces, which is the honest subset of one screen.
+ */
+internal fun codeMirror(
+    traces: List<TracedFile>,
+    selection: EditorSelection,
+): CodeMirror? {
+    val primary: NodeId? =
+        when (selection) {
+            is EditorSelection.Node -> selection.id
+            is EditorSelection.Nodes -> selection.primary
+            else -> null
+        }
+    val base: CodeMirror = codeMirror(traces, primary) ?: return null
+    val chosen: TracedFile = traces.firstOrNull { it.path == base.path } ?: return base
+    val ids: List<NodeId> =
+        when (selection) {
+            is EditorSelection.Node -> listOf(selection.id)
+            is EditorSelection.Nodes -> listOf(selection.primary) + (selection.ids - selection.primary)
+            else -> emptyList()
+        }
+    val ranges: List<IntRange> =
+        ids.mapNotNull { node -> chosen.spanOf(node)?.let { lineRange(chosen.text, it) } }
+    return base.copy(highlight = ranges.firstOrNull(), highlights = ranges)
+}
+
+/**
+ * The range of [page]'s root call in [file], or null when the file traces no such node.
+ *
+ * A page selection highlights the page's own call, which is the file the page generates.
+ */
+internal fun pageRange(
+    file: TracedFile,
+    pageRoot: NodeId,
+): IntRange? {
+    val span: EmitSpan = file.spanOf(pageRoot) ?: return null
+    return lineRange(file.text, span)
+}
+
+/**
+ * The node owning the character at [offset] in [file], by the trace and never by searching
+ * the text: two calls on one line resolve to the span that actually contains the offset.
+ */
+internal fun nodeAtOffset(
+    file: TracedFile,
+    offset: Int,
+): NodeId? = file.nodeAt(offset)
+
+/**
+ * The diff baseline for one code surface: the generated output captured when the surface first
+ * opened for this session and document.
+ *
+ * Session state, never document state. [capture] records the first output seen and returns it;
+ * [reset] forgets it, so the next capture re-baselines. Editing accumulates against the
+ * baseline, and undoing all the way back empties the diff on its own.
+ */
+internal class CodeBaseline {
+    private var captured: Map<String, String>? = null
+
+    /** The baseline files, capturing [current] when none is held yet. */
+    fun capture(current: Map<String, String>): Map<String, String> {
+        val held: Map<String, String>? = captured
+        if (held != null) return held
+        captured = current
+        return current
+    }
+
+    /** Forgets the baseline; the next [capture] re-baselines on whatever is current then. */
+    fun reset() {
+        captured = null
+    }
+
+    /** Whether a baseline is currently held. */
+    val held: Boolean get() = captured != null
 }
 
 /** [text] split into lines, with the final newline not inventing an empty line at the end. */
 private fun linesOf(text: String): List<String> = text.removeSuffix("\n").split("\n")
 
 /** The zero-based, inclusive lines [span] covers — a call that wraps covers more than one. */
-private fun lineRange(text: String, span: EmitSpan): IntRange {
+private fun lineRange(
+    text: String,
+    span: EmitSpan,
+): IntRange {
     val first: Int = lineIndexOf(text, span.start)
 
     val last: Int = lineIndexOf(text, (span.end - 1).coerceAtLeast(span.start))
@@ -92,7 +180,10 @@ private fun lineRange(text: String, span: EmitSpan): IntRange {
 }
 
 /** The zero-based line [offset] falls on. */
-private fun lineIndexOf(text: String, offset: Int): Int {
+private fun lineIndexOf(
+    text: String,
+    offset: Int,
+): Int {
     var line: Int = 0
     for (index in 0 until minOf(offset, text.length)) {
         if (text[index] == '\n') line++

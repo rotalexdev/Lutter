@@ -6,6 +6,7 @@ import dev.rotalex.lutter.model.ids.NodeId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * The pane's two decisions — which file, which lines — without a window.
@@ -15,7 +16,6 @@ import kotlin.test.assertNull
  * pane scrolls to what this returns; this proves the value it scrolls to.
  */
 class CodeMirrorTest {
-
     @Test
     fun `the selected node chooses the file its span lives in`() {
         val home = file("screens/HomeScreen.kt", text = "Column(\n    Text()\n)\n", "n_text" to "Text()")
@@ -87,7 +87,86 @@ class CodeMirrorTest {
         assertNull(codeMirror(emptyList(), NodeId("n_box")))
     }
 
-    private fun file(path: String, text: String, span: Pair<String, String>): TracedFile {
+    @Test
+    fun `offset resolution picks the innermost call on a shared line`() {
+        val text = "Row(Text(\"a\"), Text(\"b\"))\n"
+        val first = text.indexOf("Text(\"a\")")
+        val second = text.indexOf("Text(\"b\")")
+        val traced =
+            TracedFile(
+                path = "F.kt",
+                text = text,
+                spans =
+                    listOf(
+                        EmitSpan(NodeId("n_row"), text.indexOf("Row"), text.indexOf("\n")),
+                        EmitSpan(NodeId("n_a"), first, first + "Text(\"a\")".length),
+                        EmitSpan(NodeId("n_b"), second, second + "Text(\"b\")".length),
+                    ),
+            )
+
+        assertEquals(NodeId("n_a"), nodeAtOffset(traced, first + 1))
+        assertEquals(NodeId("n_b"), nodeAtOffset(traced, second + 1))
+        assertEquals(NodeId("n_row"), nodeAtOffset(traced, text.indexOf("Row") + 1))
+        assertNull(nodeAtOffset(traced, text.indexOf("\n")))
+    }
+
+    @Test
+    fun `multi-selection highlights every traced range with the primary first`() {
+        val text = "fun p() {\n    Text(\"a\")\n    Text(\"b\")\n}\n"
+        val a = text.indexOf("Text(\"a\")")
+        val b = text.indexOf("Text(\"b\")")
+        val traced =
+            TracedFile(
+                path = "F.kt",
+                text = text,
+                spans =
+                    listOf(
+                        EmitSpan(NodeId("n_a"), a, a + "Text(\"a\")".length),
+                        EmitSpan(NodeId("n_b"), b, b + "Text(\"b\")".length),
+                    ),
+            )
+        val selection = EditorSelection.Nodes(setOf(NodeId("n_a"), NodeId("n_b")), NodeId("n_b"))
+
+        val mirror = codeMirror(listOf(traced), selection)
+
+        assertEquals("F.kt", mirror?.path)
+        assertEquals(listOf(2..2, 1..1), mirror?.highlights)
+        assertEquals(2..2, mirror?.highlight)
+    }
+
+    @Test
+    fun `a page selection highlights the page root range`() {
+        val text = "fun Settings() {\n    Column {}\n}\n"
+        val start = text.indexOf("Column")
+        val traced =
+            TracedFile(
+                path = "screens/SettingsScreen.kt",
+                text = text,
+                spans = listOf(EmitSpan(ROOT, start, text.indexOf("\n", start))),
+            )
+
+        assertEquals(1..1, pageRange(traced, ROOT))
+        assertNull(pageRange(traced, NodeId("n_absent")))
+    }
+
+    @Test
+    fun `the baseline captures once and reset re-baselines`() {
+        val baseline = CodeBaseline()
+        val first = mapOf("App.kt" to "a()\n")
+
+        assertEquals(first, baseline.capture(first))
+        assertEquals(first, baseline.capture(mapOf("App.kt" to "b()\n")))
+        assertTrue(baseline.held)
+
+        baseline.reset()
+        assertEquals(mapOf("App.kt" to "b()\n"), baseline.capture(mapOf("App.kt" to "b()\n")))
+    }
+
+    private fun file(
+        path: String,
+        text: String,
+        span: Pair<String, String>,
+    ): TracedFile {
         val (node, written) = span
         val start = text.indexOf(written)
         return TracedFile(
