@@ -412,6 +412,52 @@ public class EditorSession(
     /** The declaration named [id] removed; refused while its instances stand. */
     public fun removeComponent(id: ComponentDeclId): CommandResult = dispatch(Command.RemoveComponent(id))
 
+    /**
+     * One theme declaration written (`new != null`) or removed (`new == null`) as a single
+     * `PutRecord` patch, one undo step. [old] is what the patch claims stood before, or
+     * `null` for a creation; the applier refuses a claim the document disagrees with.
+     */
+    public fun applyThemeRecord(
+        old: dev.rotalex.lutter.model.doc.ThemeDecl?,
+        new: dev.rotalex.lutter.model.doc.ThemeDecl?,
+        label: String,
+    ): CommandResult {
+        val id: dev.rotalex.lutter.model.ids.ThemeId = new?.id ?: old!!.id
+        return dispatch(
+            Command.ApplyPatch(
+                Patch(
+                    listOf(
+                        PatchOp.PutRecord(
+                            ref =
+                                dev.rotalex.lutter.editing.patch.RecordRef
+                                    .Theme(id),
+                            old =
+                                old?.let {
+                                    dev.rotalex.lutter.editing.patch.Record
+                                        .Theme(it)
+                                },
+                            new =
+                                new?.let {
+                                    dev.rotalex.lutter.editing.patch.Record
+                                        .Theme(it)
+                                },
+                        ),
+                    ),
+                ),
+            ),
+            label,
+        )
+    }
+
+    /** The document's theme selection written as one `SetTheme` patch, one undo step. */
+    public fun setDocumentTheme(theme: dev.rotalex.lutter.model.ids.ThemeId?): CommandResult =
+        dispatch(
+            Command.ApplyPatch(
+                Patch(listOf(PatchOp.SetTheme(old = document.theme, new = theme))),
+            ),
+            "Select theme",
+        )
+
     /** Every instance row of the declaration named [id], in document order. */
     public fun instancesOf(id: ComponentDeclId): List<NodeId> {
         val type = ComponentType("doc.${id.value}")

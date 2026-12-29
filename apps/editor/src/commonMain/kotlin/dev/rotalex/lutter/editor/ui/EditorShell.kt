@@ -250,7 +250,9 @@ public fun EditorShell(
                             is EditorSelection.Nodes -> current.primary
                             else -> null
                         }
-                    if (primary != null || kind == StructuralDialogKind.Components) {
+                    if (primary != null || kind == StructuralDialogKind.Components ||
+                        kind == StructuralDialogKind.Themes
+                    ) {
                         structuralRequest = kind to primary
                     }
                 },
