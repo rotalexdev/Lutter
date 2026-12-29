@@ -2,9 +2,9 @@ package dev.rotalex.lutter.editor
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import dev.rotalex.lutter.editing.policy.DropTarget
 import dev.rotalex.lutter.editor.ui.deepestNodeAt
 import dev.rotalex.lutter.editor.ui.dropTargetAt
-import dev.rotalex.lutter.editing.policy.DropTarget
 import dev.rotalex.lutter.model.doc.AppSpec
 import dev.rotalex.lutter.model.doc.DocumentMeta
 import dev.rotalex.lutter.model.doc.Node
@@ -25,28 +25,30 @@ import kotlin.test.assertNull
  * the answers are asserted without Robolectric, and the composable is left with the wiring.
  */
 class CanvasHitTestTest {
-
     private val inner: NodeId = NodeId("n_inner")
     private val deep: NodeId = NodeId("n_deep")
 
-    private val document: UiDocument = UiDocument(
-        meta = DocumentMeta("CanvasFixture"),
-        app = AppSpec("com.example.editor", HOME),
-        pages = mapOf(HOME to Page(id = HOME, name = "Home", route = "/home", root = ROOT)),
-        components = emptyMap(),
-        nodes = NodeTable.EMPTY
-            .with(Node(id = ROOT, type = PANEL, slots = mapOf(CHILDREN to listOf(LEAF, inner))))
-            .with(Node(id = LEAF, type = LABEL))
-            .with(Node(id = inner, type = PANEL, slots = mapOf(CHILDREN to listOf(deep))))
-            .with(Node(id = deep, type = LABEL)),
-    )
+    private val document: UiDocument =
+        UiDocument(
+            meta = DocumentMeta("CanvasFixture"),
+            app = AppSpec("com.example.editor", HOME),
+            pages = mapOf(HOME to Page(id = HOME, name = "Home", route = "/home", root = ROOT)),
+            components = emptyMap(),
+            nodes =
+                NodeTable.EMPTY
+                    .with(Node(id = ROOT, type = PANEL, slots = mapOf(CHILDREN to listOf(LEAF, inner))))
+                    .with(Node(id = LEAF, type = LABEL))
+                    .with(Node(id = inner, type = PANEL, slots = mapOf(CHILDREN to listOf(deep))))
+                    .with(Node(id = deep, type = LABEL)),
+        )
 
-    private val boxes: Map<NodeId, Rect> = mapOf(
-        ROOT to Rect(0f, 0f, 400f, 400f),
-        LEAF to Rect(0f, 0f, 400f, 100f),
-        inner to Rect(0f, 100f, 400f, 400f),
-        deep to Rect(0f, 200f, 200f, 300f),
-    )
+    private val boxes: Map<NodeId, Rect> =
+        mapOf(
+            ROOT to Rect(0f, 0f, 400f, 400f),
+            LEAF to Rect(0f, 0f, 400f, 100f),
+            inner to Rect(0f, 100f, 400f, 400f),
+            deep to Rect(0f, 200f, 200f, 300f),
+        )
 
     @Test
     fun `a leaf under the point wins over the panel around it`() {
@@ -55,13 +57,11 @@ class CanvasHitTestTest {
 
     @Test
     fun `the deepest slot child wins, not the outermost`() {
-
         assertEquals(deep, deepestNodeAt(document, boxes, Offset(10f, 250f)))
     }
 
     @Test
     fun `a panel whose child is elsewhere is the hit`() {
-
         assertEquals(inner, deepestNodeAt(document, boxes, Offset(300f, 250f)))
     }
 
@@ -72,7 +72,6 @@ class CanvasHitTestTest {
 
     @Test
     fun `an unmeasured node is skipped, not guessed at the origin`() {
-
         assertEquals(inner, deepestNodeAt(document, boxes - deep, Offset(10f, 250f)))
     }
 
@@ -86,12 +85,49 @@ class CanvasHitTestTest {
 
     @Test
     fun `the drop target is the deepest container that offers one`() {
-        val targets = listOf(
-            DropTarget(parent = ROOT, slot = CHILDREN, index = 0),
-            DropTarget(parent = inner, slot = CHILDREN, index = 0),
-        )
+        val targets =
+            listOf(
+                DropTarget(parent = ROOT, slot = CHILDREN, index = 0),
+                DropTarget(parent = inner, slot = CHILDREN, index = 0),
+            )
 
         assertEquals(inner, dropTargetAt(document, boxes, targets, Offset(10f, 250f))?.parent)
+    }
+
+    @Test
+    fun `hit testing answers for the named page, not the start page`() {
+        val otherRoot = NodeId("n_other")
+        val otherLeaf = NodeId("n_other_leaf")
+        val settings =
+            dev.rotalex.lutter.model.ids
+                .PageId("p_settings")
+        val twoPages =
+            document.copy(
+                pages =
+                    document.pages +
+                        (
+                            settings to
+                                Page(id = settings, name = "Settings", route = "/settings", root = otherRoot)
+                        ),
+                nodes =
+                    document.nodes
+                        .with(Node(id = otherRoot, type = PANEL, slots = mapOf(CHILDREN to listOf(otherLeaf))))
+                        .with(Node(id = otherLeaf, type = LABEL)),
+            )
+        val otherBoxes =
+            mapOf(
+                otherRoot to Rect(0f, 0f, 300f, 300f),
+                otherLeaf to Rect(0f, 0f, 300f, 100f),
+            )
+
+        assertEquals(otherLeaf, deepestNodeAt(twoPages, otherBoxes, Offset(10f, 10f), settings))
+        assertNull(deepestNodeAt(twoPages, boxes, Offset(10f, 250f), settings))
+
+        val targets = listOf(DropTarget(parent = otherRoot, slot = CHILDREN, index = 0))
+        assertEquals(
+            otherRoot,
+            dropTargetAt(twoPages, otherBoxes, targets, Offset(10f, 150f), settings)?.parent,
+        )
     }
 
     @Test
