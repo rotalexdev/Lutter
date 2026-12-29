@@ -112,7 +112,10 @@ internal fun ThemeEditorContent(
     val draftNames = remember { mutableStateMapOf<String, String>() }
     val rowHeight = if (compact) 48.dp else 36.dp
 
-    fun commitTheme(newDecl: ThemeDecl, label: String) {
+    fun commitTheme(
+        newDecl: ThemeDecl,
+        label: String,
+    ) {
         val old = document.themes[newDecl.id] ?: newDecl
         session.applyThemeRecord(old, newDecl, label)
     }
@@ -291,7 +294,9 @@ internal fun ThemeEditorContent(
             )
             TextButton(
                 onClick = {
-                    val parsed = dev.rotalex.lutter.ui.parseHexColor(seedHex, allowAlpha = true)
+                    val parsed =
+                        dev.rotalex.lutter.ui
+                            .parseHexColor(seedHex, allowAlpha = true)
                     if (parsed == null) {
                         seedError = "Expected #RRGGBB or #AARRGGBB"
                     } else {
@@ -346,7 +351,9 @@ internal fun ThemeEditorContent(
                         inheritedLight = inheritedLight,
                         inheritedDark = inheritedDark,
                         rowHeight = rowHeight,
-                        onCommit = { newSpec -> commitTheme(decl.copy(colors = decl.colors + (role to newSpec)), "Edit colour $roleName") },
+                        onCommit = { newSpec ->
+                            commitTheme(decl.copy(colors = decl.colors + (role to newSpec)), "Edit colour $roleName")
+                        },
                         onClear = { removed ->
                             val next = decl.colors - role
                             commitTheme(decl.copy(colors = next), "Clear colour $roleName")
@@ -386,7 +393,10 @@ internal fun ThemeEditorContent(
                         inheritedDark = spec.dark ?: spec.light,
                         rowHeight = rowHeight,
                         onCommit = { newSpec ->
-                            commitTheme(decl.copy(colors = decl.colors + (role to newSpec)), "Edit colour ${role.value}")
+                            commitTheme(
+                                decl.copy(colors = decl.colors + (role to newSpec)),
+                                "Edit colour ${role.value}",
+                            )
                         },
                         onClear = {
                             commitTheme(decl.copy(colors = decl.colors - role), "Clear colour ${role.value}")
@@ -397,7 +407,10 @@ internal fun ThemeEditorContent(
             ContrastWarnings(decl, resolved)
             TokenMapSection(
                 title = "Dimensions",
-                entries = decl.dimensions.entries.sortedBy { it.key.value }.map { it.key.value to it.value.v.toString() },
+                entries =
+                    decl.dimensions.entries
+                        .sortedBy { it.key.value }
+                        .map { it.key.value to it.value.v.toString() },
                 rowHeight = rowHeight,
                 tagPrefix = "theme-dimensions",
                 onAdd = { name, _ -> },
@@ -424,7 +437,10 @@ internal fun ThemeEditorContent(
             )
             TokenMapSection(
                 title = "Custom tokens",
-                entries = decl.custom.entries.sortedBy { it.key.value }.map { it.key.value to valueLabel(it.value) },
+                entries =
+                    decl.custom.entries
+                        .sortedBy { it.key.value }
+                        .map { it.key.value to valueLabel(it.value) },
                 rowHeight = rowHeight,
                 tagPrefix = "theme-custom",
                 onAdd = { name, _ -> },
@@ -475,7 +491,11 @@ internal fun ThemeEditorContent(
         AlertDialog(
             onDismissRequest = { showSeedPrompt = false },
             title = { Text("Overwrite colour roles?") },
-            text = { Text("Generating from this seed changes $differ colour role(s) you edited by hand. Discard those edits?") },
+            text = {
+                Text(
+                    "Generating from this seed changes $differ colour role(s) you edited by hand. Discard those edits?",
+                )
+            },
             confirmButton = {
                 Button(
                     onClick = {
@@ -651,9 +671,18 @@ private fun TokenMapSection(
                 onClick = {
                     val trimmed = renameDraft.trim()
                     when {
-                        trimmed.isBlank() -> message = "Name cannot be blank"
-                        trimmed == name -> message = null
-                        entries.any { it.first == trimmed } -> message = "A token named '$trimmed' already exists"
+                        trimmed.isBlank() -> {
+                            message = "Name cannot be blank"
+                        }
+
+                        trimmed == name -> {
+                            message = null
+                        }
+
+                        entries.any { it.first == trimmed } -> {
+                            message = "A token named '$trimmed' already exists"
+                        }
+
                         else -> {
                             val refs = countReferences(name)
                             message =
@@ -698,10 +727,14 @@ private fun TokenMapSection(
             onClick = {
                 val trimmed = newName.trim()
                 when {
-                    trimmed.isBlank() ->
+                    trimmed.isBlank() -> {
                         addError = "Name cannot be blank"
-                    entries.any { it.first == trimmed } ->
+                    }
+
+                    entries.any { it.first == trimmed } -> {
                         addError = "A token named '$trimmed' already exists"
+                    }
+
                     else -> {
                         addError = null
                         addValue(trimmed)
@@ -733,7 +766,9 @@ private fun TypographySection(
     var addError by remember(decl.id) { mutableStateOf<String?>(null) }
     SectionHeader(title = "Typography") {}
     for ((role, spec) in decl.typography.entries.sortedBy { it.key.value }) {
-        var draft by remember(role.value, decl.id) { mutableStateOf(spec.entries.joinToString(", ") { "${'$'}{it.key.value}=${'$'}{valueLabel(it.value)}" }) }
+        var draft by remember(role.value, decl.id) {
+            mutableStateOf(spec.entries.joinToString(", ") { "${'$'}{it.key.value}=${'$'}{valueLabel(it.value)}" })
+        }
         var message by remember(role.value, decl.id) { mutableStateOf<String?>(null) }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -747,7 +782,10 @@ private fun TypographySection(
                         text = { Text("Remove") },
                         onClick = {
                             close()
-                            commitTheme(decl.copy(typography = decl.typography - role), "Remove typography ${role.value}")
+                            commitTheme(
+                                decl.copy(typography = decl.typography - role),
+                                "Remove typography ${role.value}",
+                            )
                         },
                     )
                 }
@@ -769,7 +807,10 @@ private fun TypographySection(
                         message = "Expected key=value entries, e.g. fontSize=16"
                     } else {
                         message = null
-                        commitTheme(decl.copy(typography = decl.typography + (role to parsed)), "Edit typography ${role.value}")
+                        commitTheme(
+                            decl.copy(typography = decl.typography + (role to parsed)),
+                            "Edit typography ${role.value}",
+                        )
                     }
                 },
                 modifier = Modifier.heightIn(min = rowHeight).testTag("theme-typography-apply:${role.value}"),
@@ -808,8 +849,15 @@ private fun TypographySection(
             onClick = {
                 val trimmed = newRole.trim()
                 when {
-                    trimmed.isBlank() -> addError = "Name cannot be blank"
-                    decl.typography.containsKey(TextRole(trimmed)) -> addError = "A role named '$trimmed' already exists"
+                    trimmed.isBlank() -> {
+                        addError = "Name cannot be blank"
+                    }
+
+                    decl.typography.containsKey(TextRole(trimmed)) -> {
+                        addError =
+                            "A role named '$trimmed' already exists"
+                    }
+
                     else -> {
                         addError = null
                         commitTheme(
@@ -836,7 +884,9 @@ private fun ShapesSection(
     var addError by remember(decl.id) { mutableStateOf<String?>(null) }
     SectionHeader(title = "Shapes") {}
     for ((role, spec) in decl.shapes.entries.sortedBy { it.key.value }) {
-        var draft by remember(role.value, decl.id) { mutableStateOf(spec.entries.joinToString(", ") { "${'$'}{it.key.value}=${'$'}{valueLabel(it.value)}" }) }
+        var draft by remember(role.value, decl.id) {
+            mutableStateOf(spec.entries.joinToString(", ") { "${'$'}{it.key.value}=${'$'}{valueLabel(it.value)}" })
+        }
         var message by remember(role.value, decl.id) { mutableStateOf<String?>(null) }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -911,8 +961,14 @@ private fun ShapesSection(
             onClick = {
                 val trimmed = newRole.trim()
                 when {
-                    trimmed.isBlank() -> addError = "Name cannot be blank"
-                    decl.shapes.containsKey(ShapeRole(trimmed)) -> addError = "A role named '$trimmed' already exists"
+                    trimmed.isBlank() -> {
+                        addError = "Name cannot be blank"
+                    }
+
+                    decl.shapes.containsKey(ShapeRole(trimmed)) -> {
+                        addError = "A role named '$trimmed' already exists"
+                    }
+
                     else -> {
                         addError = null
                         commitTheme(
@@ -952,9 +1008,18 @@ private fun RenameRow(
         onClick = {
             val trimmed = draft.trim()
             when {
-                trimmed.isBlank() -> message = "Name cannot be blank"
-                trimmed == current -> message = null
-                trimmed in existing -> message = "A token named '$trimmed' already exists"
+                trimmed.isBlank() -> {
+                    message = "Name cannot be blank"
+                }
+
+                trimmed == current -> {
+                    message = null
+                }
+
+                trimmed in existing -> {
+                    message = "A token named '$trimmed' already exists"
+                }
+
                 else -> {
                     message =
                         when (val outcome = onRename(current, trimmed)) {
@@ -1060,6 +1125,7 @@ internal fun countTokenReferences(
     name: String,
 ): Int {
     var count = 0
+
     fun visit(value: Value) {
         when (value) {
             is Value.Token -> if (value.kind == kind && value.name == name) count++
@@ -1069,6 +1135,7 @@ internal fun countTokenReferences(
             else -> Unit
         }
     }
+
     fun visitProp(prop: PropertyValue) {
         when (prop) {
             is PropertyValue.Const -> visit(prop.value)
@@ -1102,7 +1169,9 @@ internal fun valueLabel(value: Value): String =
 internal fun parseCustomValue(raw: String): Value? {
     val trimmed = raw.trim()
     if (trimmed.startsWith("#")) {
-        val parsed = dev.rotalex.lutter.ui.parseHexColor(trimmed, allowAlpha = true) ?: return null
+        val parsed =
+            dev.rotalex.lutter.ui
+                .parseHexColor(trimmed, allowAlpha = true) ?: return null
         return Value.Color(ColorArgb(parsed))
     }
     val dp = trimmed.removeSuffix("dp").trim().toFloatOrNull()
@@ -1135,9 +1204,10 @@ internal fun previewDocumentForTheme(
     document: UiDocument,
     dark: Boolean,
 ): UiDocument {
-    val selected = document.theme?.let { document.themes[it] }
-        ?: document.themes.values.singleOrNull()
-        ?: return document
+    val selected =
+        document.theme?.let { document.themes[it] }
+            ?: document.themes.values.singleOrNull()
+            ?: return document
     val swapped =
         selected.colors.mapValues { (_, spec) ->
             ColorSpec(

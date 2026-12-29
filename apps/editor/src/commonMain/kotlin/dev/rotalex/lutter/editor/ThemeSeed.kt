@@ -98,6 +98,7 @@ private data class Hsl(
  */
 public fun generateRoles(seed: ColorArgb): Map<ColorRole, GeneratedColor> {
     val seedHsl = rgbToHsl(seed)
+
     fun tone(
         hueShift: Float,
         saturationScale: Float,
@@ -116,11 +117,16 @@ public fun generateRoles(seed: ColorArgb): Map<ColorRole, GeneratedColor> {
     val tertiary = tone(60f, 0.70f, 0.40f, 0.80f)
     val neutral = tone(0f, 0.10f, 0.10f, 0.10f)
     val neutralVariant = tone(0f, 0.20f, 0.10f, 0.10f)
-    val error = GeneratedColor(
-        light = ColorArgb.parse("#FFBA1A1A"),
-        dark = ColorArgb.parse("#FFFFB4AB"),
-    )
-    fun onFor(pair: GeneratedColor, darkText: Boolean): GeneratedColor =
+    val error =
+        GeneratedColor(
+            light = ColorArgb.parse("#FFBA1A1A"),
+            dark = ColorArgb.parse("#FFFFB4AB"),
+        )
+
+    fun onFor(
+        pair: GeneratedColor,
+        darkText: Boolean,
+    ): GeneratedColor =
         GeneratedColor(
             light = if (darkText) ColorArgb.rgb(255, 255, 255) else ColorArgb.rgb(0, 0, 0),
             dark = if (darkText) ColorArgb.rgb(0, 0, 0) else ColorArgb.rgb(255, 255, 255),
@@ -130,17 +136,19 @@ public fun generateRoles(seed: ColorArgb): Map<ColorRole, GeneratedColor> {
     val onSecondary = onFor(secondary, darkText = true)
     val onTertiary = onFor(tertiary, darkText = true)
     val onError = onFor(error, darkText = true)
-    val surface = GeneratedColor(
-        light = hslToRgb(neutral.copy(l = 0.98f)),
-        dark = hslToRgb(neutral.copy(l = 0.06f)),
-    )
+    val surface =
+        GeneratedColor(
+            light = hslToRgb(neutral.copy(l = 0.98f)),
+            dark = hslToRgb(neutral.copy(l = 0.06f)),
+        )
     val onSurface = onFor(surface, darkText = false)
     val background = surface
     val onBackground = onSurface
-    val surfaceVariant = GeneratedColor(
-        light = hslToRgb(neutralVariant.copy(l = 0.90f)),
-        dark = hslToRgb(neutralVariant.copy(l = 0.30f)),
-    )
+    val surfaceVariant =
+        GeneratedColor(
+            light = hslToRgb(neutralVariant.copy(l = 0.90f)),
+            dark = hslToRgb(neutralVariant.copy(l = 0.30f)),
+        )
     val onSurfaceVariant = onFor(surfaceVariant, darkText = false)
     val primaryContainer = tone(0f, 0.85f, 0.90f, 0.30f)
     val onPrimaryContainer = onFor(primaryContainer, darkText = false)
@@ -148,24 +156,28 @@ public fun generateRoles(seed: ColorArgb): Map<ColorRole, GeneratedColor> {
     val onSecondaryContainer = onFor(secondaryContainer, darkText = false)
     val tertiaryContainer = tone(60f, 0.60f, 0.90f, 0.30f)
     val onTertiaryContainer = onFor(tertiaryContainer, darkText = false)
-    val errorContainer = GeneratedColor(
-        light = ColorArgb.parse("#FFFFDAD6"),
-        dark = ColorArgb.parse("#FF93000A"),
-    )
+    val errorContainer =
+        GeneratedColor(
+            light = ColorArgb.parse("#FFFFDAD6"),
+            dark = ColorArgb.parse("#FF93000A"),
+        )
     val onErrorContainer = onFor(errorContainer, darkText = false)
-    val inverseSurface = GeneratedColor(
-        light = hslToRgb(neutral.copy(l = 0.20f)),
-        dark = hslToRgb(neutral.copy(l = 0.90f)),
-    )
+    val inverseSurface =
+        GeneratedColor(
+            light = hslToRgb(neutral.copy(l = 0.20f)),
+            dark = hslToRgb(neutral.copy(l = 0.90f)),
+        )
     val inverseOnSurface = onFor(inverseSurface, darkText = true)
-    val outline = GeneratedColor(
-        light = hslToRgb(neutralVariant.copy(l = 0.50f)),
-        dark = hslToRgb(neutralVariant.copy(l = 0.60f)),
-    )
-    val outlineVariant = GeneratedColor(
-        light = hslToRgb(neutralVariant.copy(l = 0.80f)),
-        dark = hslToRgb(neutralVariant.copy(l = 0.30f)),
-    )
+    val outline =
+        GeneratedColor(
+            light = hslToRgb(neutralVariant.copy(l = 0.50f)),
+            dark = hslToRgb(neutralVariant.copy(l = 0.60f)),
+        )
+    val outlineVariant =
+        GeneratedColor(
+            light = hslToRgb(neutralVariant.copy(l = 0.80f)),
+            dark = hslToRgb(neutralVariant.copy(l = 0.30f)),
+        )
     val scrim = GeneratedColor(light = ColorArgb.rgb(0, 0, 0), dark = ColorArgb.rgb(0, 0, 0))
     val byRole =
         mapOf(
@@ -198,13 +210,20 @@ public fun generateRoles(seed: ColorArgb): Map<ColorRole, GeneratedColor> {
             "outline" to outline,
             "outlineVariant" to outlineVariant,
             "scrim" to scrim,
-            "surfaceBright" to GeneratedColor(light = hslToRgb(neutral.copy(l = 0.98f)), dark = hslToRgb(neutral.copy(l = 0.24f))),
-            "surfaceContainer" to GeneratedColor(light = hslToRgb(neutral.copy(l = 0.94f)), dark = hslToRgb(neutral.copy(l = 0.12f))),
-            "surfaceContainerHigh" to GeneratedColor(light = hslToRgb(neutral.copy(l = 0.92f)), dark = hslToRgb(neutral.copy(l = 0.17f))),
-            "surfaceContainerHighest" to GeneratedColor(light = hslToRgb(neutral.copy(l = 0.90f)), dark = hslToRgb(neutral.copy(l = 0.22f))),
-            "surfaceContainerLow" to GeneratedColor(light = hslToRgb(neutral.copy(l = 0.96f)), dark = hslToRgb(neutral.copy(l = 0.10f))),
-            "surfaceContainerLowest" to GeneratedColor(light = ColorArgb.rgb(255, 255, 255), dark = hslToRgb(neutral.copy(l = 0.04f))),
-            "surfaceDim" to GeneratedColor(light = hslToRgb(neutral.copy(l = 0.87f)), dark = hslToRgb(neutral.copy(l = 0.06f))),
+            "surfaceBright" to
+                GeneratedColor(light = hslToRgb(neutral.copy(l = 0.98f)), dark = hslToRgb(neutral.copy(l = 0.24f))),
+            "surfaceContainer" to
+                GeneratedColor(light = hslToRgb(neutral.copy(l = 0.94f)), dark = hslToRgb(neutral.copy(l = 0.12f))),
+            "surfaceContainerHigh" to
+                GeneratedColor(light = hslToRgb(neutral.copy(l = 0.92f)), dark = hslToRgb(neutral.copy(l = 0.17f))),
+            "surfaceContainerHighest" to
+                GeneratedColor(light = hslToRgb(neutral.copy(l = 0.90f)), dark = hslToRgb(neutral.copy(l = 0.22f))),
+            "surfaceContainerLow" to
+                GeneratedColor(light = hslToRgb(neutral.copy(l = 0.96f)), dark = hslToRgb(neutral.copy(l = 0.10f))),
+            "surfaceContainerLowest" to
+                GeneratedColor(light = ColorArgb.rgb(255, 255, 255), dark = hslToRgb(neutral.copy(l = 0.04f))),
+            "surfaceDim" to
+                GeneratedColor(light = hslToRgb(neutral.copy(l = 0.87f)), dark = hslToRgb(neutral.copy(l = 0.06f))),
         )
     return ThemeColorRoles.associate { ColorRole(it) to byRole.getValue(it) }
 }

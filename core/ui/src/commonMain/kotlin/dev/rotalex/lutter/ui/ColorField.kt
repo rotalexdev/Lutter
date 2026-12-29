@@ -123,11 +123,15 @@ public fun parseHexColor(
             val rgb = cleaned.toLongOrNull(16)?.toInt() ?: return null
             (0xFF shl 24) or rgb
         }
+
         8 -> {
             val parsed = cleaned.toLongOrNull(16)?.toInt() ?: return null
             if (allowAlpha) parsed else (0xFF shl 24) or (parsed and 0x00FFFFFF)
         }
-        else -> null
+
+        else -> {
+            null
+        }
     }
 }
 
@@ -149,8 +153,7 @@ public fun ColorPicker(
     var hexText by remember(initialArgb) { mutableStateOf("#%08X".format(initialArgb)) }
     var hexError by remember(initialArgb) { mutableStateOf<String?>(null) }
 
-    fun selected(): Int =
-        hsvToArgb(hsv[0], hsv[1], hsv[2], if (allowAlpha) (alpha * 255).roundToInt() else 255)
+    fun selected(): Int = hsvToArgb(hsv[0], hsv[1], hsv[2], if (allowAlpha) (alpha * 255).roundToInt() else 255)
 
     fun syncHex() {
         hexText = "#%08X".format(selected())
@@ -179,22 +182,28 @@ public fun ColorPicker(
                                 syncHex()
                                 true
                             }
+
                             Key.DirectionLeft -> {
                                 hsv = floatArrayOf(hsv[0], (hsv[1] - step).coerceIn(0f, 1f), hsv[2])
                                 syncHex()
                                 true
                             }
+
                             Key.DirectionUp -> {
                                 hsv = floatArrayOf(hsv[0], hsv[1], (hsv[2] + step).coerceIn(0f, 1f))
                                 syncHex()
                                 true
                             }
+
                             Key.DirectionDown -> {
                                 hsv = floatArrayOf(hsv[0], hsv[1], (hsv[2] - step).coerceIn(0f, 1f))
                                 syncHex()
                                 true
                             }
-                            else -> false
+
+                            else -> {
+                                false
+                            }
                         }
                     }.pointerInput(allowAlpha) {
                         fun update(offset: Offset) {
@@ -222,7 +231,11 @@ public fun ColorPicker(
                                 while (!released) {
                                     val event = awaitPointerEvent()
                                     val change = event.changes.firstOrNull() ?: break
-                                    if (change.isOutOfBounds(size, androidx.compose.ui.geometry.Size(0f, 0f)) &&
+                                    if (change.isOutOfBounds(
+                                            size,
+                                            androidx.compose.ui.geometry
+                                                .Size(0f, 0f),
+                                        ) &&
                                         !change.pressed
                                     ) {
                                         cancelled = true
@@ -258,7 +271,8 @@ public fun ColorPicker(
                     radius = 10f,
                     center = Offset(hsv[1] * size.width, (1f - hsv[2]) * size.height),
                     style =
-                        androidx.compose.ui.graphics.drawscope.Stroke(width = 3f),
+                        androidx.compose.ui.graphics.drawscope
+                            .Stroke(width = 3f),
                 )
             }
             Text("Hue", style = MaterialTheme.typography.labelMedium)

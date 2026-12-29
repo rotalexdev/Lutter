@@ -1194,7 +1194,11 @@ private fun ColorControl(
         dev.rotalex.lutter.ui.ColorField(
             argb = current.argb.argb,
             onApply = { picked ->
-                val color = Value.Color(dev.rotalex.lutter.model.value.ColorArgb(picked))
+                val color =
+                    Value.Color(
+                        dev.rotalex.lutter.model.value
+                            .ColorArgb(picked),
+                    )
                 recentColors.remove(color)
                 recentColors.add(0, color)
                 while (recentColors.size > 12) recentColors.removeAt(recentColors.lastIndex)

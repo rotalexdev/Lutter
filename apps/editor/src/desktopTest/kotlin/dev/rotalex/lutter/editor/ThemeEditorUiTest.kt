@@ -34,7 +34,6 @@ import dev.rotalex.lutter.model.doc.ColorRole
 import dev.rotalex.lutter.model.doc.ColorSpec
 import dev.rotalex.lutter.model.doc.ComponentType
 import dev.rotalex.lutter.model.doc.Node
-import dev.rotalex.lutter.model.doc.PropertyKey as DocPropertyKey
 import dev.rotalex.lutter.model.doc.ThemeDecl
 import dev.rotalex.lutter.model.doc.TokenName
 import dev.rotalex.lutter.model.doc.UiDocument
@@ -51,6 +50,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import dev.rotalex.lutter.model.doc.PropertyKey as DocPropertyKey
 
 /**
  * The theme/token editor contract, asserted through the real dialog surface and the
@@ -99,13 +99,14 @@ class ThemeEditorUiTest {
                 register(PANEL, PanelRenderer)
                 register(LABEL, LabelRenderer)
             }.build(),
-        dev.rotalex.lutter.runtime.ModifierApplierRegistryBuilder().build(),
+        dev.rotalex.lutter.runtime
+            .ModifierApplierRegistryBuilder()
+            .build(),
         dev.rotalex.lutter.runtime.Implementations.None,
         schema,
     )
 
-    private fun encoded(session: EditorSession): String =
-        JsonDocumentCodec.encode(session.document).decodeToString()
+    private fun encoded(session: EditorSession): String = JsonDocumentCodec.encode(session.document).decodeToString()
 
     private fun themeSession(document: UiDocument): EditorSession = session(document = document)
 
@@ -215,7 +216,11 @@ class ThemeEditorUiTest {
             waitForIdle()
             onNodeWithTag("theme-color-clear-dark-primary").performClick()
             waitForIdle()
-            val spec = session.document.themes.getValue(ThemeId("themeA")).colors.getValue(ColorRole("primary"))
+            val spec =
+                session.document.themes
+                    .getValue(ThemeId("themeA"))
+                    .colors
+                    .getValue(ColorRole("primary"))
             assertEquals(ColorArgb.parse("#FF111111"), spec.light)
             assertNull(spec.dark)
 
@@ -326,7 +331,12 @@ class ThemeEditorUiTest {
             onNodeWithTag("theme-dimensions-rename-apply:brand.gap").performClick()
             waitForIdle()
             onNodeWithText("Referenced by 1 node(s); rename blocked").assertIsDisplayed()
-            assertTrue(session.document.themes.getValue(ThemeId("themeA")).dimensions.containsKey(TokenName("brand.gap")))
+            assertTrue(
+                session.document.themes
+                    .getValue(ThemeId("themeA"))
+                    .dimensions
+                    .containsKey(TokenName("brand.gap")),
+            )
         }
 
     @Test

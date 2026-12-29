@@ -428,9 +428,19 @@ public class EditorSession(
                 Patch(
                     listOf(
                         PatchOp.PutRecord(
-                            ref = dev.rotalex.lutter.editing.patch.RecordRef.Theme(id),
-                            old = old?.let { dev.rotalex.lutter.editing.patch.Record.Theme(it) },
-                            new = new?.let { dev.rotalex.lutter.editing.patch.Record.Theme(it) },
+                            ref =
+                                dev.rotalex.lutter.editing.patch.RecordRef
+                                    .Theme(id),
+                            old =
+                                old?.let {
+                                    dev.rotalex.lutter.editing.patch.Record
+                                        .Theme(it)
+                                },
+                            new =
+                                new?.let {
+                                    dev.rotalex.lutter.editing.patch.Record
+                                        .Theme(it)
+                                },
                         ),
                     ),
                 ),
