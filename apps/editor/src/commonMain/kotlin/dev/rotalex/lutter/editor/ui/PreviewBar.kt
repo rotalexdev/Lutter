@@ -114,7 +114,7 @@ internal fun PreviewBar(
                     modifier = Modifier.weight(1f),
                 )
             }
-            Box(modifier = Modifier.weight(1f, fill = false)) {
+            Box {
                 DropdownMenu(
                     expanded = open,
                     onDismissRequest = { open = false },
