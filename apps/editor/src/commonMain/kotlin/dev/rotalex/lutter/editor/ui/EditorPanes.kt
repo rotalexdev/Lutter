@@ -1853,7 +1853,8 @@ public fun PageBar(
     compact: Boolean = false,
     trailing: @Composable () -> Unit = {},
 ) {
-    val document = session.document
+    val documentState by session.controller.state.collectAsState()
+    val document = documentState.document
     val activePageId: dev.rotalex.lutter.model.ids.PageId? by session.activePage.collectAsState()
     val target: Dp = if (compact) 48.dp else 36.dp
     Row(
