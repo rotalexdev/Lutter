@@ -138,6 +138,9 @@ internal enum class StructuralDialogKind {
 
     /** Author the document's component declarations; no node is its subject. */
     Components,
+
+    /** Author the document's theme declarations and token maps; no node is its subject. */
+    Themes,
 }
 
 /**
