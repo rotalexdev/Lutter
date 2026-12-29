@@ -115,8 +115,8 @@ public fun generateRoles(seed: ColorArgb): Map<ColorRole, GeneratedColor> {
     val primary = tone(0f, 1f, 0.40f, 0.80f)
     val secondary = tone(0f, 0.45f, 0.40f, 0.80f)
     val tertiary = tone(60f, 0.70f, 0.40f, 0.80f)
-    val neutral = tone(0f, 0.10f, 0.10f, 0.10f)
-    val neutralVariant = tone(0f, 0.20f, 0.10f, 0.10f)
+    val neutral = Hsl(seedHsl.h, (seedHsl.s * 0.10f).coerceIn(0f, 1f), 0.10f)
+    val neutralVariant = Hsl(seedHsl.h, (seedHsl.s * 0.20f).coerceIn(0f, 1f), 0.10f)
     val error =
         GeneratedColor(
             light = ColorArgb.parse("#FFBA1A1A"),

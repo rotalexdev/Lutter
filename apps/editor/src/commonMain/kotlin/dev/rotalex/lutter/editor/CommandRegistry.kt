@@ -226,6 +226,11 @@ internal object CommandRegistry {
         EditorCommand(
             id = "document.themes",
             title = "Themes and tokens…",
+            shortcuts =
+                listOf(
+                    Shortcut(Key.T, ctrl = true),
+                    Shortcut(Key.T, meta = true),
+                ),
             run = { state ->
                 state.onStructuralDialog(StructuralDialogKind.Themes)
                 true
