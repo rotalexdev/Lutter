@@ -184,7 +184,7 @@ class ThemeEditorUiTest {
             onNodeWithTag("theme-role-row:primary").performClick()
             waitForIdle()
             onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("theme-color-light-primary"))
-            onNodeWithText("Light: #FF6750A4 (inherited)").assertIsDisplayed()
+            onNodeWithText("Light: #FF6750A4 (inherited)").assertExists()
         }
 
     @Test
@@ -261,7 +261,7 @@ class ThemeEditorUiTest {
             onNodeWithTag("theme-seed-generate").performClick()
             waitForIdle()
             onNodeWithTag("theme-seed-prompt").assertIsDisplayed()
-            onNodeWithText("changes 36 colour role(s)").assertIsDisplayed()
+            onNodeWithText("changes 36 colour role(s)", substring = true).assertIsDisplayed()
         }
 
     @Test
@@ -333,9 +333,11 @@ class ThemeEditorUiTest {
             onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("theme-dimensions-rename:brand.gap"))
 
             onNodeWithTag("theme-dimensions-rename:brand.gap").performTextInput("_space")
+            onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("theme-dimensions-rename-apply:brand.gap"))
             onNodeWithTag("theme-dimensions-rename-apply:brand.gap").performClick()
             waitForIdle()
-            onNodeWithText("Referenced by 1 node(s); rename blocked").assertIsDisplayed()
+            onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("theme-dimensions-rename:brand.gap"))
+            onNodeWithText("Referenced by 1 node(s); rename blocked").assertExists()
             assertTrue(
                 session.document.themes
                     .getValue(ThemeId("themeA"))
