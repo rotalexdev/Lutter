@@ -1129,14 +1129,26 @@ internal fun countTokenReferences(
 
     fun visit(value: Value) {
         when (value) {
-            is Value.Token -> if (value.kind == kind && value.name == name) count++
-            is Value.ListOf -> value.items.forEach(::visit)
+            is Value.Token -> {
+                if (value.kind == kind && value.name == name) count++
+            }
+
+            is Value.ListOf -> {
+                value.items.forEach(::visit)
+            }
+
             is Value.MapOf -> {
                 visit(value.value)
                 value.entries.values.forEach(::visit)
             }
-            is Value.Obj -> value.fields.values.forEach(::visit)
-            else -> Unit
+
+            is Value.Obj -> {
+                value.fields.values.forEach(::visit)
+            }
+
+            else -> {
+                Unit
+            }
         }
     }
 
