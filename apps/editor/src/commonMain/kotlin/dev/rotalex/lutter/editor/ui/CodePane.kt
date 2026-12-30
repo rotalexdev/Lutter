@@ -129,15 +129,16 @@ internal fun CodePane(
             )
         }
         when (val current = state) {
-            PreviewState.Empty ->
+            PreviewState.Empty -> {
                 Text(
                     text = "Nothing resolved yet.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = theme.onSurfaceVariant,
                     modifier = Modifier.padding(top = LutterSpacing.xs),
                 )
+            }
 
-            is PreviewState.Refused ->
+            is PreviewState.Refused -> {
                 Text(
                     text =
                         current.reason
@@ -146,6 +147,7 @@ internal fun CodePane(
                     color = theme.error,
                     modifier = Modifier.padding(top = LutterSpacing.xs).testTag("code-pane-refused"),
                 )
+            }
 
             is PreviewState.Rendered -> {
                 val packageName: String = current.document.app.packageName
@@ -465,7 +467,9 @@ private fun CodeLines(
                 true
             }
 
-            else -> false
+            else -> {
+                false
+            }
         }
     }
 

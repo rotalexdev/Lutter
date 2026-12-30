@@ -75,14 +75,16 @@ public fun CodeScreen(
     Column(modifier.fillMaxSize().background(theme.surfaceVariant).padding(12.dp)) {
         Text("Generated Kotlin", style = MaterialTheme.typography.titleMedium)
         when (val current = state) {
-            PreviewState.Empty ->
+            PreviewState.Empty -> {
                 Text(
                     text = "Nothing resolved yet.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = theme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp),
                 )
-            is PreviewState.Refused ->
+            }
+
+            is PreviewState.Refused -> {
                 Text(
                     text =
                         current.reason
@@ -93,6 +95,8 @@ public fun CodeScreen(
                     color = theme.error,
                     modifier = Modifier.padding(top = 8.dp),
                 )
+            }
+
             is PreviewState.Rendered -> {
                 val packageName: String = current.document.app.packageName
                 val view: CodeView =
