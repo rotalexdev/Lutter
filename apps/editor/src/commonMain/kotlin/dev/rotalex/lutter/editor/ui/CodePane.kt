@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
@@ -47,7 +48,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -519,8 +519,8 @@ private fun CodeLines(
                                 onSelectNode(node, isComponent(node))
                             }
                         }.padding(horizontal = LutterSpacing.xs, vertical = 1.dp)
+                        .selectable(selected = isPrimary, onClick = {})
                         .semantics {
-                            selected = isPrimary
                             contentDescription =
                                 "Line ${index + 1}" + (if (isPrimary) ", selected" else "")
                         }.testTag("code-line:${index + 1}"),
