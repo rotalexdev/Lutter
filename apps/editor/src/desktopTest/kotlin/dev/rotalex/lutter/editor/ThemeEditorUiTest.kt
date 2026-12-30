@@ -183,7 +183,8 @@ class ThemeEditorUiTest {
             onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("theme-role-row:primary"))
             onNodeWithTag("theme-role-row:primary").performClick()
             waitForIdle()
-            onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("theme-color-light-primary"))
+            onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("theme-color-light-primary-pick"))
+            onNodeWithTag("theme-color-light-primary-pick").assertIsDisplayed()
             onNodeWithText("Light: #FF6750A4 (inherited)").assertExists()
         }
 
@@ -410,6 +411,7 @@ class ThemeEditorUiTest {
             onAllNodes(isRoot())[1].performScrollToNode(hasTestTag("theme-color-light-primary-pick"))
             onNodeWithTag("theme-color-light-primary-pick").performClick()
             waitForIdle()
+            onAllNodes(isRoot())[2].performScrollToNode(hasTestTag("theme-color-light-primary-apply"))
             onNodeWithTag("theme-color-light-primary-apply").performClick()
             waitForIdle()
             val after = session.document.themes.getValue(ThemeId("themeA"))
