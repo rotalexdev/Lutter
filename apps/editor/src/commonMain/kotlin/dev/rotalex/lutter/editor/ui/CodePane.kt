@@ -170,7 +170,7 @@ internal fun CodePane(
 
 /** The rendered code surface shared shape: header, mode line, and lines or diff. */
 @Composable
-private fun CodeSurface(
+internal fun CodeSurface(
     session: EditorSession,
     view: CodeView,
     selection: EditorSelection,
@@ -179,6 +179,7 @@ private fun CodeSurface(
     compact: Boolean,
     baseline: CodeBaseline,
     clipboard: EditorClipboard?,
+    modifier: Modifier = Modifier,
 ) {
     val theme = MaterialTheme.colorScheme
     var browsingPath: String? by remember { mutableStateOf(null) }
@@ -213,180 +214,182 @@ private fun CodeSurface(
             diffCode(baselineFiles, currentFiles)
         }
 
-    Text(
-        text =
-            when {
-                view.failure != null -> "The generator failed"
-                view.isEmpty -> "The generator emitted no file to read."
-                chosen == null -> "No file to read."
-                else -> "${chosen.path} · read-only · ${if (following) "following selection" else "browsing"}"
-            },
-        style = MaterialTheme.typography.labelSmall,
-        color = theme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 2.dp, bottom = LutterSpacing.xs).testTag("code-pane-path"),
-    )
-    view.failure?.let { reason ->
+    Column(modifier) {
         Text(
-            text = "This is a bug in the generator, not in your document: $reason",
-            style = MaterialTheme.typography.bodySmall,
-            color = theme.error,
-            modifier = Modifier.padding(bottom = LutterSpacing.xs).testTag("code-failure"),
+            text =
+                when {
+                    view.failure != null -> "The generator failed"
+                    view.isEmpty -> "The generator emitted no file to read."
+                    chosen == null -> "No file to read."
+                    else -> "${chosen.path} · read-only · ${if (following) "following selection" else "browsing"}"
+                },
+            style = MaterialTheme.typography.labelSmall,
+            color = theme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 2.dp, bottom = LutterSpacing.xs).testTag("code-pane-path"),
         )
-    }
-    if (view.diagnostics.isNotEmpty()) {
-        Text(
-            text = view.diagnostics.joinToString("\n") { "${it.code.value}: ${it.message}" },
-            style = MaterialTheme.typography.bodySmall,
-            color = theme.error,
-            modifier = Modifier.padding(bottom = LutterSpacing.xs).testTag("code-diagnostics"),
-        )
-    }
-    if (chosen != null) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            DropdownField(
-                value = chosen.path,
-                label = { it },
-                options = traces.map { it.path },
-                onSelect = { path -> browsingPath = path },
-                tag = "code-file",
-                compact = compact,
-                modifier = Modifier.weight(1f),
+        view.failure?.let { reason ->
+            Text(
+                text = "This is a bug in the generator, not in your document: $reason",
+                style = MaterialTheme.typography.bodySmall,
+                color = theme.error,
+                modifier = Modifier.padding(bottom = LutterSpacing.xs).testTag("code-failure"),
             )
-            Box {
-                IconButton(
-                    onClick = { menuOpen = true },
-                    modifier =
-                        Modifier
-                            .heightIn(min = if (compact) 48.dp else 40.dp)
-                            .testTag("code-pane-overflow"),
-                ) {
-                    Icon(Icons.Filled.MoreVert, contentDescription = "Code actions")
-                }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(
-                        text = { Text(if (diffMode) "Code" else "Diff") },
-                        onClick = {
-                            menuOpen = false
-                            diffMode = !diffMode
-                        },
-                        modifier = Modifier.testTag("code-mode-toggle"),
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Reset baseline") },
-                        enabled = baseline.held,
-                        onClick = {
-                            menuOpen = false
-                            baseline.reset()
-                            baseline.capture(currentFiles)
-                        },
-                        modifier = Modifier.testTag("code-reset-baseline"),
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Copy file contents") },
-                        onClick = {
-                            menuOpen = false
-                            copyReport =
-                                copyText(clipboard, chosen.text, "Copied file contents")
-                        },
-                        modifier = Modifier.testTag("code-copy-contents"),
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Copy file path") },
-                        onClick = {
-                            menuOpen = false
-                            copyReport = copyText(clipboard, chosen.path, "Copied file path")
-                        },
-                        modifier = Modifier.testTag("code-copy-path"),
-                    )
+        }
+        if (view.diagnostics.isNotEmpty()) {
+            Text(
+                text = view.diagnostics.joinToString("\n") { "${it.code.value}: ${it.message}" },
+                style = MaterialTheme.typography.bodySmall,
+                color = theme.error,
+                modifier = Modifier.padding(bottom = LutterSpacing.xs).testTag("code-diagnostics"),
+            )
+        }
+        if (chosen != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                DropdownField(
+                    value = chosen.path,
+                    label = { it },
+                    options = traces.map { it.path },
+                    onSelect = { path -> browsingPath = path },
+                    tag = "code-file",
+                    compact = compact,
+                    modifier = Modifier.weight(1f),
+                )
+                Box {
+                    IconButton(
+                        onClick = { menuOpen = true },
+                        modifier =
+                            Modifier
+                                .heightIn(min = if (compact) 48.dp else 40.dp)
+                                .testTag("code-pane-overflow"),
+                    ) {
+                        Icon(Icons.Filled.MoreVert, contentDescription = "Code actions")
+                    }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text(if (diffMode) "Code" else "Diff") },
+                            onClick = {
+                                menuOpen = false
+                                diffMode = !diffMode
+                            },
+                            modifier = Modifier.testTag("code-mode-toggle"),
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Reset baseline") },
+                            enabled = baseline.held,
+                            onClick = {
+                                menuOpen = false
+                                baseline.reset()
+                                baseline.capture(currentFiles)
+                            },
+                            modifier = Modifier.testTag("code-reset-baseline"),
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Copy file contents") },
+                            onClick = {
+                                menuOpen = false
+                                copyReport =
+                                    copyText(clipboard, chosen.text, "Copied file contents")
+                            },
+                            modifier = Modifier.testTag("code-copy-contents"),
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Copy file path") },
+                            onClick = {
+                                menuOpen = false
+                                copyReport = copyText(clipboard, chosen.path, "Copied file path")
+                            },
+                            modifier = Modifier.testTag("code-copy-path"),
+                        )
+                    }
                 }
             }
-        }
-        if (diffMode) {
-            Text(
-                text =
-                    "Diff against baseline · +${diff.added} −${diff.removed} · " +
-                        (if (diff.isEmpty) "no differences" else "${diff.files.size} files"),
-                style = MaterialTheme.typography.labelSmall,
-                color = theme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp).testTag("code-diff-summary"),
-            )
-        }
-        notice?.let { message ->
-            Text(
-                text = message,
-                style = MaterialTheme.typography.labelSmall,
-                color = theme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp).testTag("code-pane-notice"),
-            )
-        }
-        copyReport?.let { message ->
-            Text(
-                text = message,
-                style = MaterialTheme.typography.labelSmall,
-                color = theme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp).testTag("code-copy-report"),
-            )
-        }
-        if (diffMode) {
-            val fileDiff: FileDiff? = diff.files.firstOrNull { it.path == chosen.path }
-            if (fileDiff == null) {
+            if (diffMode) {
                 Text(
-                    text = "No differences in this file.",
-                    style = MaterialTheme.typography.bodySmall,
+                    text =
+                        "Diff against baseline · +${diff.added} −${diff.removed} · " +
+                            (if (diff.isEmpty) "no differences" else "${diff.files.size} files"),
+                    style = MaterialTheme.typography.labelSmall,
                     color = theme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp).testTag("code-diff-clean"),
+                    modifier = Modifier.padding(top = 4.dp).testTag("code-diff-summary"),
                 )
+            }
+            notice?.let { message ->
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = theme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp).testTag("code-pane-notice"),
+                )
+            }
+            copyReport?.let { message ->
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = theme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp).testTag("code-copy-report"),
+                )
+            }
+            if (diffMode) {
+                val fileDiff: FileDiff? = diff.files.firstOrNull { it.path == chosen.path }
+                if (fileDiff == null) {
+                    Text(
+                        text = "No differences in this file.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = theme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp).testTag("code-diff-clean"),
+                    )
+                } else {
+                    DiffLines(
+                        file = fileDiff,
+                        traces = traces,
+                        current = chosen,
+                        style = style,
+                        compact = compact,
+                        selected = selected,
+                        onSelectNode = { node ->
+                            if (node != null) {
+                                session.select(EditorSelection.Node(node))
+                                browsingPath = null
+                                notice = null
+                            } else {
+                                notice = "That removed line no longer exists in the document."
+                            }
+                        },
+                    )
+                }
             } else {
-                DiffLines(
-                    file = fileDiff,
-                    traces = traces,
-                    current = chosen,
+                CodeLines(
+                    mirror = mirror,
+                    file = chosen,
+                    pageRoot = pageRoot,
                     style = style,
                     compact = compact,
                     selected = selected,
-                    onSelectNode = { node ->
+                    isComponent = { node ->
+                        node != null &&
+                            dev.rotalex.lutter.model.index
+                                .DocumentIndex(session.document)
+                                .ownerOf(node) is dev.rotalex.lutter.model.index.NodeOwner.Component
+                    },
+                    onSelectNode = { node, component ->
                         if (node != null) {
                             session.select(EditorSelection.Node(node))
                             browsingPath = null
-                            notice = null
+                            notice =
+                                if (component) {
+                                    "Component declaration selected — no canvas page changes."
+                                } else {
+                                    null
+                                }
                         } else {
-                            notice = "That removed line no longer exists in the document."
+                            notice = "No node owns this line; selection unchanged."
                         }
                     },
                 )
             }
-        } else {
-            CodeLines(
-                mirror = mirror,
-                file = chosen,
-                pageRoot = pageRoot,
-                style = style,
-                compact = compact,
-                selected = selected,
-                isComponent = { node ->
-                    node != null &&
-                        dev.rotalex.lutter.model.index
-                            .DocumentIndex(session.document)
-                            .ownerOf(node) is dev.rotalex.lutter.model.index.NodeOwner.Component
-                },
-                onSelectNode = { node, component ->
-                    if (node != null) {
-                        session.select(EditorSelection.Node(node))
-                        browsingPath = null
-                        notice =
-                            if (component) {
-                                "Component declaration selected — no canvas page changes."
-                            } else {
-                                null
-                            }
-                    } else {
-                        notice = "No node owns this line; selection unchanged."
-                    }
-                },
-            )
         }
     }
 }

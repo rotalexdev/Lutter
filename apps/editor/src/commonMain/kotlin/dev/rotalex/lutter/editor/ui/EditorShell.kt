@@ -805,6 +805,8 @@ public fun EditorShell(
                     selected = selected?.node,
                     textScale = preferences.codeTextScale,
                     modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
+                    compact = true,
+                    clipboard = clipboard,
                 )
             }
         }
@@ -1432,6 +1434,7 @@ private fun RightPane(
                 selected = selected,
                 textScale = textScale,
                 modifier = modifier.testTag("code-pane-column"),
+                clipboard = rememberEditorClipboard(),
             )
         }
 

@@ -1,15 +1,9 @@
 package dev.rotalex.lutter.editor.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,18 +11,18 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import dev.rotalex.lutter.editor.CodeBaseline
 import dev.rotalex.lutter.editor.CodeView
 import dev.rotalex.lutter.editor.EditorPreview
+import dev.rotalex.lutter.editor.EditorSelection
 import dev.rotalex.lutter.editor.EditorSession
 import dev.rotalex.lutter.editor.PreviewState
 import dev.rotalex.lutter.editor.generatedCode
 
 /**
- * The document as the Kotlin it becomes: read-only, one block per file, selectable.
+ * The document as the Kotlin it becomes: read-only, synchronized both ways.
  *
  * ### Why it exists
  *
@@ -39,12 +33,13 @@ import dev.rotalex.lutter.editor.generatedCode
  * ### What it is not
  *
  * It is not an editor of the generated code, and it must never become one: the document is the
- * source and the Kotlin is a projection of it. Text here is selectable so a reader can copy it
- * out; it is not editable, and there is nothing to save.
+ * source and the Kotlin is a projection of it. Lines are tappable back to their nodes through
+ * the trace, files are browsable through a selector, and copy actions report honestly — but
+ * nothing here edits generated text.
  *
  * ### Why the files are generated here and not streamed
  *
- * Generation is a pure function of the resolved document and takes milliseconds on the documents
+ * The generator is a pure function of the document and takes milliseconds on the documents
  * this editor is built for, so it runs once per document change, in `remember`. A document large
  * enough for that to be a dropped frame would be the signal to move it off the composition
  * thread, not a reason to build the machinery first.
@@ -65,46 +60,56 @@ public fun CodeScreen(
 ) {
     val theme = MaterialTheme.colorScheme
     val body = MaterialTheme.typography.bodySmall
-    val codeStyle = body.copy(
-        fontSize = body.fontSize * textScale,
-        lineHeight = body.lineHeight * textScale,
-    )
+    val codeStyle =
+        body.copy(
+            fontSize = body.fontSize * textScale,
+            lineHeight = body.lineHeight * textScale,
+        )
     val state: PreviewState by preview.state.collectAsState()
+    val selection: EditorSelection by session.selection.collectAsState()
+    val baseline = remember(session) { CodeBaseline() }
+    val clipboard = rememberEditorClipboard()
 
     FollowPreview(preview)
 
     Column(modifier.fillMaxSize().background(theme.surfaceVariant).padding(12.dp)) {
         Text("Generated Kotlin", style = MaterialTheme.typography.titleMedium)
         when (val current = state) {
-            PreviewState.Empty -> Text(
-                text = "Nothing resolved yet.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = theme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-            is PreviewState.Refused -> Text(
-                text = current.reason
-                    ?: current.diagnostics.joinToString("\n") { "${it.code.value}: ${it.message}" },
-                style = MaterialTheme.typography.bodyMedium,
-                color = theme.error,
-                modifier = Modifier.padding(top = 8.dp),
-            )
+            PreviewState.Empty ->
+                Text(
+                    text = "Nothing resolved yet.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = theme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            is PreviewState.Refused ->
+                Text(
+                    text =
+                        current.reason
+                            ?: current.diagnostics.joinToString("\n") {
+                                "${it.code.value}: ${it.message}"
+                            },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = theme.error,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
             is PreviewState.Rendered -> {
                 val packageName: String = current.document.app.packageName
-                val view: CodeView = remember(current.resolved, packageName) {
-                    generatedCode(session.schema, current.resolved, packageName)
-                }
+                val view: CodeView =
+                    remember(current.resolved, packageName) {
+                        generatedCode(session.schema, current.resolved, packageName)
+                    }
                 Text(
-                    text = when {
-                        view.failure != null -> "The generator failed · package $packageName"
-                        view.isEmpty -> "Nothing was generated · package $packageName"
-                        else -> "${view.files.size} files · package $packageName · read-only"
-                    },
+                    text =
+                        when {
+                            view.failure != null -> "The generator failed · package $packageName"
+                            view.isEmpty -> "Nothing was generated · package $packageName"
+                            else -> "${view.files.size} files · package $packageName · read-only"
+                        },
                     style = MaterialTheme.typography.labelSmall,
                     color = theme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
                 )
-
                 view.failure?.let { reason ->
                     Text(
                         text = "This is a bug in the generator, not in your document: $reason",
@@ -115,51 +120,41 @@ public fun CodeScreen(
                 }
                 if (view.diagnostics.isNotEmpty()) {
                     Text(
-                        text = view.diagnostics.joinToString("\n") { "${it.code.value}: ${it.message}" },
+                        text =
+                            view.diagnostics.joinToString("\n") { "${it.code.value}: ${it.message}" },
                         style = MaterialTheme.typography.bodySmall,
                         color = theme.error,
                         modifier = Modifier.padding(bottom = 8.dp).testTag("code-diagnostics"),
                     )
                 }
                 if (view.isEmpty && view.failure == null) {
-
                     Text(
-                        text = "The generator cannot emit this document: the diagnostic above names " +
-                            "the node that asks for something it has no strategy for. Change or " +
-                            "remove that node and the code appears here.",
+                        text =
+                            "The generator cannot emit this document: the diagnostic above names " +
+                                "the node that asks for something it has no strategy for. Change or " +
+                                "remove that node and the code appears here.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = theme.onSurfaceVariant,
                         modifier = Modifier.testTag("code-refused"),
                     )
                 } else if (!view.isEmpty) {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize().testTag("code"),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        items(view.files, key = { it.path }) { file ->
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(theme.surface)
-                                    .padding(10.dp)
-                                    .testTag("code:${file.path}"),
-                            ) {
-                                Text(
-                                    text = file.path,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = theme.primary,
-                                )
-                                SelectionContainer {
-                                    Text(
-                                        text = file.content,
-                                        style = codeStyle,
-                                        fontFamily = FontFamily.Monospace,
-                                    )
-                                }
-                            }
+                    val primary: dev.rotalex.lutter.model.ids.NodeId? =
+                        when (val sel = selection) {
+                            is EditorSelection.Node -> sel.id
+                            is EditorSelection.Nodes -> sel.primary
+                            else -> null
                         }
-                    }
+                    CodeSurface(
+                        session = session,
+                        view = view,
+                        selection = selection,
+                        selected = primary,
+                        style = codeStyle,
+                        compact = false,
+                        baseline = baseline,
+                        clipboard = clipboard,
+                        modifier = Modifier.fillMaxSize().testTag("code"),
+                    )
                 }
             }
         }
