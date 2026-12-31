@@ -8,7 +8,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -126,38 +125,24 @@ class CodeSyncUiTest {
                     }
                 }
             }
+            waitUntil(timeoutMillis = 5_000) {
+                onAllNodesWithTag("code-file").fetchSemanticsNodes().isNotEmpty()
+            }
             // Browse to the settings file without moving the selection.
             onNodeWithTag("code-file").performClick()
             waitForIdle()
-            onAllNodesWithText("Settings", substring = true)
-                .fetchSemanticsNodes()
-                .firstOrNull { it.boundsInRoot.width > 0f }
-                ?.let { node ->
-                    assertTrue(true, "settings file listed: $node")
-                }
-            // The selection still points home until a line is tapped.
+            onNodeWithText("screens/SettingsScreen.kt", substring = true).performClick()
+            waitForIdle()
+            // Browsing changed the file, not the selection.
             assertEquals(EditorSelection.Node(homeLeaf), session.selection.value)
+            assertEquals(HOME, session.activePage.value)
 
-            // Tap through the selector to the Settings file by its path label.
-            val settingsPath =
-                session.document.pages[settingsId]?.let { "Settings" } ?: "Settings"
-            assertTrue(settingsPath.isNotEmpty())
-            onNodeWithTag("code-pane").fetchSemanticsNode()
-            // Find a line row mentioning the settings text and click it.
-            val rows = onAllNodesWithTag("code-line:1").fetchSemanticsNodes()
-            assertTrue(rows.isNotEmpty(), "code lines composed: $rows")
-            onNodeWithTag("code-line:1").performClick()
+            // Tap the line carrying the settings text: its node owns the tap.
+            onNodeWithText("\"SettingsAlpha\"").performClick()
             waitForIdle()
 
-            // Tapping any traced line must select something or say so honestly; never crash.
-            val after = session.selection.value
-            assertTrue(
-                after is EditorSelection.Node || after is EditorSelection.None,
-                "selection is one of the two honest outcomes: $after",
-            )
-            if (after is EditorSelection.Node) {
-                assertEquals(settingsId, session.activePage.value)
-            }
+            assertEquals(EditorSelection.Node(settingsLeaf), session.selection.value)
+            assertEquals(settingsId, session.activePage.value)
         }
 
     @Test
@@ -176,6 +161,9 @@ class CodeSyncUiTest {
                         )
                     }
                 }
+            }
+            waitUntil(timeoutMillis = 5_000) {
+                onAllNodesWithTag("code-pane-overflow").fetchSemanticsNodes().isNotEmpty()
             }
             onNodeWithTag("code-pane-overflow").performClick()
             waitForIdle()
@@ -216,6 +204,9 @@ class CodeSyncUiTest {
                         )
                     }
                 }
+            }
+            waitUntil(timeoutMillis = 5_000) {
+                onAllNodesWithTag("code-pane-overflow").fetchSemanticsNodes().isNotEmpty()
             }
             // Baseline captured on open: diff is empty.
             onNodeWithTag("code-pane-overflow").performClick()
@@ -323,6 +314,9 @@ class CodeSyncUiTest {
                         )
                     }
                 }
+            }
+            waitUntil(timeoutMillis = 5_000) {
+                onAllNodesWithTag("code-pane-overflow").fetchSemanticsNodes().isNotEmpty()
             }
             // Capture baseline, edit, then open diff.
             session.renameNode(homeLeaf, "HomeChanged")
