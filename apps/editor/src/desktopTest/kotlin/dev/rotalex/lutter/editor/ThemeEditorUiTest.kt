@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
@@ -413,9 +414,7 @@ class ThemeEditorUiTest {
             onNodeWithTag("theme-color-light-primary-pick").assertIsDisplayed()
             onNodeWithTag("theme-color-light-primary-pick").performClick()
             waitForIdle()
-            onNodeWithTag("theme-color-light-primary-hex")
-                .performScrollToNode(hasTestTag("theme-color-light-primary-apply"))
-            onNodeWithText("Apply").performClick()
+            onNodeWithTag("theme-color-light-primary-hex").performImeAction()
             waitForIdle()
             val after = session.document.themes.getValue(ThemeId("themeA"))
             assertEquals(defaults, after.componentDefaults)
