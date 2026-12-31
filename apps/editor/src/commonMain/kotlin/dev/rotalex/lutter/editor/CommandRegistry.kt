@@ -222,6 +222,21 @@ internal object CommandRegistry {
             },
         )
 
+    private val themesDialog: EditorCommand =
+        EditorCommand(
+            id = "document.themes",
+            title = "Themes and tokens…",
+            shortcuts =
+                listOf(
+                    Shortcut(Key.T, ctrl = true),
+                    Shortcut(Key.T, meta = true),
+                ),
+            run = { state ->
+                state.onStructuralDialog(StructuralDialogKind.Themes)
+                true
+            },
+        )
+
     private val extractSelection: EditorCommand =
         EditorCommand(
             id = "node.extractComponent",
@@ -491,6 +506,7 @@ internal object CommandRegistry {
             renameSelection,
             extractSelection,
             componentsDialog,
+            themesDialog,
             nudgeLeft,
             nudgeLeftByEight,
             nudgeRight,

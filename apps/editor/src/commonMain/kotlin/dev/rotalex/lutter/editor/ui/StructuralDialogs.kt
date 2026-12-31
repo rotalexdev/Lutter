@@ -63,6 +63,7 @@ internal fun StructuralDialogHost(
         StructuralDialogKind.Rename -> if (node != null) RenameDialog(session, node, onDismiss)
         StructuralDialogKind.Extract -> if (node != null) ExtractDialog(session, node, onDismiss)
         StructuralDialogKind.Components -> ComponentEditorDialog(session, onDismiss, compact)
+        StructuralDialogKind.Themes -> ThemeEditorDialog(session, onDismiss, compact)
     }
 }
 

@@ -1,3 +1,19 @@
+public final class dev/rotalex/lutter/ui/ColorFieldKt {
+	public static final fun ColorField (ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLjava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
+	public static final fun ColorPicker (IZLjava/util/List;Ljava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+	public static final fun parseHexColor (Ljava/lang/String;Z)Ljava/lang/Integer;
+}
+
+public final class dev/rotalex/lutter/ui/ComposableSingletons$ColorFieldKt {
+	public static final field INSTANCE Ldev/rotalex/lutter/ui/ComposableSingletons$ColorFieldKt;
+	public fun <init> ()V
+	public final fun getLambda$-1159396373$dev_rotalex_lutter_ui ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-395636249$dev_rotalex_lutter_ui ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-675558250$dev_rotalex_lutter_ui ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$1367189477$dev_rotalex_lutter_ui ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$1488284498$dev_rotalex_lutter_ui ()Lkotlin/jvm/functions/Function2;
+}
+
 public final class dev/rotalex/lutter/ui/ComposableSingletons$SheetOrDialogKt {
 	public static final field INSTANCE Ldev/rotalex/lutter/ui/ComposableSingletons$SheetOrDialogKt;
 	public fun <init> ()V
